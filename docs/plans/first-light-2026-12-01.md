@@ -1,7 +1,7 @@
 ---
 okf_version: "0.2"
 title: "First Light, S1 plan, 2026-12-01"
-description: The core findings on the open-packs I0 rewrite, the reproducible baseline, the two limitations and the I1 and I2 plan of First Light, a standalone experiment.
+description: The core findings on the open-packs I0 rewrite, the baseline, the R5 points and the I1 and I2 plan of First Light, a standalone experiment.
 doc_status: draft
 updated: 2026-12-01T00:00:00Z
 type: Plan
@@ -35,14 +35,15 @@ assessment is a private page of the operator's, so the rulings are restated here
   [spec-kitty-open-packs#358](https://github.com/spec-kitty/spec-kitty-open-packs/issues/358) is a separate
   undertaking.
 - **R4:** the I1 and I2 scopes below are proportionate. Prefer a minimal interface and real usage before MCP.
-- **R5:** record two limitations; the fingerprint is an experimental mitigation.
+- **R5:** record two limitations; the fingerprint is an experimental mitigation. Section 3 records the first
+  as intended live governance, after the Architect's direction of the same day.
 - **R6:** give the exact distribution and configuration.
 
 This page is the S1 planning squad's output. It holds:
 
 - the core findings that remain of R2;
 - the R6 baseline;
-- the R5 limitations;
+- the R5 points: live governance, which is intended, and one limitation;
 - a plan for I1 and I2.
 
 It builds nothing: each step after this page needs operator approval. No tracking issue exists for First
@@ -151,7 +152,8 @@ appendix:
 - `pack-doctor remediate` at charter `acb4b140` ran over the 11 packs. It restamped 11 manifests and
   rewrote 7 profiles into canonical form, for example from `'DIRECTIVE_047'` to `DIRECTIVE_047`.
 
-The result is byte-identical to #361 (head `e64ab36b`) in every pack directory. Only the 11
+The result is byte-identical to #361 (head `e64ab36b`) in every pack directory, and so to open-packs `main`
+`1c8959f2`, where #361 merged with the same pack directories. Only the 11
 `packs/<pack>.source.yaml` digest sidecars, the `docs/packs/` pages and the changelog differ, because the
 scratch copy did not regenerate them; the service reads none of them.
 
@@ -178,7 +180,7 @@ verbatim.
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar`, Spring Boot 4.1.1, sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | pack-doctor jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
 | Reproducibility | The Gradle 9.8.1 wrapper builds reproducible archives by default. A clean rebuild (`rm -rf service/*/build`, `--no-build-cache`) gave both sha256 values again. A rebuild is checked by its sha256. |
-| open-packs | #361 head `e64ab36bfd491b8e187b629907ca71293c148e63`. Its merge commit replaces this line once #361 lands. |
+| open-packs | `main` `1c8959f246a8a20998f1fab3a13f8a95aac24d47`: #361 merged by rebase at 2026-12-01T19:50:45Z, the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal #361's last head `e64ab36b`. |
 | Content in the config root | `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture`, `planning-analysis` (the built-in distribution), copied into `<root>/packs/` |
 | Personal packs | under `<packs-src>`, a directory outside `<root>`, registered with `POST /packs` from the filesystem source |
 | Token | `CHARTER_WORKTREE_TOKEN`, read from a mode-600 file holding `openssl rand -hex 32`. The service refuses a token passed on the command line or as a system property. |
@@ -205,12 +207,19 @@ and restoring it brings back 200. The hardened launch was also run once:
 
 I1's acceptance repeats this check and also checks the bind address.
 
-## 3. R5: the First Light limitations
+## 3. R5: live governance and one limitation
 
-The I1 quickstart states these two limitations, and the usage log tracks them:
+The I1 quickstart states these two points, and the usage log tracks them. The first is intended behavior,
+not a limitation:
 
-1. **A pack update can change the guidance that applies to an existing
-   [active charter](/glossary/charter/#active-charter), with no explicit adoption.**
+1. **A pack update applies at once to every [active charter](/glossary/charter/#active-charter) that names
+   the pack without a version, with no explicit adoption. This is intended: it is live governance.** The
+   Architect's direction ["Wayfinder and Charter"](https://github.com/spec-kitty/wayfinder/blob/claude/wayfinder-strategic-direction/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md) of 2026-12-01 states: "Live governance remains the
+   intended direction." What remains open is the provenance of what applied at the time: the direction asks
+   that "the relevant governance that applied to historical work" can be reconstructed, notes that "A
+   fingerprint alone does not provide reproducibility unless the referenced information remains
+   retrievable", and says: "Do not prematurely select mechanisms for historical reconstruction." This plan
+   selects none. How this relates to ADR-0033 and other accepted records is examined separately.
    - Reads build on the packs the service currently holds, so a newly registered version changes the
      closure's fingerprint and the activation's ETag (`effective-reads.feature`, scenario "B4 - the ETag of
      getActivation changes when a pack of the closure changes, and not for an unrelated pack").
@@ -222,7 +231,8 @@ The I1 quickstart states these two limitations, and the usage log tracks them:
      per-artifact, preset or `replaceActivation` write drops the pin into `droppedPins` and builds on the
      version held; only `createActivation` refuses such a pin (`activation-ruling-changes.feature`, scenario
      "B1 - a per-artifact write drops a pin no pack holds into droppedPins, and a create refuses it"). First
-     Light did not exercise this under the filesystem source.
+     Light did not exercise this under the filesystem source. The direction does not speak to pins; this is
+     recorded as the service has it, not as intended.
 2. **Malformed pack content can block unrelated offering reads.**
    - One file in any configured pack that does not load makes `GET /offering` answer 500 for every pack
      (`OfferingReadService`; `offering.feature`, scenario "One unreadable file of a configured pack refuses
@@ -233,8 +243,9 @@ The I1 quickstart states these two limitations, and the usage log tracks them:
      directory that cannot be listed, refuses every read, a read of a healthy pack included
      ([Service lifecycle, Freshness](/architecture/service-lifecycle/#freshness)).
 
-**The mitigation is experimental.** The I2 script compares each activation's `governanceFingerprint` between
-calls. It detects a change; it does not define update semantics, and it is not final. A registration also
+**The change signal is experimental.** The I2 script compares each activation's `governanceFingerprint`
+between calls. It detects a change; it does not record what applied before it, it does not define update
+semantics, and it is not final. A registration also
 lists the activations it changes in `notices.activationsAffected`; neither signal lets anyone refuse or defer
 a change. What it misses and where it gives false alarms is listed in section 5.
 
@@ -288,7 +299,7 @@ uses:
    - start and stop the service;
    - write and check a personal pack with `pack-doctor validate`, then register it with `POST /packs`;
    - create an activation per engagement, and apply a preset with `If-Match` and the body `{}`;
-   - the R5 limitations, verbatim, with the blind spots of the fingerprint;
+   - the R5 points, verbatim, with the blind spots of the fingerprint;
    - where to keep the usage log.
 3. **Internal build:** the two jars of R6, shared with the two users with their sha256. The rc.4 cut
    ([#666](https://github.com/spec-kitty/spec-kitty-charter/issues/666)) is not the vehicle, because it still
@@ -305,7 +316,7 @@ uses:
    - the R6 smoke run passes;
    - the quickstart passes the docs checks.
 
-I1 needs #361 merged for unmodified open-packs content. Until then, the quickstart names #361's head commit.
+I1 uses unmodified open-packs content now that #361 has merged: the quickstart names open-packs `main` `1c8959f2`.
 
 ## 5. I2 plan: minimal agent access
 
@@ -342,7 +353,7 @@ The goal: an agent reads governance through one small script, with real usage be
    | `profile <activation> <role>` | `GET /activations/{id}/roles/{role}/profile-selection`. A tie (`tie: true`) prints every candidate and exits 3. A second GET, `artifacts?state=active&pageSize=1`, supplies the fingerprint. |
    | `explain <activation> <kind> <id>` | the effective read's pack, level, reason and policy, plus `GET /activations/{id}/artifacts/{kind}/{artifactId}/references` (`listEffectiveArtifactReferences`; second GET) |
 
-2. **Change detection, the experimental R5 mitigation.**
+2. **Change detection, the experimental R5 change signal.**
    - Every subcommand reads `governanceFingerprint` from an effective read. Profile selection, references and
      the `mission_type` read carry none: `profile` takes it from its second GET, `explain` from its effective
      read, and `artifact … mission_type` from its third GET.
@@ -372,7 +383,8 @@ The goal: an agent reads governance through one small script, with real usage be
   - no script or quickstart is written;
   - no open-packs or core change is made.
 - **No issue is filed:**
-  - The two R5 limitations are recorded in section 3, as R5 asks, and decided after use.
+  - The two R5 points are recorded in section 3, as R5 asks: provenance under live governance and limitation 2
+    are decided after use.
   - The core findings are not filed: core work is not filed before incorporation.
 
 ## Appendix: reproducing the study

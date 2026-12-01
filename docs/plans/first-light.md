@@ -1,6 +1,6 @@
 ---
 title: First Light
-description: First Light, a standalone operational experiment where each person runs their own charter service built from main, with its increments, limitations and exact baseline.
+description: First Light, a standalone operational experiment where each person runs their own charter service built from main, with its increments, its R5 points and exact baseline.
 doc_status: draft
 updated: 2026-12-01T00:00:00Z
 type: Plan
@@ -15,7 +15,7 @@ audience:
   - profile: charter-service-contributor
     guidance_text: Read this for what First Light needs from the service, what it does not depend on, and the baseline it runs on.
   - profile: individual-developer
-    guidance_text: Read this for what is planned before you run your own charter service, and the two limitations to expect once it runs.
+    guidance_text: Read this for what is planned before you run your own charter service, and the live-governance behavior and the limitation to expect once it runs.
 ---
 
 # First Light
@@ -28,8 +28,8 @@ compatibility study, is recorded in the [First Light S1 plan](/plans/first-light
 this page. The [Core reference](#core-reference) is a further operator ruling of the same date. Everything
 else comes from the assessment behind the rulings and is planned, not ruled. That assessment ran a service
 built from charter `acb4b140` with spec-kitty-open-packs `f608be11`, with no Spec Kitty core. The baseline
-keeps that charter commit and takes spec-kitty-open-packs#361's head, whose pack directories equal `f608be11`
-with the I0 rewrite; see [Baseline](#baseline-r6).
+keeps that charter commit and takes spec-kitty-open-packs `main` at the merge of #361, whose pack directories
+equal `f608be11` with the I0 rewrite; see [Baseline](#baseline-r6).
 
 ## What it is (R1)
 
@@ -61,15 +61,29 @@ the experiment only.
 
 ## Known limitations (R5)
 
-First Light runs with two limitations, stated rather than fixed:
+R5 asked First Light to record two points. The first is intended behavior, not a limitation; the second
+is a limitation, stated rather than fixed:
 
-1. **A pack update can change the guidance in force for an existing
-   [active charter](/glossary/charter/#active-charter) with no explicit adoption.** The service today holds
-   one version of each pack (the side-by-side versions of ADR-0033 decision 7 are not built). Re-registering a pack changes, at once, every activation whose
-   [closure](/architecture/offering-and-activation/#the-closure-read) holds it and that names it
-   without a version. An activation that pins the old version does not stay on it either: its next
-   per-artifact, preset or `replaceActivation` write drops the pin, lists it in `droppedPins` and builds on
-   the version held. Only `createActivation` refuses such a pin, `422 activation_invalid` (`version_not_held`).
+1. **A pack update applies at once to every
+   [active charter](/glossary/charter/#active-charter) that names the pack without a version, with no
+   explicit adoption. This is intended: it is live governance.** The Architect's direction
+   ["Wayfinder and Charter"](https://github.com/spec-kitty/wayfinder/blob/claude/wayfinder-strategic-direction/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md) of 2026-12-01 states: "Live governance remains the intended direction." and "Historical
+   reproducibility and live governance are complementary capabilities, not mutually exclusive
+   alternatives."
+   - **How the service does it.** The service today holds one version of each pack. Re-registering a pack
+     changes, at once, every activation whose
+     [closure](/architecture/offering-and-activation/#the-closure-read) holds it and that names it without
+     a version. An activation that pins the old version does not stay on it either: its next per-artifact,
+     preset or `replaceActivation` write drops the pin, lists it in `droppedPins` and builds on the version
+     held. Only `createActivation` refuses such a pin, `422 activation_invalid` (`version_not_held`). The
+     direction does not speak to pins; this pin behavior is recorded as the service has it, not as intended.
+   - **What remains open: the provenance of what applied at the time.** The direction asks that "the
+     relevant governance that applied to historical work" can be reconstructed "without requiring that
+     governance remain frozen throughout an undertaking", and adds: "A fingerprint alone does not provide
+     reproducibility unless the referenced information remains retrievable." It also says: "Do not
+     prematurely select mechanisms for historical reconstruction." First Light therefore selects none.
+   - How this relates to ADR-0033 (its decision 7, side-by-side pack versions, is not built) and other
+     accepted records is examined separately, as the direction asks; this page does not reinterpret them.
 2. **Malformed pack content can block unrelated offering reads.**
    - One file in any configured pack that does not load makes `GET /offering` answer 500 `pack_unreadable`
      for every pack, because the offering composes every pack whole. A read scoped to one pack judges only the
@@ -84,12 +98,13 @@ First Light runs with two limitations, stated rather than fixed:
      missing sibling pack directory refuses a tactic read of a healthy pack").
 
 The `governanceFingerprint` of an activation, the digest of the packs of its closure
-([Offering and activation, Tags](/architecture/offering-and-activation/#tags)), is the **experimental**
-mitigation for limitation 1: a user or an agent can see that the governance in force changed. A
-registration also lists the activations it changes, in `notices.activationsAffected`. Both detect a
-change; neither lets anyone refuse or defer one. The fingerprint is not the final semantics of update
-or adoption ([#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73)). Both limitations are
-open questions, decided after use ([open questions, rows 35 and 36](/plans/open-questions/)).
+([Offering and activation, Tags](/architecture/offering-and-activation/#tags)), is an **experimental**
+signal for point 1: a user or an agent can see that the governance in force changed. A registration also
+lists the activations it changes, in `notices.activationsAffected`. Both detect a change; neither records
+what applied before it, and neither lets anyone refuse or defer one. The fingerprint is not the final
+semantics of update or adoption ([#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73)).
+Provenance (point 1) and limitation 2 are open questions, decided after use
+([open questions, rows 35 and 36](/plans/open-questions/)).
 
 ## Operating risks
 
@@ -114,10 +129,8 @@ These come from the assessment. The operator named #349, and the port handling i
 First Light runs on an exact baseline, rebuildable from its commits. The operator relayed it on
 2026-12-01 from the First Light planning session. A change of any value below is a new baseline, recorded here with its date.
 
-> **Provisional.** The baseline holds until the I0 split,
-> [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361), lands. Then the
-> spec-kitty-open-packs row becomes the merge commit that closes it. The reproduction below then falls
-> away; its validate check still applies to that commit.
+The I0 split, [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361),
+merged by rebase on 2026-12-01 at 19:50:45Z, so the spec-kitty-open-packs row names `main` at that merge.
 
 | Item | Value |
 | --- | --- |
@@ -126,7 +139,7 @@ First Light runs on an exact baseline, rebuildable from its commits. The operato
 | JDK | Temurin 25.0.5+8 LTS |
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar` (Spring Boot 4.1.1), sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | `pack-doctor` jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
-| spec-kitty-open-packs | [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361) head `e64ab36bfd491b8e187b629907ca71293c148e63`; its pack directories equal `f608be11` plus the I0 rewrite below |
+| spec-kitty-open-packs | `main` at `1c8959f246a8a20998f1fab3a13f8a95aac24d47`, where [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361) merged: the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal #361's last head `e64ab36b`, and `f608be11` plus the I0 rewrite below |
 | Configuration root | The packs `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture` and `planning-analysis`, copied into `<root>/packs/` |
 
 The jars are byte-reproducible: the Gradle 9.8.1 wrapper builds reproducible archives by default (fixed
@@ -186,6 +199,6 @@ Each issue keeps its milestone, and a comment on each records its disposition.
 | [#207](https://github.com/spec-kitty/spec-kitty-charter/issues/207), [#211](https://github.com/spec-kitty/spec-kitty-charter/issues/211), [#212](https://github.com/spec-kitty/spec-kitty-charter/issues/212), [#214](https://github.com/spec-kitty/spec-kitty-charter/issues/214) | Overlap the I1 quickstart: folded into it or pointed at from it |
 | [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217), [#223](https://github.com/spec-kitty/spec-kitty-charter/issues/223) | Deferred behind the I2 minimal interface (R4) |
 | [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632) | The spec-kitty-open-packs#358 transfer stays separate from I0 (R3) |
-| [#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73) | The fingerprint is First Light's experimental mitigation for limitation 1, not final semantics |
+| [#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73) | The fingerprint is First Light's experimental change signal for R5 point 1, not final semantics |
 | [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) | A First Light operating risk: hand edits while registration is on |
 | [#685](https://github.com/spec-kitty/spec-kitty-charter/issues/685) | First Light usage decides |
