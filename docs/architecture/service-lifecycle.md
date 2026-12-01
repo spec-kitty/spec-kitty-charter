@@ -2,7 +2,7 @@
 title: Service lifecycle
 description: How the charter service runs — in the local deployment option, a daemon per worktree, loopback only, a capability credential, source fingerprints for freshness, and failing closed.
 doc_status: draft
-updated: 2026-11-11T00:00:00Z
+updated: 2026-12-01T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -15,6 +15,7 @@ related:
   - adr/0038-one-configuration-root-a-directory-per-domain
   - adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions
   - adr/0061-one-replica-per-deployment
+  - plans/first-light
 audience:
   - profile: charter-service-contributor
     guidance_text: Read this for scope, binding, freshness and fallback of the running service.
@@ -47,6 +48,34 @@ Under the `container` profile, the service reads `application-container.yaml`:
 - **Health check.** `GET /actuator/health` answers up or down without the token. Every other path needs it.
 - **One replica.** A deployment runs one replica ([ADR-0061](/adr/0061-one-replica-per-deployment/)).
 - **How-to.** [Run the service in a container](/guides/run-in-a-container/).
+
+## First Light: one service per person
+
+[First Light](/plans/first-light/) is an operational experiment that runs the local option outside
+this design. The operator ruled its scope on 2026-12-01: a per-person standalone service, built from
+charter `main`. It does not change the sections below. It departs from them as follows, for the
+experiment only. The port, token and registration settings are the R6 baseline
+([First Light, Baseline](/plans/first-light/#baseline-r6)); the rest of the start script is planned, not
+ruled:
+
+- **Scope.** One service per person, kept running across projects and sessions, instead of one per
+  worktree. The answers then come from that person's packs and activations, not a worktree's.
+- **Who starts it.** The person, with a start script, instead of core's launcher. It needs no
+  launcher ([#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70)) and no cutover
+  ([#69](https://github.com/spec-kitty/spec-kitty-charter/issues/69)).
+- **Port and token.** The service keeps port 0, so it takes a free port at each start; the script
+  reads that port from the `Tomcat started on port N` log line into a file. The script exports the
+  token from a private mode-600 file as `CHARTER_WORKTREE_TOKEN`; the service still reads the token
+  only from the environment. The binding and access rules below hold unchanged.
+  A service kept running across projects gives a port squatter longer to receive the token; the
+  residual risk is local processes that run as the same user.
+- **Registration.** The script turns on registration (`charter.registration.enabled`, off by
+  default) and the filesystem pack source. A hand edit under the configuration root while a
+  registration commits is then a second writer ([One writer per pack](#one-writer-per-pack)).
+- **Two stated limitations (R5).** A pack update can change the guidance in force for an existing
+  activation with no explicit adoption; `governanceFingerprint` shows the change as an experimental
+  mitigation. One unreadable file refuses every read ([Freshness](#freshness)). Both are open
+  questions ([35 and 36](/plans/open-questions/); [First Light, Known limitations](/plans/first-light/#known-limitations-r5)).
 
 ## One service per worktree
 
@@ -88,11 +117,16 @@ lower-impact items.
   start one daemon per worktree, but the launcher is not built yet
   ([#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70)). The service has no cross-process
   lock of its own. A fail-fast guard is [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349).
+  First Light, where the person starts the service, carries this as an operating risk.
 
 ## Who starts it
 
 The core's `specify_cli` layer launches, locates and stops the service, and hands the seam
-an endpoint and a credential. The seam never manages the process.
+an endpoint and a credential. The seam never manages the process. Core is the adapting consumer:
+a launcher or lifecycle assumption in core must not change the service's contract, unless the service
+itself violates a guarantee, which core escalates with evidence
+([Roadmap, Core adapts to the contract](/plans/roadmap/#core-adapts-to-the-contract); operator,
+2026-12-01).
 
 The service always runs as a **daemon**, in CI too: started on first use in a worktree, stopped
 after an idle period and when the worktree is removed. Because the seam receives only an
@@ -127,7 +161,9 @@ rules below are how this one is scoped to its worktree.
   `Charter-Source-Fingerprint`, once, and no refusal does. The seam refuses a service whose
   `major.minor` does not match the contract it was built against.
 - The MCP adapter does not ship until a decision defines who may call it and how; the
-  expected answer reuses this model (loopback, Host check, worktree-scoped token).
+  expected answer reuses this model (loopback, Host check, worktree-scoped token). First Light
+  puts a minimal read-only agent script first and decides on an adapter after use (operator,
+  2026-12-01).
 
 ## Freshness
 
@@ -158,7 +194,8 @@ rules below are how this one is scoped to its worktree.
 - The first digest covers every pack, so a pack holding a file the fingerprint covers that cannot be
   read or a directory that cannot be listed refuses every read with 500 `pack_unreadable`, a read of a
   healthy pack included. A pack directory that is removed simply stops being listed (ADR-0038). A file
-  that vanishes while a pack is walked, as in an atomic save, is not an error.
+  that vanishes while a pack is walked, as in an atomic save, is not an error. First Light runs with
+  this as a stated limitation; whether to narrow it is [open question 36](/plans/open-questions/).
 - Refresh is not served in this version. Reads verify their inputs on every call, and mutation
   operations will rebuild the graph atomically.
 - Ordinary reads make no network calls.

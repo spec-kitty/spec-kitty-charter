@@ -1,0 +1,173 @@
+---
+title: First Light
+description: First Light, a standalone operational experiment where each person runs their own charter service built from main, with its increments, limitations and exact baseline.
+doc_status: draft
+updated: 2026-12-01T00:00:00Z
+type: Plan
+kind: Planning
+related:
+  - architecture/service-lifecycle
+  - architecture/offering-and-activation
+  - plans/roadmap
+  - plans/milestones
+  - plans/open-questions
+audience:
+  - profile: charter-service-contributor
+    guidance_text: Read this for what First Light needs from the service, what it does not depend on, and the baseline it runs on.
+  - profile: individual-developer
+    guidance_text: Read this for what is planned before you run your own charter service, and the two limitations to expect once it runs.
+---
+
+# First Light
+
+First Light is a standalone operational experiment: each person runs their own charter service, built
+from charter `main`, and uses it with their agents for real work. It is planned, not running yet.
+
+The operator ruled on its scope on 2026-12-01. This page cites those rulings as R1 and R3 to R6. R2, the
+compatibility study, is recorded in the First Light S1 plan
+([#689](https://github.com/spec-kitty/spec-kitty-charter/pull/689)), not on this page. The [Core reference](#core-reference) is a further operator ruling of the same
+date. Everything else comes from the assessment behind the rulings and is planned, not ruled. That
+assessment ran a service built from charter `acb4b140` with spec-kitty-open-packs `f608be11`, with no Spec
+Kitty core. The baseline uses both, with the I0 rewrite applied to `f608be11`; see [Baseline](#baseline-r6).
+
+## What it is (R1)
+
+- **One service per person**, not per worktree. It is kept running across projects and sessions.
+- **Built from charter `main`.** It runs an internal build, not a release.
+- **Standalone.** It needs no core, no launcher and no cutover.
+- **Local.** It binds to loopback, packs are read from the local disk, and a start script reads the
+  token from a private file into the environment.
+
+It does not change the target design. The [Service lifecycle](/architecture/service-lifecycle/) still
+describes one service per worktree, started by core; First Light is an operating mode beside it, for
+the experiment only.
+
+## Increments
+
+| Increment | What | Where |
+| --- | --- | --- |
+| **I0. Make the content readable** (R3) | Only the content part of [spec-kitty-open-packs#358](https://github.com/spec-kitty/spec-kitty-open-packs/issues/358): the directive-code rewrite and the manifest restamp. Then current spec-kitty-open-packs content loads in current charter `main` | spec-kitty-open-packs |
+| **I1. A personal start** (R4) | A start script, a one-page quickstart and an internal build of charter `main`, paired with the I0 spec-kitty-open-packs commit | This repository |
+| **I2. Agent access** (R4) | A minimal, read-only agent script over a few calls: what is in force, the context for a task, an artifact with its text, a role's profile, and why an artifact applies | This repository |
+| **I3. Fix what usage finds** (not ruled) | A usage log, reviewed after two weeks of use | Either |
+
+- **R3.** The rest of spec-kitty-open-packs#358, the transfer of validation responsibility to the
+  charter (the gate, the pin and the retirement of the Python rules), stays separate from I0. It
+  continues under [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549) and
+  [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632).
+- **R4.** The I1 and I2 scopes are proportionate. A minimal interface and real usage come before an
+  MCP adapter ([open question 7](/plans/open-questions/)).
+
+## Known limitations (R5)
+
+First Light runs with two limitations, stated rather than fixed:
+
+1. **A pack update can change the guidance in force for an existing
+   [active charter](/glossary/charter/#active-charter) with no explicit adoption.** The service today holds
+   one version of each pack (the side-by-side versions of ADR-0033 decision 7 are not built). Re-registering a pack changes, at once, every activation whose
+   [closure](/architecture/offering-and-activation/#the-closure-read) holds it and that names it
+   without a version. An activation that pins the old version does not stay on it: its per-artifact and preset
+   writes are refused `422 activation_invalid` (`version_not_held`) until the client replaces it with
+   `replaceActivation`.
+2. **Malformed pack content can block unrelated offering reads.** One file in any configured pack
+   that cannot be read makes every read answer 500 `pack_unreadable`, a read of a healthy pack
+   included ([Service lifecycle, Freshness](/architecture/service-lifecycle/#freshness); ADR-0018,
+   amendment of 2026-10-24).
+
+The `governanceFingerprint` of an activation, the digest of the packs of its closure
+([Offering and activation, Tags](/architecture/offering-and-activation/#tags)), is the **experimental**
+mitigation for limitation 1: a user or an agent can see that the governance in force changed. A
+registration also lists the activations it changes, in `notices.activationsAffected`. Both detect a
+change; neither lets anyone refuse or defer one. The fingerprint is not the final semantics of update
+or adoption ([#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73)). Both limitations are
+open questions, decided after use ([open questions, rows 35 and 36](/plans/open-questions/)).
+
+## Operating risks
+
+These come from the assessment. The operator named #349, and the port handling is the R6 baseline.
+
+- **Hand edits while registration is on.** A hand edit to a pack directory under the configuration
+  root while a registration commits that pack can be lost, and nothing refuses a second writer
+  ([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349);
+  [One writer per pack](/architecture/service-lifecycle/#one-writer-per-pack)). Edit a pack in its
+  source directory and register it again.
+- **A long-running service widens the port-squatter risk.** Under the launcher, a service lives for
+  one worktree session. A service kept running across projects gives a process that squats its port
+  longer to receive the token. The service keeps port 0, so the operating system picks a free port at
+  each start; the start script reads it from the service's log into a file, and clients read the port
+  from there. The residual risk is local processes that run as the same user.
+- **Content and service move together.** A schema change in charter can break published content,
+  and limitation 2 then takes the whole offering down. Each First Light baseline pairs one charter
+  build with one spec-kitty-open-packs commit.
+
+## Baseline (R6)
+
+First Light runs on an exact baseline, rebuildable from its commits. The operator relayed it on
+2026-12-01 from the First Light planning session. A change of any value below is a new baseline, recorded here with its date.
+
+> **Provisional.** The baseline holds until the I0 split,
+> [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/issues/361), lands. Then the
+> spec-kitty-open-packs row becomes the merge commit that closes it. Steps 1 and 2 of the rewrite below
+> fall away; the validate check of step 3 still applies to that commit.
+
+| Item | Value |
+| --- | --- |
+| Charter commit | `main` at `acb4b140b0a69172556ad168fe66f54be82297d5` |
+| Build | `./gradlew :deployable:bootJar :pack-doctor:packDoctorJar` on Java 25, with strict dependency verification |
+| JDK | Temurin 25.0.5+8 LTS |
+| Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar` (Spring Boot 4.1.1), sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
+| `pack-doctor` jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
+| spec-kitty-open-packs | `f608be11b7199ec757a0bcb3643766fe1221e2ac`, plus the I0 rewrite below; the resulting tree is `af3730a6e85889c84c92682a13e052d88c95da78` |
+| Configuration root | The packs `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture` and `planning-analysis`, copied into `<root>/packs/` |
+
+The jars are not byte-reproducible: their entries carry build timestamps. A rebuild is therefore checked
+by its charter commit, not by its sha256; the sha256 values identify the jars handed out.
+
+**The I0 rewrite, until spec-kitty-open-packs#361 lands.**
+
+1. Rewrite the short directive codes in the agent profiles (FR-001): 101 values in 24 profiles,
+   `[q::]NNN` to `[q::]DIRECTIVE_NNN`.
+2. Run `pack-doctor remediate`, from the jar above, over the 11 packs the rewrite changed.
+3. Check the tree is `af3730a6e85889c84c92682a13e052d88c95da78`. Then
+   `pack-doctor validate --config-root . --round-trip --full` reports 0 violations over 19 packs, with all
+   five checks run and nothing skipped.
+
+Run `pack-doctor` under `LC_ALL=C.UTF-8`.
+
+**Service settings.**
+
+- `CHARTER_WORKTREE_TOKEN` in the environment, read from a mode-600 file made with `openssl rand -hex 32`.
+- `--configRootLocation=<root>`
+- `--charter.registration.enabled=true`
+- `--charter.registration.staging-dir=<staging>`
+- `--charter.pack-sources.filesystem.enabled=true`
+- `--charter.pack-sources.filesystem.root=<packs-src>`
+- Every other default is left as it is: bound to `127.0.0.1`, port 0 and the `/api/v1` base path. The port
+  the service takes is read from its `Tomcat started on port N` log line into a file.
+
+**Smoke test.** `/api/v1/info` answers 200, `/api/v1/offering` answers 200, and a request without the token answers 401.
+As a control, one agent profile with a short directive code makes `/api/v1/offering` answer 500 `pack_unreadable`
+(limitation 2).
+
+## Core reference
+
+Legacy rc9 compatibility is not a concern for charter or spec-kitty-open-packs; core adjusts to them
+(operator ruling, 2026-12-01; [Core adapts to the contract](/plans/roadmap/#core-adapts-to-the-contract)).
+For integration research only, the core reference is core `main` at
+`538f41cfcfec932069fdd65816f4958124aeda9b` (version string `4.0.0rc9`, untagged).
+
+## Issue dispositions (operator, 2026-12-01)
+
+Each issue keeps its milestone, and a comment on each records its disposition.
+
+| Issue | Disposition for First Light |
+| --- | --- |
+| [#69](https://github.com/spec-kitty/spec-kitty-charter/issues/69), [#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70) | Not needed: First Light runs a per-person standalone service and does not depend on the launcher or the cutover |
+| [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45), [#196](https://github.com/spec-kitty/spec-kitty-charter/issues/196), [#468](https://github.com/spec-kitty/spec-kitty-charter/issues/468) | Not needed: First Light uses an internal build; the release slice (slice D) stays as it is |
+| [#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234), [#452](https://github.com/spec-kitty/spec-kitty-charter/issues/452) | Not needed for First Light |
+| [#207](https://github.com/spec-kitty/spec-kitty-charter/issues/207), [#211](https://github.com/spec-kitty/spec-kitty-charter/issues/211), [#212](https://github.com/spec-kitty/spec-kitty-charter/issues/212), [#214](https://github.com/spec-kitty/spec-kitty-charter/issues/214) | Overlap the I1 quickstart: folded into it or pointed at from it |
+| [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217), [#223](https://github.com/spec-kitty/spec-kitty-charter/issues/223) | Deferred behind the I2 minimal interface (R4) |
+| [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632) | The spec-kitty-open-packs#358 transfer stays separate from I0 (R3) |
+| [#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73) | The fingerprint is First Light's experimental mitigation for limitation 1, not final semantics |
+| [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) | A First Light operating risk: hand edits while registration is on |
+| [#685](https://github.com/spec-kitty/spec-kitty-charter/issues/685) | First Light usage decides |

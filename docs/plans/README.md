@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Plans
 description: Forward-looking work for the charter service — the bootstrap roadmap, the questions still open and dated engineering notes that feed decisions.
 doc_status: draft
-updated: 2026-11-25T00:00:00Z
+updated: 2026-12-01T00:00:00Z
 type: Plan
 kind: Hub
 audience:
@@ -22,6 +22,8 @@ Future work for this repository. The target design lives in
   the overhaul: scenarios and boundary first, then the published OpenAPI contract.
 - [Roadmap](/plans/roadmap/) — the bootstrap steps, from the contract skeleton to a shadow
   read, and how they line up with the core's seam work (epic spec-kitty#6099).
+- [First Light](/plans/first-light/) — the standalone operational experiment: one charter service per person,
+  built from `main`, with its increments, two stated limitations and its exact baseline.
 - [Milestones](/plans/milestones/) — the tracker's milestones (4.x cutover, post-cutover,
   backlog), what closes each one, and which issue goes where.
 - [Open questions](/plans/open-questions/) — decisions this design depends on that nobody has
