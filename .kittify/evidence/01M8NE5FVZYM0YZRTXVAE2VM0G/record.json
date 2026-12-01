@@ -1,0 +1,8 @@
+{
+  "event": "completed",
+  "invocation_id": "01M8NE5FVZYM0YZRTXVAE2VM0G",
+  "completed_at": "2026-11-30T08:00:11.874026+00:00",
+  "outcome": "done",
+  "closed_by": "agent",
+  "evidence_ref": "/tmp/claude-0/-home-user-spec-kitty-charter/8421177c-e212-5a6c-a5b9-3f06792e86c3/scratchpad/op-evidence.md"
+}
