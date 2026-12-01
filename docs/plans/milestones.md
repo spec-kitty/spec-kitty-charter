@@ -2,7 +2,7 @@
 title: Milestones
 description: The tracker's milestones, what closes each one, and the proposed distribution of the open spec-kitty-charter issues across them.
 doc_status: draft
-updated: 2026-11-11T00:00:00Z
+updated: 2026-12-01T00:00:00Z
 type: Plan
 kind: Planning
 related:
@@ -10,6 +10,7 @@ related:
   - plans/overhaul-approach
   - architecture/strangler-transition
   - adr/0055-cutover-sequencing-the-java-service-first
+  - plans/first-light
 audience:
   - profile: charter-service-contributor
     guidance_text: Read this to find which milestone an issue belongs to and what has to close before the cutover.
@@ -59,6 +60,11 @@ The operator set this definition on 2026-10-19 and refined how the cutover happe
 
 Stage 1, the import move of core ADR `2026-10-12-2` (D-2), is done in core (spec-kitty#6188).
 Core makes adopting the charter activation contract a 4.0 GA deliverable (spec-kitty#6518).
+
+**First Light is not a milestone.** [First Light](/plans/first-light/) is an operational experiment
+beside the milestones (operator, 2026-12-01). It moves no issue between milestones. Its rulings are
+recorded on the issues it touches, and [First Light](/plans/first-light/#issue-dispositions-operator-2026-12-01)
+lists them.
 
 ## Distribution
 

@@ -2,7 +2,7 @@
 title: Charter service bootstrap roadmap
 description: The bootstrap steps for the charter service, from the contract skeleton and Gradle build to a read shadow, aligned with the core's seam work.
 doc_status: draft
-updated: 2026-11-14T00:00:00Z
+updated: 2026-12-01T00:00:00Z
 type: Plan
 kind: Planning
 related:
@@ -15,6 +15,7 @@ related:
   - adr/0059-switch-gate-cascade-edges-and-activation-rulings
   - plans/engineering-notes/service-usability-run-2026-11-09
   - plans/next-slices-2026-11-12
+  - plans/first-light
 audience:
   - profile: charter-service-contributor
     guidance_text: Read this for the next checkable step and what it depends on.
@@ -31,7 +32,8 @@ Each step ends in something checkable. The cutover is built in two phases
   answers the cutover reads and writes from its own Java domain. None of it answers a production read, so it does not
   wait for core.
 - **Phase 2, core's integration (steps 6 and 7).** Core vendors the client, builds the proxy and starts the shadow.
-  It waits for phase 1.
+  It waits for phase 1. Core adapts to the contract, unless the contract itself is at fault
+  ([Core adapts to the contract](#core-adapts-to-the-contract)).
 
 The seam work is the import-move precondition of core ADR [`2026-10-12-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (D-2). It is done:
 spec-kitty#6188 moved the imports onto the offering seam, as core ADR
@@ -95,6 +97,13 @@ an architecture and planning review of the plan pages against `main`, the tracke
   them, and #104 covers the template catalog. PR #472 took only the item-link half of #450, so its action-context
   scoping half is still open. #469 asks the activation to link its graph and an action-context template.
 
+## First Light
+
+[First Light](/plans/first-light/) runs beside the steps and slices, not on the cutover path. Each person
+runs a standalone service built from charter `main`, on an exact baseline (operator, 2026-12-01). It needs
+neither the launcher (#70) nor the cutover (#69), and it uses an internal build, so the release slice
+(slice D) stays as it is. Its increments, limitations and issue dispositions are on its page.
+
 ## Toward a service core can use
 
 The slices, in order. Each ticket carries a `slice:A` to `slice:G` label next to its milestone, and each slice has
@@ -105,7 +114,7 @@ each slice and the reasons for the order are in [Next slices after the 2026-11-1
 |---|---|---|---|
 | **A. Every kind is readable** | Done (#492): profiles, mission types, steps, step contracts, skeletons, procedures; the template read decided (#104) | Bodies are served through the generic kind route with `_links` | — |
 | **B. Real packs register as they are** ([#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)) | Built in PR #501 (#451, #431, #432, #490; ADR-0073). Left: open-packs regenerates the manifests of `built-in`, `foundation` and `writing` (open-packs #250). The round trip over open-packs content moves to an open-packs gate (ADR-0070 amendment 2026-11-13, open-packs #252). #110 (manifest restamping) is built; a pack registered before gets a one-time `409` on its first unchanged re-registration, so send a new `pack_version`. #545 closed #509 and raised `openPacksRef` | Open-packs `main` registers unedited (proved by the open-packs gate), and the usability run's registration checks pass | open-packs #250 (#241 and #242 closed) |
-| **C. The effective step and action context match core** ([#467](https://github.com/spec-kitty/spec-kitty-charter/issues/467)) | #438 (effective step prompt), #450 (scoping of required and project directives, body links; amends ADR-0018), #97, #439, #447. *Progress 2026-11-12: built by mission `effective-step-and-action-context-01M774HB` (the ownership rule, the effective step prompt and its compose checks, every overrider named, an activatable `overrides` source); the spdd pack case waits on slice B and open-packs* | Core's 16 directives for `software-dev/implement` are explained, and each item links to its body | — |
+| **C. The effective step and action context explain every directive in force** ([#467](https://github.com/spec-kitty/spec-kitty-charter/issues/467)) | #438 (effective step prompt), #450 (scoping of required and project directives, body links; amends ADR-0018), #97, #439, #447. *Progress 2026-11-12: built by mission `effective-step-and-action-context-01M774HB` (the ownership rule, the effective step prompt and its compose checks, every overrider named, an activatable `overrides` source); the spdd pack case waits on slice B and open-packs* | Core's 16 directives for `software-dev/implement` are explained, and each item links to its body | — |
 | **D. Release machinery and clean-up** ([#468](https://github.com/spec-kitty/spec-kitty-charter/issues/468)) | #196, #45, #367, #371 left; #454, #406, #312, #47, #9 and #72 done | Its tickets close. A release is not tied to any slice: the operator cuts a 0.x release when what the contract offers suits them (ruling, 2026-11-12) | — |
 | **A2. The reads ADR-0074 added** ([#536](https://github.com/spec-kitty/spec-kitty-charter/issues/536)) | Delivered: PR #546 (#98 presets, #105 assets, #107 skills, #532, #409), and #106 glossary contexts and terms by its own Mission, `glossary-contexts-and-terms-01M7B1PP` (2026-11-14; [ADR-0076](/adr/0076-the-activation-vocabulary-reads-and-projections/) for the vocabulary reads) | Presets, assets, skills and glossary contexts are served by ADR-0074's paths, each through the ADR-0059 D1 gate | — (runs after C and D); open-packs follows #106 (the draft issue is [in the Mission research](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/glossary-contexts-and-terms-01M7B1PP/research/open-packs-draft-glossary-contexts.md)) |
 | **F. The kind taxonomy and the mission-type schema** ([#537](https://github.com/spec-kitty/spec-kitty-charter/issues/537)) | #112 (R18), #514, #520, #515 (needs a ruling), #533 | The kind table is served as data; `mission_step_contract` is retired; steps are the single authoring surface | A2 |
@@ -126,6 +135,38 @@ The action-context walk is decided in
 `/activations/{activationId}` (R9, [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103)), built in PR #448;
 its follow-up is [#450](https://github.com/spec-kitty/spec-kitty-charter/issues/450), whose scoping half slice C builds as the
 ownership rule (ADR-0018 D5 as amended 2026-11-12).
+
+## Core adapts to the contract
+
+The operator's architectural direction of 2026-12-01, verbatim:
+
+<!-- cspell:ignore authorise behaviour -->
+
+> Core is the adapting consumer of the intended Charter and Events contracts.
+> Do not modify Charter or Events semantics merely to accommodate historical Core implementation choices, internal
+> representations, lifecycle assumptions or compatibility difficulties.
+> When an incompatibility is discovered:
+>
+> 1. Establish the intended contract and the actual consumer behaviour.
+> 2. Identify which component violates its own responsibility.
+> 3. Prefer correcting Core or its adaptation layer where the incompatibility originates in Core.
+> 4. Escalate genuine defects or deficiencies in Charter or Events independently, with evidence of the violated
+>    guarantee or unmet product requirement.
+>
+> Implementation convenience is not sufficient justification for changing an upstream semantic contract.
+> This direction does not authorise additional service integration into Legacy. Respect the approved release scope and
+> component boundaries.
+> Preserve the intended architecture, not historical implementation dependencies.
+
+It applies to every incompatibility between core and the Charter or Events contracts, in either phase. The charter
+already rules that its model is canonical, that there is no compatibility with core's current formats or behavior,
+and that core aligns through the generated client (`.kittify/charter/charter.md`, "Designing during the rewrite").
+The direction extends those rules to the Events contract, adds a way to triage an incompatibility, and limits
+integration into Legacy.
+
+The operator also ruled on 2026-12-01 that Legacy rc9 compatibility is not a concern for charter or
+spec-kitty-open-packs: core adjusts to them. A core reference for integration research only is recorded on the
+[First Light](/plans/first-light/#core-reference) page.
 
 ## Before step 6
 
