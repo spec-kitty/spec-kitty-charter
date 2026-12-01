@@ -52,3 +52,6 @@ Future work for this repository. The target design lives in
   top hotspots and re-ranked actions of the [codebase assessment delta of 2026-11-25](/plans/engineering-notes/codebase-assessment-delta-2026-11-25/).
 - [Next release candidates, 2026-11-25](/plans/release-candidates-2026-11-25/) — the proposed next candidate of each
   release line, what changed since the last tags, the rehearsals on `main`, the tagging order and what gates it.
+- [First Light, S1 plan, 2026-12-01](/plans/first-light-2026-12-01/) — for the standalone First Light experiment:
+  the core findings on the spec-kitty-open-packs directive-code rewrite (I0), the reproducible baseline, the two
+  limitations, and the plan for the start script and the agent read script (I1, I2).
