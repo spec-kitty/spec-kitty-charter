@@ -52,7 +52,7 @@ The four increments, from the assessment:
 
 | Increment | Scope | Where |
 |---|---|---|
-| I0 | Only the content part of open-packs #358: the directive-code rewrite (FR-001) and the restamp (FR-002). It is split out as [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/issues/361). | open-packs |
+| I0 | Only the content part of open-packs #358: the directive-code rewrite (FR-001) and the restamp (FR-002). It is split out as [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361). | open-packs |
 | I1 | A personal start script (free port written to a file, token read from a file), a quickstart, and an internal build of `main`. | charter |
 | I2 | A minimal agent read script over five calls. | charter |
 | I3 | Fix what usage finds. | both |
@@ -152,7 +152,8 @@ appendix:
   rewrote 7 profiles into canonical form, for example from `'DIRECTIVE_047'` to `DIRECTIVE_047`.
 
 The result is byte-identical to #361 (head `e64ab36b`) in every pack directory. Only the 11
-`packs/<pack>.source.yaml` digest sidecars differ, because the scratch copy did not regenerate them.
+`packs/<pack>.source.yaml` digest sidecars, the `docs/packs/` pages and the changelog differ, because the
+scratch copy did not regenerate them; the service reads none of them.
 
 | Check over that tree | Result |
 |---|---|
@@ -176,7 +177,7 @@ verbatim.
 | JDK | Temurin 25.0.5+8 LTS |
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar`, Spring Boot 4.1.1, sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | pack-doctor jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
-| Reproducibility | A clean rebuild (`rm -rf service/*/build`, `--no-build-cache`) gave both sha256 values again. A rebuild is checked by its sha256. |
+| Reproducibility | The Gradle 9.8.1 wrapper builds reproducible archives by default. A clean rebuild (`rm -rf service/*/build`, `--no-build-cache`) gave both sha256 values again. A rebuild is checked by its sha256. |
 | open-packs | #361 head `e64ab36bfd491b8e187b629907ca71293c148e63`. Its merge commit replaces this line once #361 lands. |
 | Content in the config root | `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture`, `planning-analysis` (the built-in distribution), copied into `<root>/packs/` |
 | Personal packs | under `<packs-src>`, a directory outside `<root>`, registered with `POST /packs` from the filesystem source |
@@ -217,13 +218,20 @@ The I1 quickstart states these two limitations, and the usage log tracks them:
      First Light's activations name packs without versions, and the version opt-in and "outdated" notice
      scenarios are `@WIP` (`journey-09-upgrade-packs.feature`, "A new pack version does not change a project
      that has not opted in" and "Opting in updates the active charter to the new version").
-   - Pinning an older version under the filesystem source is not tested here.
+   - An activation that pins a version the service no longer holds does not stay on it: its next
+     per-artifact, preset or `replaceActivation` write drops the pin into `droppedPins` and builds on the
+     version held; only `createActivation` refuses such a pin (`activation-ruling-changes.feature`, scenario
+     "B1 - a per-artifact write drops a pin no pack holds into droppedPins, and a create refuses it"). First
+     Light did not exercise this under the filesystem source.
 2. **Malformed pack content can block unrelated offering reads.**
-   - One unreadable file in any configured pack makes `GET /offering` answer 500 for every pack
+   - One file in any configured pack that does not load makes `GET /offering` answer 500 for every pack
      (`OfferingReadService`; `offering.feature`, scenario "One unreadable file of a configured pack refuses
      the offering, while the pack-scoped read still answers"). This was reproduced above.
    - Activation reads are scoped to the activation's closure. The exception is an activation with no
      `packs`, which builds on every configured pack.
+   - Wider: a file the fingerprint covers that cannot be read (the project `config.yaml` included), or a pack
+     directory that cannot be listed, refuses every read, a read of a healthy pack included
+     ([Service lifecycle, Freshness](/architecture/service-lifecycle/#freshness)).
 
 **The mitigation is experimental.** The I2 script compares each activation's `governanceFingerprint` between
 calls. It detects a change; it does not define update semantics, and it is not final. A registration also

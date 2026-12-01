@@ -24,11 +24,12 @@ First Light is a standalone operational experiment: each person runs their own c
 from charter `main`, and uses it with their agents for real work. It is planned, not running yet.
 
 The operator ruled on its scope on 2026-12-01. This page cites those rulings as R1 and R3 to R6. R2, the
-compatibility study, is recorded in the First Light S1 plan
-([#689](https://github.com/spec-kitty/spec-kitty-charter/pull/689)), not on this page. The [Core reference](#core-reference) is a further operator ruling of the same
-date. Everything else comes from the assessment behind the rulings and is planned, not ruled. That
-assessment ran a service built from charter `acb4b140` with spec-kitty-open-packs `f608be11`, with no Spec
-Kitty core. The baseline uses both, with the I0 rewrite applied to `f608be11`; see [Baseline](#baseline-r6).
+compatibility study, is recorded in the [First Light S1 plan](/plans/first-light-2026-12-01/), not on
+this page. The [Core reference](#core-reference) is a further operator ruling of the same date. Everything
+else comes from the assessment behind the rulings and is planned, not ruled. That assessment ran a service
+built from charter `acb4b140` with spec-kitty-open-packs `f608be11`, with no Spec Kitty core. The baseline
+keeps that charter commit and takes spec-kitty-open-packs#361's head, whose pack directories equal `f608be11`
+with the I0 rewrite; see [Baseline](#baseline-r6).
 
 ## What it is (R1)
 
@@ -66,13 +67,21 @@ First Light runs with two limitations, stated rather than fixed:
    [active charter](/glossary/charter/#active-charter) with no explicit adoption.** The service today holds
    one version of each pack (the side-by-side versions of ADR-0033 decision 7 are not built). Re-registering a pack changes, at once, every activation whose
    [closure](/architecture/offering-and-activation/#the-closure-read) holds it and that names it
-   without a version. An activation that pins the old version does not stay on it: its per-artifact and preset
-   writes are refused `422 activation_invalid` (`version_not_held`) until the client replaces it with
-   `replaceActivation`.
-2. **Malformed pack content can block unrelated offering reads.** One file in any configured pack
-   that cannot be read makes every read answer 500 `pack_unreadable`, a read of a healthy pack
-   included ([Service lifecycle, Freshness](/architecture/service-lifecycle/#freshness); ADR-0018,
-   amendment of 2026-10-24).
+   without a version. An activation that pins the old version does not stay on it either: its next
+   per-artifact, preset or `replaceActivation` write drops the pin, lists it in `droppedPins` and builds on
+   the version held. Only `createActivation` refuses such a pin, `422 activation_invalid` (`version_not_held`).
+2. **Malformed pack content can block unrelated offering reads.**
+   - One file in any configured pack that does not load makes `GET /offering` answer 500 `pack_unreadable`
+     for every pack, because the offering composes every pack whole. A read scoped to one pack judges only the
+     artifact it names, and an activation's reads judge only its closure, except for an activation with no
+     `packs`, which builds on every configured pack (`offering.feature`, "One unreadable file of a configured
+     pack refuses the offering, while the pack-scoped read still answers"; `activation-register.feature`, "A
+     broken pack outside the closure is never judged").
+   - Wider: a file the fingerprint covers that cannot be read (the project `config.yaml` included), or a pack
+     directory that cannot be listed, refuses every read with 500 `pack_unreadable`, a read of a healthy pack
+     included
+     ([Service lifecycle, Freshness](/architecture/service-lifecycle/#freshness); `tactics.feature`, "A
+     missing sibling pack directory refuses a tactic read of a healthy pack").
 
 The `governanceFingerprint` of an activation, the digest of the packs of its closure
 ([Offering and activation, Tags](/architecture/offering-and-activation/#tags)), is the **experimental**
@@ -106,9 +115,9 @@ First Light runs on an exact baseline, rebuildable from its commits. The operato
 2026-12-01 from the First Light planning session. A change of any value below is a new baseline, recorded here with its date.
 
 > **Provisional.** The baseline holds until the I0 split,
-> [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/issues/361), lands. Then the
-> spec-kitty-open-packs row becomes the merge commit that closes it. Steps 1 and 2 of the rewrite below
-> fall away; the validate check of step 3 still applies to that commit.
+> [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361), lands. Then the
+> spec-kitty-open-packs row becomes the merge commit that closes it. The reproduction below then falls
+> away; its validate check still applies to that commit.
 
 | Item | Value |
 | --- | --- |
@@ -117,18 +126,21 @@ First Light runs on an exact baseline, rebuildable from its commits. The operato
 | JDK | Temurin 25.0.5+8 LTS |
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar` (Spring Boot 4.1.1), sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | `pack-doctor` jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
-| spec-kitty-open-packs | `f608be11b7199ec757a0bcb3643766fe1221e2ac`, plus the I0 rewrite below; the resulting tree is `af3730a6e85889c84c92682a13e052d88c95da78` |
+| spec-kitty-open-packs | [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361) head `e64ab36bfd491b8e187b629907ca71293c148e63`; its pack directories equal `f608be11` plus the I0 rewrite below |
 | Configuration root | The packs `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture` and `planning-analysis`, copied into `<root>/packs/` |
 
-The jars are not byte-reproducible: their entries carry build timestamps. A rebuild is therefore checked
-by its charter commit, not by its sha256; the sha256 values identify the jars handed out.
+The jars are byte-reproducible: the Gradle 9.8.1 wrapper builds reproducible archives by default (fixed
+entry timestamps and order), nothing in `build-logic` adds build info or dates, and a clean rebuild on the
+same JDK gave both sha256 values again. A rebuild is therefore checked by its sha256.
 
-**The I0 rewrite, until spec-kitty-open-packs#361 lands.**
+**Reproducing the row from `f608be11`, until spec-kitty-open-packs#361 lands.**
 
 1. Rewrite the short directive codes in the agent profiles (FR-001): 101 values in 24 profiles,
    `[q::]NNN` to `[q::]DIRECTIVE_NNN`.
 2. Run `pack-doctor remediate`, from the jar above, over the 11 packs the rewrite changed.
-3. Check the tree is `af3730a6e85889c84c92682a13e052d88c95da78`. Then
+3. Check the tree is `af3730a6e85889c84c92682a13e052d88c95da78`. It equals `e64ab36b` in every pack
+   directory; only the 11 `packs/<pack>.source.yaml` digest sidecars, `docs/packs/` and the changelog differ,
+   and the service reads none of them. Then
    `pack-doctor validate --config-root . --round-trip --full` reports 0 violations over 19 packs, with all
    five checks run and nothing skipped.
 
@@ -137,13 +149,19 @@ Run `pack-doctor` under `LC_ALL=C.UTF-8`.
 **Service settings.**
 
 - `CHARTER_WORKTREE_TOKEN` in the environment, read from a mode-600 file made with `openssl rand -hex 32`.
+- Launched under `env -i` with only `HOME`, `PATH`, `LANG=C.UTF-8`, `TZ=UTC` and the token, so a user's
+  `SERVER_*`, `SPRING_*` or `CHARTER_*` variables (`SPRING_PROFILES_ACTIVE=container` would bind
+  `0.0.0.0:8080`) cannot override the flags.
 - `--configRootLocation=<root>`
+- `--server.address=127.0.0.1`
+- `--server.port=0`
+- `--spring.config.location=classpath:/application.yaml`
 - `--charter.registration.enabled=true`
 - `--charter.registration.staging-dir=<staging>`
 - `--charter.pack-sources.filesystem.enabled=true`
 - `--charter.pack-sources.filesystem.root=<packs-src>`
-- Every other default is left as it is: bound to `127.0.0.1`, port 0 and the `/api/v1` base path. The port
-  the service takes is read from its `Tomcat started on port N` log line into a file.
+- Every other default is left as it is, the `/api/v1` base path included. The port the service takes is
+  read from its `Tomcat started on port N` log line into a file.
 
 **Smoke test.** `/api/v1/info` answers 200, `/api/v1/offering` answers 200, and a request without the token answers 401.
 As a control, one agent profile with a short directive code makes `/api/v1/offering` answer 500 `pack_unreadable`

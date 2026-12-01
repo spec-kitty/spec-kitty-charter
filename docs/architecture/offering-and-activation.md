@@ -269,17 +269,19 @@ five operations declare that `400`. Every other answer comes from one flow (`Act
    it were not there, and keeps it. Only a deactivate adds a deny entry, so only `deactivateActivationArtifact`
    declares `409`. `createActivation` and `replaceActivation` judge the whole document they are sent.
 
-   A stale id is dropped on write ([ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/#amendment-2026-11-06)
-   A5). Before the write computes anything, it removes from the stored document every id the closure no longer
-   holds (a pack upgrade removed it), in `selected`, `deactivated` and `missionTypes`, and reports them in
-   `dropped`. A dropped id is a change, so such a write is never a no-op and answers a new revision. An unselect or a
-   re-activate whose path names a stale id the stored list still holds is such a write: `200`, the id in `dropped`
-   only, a new revision. A select or a deactivate of an id the closure no longer holds is still
+   A stale id is dropped on write
+   ([ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/#amendment-2026-11-06) A5). Before
+   the write computes anything, it removes from the stored document every id the closure no longer holds (a
+   pack upgrade removed it), in `selected`, `deactivated` and `missionTypes`, and reports them in `dropped`. A
+   dropped id is a change, so such a write is never a no-op and answers a new revision. An unselect or a
+   re-activate whose path names a stale id the stored list still holds is such a write: `200`, the id in
+   `dropped` only, a new revision. A select or a deactivate of an id the closure no longer holds is still
    `404 artifact_not_found` (step 4), as is an unselect or a re-activate of an id in neither the closure nor the
-   stored list, and those writes drop nothing. An unknown pack
-   or a pinned version the closure does not hold is not dropped: every per-artifact and preset write stays
-   `422 activation_invalid` (`unknown_pack`, `version_not_held`), and the client recovers with `replaceActivation`.
-   `createActivation` and `replaceActivation` drop nothing: an unknown id in the body the client sends is `422`.
+   stored list, and those writes drop nothing. An unknown pack is not dropped: every per-artifact and preset
+   write stays `422 activation_invalid` (`unknown_pack`), and the client recovers with `replaceActivation`. A
+   pinned version the closure does not hold is dropped by every write but a create and listed in `droppedPins`
+   (B1); `createActivation` refuses it (`version_not_held`). `createActivation` and `replaceActivation` drop
+   no artifact id: an unknown id in the body the client sends is `422`.
 
 A per-artifact write has no body list for a pointer to index, so a `422` the document's rules raise on the computed
 document points at the whole request (`""`), and keeps the codes and the details.

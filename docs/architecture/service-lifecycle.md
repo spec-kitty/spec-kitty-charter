@@ -72,10 +72,12 @@ ruled:
 - **Registration.** The script turns on registration (`charter.registration.enabled`, off by
   default) and the filesystem pack source. A hand edit under the configuration root while a
   registration commits is then a second writer ([One writer per pack](#one-writer-per-pack)).
-- **Two stated limitations (R5).** A pack update can change the guidance in force for an existing
-  activation with no explicit adoption; `governanceFingerprint` shows the change as an experimental
-  mitigation. One unreadable file refuses every read ([Freshness](#freshness)). Both are open
-  questions ([35 and 36](/plans/open-questions/); [First Light, Known limitations](/plans/first-light/#known-limitations-r5)).
+- **Two stated limitations (R5).** A pack update can change the guidance in force for an existing activation
+  with no explicit adoption; `governanceFingerprint` shows the change as an experimental mitigation. One file
+  that does not load refuses the offering for every pack, while pack-scoped and activation reads judge only
+  what they name; a file the fingerprint cannot read refuses every read ([Freshness](#freshness)). Both are
+  open questions ([35 and 36](/plans/open-questions/); [First Light, Known
+  limitations](/plans/first-light/#known-limitations-r5)).
 
 ## One service per worktree
 
