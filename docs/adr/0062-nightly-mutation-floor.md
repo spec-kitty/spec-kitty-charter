@@ -2,7 +2,7 @@
 title: "ADR-0062: Weekly mutation floor"
 description: "The scheduled PIT run stops being an experiment: each mutated module and packs group has a fixed floor that turns the weekly run red, never a pull request."
 doc_status: active
-updated: 2026-11-25T00:00:00Z
+updated: 2026-11-30T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-05'
 type: ADR
@@ -491,6 +491,7 @@ shard (infra.storage with infra.archive) went from 40 to 78 minutes.
   [#657](https://github.com/spec-kitty/spec-kitty-charter/issues/657): land the parts with storage at risk, let #530
   and #531 make its mutants cheaper first, and split `infra.storage`, one flat package, into class-pattern parts if a
   weekly run takes it over about 95 minutes.
+  Superseded in part by the 2026-11-30 amendment below (#686).
 - **Routing, first measured.** `:routing` joined the run without a measured first floor: its floor of 90 came with
   `aa1ae67b`, and the weekly run of 2026-11-23 measured it at 66 of 79 (83.5 %). The operator ruled on 2026-11-25 to
   keep 90 and add the missing tests: #655 strengthens two existing tests, and a narrowed local run measured 74 of 79
@@ -498,3 +499,41 @@ shard (infra.storage with infra.archive) went from 40 to 78 minutes.
   ([routing survivor triage](/plans/engineering-notes/routing-survivor-triage-2026-11-25/)).
 - **Not done.** The minion JVM flags (#530) and the test fixes of #531 remain open; they cut the cost of a mutant, where
   this change only spreads the mutants over runners, a group's parts included.
+
+## Amendment, 2026-11-30 (#686): class-name pattern parts, and packs.domain in three parts
+
+Status: Accepted, as an amendment of this accepted ADR, under the PIT-tuning exception. No floor is moved.
+
+- **Why.** The first weekly run with six shards (46342756448, 2026-11-30) was green, but the packs-domain shard's
+  mutation step took 107 of its 110 minutes, from 60 on 2026-11-25, as ADR-0082 moved walks and rules into
+  `packs.domain`. A slow runner would time it out, and `domain+application` would have no report again (#644).
+- **Parts by class-name pattern.** A part entry is now a package (with its sub-packages) or a class-name pattern
+  `<package>.[X-Y]*`: the top-level classes directly in that package whose simple name starts with a capital from `X`
+  to `Y`, with their nested classes. A class belongs to the part with the **most specific** entry that holds it: a
+  pattern before its package, a sub-package before its parent. This replaces the nesting refusal that came with the
+  parts of 2026-11-25 (#644). The part that names a group package holds the rest of it, so every class of the
+  group lies in a part, new sub-packages and names no pattern covers included. The partition is refused, at
+  configuration, when two parts hold the same classes (the same package, or overlapping patterns of one package), when
+  a group package is not named by exactly one part, when an entry lies outside the group or inside its excludes, or
+  when a part names classes inside another part's package that lies inside its own (that part's shard excludes the
+  other's package, and PIT cannot take a class back in).
+- **Exactly one part, per mutant.** A part's shard scores a mutant only when its part is the one that holds it;
+  nothing is counted twice. On a mutant another part holds, the shard fails the check with one line per class, naming
+  that part. A pattern holds whatever its PIT glob takes, a capitalized sub-package included, and a package entry may
+  not be capitalized, so the shard that mutates a class is the part that holds it. A class no part holds cannot occur:
+  the part that names a group package holds the rest of it, and configuration refuses a partition that leaves a gap. A
+  whole-module run scores the group whole, by its packages, and needs no part.
+- **One shard, one part of a group.** `-PmutationGroups` refuses groups or parts whose excludes would drop each
+  other's classes, such as two parts of one group, or `infra.storage` with `storage.rules`.
+- **PIT scope of a part.** A package entry mutates `<package>.*`, a pattern one glob per capital (`<package>.A*` and so
+  on: PIT's globs have only `*` and `?`). A part also excludes every other part's entry inside its own packages.
+- **Change.** `domain+application` runs as five parts: `domain` (the rest of `packs.domain`: classes P to Z, other
+  names and the other sub-packages), `domain.a-o` (its top-level classes A to O), `domain.rules`, `application`, and
+  `storage.rules` (`infra.storage.rules`, renamed from `rules`, and its shard from packs-rules to packs-storage-rules,
+  so that the two rules parts read apart). On the run of
+  2026-11-30 the three domain parts carry about 41, 29 and 30 % of the domain shard's 20 931 test runs. The run has
+  eight shards, and `MutationWorkflowGuardTest` holds them to the parts `:packs` declares. Floors, the PIT scope, the
+  cron and the 120/110-minute budget are unchanged.
+- **#657.** `infra.storage` can now be split the same way, for example `part("rest", "...infra.storage")` and
+  `part("a-k", "...infra.storage.[A-K]*")`, once a weekly run takes packs-storage over about 95 minutes (84 on
+  2026-11-30).
