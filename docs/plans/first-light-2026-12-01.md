@@ -35,9 +35,11 @@ assessment is a private page of the operator's, so the rulings are restated here
   [spec-kitty-open-packs#358](https://github.com/spec-kitty/spec-kitty-open-packs/issues/358) is a separate
   undertaking.
 - **R4:** the I1 and I2 scopes below are proportionate. Prefer a minimal interface and real usage before MCP.
-- **R5:** record two limitations; the fingerprint is an experimental mitigation. Section 3 records the first
-  as intended live governance, after the Architect's direction of the same day.
+- **R5:** record two limitations; the fingerprint is an experimental mitigation.
 - **R6:** give the exact distribution and configuration.
+
+The Architect's direction of the same day makes the first R5 limitation intended live governance; section 3
+records it so.
 
 This page is the S1 planning squad's output. It holds:
 
@@ -179,8 +181,8 @@ verbatim.
 | JDK | Temurin 25.0.5+8 LTS |
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar`, Spring Boot 4.1.1, sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | pack-doctor jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
-| Reproducibility | The Gradle 9.8.1 wrapper builds reproducible archives by default. A clean rebuild (`rm -rf service/*/build`, `--no-build-cache`) gave both sha256 values again. A rebuild is checked by its sha256. |
-| open-packs | `main` `1c8959f246a8a20998f1fab3a13f8a95aac24d47`: #361 merged by rebase at 2026-12-01T19:50:45Z, the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal #361's last head `e64ab36b`. |
+| Reproducibility | The jars are byte-reproducible: the Gradle 9.8.1 wrapper builds reproducible archives by default. A clean rebuild (`rm -rf service/*/build`, `--no-build-cache`) gave both sha256 values again, and so did a build at `acb4b140` on Temurin 25.0.5+8 in a fresh checkout, checked twice (2026-12-01). A rebuild is checked by its sha256. |
+| open-packs | `main` `1c8959f246a8a20998f1fab3a13f8a95aac24d47`: #361 merged by rebase on 2026-12-01 at 19:50Z, the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal `e64ab36b`, #361's head when this baseline was first set. There, this pack-doctor's `validate --round-trip --full` exits 0: 0 violations, 19 packs, 19 `file_not_held` warnings, all five checks run. |
 | Content in the config root | `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture`, `planning-analysis` (the built-in distribution), copied into `<root>/packs/` |
 | Personal packs | under `<packs-src>`, a directory outside `<root>`, registered with `POST /packs` from the filesystem source |
 | Token | `CHARTER_WORKTREE_TOKEN`, read from a mode-600 file holding `openssl rand -hex 32`. The service refuses a token passed on the command line or as a system property. |
@@ -209,17 +211,20 @@ I1's acceptance repeats this check and also checks the bind address.
 
 ## 3. R5: live governance and one limitation
 
-The I1 quickstart states these two points, and the usage log tracks them. The first is intended behavior,
-not a limitation:
+R5 asked for two limitations. After the Architect's direction of the same day, the first is recorded as
+intended behavior, not a limitation. The I1 quickstart states both, and the usage log tracks them:
 
 1. **A pack update applies at once to every [active charter](/glossary/charter/#active-charter) that names
-   the pack without a version, with no explicit adoption. This is intended: it is live governance.** The
-   Architect's direction ["Wayfinder and Charter"](https://github.com/spec-kitty/wayfinder/blob/claude/wayfinder-strategic-direction/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md) of 2026-12-01 states: "Live governance remains the
-   intended direction." What remains open is the provenance of what applied at the time: the direction asks
-   that "the relevant governance that applied to historical work" can be reconstructed, notes that "A
-   fingerprint alone does not provide reproducibility unless the referenced information remains
+   the pack without a version, with no explicit adoption. The Architect's direction makes this live
+   governance the intended behavior.** The direction, ["Wayfinder and Charter"][direction] of 2026-12-01,
+   states: "Live governance remains the intended direction." What remains open is the provenance of what applied at the time: the direction says
+   "We should be able to reconstruct the relevant governance that applied to historical work", notes that
+   "A fingerprint alone does not provide reproducibility unless the referenced information remains
    retrievable", and says: "Do not prematurely select mechanisms for historical reconstruction." This plan
-   selects none. How this relates to ADR-0033 and other accepted records is examined separately.
+   selects none. This differs from [ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/)
+   decision 7, "Upgrades are opt-in per project", and from the alternative that ADR rejects, "Upgrades apply automatically". The direction asks
+   for such differences to be examined, with "explicit supersession where necessary"; that is separate
+   work, and this plan does not settle it.
    - Reads build on the packs the service currently holds, so a newly registered version changes the
      closure's fingerprint and the activation's ETag (`effective-reads.feature`, scenario "B4 - the ETag of
      getActivation changes when a pack of the closure changes, and not for an unrelated pack").
@@ -248,6 +253,8 @@ between calls. It detects a change; it does not record what applied before it, i
 semantics, and it is not final. A registration also
 lists the activations it changes in `notices.activationsAffected`; neither signal lets anyone refuse or defer
 a change. What it misses and where it gives false alarms is listed in section 5.
+
+[direction]: https://github.com/spec-kitty/wayfinder/blob/9f8068812ba77cae79479d5ff0be515f91ad0e52/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md
 
 ## 4. I1 plan: a personal start
 
@@ -383,8 +390,8 @@ The goal: an agent reads governance through one small script, with real usage be
   - no script or quickstart is written;
   - no open-packs or core change is made.
 - **No issue is filed:**
-  - The two R5 points are recorded in section 3, as R5 asks: provenance under live governance and limitation 2
-    are decided after use.
+  - The two R5 limitations are recorded in section 3, the first as intended behavior: the provenance of what applied at the time and
+    limitation 2 are decided after use.
   - The core findings are not filed: core work is not filed before incorporation.
 
 ## Appendix: reproducing the study

@@ -23,7 +23,7 @@ Future work for this repository. The target design lives in
 - [Roadmap](/plans/roadmap/) — the bootstrap steps, from the contract skeleton to a shadow
   read, and how they line up with the core's seam work (epic spec-kitty#6099).
 - [First Light](/plans/first-light/) — the standalone operational experiment: one charter service per person,
-  built from `main`, with its increments, its live-governance point and one stated limitation (R5), and its exact baseline.
+  built from `main`, with its increments, the R5 points and its exact baseline.
 - [Milestones](/plans/milestones/) — the tracker's milestones (4.x cutover, post-cutover,
   backlog), what closes each one, and which issue goes where.
 - [Open questions](/plans/open-questions/) — decisions this design depends on that nobody has
