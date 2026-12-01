@@ -77,12 +77,22 @@ object MutationFloors {
      * A floor group: the mutants whose class lies in one of [packages] and in none of [excludes], held to [floor]
      * percent. A package matches itself and its sub-packages.
      *
-     * **Parts (#644).** A group too big for one runner declares a [partition]: named parts that split its [packages]
-     * exactly, each package in one part, so a mutant lies in exactly one part. A shard can then take one part
-     * ([part], `-PmutationGroups=<group>/<part>`); that shard scores the part but never holds it to the floor, and the
-     * summary script merges the parts' figures and scores the group once (`scripts/ci/mutation_summary.py`). A part is
-     * itself a [Group] with the part's packages, the group's excludes and floor, its [part] name and the group's
-     * [parts]; it has no partition of its own.
+     * **Parts (#644, #686).** A group too big for one runner declares a [partition]: named parts that together hold
+     * every class of the group, each class in exactly one part. A shard can then take one part ([part],
+     * `-PmutationGroups=<group>/<part>`); that shard scores the part but never holds it to the floor, and the summary
+     * script merges the parts' figures and scores the group once (`scripts/ci/mutation_summary.py`).
+     *
+     * A part lists [PartEntry] entries: a package (with its sub-packages) or a class-name pattern `<package>.[X-Y]*`,
+     * the top-level classes directly in that package whose simple name starts with a capital from `X` to `Y`, their
+     * nested classes with them. A class belongs to the part with the **most specific** entry that holds it: a pattern
+     * before its package, a sub-package before its parent. So a part that names a group package holds the rest of it,
+     * new sub-packages and names no pattern covers included, and no class is ever in no part. The partition is refused
+     * when an entry lies outside the group's packages or inside its excludes, when a group package is not named by
+     * exactly one part, or when two parts name entries that hold the same classes (the same package, or overlapping
+     * patterns of one package): each would score those mutants twice.
+     *
+     * A part is itself a [Group] with the part's entries as [packages], the group's excludes, floor and [partition],
+     * and its [part] name.
      */
     data class Group(
         val name: String,
@@ -91,34 +101,67 @@ object MutationFloors {
         val floor: Int,
         val partition: Map<String, List<String>> = emptyMap(),
         val part: String? = null,
-        val parts: List<String> = emptyList(),
     ) : Serializable {
         init {
             require(name.isNotBlank()) { "A mutation floor group needs a name" }
             require(packages.isNotEmpty()) { "Mutation floor group '$name' names no package" }
             require(floor in 0..100) { "Mutation floor group '$name' has floor $floor, which is not a percentage" }
-            partition.forEach { (partName, partPackages) ->
+            if (part == null) {
+                checkPartition()
+            } else {
+                require(partition[part] == packages) {
+                    "Mutation floor group '$name' part '$part' must carry its own entries as packages"
+                }
+            }
+        }
+
+        private fun checkPartition() {
+            val entries = partition.flatMap { (partName, partEntries) ->
                 require(PART_NAME.matches(partName)) {
                     "Mutation floor group '$name' has a part named '$partName': letters, digits, '.' and '-' only"
                 }
-                require(partPackages.isNotEmpty()) { "Mutation floor group '$name' has part '$partName' with no package" }
-                val foreign = partPackages.filter { it !in packages }
-                require(foreign.isEmpty()) {
-                    "Mutation floor group '$name' has part '$partName' naming ${foreign.joinToString()}, which is not" +
-                        " among the group's packages $packages"
+                require(partEntries.isNotEmpty()) {
+                    "Mutation floor group '$name' has part '$partName' with no package"
+                }
+                partEntries.map { text ->
+                    val entry = requireNotNull(PartEntry.parse(text)) {
+                        "Mutation floor group '$name' has part '$partName' naming '$text', which is neither a package" +
+                            " nor a class-name pattern <package>.[X-Y]* with capitals X to Y"
+                    }
+                    require(packages.any { within(entry.pkg, it) }) {
+                        "Mutation floor group '$name' has part '$partName' naming $text, which is not among the" +
+                            " group's packages $packages"
+                    }
+                    require(excludes.none { within(entry.pkg, it) }) {
+                        "Mutation floor group '$name' has part '$partName' naming $text, inside the group's excludes" +
+                            " $excludes, so it holds nothing"
+                    }
+                    partName to entry
                 }
             }
-            if (partition.isNotEmpty()) {
-                // A package holds its sub-packages: one part's package inside another's would score its mutants twice.
-                val owned = partition.flatMap { (partName, pkgs) -> pkgs.map { partName to it.removeSuffix(".*") } }
-                owned.forEach { (partName, pkg) ->
-                    owned.filter { (other, outer) -> other != partName && pkg.startsWith("$outer.") }.forEach { (other, outer) ->
+            entries.forEachIndexed { index, (partName, entry) ->
+                entries.drop(index + 1).filter { (other, rival) -> other != partName && entry.overlaps(rival) }
+                    .forEach { (other, rival) ->
                         throw IllegalArgumentException(
-                            "Mutation floor group '$name' has part '$partName' with package $pkg inside part '$other'" +
-                                "'s $outer, so its mutants would be scored twice",
+                            "Mutation floor group '$name' holds the same classes in two parts: ${entry.text} in" +
+                                " '$partName' and ${rival.text} in '$other', so their mutants would be scored twice",
+                        )
+                    }
+            }
+            // A part's shard drops, through PIT's excludedClasses, every other part's entry inside its own packages;
+            // PIT cannot take a class back in, so the part may hold nothing inside such an entry.
+            partition.keys.forEach { partName ->
+                othersInside(partName).filter { it.range == null }.forEach { other ->
+                    entriesOf(partName).filter { own -> within(own.pkg, other.pkg) }.forEach { own ->
+                        throw IllegalArgumentException(
+                            "Mutation floor group '$name' has part '$partName' naming ${own.text} inside" +
+                                " ${other.text}," +
+                                " which another part holds inside '$partName''s own package: PIT could not mutate it",
                         )
                     }
                 }
+            }
+            if (partition.isNotEmpty()) {
                 packages.forEach { pkg ->
                     val holders = partition.filterValues { pkg in it }.keys
                     require(holders.isNotEmpty()) { "Mutation floor group '$name' has package $pkg in no part" }
@@ -130,28 +173,128 @@ object MutationFloors {
             }
         }
 
+        /** The names of the group's parts, sorted. */
+        val parts: List<String> get() = partition.keys.sorted()
+
         /** The part [partName] of this group, as a group of its own (see [Group]). */
         fun part(partName: String): Group {
-            val partPackages = requireNotNull(partition[partName]) {
-                "Mutation floor group '$name' has no part '$partName' (${partition.keys.sorted().joinToString()})"
+            val partEntries = requireNotNull(partition[partName]) {
+                "Mutation floor group '$name' has no part '$partName' (${parts.joinToString()})"
             }
-            return Group(name, partPackages.sorted(), excludes, floor, part = partName, parts = partition.keys.sorted())
+            return Group(name, partEntries, excludes, floor, partition, part = partName)
         }
 
         /** The group's name, and the part it is when it is one. */
         val label: String get() = part?.let { "$name (part $it of ${parts.joinToString()})" } ?: name
 
-        fun contains(mutatedClass: String): Boolean =
-            packages.any { inPackage(mutatedClass, it) } && excludes.none { inPackage(mutatedClass, it) }
+        /**
+         * The parts that hold [mutatedClass]: those with the most specific entry that matches it. Exactly one for a
+         * class of the group (the partition is refused otherwise), none for a class outside it or in its excludes.
+         */
+        fun partsHolding(mutatedClass: String): Set<String> {
+            if (excludes.any { inPackage(mutatedClass, it) }) return emptySet()
+            val topLevel = mutatedClass.substringBefore('$')
+            val matches = partition.flatMap { (partName, partEntries) ->
+                partEntries.map { entry(partName, it) }.filter { it.holds(topLevel) }
+                    .map { partName to it.specificity }
+            }
+            val best = matches.maxOfOrNull { it.second } ?: return emptySet()
+            return matches.filter { it.second == best }.map { it.first }.toSet()
+        }
+
+        fun contains(mutatedClass: String): Boolean = when (part) {
+            null -> packages.any { inPackage(mutatedClass, it) } && excludes.none { inPackage(mutatedClass, it) }
+            else -> partsHolding(mutatedClass) == setOf(part)
+        }
+
+        /**
+         * PIT's `targetClasses` for this group: each package with its sub-packages, and each class-name pattern as one
+         * glob per capital, which PIT's globs (only `*` and `?`) can express.
+         */
+        val targetGlobs: Set<String>
+            get() = if (part == null) {
+                packages.map { "$it.*" }.toSet()
+            } else {
+                packages.flatMap { entry(part, it).globs }.toSet()
+            }
+
+        /**
+         * PIT's `excludedClasses` for this group: its excludes, and for a part, every other part's entry inside one of
+         * this part's packages, whose classes that other part holds.
+         */
+        val excludedGlobs: Set<String>
+            get() {
+                val own = excludes.map { "$it.*" }
+                if (part == null) return own.toSet()
+                return (own + othersInside(part).flatMap { it.globs }).toSet()
+            }
+
+        /** The entries of parts other than [partName] that lie inside one of [partName]'s packages. */
+        private fun othersInside(partName: String): List<PartEntry> {
+            val ownPackages = entriesOf(partName).filter { it.range == null }
+            return partition.filterKeys { it != partName }.keys.flatMap { entriesOf(it) }
+                .filter { other -> ownPackages.any { within(other.pkg, it.pkg) } }
+        }
+
+        private fun entriesOf(partName: String): List<PartEntry> =
+            partition.getValue(partName).map { entry(partName, it) }
+
+        /** The entry [text] of part [partName]; the partition is checked at construction, so it always parses. */
+        private fun entry(partName: String, text: String): PartEntry = requireNotNull(PartEntry.parse(text)) {
+            "Mutation floor group '$name' part '$partName' names '$text', which is no part entry"
+        }
 
         private fun inPackage(mutatedClass: String, pkg: String): Boolean {
             val prefix = pkg.removeSuffix(".*").removeSuffix(".")
-            return mutatedClass.startsWith("$prefix.") || mutatedClass.substringBefore('$') == prefix
+            return mutatedClass.startsWith("$prefix.")
         }
 
         companion object {
-            private const val serialVersionUID = 1L
+            private const val serialVersionUID = 2L
             private val PART_NAME = Regex("[A-Za-z0-9.-]+")
+
+            /** Whether package [inner] is [outer] or one of its sub-packages. */
+            private fun within(inner: String, outer: String): Boolean = inner == outer || inner.startsWith("$outer.")
+        }
+    }
+
+    /**
+     * One entry of a part (#686): a package with its sub-packages ([range] null), or the class-name pattern
+     * `<pkg>.[X-Y]*`, the top-level classes directly in [pkg] whose simple name starts with a capital in [range]. A
+     * pattern also holds what PIT's glob `<pkg>.X*` takes beyond them, a sub-package with a capitalized name, so that
+     * the shard that mutates a class is always the part that holds it; a package entry may not be capitalized.
+     */
+    data class PartEntry(val text: String, val pkg: String, val range: CharRange?) {
+        /** A pattern outranks its own package, and a sub-package outranks its parent; the two never hold one class. */
+        val specificity: Int get() = pkg.count { it == '.' } * 2 + (if (range == null) 0 else 1)
+
+        /** Whether the top-level class [topLevel] (a binary name without `$`) is held by this entry. */
+        fun holds(topLevel: String): Boolean = topLevel.startsWith("$pkg.") &&
+            (range == null || topLevel.removePrefix("$pkg.").firstOrNull()?.let { it in range } == true)
+
+        /** Whether this entry and [other] can hold the same class at the same specificity. */
+        fun overlaps(other: PartEntry): Boolean = pkg == other.pkg && when {
+            range == null && other.range == null -> true
+            range != null && other.range != null -> range.first <= other.range.last && other.range.first <= range.last
+            else -> false
+        }
+
+        /** The PIT globs that select this entry's classes. */
+        val globs: List<String> get() = range?.map { "$pkg.$it*" } ?: listOf("$pkg.*")
+
+        companion object {
+            // A package segment starts in lower case: a capitalized one is what a pattern's glob `<pkg>.X*` takes.
+            private const val IDENT = "[a-z_][A-Za-z0-9_]*"
+            private val PACKAGE = Regex("$IDENT(?:\\.$IDENT)*")
+            private val PATTERN = Regex("(${PACKAGE.pattern})\\.\\[([A-Z])-([A-Z])]\\*")
+
+            /** The entry [text] names, or null when it is neither a package nor a class-name pattern. */
+            fun parse(text: String): PartEntry? {
+                if (PACKAGE.matches(text)) return PartEntry(text, text, null)
+                val match = PATTERN.matchEntire(text) ?: return null
+                val (pkg, from, to) = match.destructured
+                return if (from <= to) PartEntry(text, pkg, from.single()..to.single()) else null
+            }
         }
     }
 
@@ -207,7 +350,8 @@ object MutationFloors {
          */
         fun failure(projectPath: String): String? = when {
             mutants == 0 ->
-                "$projectPath ${group.label}: no mutant lies in its packages ${group.packages}, so its floor" +
+                "$projectPath ${group.label}: no mutant lies in its" +
+                    " ${if (group.part == null) "packages" else "entries"} ${group.packages}, so its floor" +
                     " ${group.floor} % cannot be checked $REFERENCE"
             group.part != null -> null
             !passes ->
@@ -260,7 +404,17 @@ object MutationFloors {
         }
         val results = score(report.mutants, groups)
         // A mutant no group holds is scored by no floor, however the module's PIT targets are written.
-        val unscored = report.mutants.map { it.topLevelClass }.filter { cls -> groups.none { it.contains(cls) } }.toSortedSet()
+        // In a part's shard, a mutant another part holds is named with that part: the shards' globs disagree.
+        val holders = report.mutants.map { it.topLevelClass }.toSortedSet().associateWith { cls ->
+            groups.filter { it.part != null }
+                .flatMap { group -> group.partsHolding(cls).filter { it != group.part } }.toSet()
+        }.filterValues { it.isNotEmpty() && groups.none { group -> group.part in it } }
+        val misplaced = holders.map { (cls, parts) ->
+            "$projectPath: PIT mutated $cls in a shard of part ${groups.mapNotNull { it.part }.joinToString()}, but" +
+                " part ${parts.joinToString()} holds it $REFERENCE"
+        }
+        val unscored = report.mutants.map { it.topLevelClass }
+            .filter { cls -> groups.none { it.contains(cls) } && cls !in holders }.toSortedSet()
         val gap = if (unscored.isEmpty()) emptyList() else listOf(
             "$projectPath: PIT mutated ${unscored.take(5).joinToString()}${if (unscored.size > 5) ", ..." else ""}," +
                 " which no floor group holds (${groups.joinToString { it.name }}) $REFERENCE",
@@ -268,7 +422,7 @@ object MutationFloors {
         return Outcome(
             lines = results.map { it.line(projectPath) },
             summary = toJson(projectPath, report.mutants.size, results),
-            failures = failures(projectPath, results) + gap,
+            failures = failures(projectPath, results) + gap + misplaced,
         )
     }
 
@@ -283,8 +437,8 @@ object MutationFloors {
      */
     data class Shard(val name: String, val groups: List<Group>) {
         // A part's groups carry the part's packages, so a part shard mutates only its part (#644).
-        val targetClasses: Set<String> get() = groups.flatMap { it.packages }.map { "$it.*" }.toSet()
-        val excludedClasses: Set<String> get() = groups.flatMap { it.excludes }.map { "$it.*" }.toSet()
+        val targetClasses: Set<String> get() = groups.flatMap { it.targetGlobs }.toSet()
+        val excludedClasses: Set<String> get() = groups.flatMap { it.excludedGlobs }.toSet()
     }
 
     /**
@@ -324,10 +478,24 @@ object MutationFloors {
                     if (partName !in group.partition) {
                         throw GradleException(
                             "$projectPath: -PmutationGroups names ${group.name}/$partName; the parts of" +
-                                " ${group.name} are ${group.partition.keys.sorted().joinToString()}",
+                                " ${group.name} are ${group.parts.joinToString()}",
                         )
                     }
                     group.part(partName)
+                }
+            }
+        }
+        // A part's shard excludes its siblings' entries, and a group its excludes: one shard taking both loses classes.
+        selected.forEach { group ->
+            selected.filter { it !== group }.forEach { other ->
+                val dropped = other.targetGlobs.filter { glob ->
+                    (group.excludedGlobs - other.excludedGlobs).any { overlap(glob, it) }
+                }
+                if (dropped.isNotEmpty()) {
+                    throw GradleException(
+                        "$projectPath: -PmutationGroups names ${shardLabel(group)} and ${shardLabel(other)}, but the" +
+                            " first excludes ${dropped.joinToString()} of the second, so one shard cannot take both",
+                    )
                 }
             }
         }
@@ -336,6 +504,14 @@ object MutationFloors {
         }
         return Shard(name, selected)
     }
+
+    /** Whether two PIT globs that end in their only `*` can take one class: one's prefix starts the other's. */
+    private fun overlap(first: String, second: String): Boolean {
+        val (a, b) = first.removeSuffix("*") to second.removeSuffix("*")
+        return a.startsWith(b) || b.startsWith(a)
+    }
+
+    private fun shardLabel(group: Group): String = group.name + (group.part?.let { "/$it" } ?: "")
 
     /**
      * The module's [targetClasses] patterns (PIT's `targetClasses`) that no floor group holds: a package PIT mutates
@@ -502,12 +678,16 @@ abstract class MutationFloorGroupSpec @Inject constructor(private val groupName:
     /** The floor, in percent of PIT's mutation score. */
     abstract val floor: Property<Int>
 
-    /** The group's parts, by name: each a list of its [packages], together splitting them exactly (#644). */
+    /** The group's parts, by name: each a list of its entries, together splitting the group's [packages] (#644). */
     abstract val parts: MapProperty<String, List<String>>
 
-    /** Declares the part [name], holding [partPackages] of the group's [packages] (see [MutationFloors.Group]). */
-    fun part(name: String, vararg partPackages: String) {
-        parts.put(name, partPackages.toList())
+    /**
+     * Declares the part [name], holding [entries] within the group's [packages]: each a package or a class-name
+     * pattern `<package>.[X-Y]*`. A class belongs to the part with the most specific entry that holds it (#686; see
+     * [MutationFloors.Group]).
+     */
+    fun part(name: String, vararg entries: String) {
+        parts.put(name, entries.toList())
     }
 
     internal fun toGroup(): MutationFloors.Group = MutationFloors.Group(

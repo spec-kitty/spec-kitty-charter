@@ -30,6 +30,29 @@ class MutationWorkflowGuardTest {
             .sortedBy { it.name }
             .associate { it.name to it.readText() }
 
+    // #686: a declared part that no shard names would show only as "no report" on the next weekly run. The parts are
+    // read from every service module's build script, so a module that splits a group later is held too.
+    @Test
+    fun everyDeclaredPartRunsOnExactlyOneShard() {
+        val paths = checkNotNull(System.getProperty("mutationParts.serviceBuilds")) {
+            "mutationParts.serviceBuilds is not set"
+        }
+        val builds = paths.split(File.pathSeparator).map(::File)
+        assertThat(builds).hasSizeGreaterThan(1).allSatisfy { assertThat(it).isFile() }
+        val declared = builds.flatMap { MutationGuard.declaredParts(it.readText()) }
+        assertThat(declared).contains("domain+application/domain", "domain+application/domain.a-o")
+        assertThat(MutationGuard.shardParts(mutation)).containsExactlyInAnyOrderElementsOf(declared)
+        // Negative controls: a part's shard left out, and a part run on two shards.
+        val include: Node.() -> MutableList<Any?> = {
+            @Suppress("UNCHECKED_CAST")
+            (sub("jobs").sub("pitest").sub("strategy").sub("matrix")["include"] as MutableList<Any?>)
+        }
+        val dropped = MutationGuard.shardParts(mutation.mutate { include().removeAt(1) })
+        assertThat(dropped).doesNotContain("domain+application/domain.a-o")
+        val twice = MutationGuard.shardParts(mutation.mutate { include().add(include()[1]) })
+        assertThat(twice.count { it == "domain+application/domain.a-o" }).isEqualTo(2)
+    }
+
     @Test
     fun theMutationRunHasTheScheduleAndDispatchTriggersOnly() {
         assertThat(MutationGuard.triggers(mutation)).isEmpty()
@@ -173,6 +196,25 @@ private object MutationGuard {
      * The mutation writes the module list and keeps PIT's output in its mutation step, and the summary reads both
      * (#388, #461).
      */
+    /** Every `<group>/<part>` the matrix's shards pass to `-PmutationGroups`, once per time it is named. */
+    fun shardParts(text: String): List<String> =
+        jobs(parse(text)).values.flatMap { job -> job["strategy"].map()["matrix"].map()["include"].list() }
+            .flatMap { PART_SHARD.findAll(it.map()["tasks"].toString()).map { m -> m.groupValues[1] }.toList() }
+            .flatMap { it.split(',') }.filter { '/' in it }
+
+    /** Every `<group>/<part>` a build script declares: each `part("...")` inside its `group("...") { }` block. */
+    fun declaredParts(script: String): List<String> {
+        var group: String? = null
+        return script.lines().mapNotNull { line ->
+            GROUP.find(line)?.let { group = it.groupValues[1] }
+            PART.find(line)?.let { "${checkNotNull(group) { "part outside a group: $line" }}/${it.groupValues[1]}" }
+        }
+    }
+
+    private val PART_SHARD = Regex("""-PmutationGroups=(\S+)""")
+    private val GROUP = Regex("""^\s*group\("([^"]+)"\)""")
+    private val PART = Regex("""^\s*part\("([^"]+)"""")
+
     fun moduleList(text: String): List<String> {
         val steps = jobs(parse(text)).values.flatMap(::steps)
         val mutation = steps.firstOrNull { "pitest" in it["run"].toString() }?.get("run").toString()
