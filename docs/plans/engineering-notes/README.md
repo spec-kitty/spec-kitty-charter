@@ -52,3 +52,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [CI dependency resolution research, 2026-11-18](/plans/engineering-notes/ci-dependency-resolution-research-2026-11-18/) —
   why CI builds failed on Maven Central HTTP 429, why the Gradle cache did not prevent it, what each remedy costs
   (ADR-0079), and the prebuilt Linux build image tracked in #596.
+- [Activation authority and live governance, 2026-12-01](/plans/engineering-notes/activation-authority-reconciliation-2026-12-01/) —
+  where the accepted records differ from the Architect's direction of 2026-12-01 on who holds the authoritative active
+  charter and on live governance, classified record by record, with the affected contract and docs, the Proposed
+  ADR-0084 and ADR-0085, and the in-flight work to continue, narrow or pause.
