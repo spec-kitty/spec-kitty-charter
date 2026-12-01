@@ -61,14 +61,14 @@ the experiment only.
 
 ## Known limitations (R5)
 
-R5 asked First Light to record two points. The first is intended behavior, not a limitation; the second
-is a limitation, stated rather than fixed:
+R5 asked First Light to record two limitations. After the Architect's direction of the same day, the first
+is recorded as intended behavior, not a limitation; the second is a limitation, stated rather than fixed:
 
 1. **A pack update applies at once to every
    [active charter](/glossary/charter/#active-charter) that names the pack without a version, with no
-   explicit adoption. This is intended: it is live governance.** The Architect's direction
-   ["Wayfinder and Charter"](https://github.com/spec-kitty/wayfinder/blob/claude/wayfinder-strategic-direction/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md) of 2026-12-01 states: "Live governance remains the intended direction." and "Historical
-   reproducibility and live governance are complementary capabilities, not mutually exclusive
+   explicit adoption. The Architect's direction makes this live governance the intended behavior.** The
+   direction, ["Wayfinder and Charter"][direction] of 2026-12-01, states: "Live governance remains the
+   intended direction." and "Historical reproducibility and live governance are complementary capabilities, not mutually exclusive
    alternatives."
    - **How the service does it.** The service today holds one version of each pack. Re-registering a pack
      changes, at once, every activation whose
@@ -77,13 +77,17 @@ is a limitation, stated rather than fixed:
      preset or `replaceActivation` write drops the pin, lists it in `droppedPins` and builds on the version
      held. Only `createActivation` refuses such a pin, `422 activation_invalid` (`version_not_held`). The
      direction does not speak to pins; this pin behavior is recorded as the service has it, not as intended.
-   - **What remains open: the provenance of what applied at the time.** The direction asks that "the
-     relevant governance that applied to historical work" can be reconstructed "without requiring that
-     governance remain frozen throughout an undertaking", and adds: "A fingerprint alone does not provide
+   - **What remains open: the provenance of what applied at the time.** The direction says: "We should be able to
+     reconstruct the relevant governance that applied to historical work without requiring that governance
+     remain frozen throughout an undertaking." It adds: "A fingerprint alone does not provide
      reproducibility unless the referenced information remains retrievable." It also says: "Do not
      prematurely select mechanisms for historical reconstruction." First Light therefore selects none.
-   - How this relates to ADR-0033 (its decision 7, side-by-side pack versions, is not built) and other
-     accepted records is examined separately, as the direction asks; this page does not reinterpret them.
+   - **This differs from an accepted record.**
+     [ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/) decision 7 says "Upgrades are opt-in
+     per project" (its side-by-side pack versions are not built), and the ADR rejects the alternative
+     "Upgrades apply automatically". The direction asks the Charter team to examine such differences and
+     to "Propose explicit supersession where necessary" (its section 4). That examination is separate work;
+     until it concludes, this page records the difference and does not settle it.
 2. **Malformed pack content can block unrelated offering reads.**
    - One file in any configured pack that does not load makes `GET /offering` answer 500 `pack_unreadable`
      for every pack, because the offering composes every pack whole. A read scoped to one pack judges only the
@@ -103,8 +107,10 @@ signal for point 1: a user or an agent can see that the governance in force chan
 lists the activations it changes, in `notices.activationsAffected`. Both detect a change; neither records
 what applied before it, and neither lets anyone refuse or defer one. The fingerprint is not the final
 semantics of update or adoption ([#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73)).
-Provenance (point 1) and limitation 2 are open questions, decided after use
+The provenance of what applied at the time (point 1) and limitation 2 are open questions, decided after use
 ([open questions, rows 35 and 36](/plans/open-questions/)).
+
+[direction]: https://github.com/spec-kitty/wayfinder/blob/9f8068812ba77cae79479d5ff0be515f91ad0e52/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md
 
 ## Operating risks
 
@@ -130,7 +136,7 @@ First Light runs on an exact baseline, rebuildable from its commits. The operato
 2026-12-01 from the First Light planning session. A change of any value below is a new baseline, recorded here with its date.
 
 The I0 split, [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361),
-merged by rebase on 2026-12-01 at 19:50:45Z, so the spec-kitty-open-packs row names `main` at that merge.
+merged by rebase on 2026-12-01 at 19:50Z, so the spec-kitty-open-packs row names `main` at that merge.
 
 | Item | Value |
 | --- | --- |
@@ -139,23 +145,22 @@ merged by rebase on 2026-12-01 at 19:50:45Z, so the spec-kitty-open-packs row na
 | JDK | Temurin 25.0.5+8 LTS |
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar` (Spring Boot 4.1.1), sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | `pack-doctor` jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
-| spec-kitty-open-packs | `main` at `1c8959f246a8a20998f1fab3a13f8a95aac24d47`, where [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361) merged: the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal #361's last head `e64ab36b`, and `f608be11` plus the I0 rewrite below |
+| spec-kitty-open-packs | `main` at `1c8959f246a8a20998f1fab3a13f8a95aac24d47`, where [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361) merged: the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal `e64ab36b`, #361's head when this baseline was first set: `f608be11` plus the I0 rewrite |
 | Configuration root | The packs `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture` and `planning-analysis`, copied into `<root>/packs/` |
 
 The jars are byte-reproducible: the Gradle 9.8.1 wrapper builds reproducible archives by default (fixed
-entry timestamps and order), nothing in `build-logic` adds build info or dates, and a clean rebuild on the
-same JDK gave both sha256 values again. A rebuild is therefore checked by its sha256.
+entry timestamps and order), and nothing in `build-logic` adds build info or dates. On 2026-12-01 a build at
+`acb4b140` on Temurin 25.0.5+8, in a fresh checkout with `--no-build-cache`, gave both sha256 values above,
+and a second build after `rm -rf service/*/build` gave them again. A rebuild is therefore checked by its
+sha256.
 
-**Reproducing the row from `f608be11`, until spec-kitty-open-packs#361 lands.**
-
-1. Rewrite the short directive codes in the agent profiles (FR-001): 101 values in 24 profiles,
-   `[q::]NNN` to `[q::]DIRECTIVE_NNN`.
-2. Run `pack-doctor remediate`, from the jar above, over the 11 packs the rewrite changed.
-3. Check the tree is `af3730a6e85889c84c92682a13e052d88c95da78`. It equals `e64ab36b` in every pack
-   directory; only the 11 `packs/<pack>.source.yaml` digest sidecars, `docs/packs/` and the changelog differ,
-   and the service reads none of them. Then
-   `pack-doctor validate --config-root . --round-trip --full` reports 0 violations over 19 packs, with all
-   five checks run and nothing skipped.
+**Checking the open-packs row.** In a checkout of `1c8959f2`,
+`pack-doctor validate --config-root . --round-trip --full`, from the jar above, exits 0 with 0 violations
+over 19 packs and 19 `file_not_held` warnings, all five checks run and nothing skipped (2026-12-01).
+Before #361 merged, the row was reproduced from `f608be11`: the 101 short directive codes in 24 agent
+profiles rewritten from `[q::]NNN` to `[q::]DIRECTIVE_NNN` (FR-001), then `pack-doctor remediate` over the
+11 packs it changed. That gave the pack directories of #361; the
+[S1 plan](/plans/first-light-2026-12-01/#i0-on-the-charter-side) records it.
 
 Run `pack-doctor` under `LC_ALL=C.UTF-8`.
 
