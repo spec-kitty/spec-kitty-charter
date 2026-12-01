@@ -24,6 +24,9 @@ Future work for this repository. The target design lives in
   read, and how they line up with the core's seam work (epic spec-kitty#6099).
 - [First Light](/plans/first-light/) — the standalone operational experiment: one charter service per person,
   built from `main`, with its increments, live governance and the pin limit it records (R5), and its exact baseline.
+- [Charter delivery after First Light](/plans/charter-delivery-2026-12-01/) — six delivery slices (four Missions, a
+  release Op, a usage review) from First Light to a useful, dependable, composable Charter: reuse, dependencies,
+  completion criteria, blockers and decisions.
 - [Milestones](/plans/milestones/) — the tracker's milestones (4.x cutover, post-cutover,
   backlog), what closes each one, and which issue goes where.
 - [Open questions](/plans/open-questions/) — decisions this design depends on that nobody has
