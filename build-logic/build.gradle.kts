@@ -55,6 +55,10 @@ tasks.test {
     val partsFixture = layout.projectDirectory.file("../scripts/ci/fixtures/floors-parts.json").asFile
     inputs.files(partsFixture).withPathSensitivity(PathSensitivity.NONE).withPropertyName("mutationFloorsPartsFixture")
     systemProperty("mutationFloors.partsFixture", partsFixture.absolutePath)
+    // MutationWorkflowGuardTest holds the mutation run's part shards to the parts every service module declares (#686).
+    val serviceBuilds = fileTree(serviceDir) { include("*/build.gradle.kts") }
+    inputs.files(serviceBuilds).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("serviceBuildScripts")
+    systemProperty("mutationParts.serviceBuilds", serviceBuilds.files.sorted().joinToString(File.pathSeparator))
     val update = providers.gradleProperty("updateMutationFixture").orElse("false")
     inputs.property("updateMutationFixture", update)
     systemProperty("mutationFloors.updateFixture", update.get())

@@ -391,7 +391,9 @@ class MutationFloorsTest {
     }
 
     // #644: a group too big for one runner runs as parts, each on its own shard; the summary scores it once, merged.
-    private val partitioned = MutationFloors.Group(
+    // #686: the partition of service/packs/build.gradle.kts. packs.domain is split by class-name pattern and
+    // sub-package; the `domain` part holds the rest of it.
+    private val patterned = MutationFloors.Group(
         "domain+application",
         listOf(
             "ai.speckitty.charter.packs.application",
@@ -402,10 +404,175 @@ class MutationFloorsTest {
         85,
         partition = mapOf(
             "domain" to listOf("ai.speckitty.charter.packs.domain"),
+            "domain.a-o" to listOf("ai.speckitty.charter.packs.domain.[A-O]*"),
+            "domain.rules" to listOf("ai.speckitty.charter.packs.domain.rules"),
             "application" to listOf("ai.speckitty.charter.packs.application"),
-            "rules" to listOf("ai.speckitty.charter.packs.infra.storage.rules"),
+            "storage.rules" to listOf("ai.speckitty.charter.packs.infra.storage.rules"),
         ),
     )
+
+    /** PIT's glob, as `org.pitest.util.Glob` reads it: `*` any text, `?` one character, everything else literal. */
+    private fun pitGlob(glob: String): Regex = Regex(glob.map {
+        when (it) {
+            '*' -> ".*"
+            '?' -> "."
+            else -> Regex.escape(it.toString())
+        }
+    }.joinToString(""))
+
+    // Each shard mutates through PIT's globs and scores through the Kotlin rule: the two must pick the same classes,
+    // and every class of the group lies in exactly one part, the one expected.
+    @Test
+    fun theShardThatMutatesAClassIsThePartThatHoldsIt() {
+        val groups = listOf(patterned) + packs.drop(1)
+        val shards = patterned.parts.associateWith { MutationFloors.shard(":packs", "domain+application/$it", groups) }
+        assertThat(shards.getValue("domain.a-o").name).isEqualTo("domain-application-domain.a-o")
+        val domain = "ai.speckitty.charter.packs.domain"
+        val owners = mapOf(
+            "$domain.Pack" to "domain",
+            "$domain.Pack\$Step" to "domain",
+            "$domain.PackGraph\$1" to "domain",
+            "$domain.Zeta" to "domain",
+            "$domain.InForceResolution" to "domain.a-o",
+            "$domain.Artifact\$Kind" to "domain.a-o",
+            "$domain.Oddity" to "domain.a-o",
+            "$domain.Oddity\$1" to "domain.a-o",
+            // A name no pattern covers, and a sub-package no part names, fall to the part that holds the package.
+            "$domain.lowercase" to "domain",
+            "$domain._Under" to "domain",
+            "$domain.\$Generated" to "domain",
+            "$domain.graph.Edge" to "domain",
+            "$domain.walks.Alpha" to "domain",
+            // A capitalized sub-package goes with the pattern of its letter, as PIT's glob `domain.M*` takes it.
+            "$domain.Model.Inner" to "domain.a-o",
+            "$domain.Quirk.Inner" to "domain",
+            // A sub-package a part names is that part's, whatever its classes are called.
+            "$domain.rules.GraphRules" to "domain.rules",
+            "$domain.rules.Oddity" to "domain.rules",
+            "$domain.rules.nested.Any" to "domain.rules",
+            "ai.speckitty.charter.packs.application.Reader" to "application",
+            "ai.speckitty.charter.packs.infra.storage.rules.StorageRules" to "storage.rules",
+        )
+        fun mutatedBy(cls: String) = shards.filterValues { shard ->
+            shard.targetClasses.any { pitGlob(it).matches(cls) } &&
+                shard.excludedClasses.none { pitGlob(it).matches(cls) }
+        }.keys
+
+        owners.forEach { (cls, owner) ->
+            assertThat(mutatedBy(cls)).describedAs(cls).isEqualTo(setOf(owner))
+            assertThat(patterned.partsHolding(cls)).describedAs(cls).isEqualTo(setOf(owner))
+            assertThat(patterned.contains(cls)).describedAs(cls).isTrue()
+            shards.forEach { (partName, shard) ->
+                assertThat(shard.groups.single().contains(cls)).describedAs("$cls in $partName")
+                    .isEqualTo(partName == owner)
+            }
+        }
+        // The group's excludes stay out of every part, and no shard mutates them.
+        val excluded = "ai.speckitty.charter.packs.application.config.Wiring"
+        assertThat(mutatedBy(excluded)).isEmpty()
+        assertThat(patterned.partsHolding(excluded)).isEmpty()
+        assertThat(shards.values.filter { it.groups.single().contains(excluded) }).isEmpty()
+    }
+
+    @Test
+    fun aPartScoresOnlyTheMutantsItHoldsAndRefusesTheOthers() {
+        val rest = patterned.part("domain")
+        val xml = mutations(
+            mutation("ai.speckitty.charter.packs.domain.Pack", "KILLED"),
+            mutation("ai.speckitty.charter.packs.domain.graph.Edge", "SURVIVED"),
+        )
+
+        val outcome = MutationFloors.evaluate(":packs", "mutations.xml", xml, listOf(rest))
+        assertThat(outcome.failures).isEmpty()
+        assertThat(outcome.lines.single()).contains("2 mutants")
+
+        // A mutant another part holds, reaching this shard, is scored by no floor here: refused, never counted twice.
+        val stray = mutations(
+            mutation("ai.speckitty.charter.packs.domain.Pack", "KILLED"),
+            mutation("ai.speckitty.charter.packs.domain.InForceResolution", "KILLED"),
+        )
+        assertThat(MutationFloors.evaluate(":packs", "mutations.xml", stray, listOf(rest)).failures.single())
+            .contains("InForceResolution").contains("part domain.a-o holds it")
+    }
+
+    @Test
+    fun aPartNamesItsEntriesAndRefusesAnEntryItCannotRead() {
+        val empty = MutationFloors.score(emptyList(), listOf(patterned.part("domain.a-o"))).single()
+        assertThat(empty.failure(":packs"))
+            .contains("no mutant lies in its entries [ai.speckitty.charter.packs.domain.[A-O]*]")
+
+        // A part is built without the whole partition's check; an entry it cannot read fails, never drops silently.
+        val part = MutationFloors.Group(
+            "g", listOf("p.a"), emptyList(), 80, partition = mapOf("a" to listOf("p.a"), "b" to listOf("p.a.[a-k]*")),
+            part = "a",
+        )
+        assertThatThrownBy { part.partsHolding("p.a.Thing") }
+            .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("p.a.[a-k]*")
+        assertThatThrownBy { part.excludedGlobs }
+            .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("p.a.[a-k]*")
+    }
+
+    @Test
+    fun aPartEntryIsAPackageOrAClassNamePatternWithinTheGroup() {
+        fun parts(vararg part: Pair<String, List<String>>) = MutationFloors.Group(
+            "g", listOf("p.a", "p.b"), listOf("p.b.cfg"), 80, partition = mapOf(*part),
+        )
+
+        assertThat(parts("rest" to listOf("p.a", "p.b"), "early" to listOf("p.a.[A-K]*", "p.b.x")).partition).hasSize(2)
+        // Adjacent ranges of one package do not overlap: K and L are different capitals.
+        val adjacent =
+            parts("rest" to listOf("p.a", "p.b"), "early" to listOf("p.a.[A-K]*"), "late" to listOf("p.a.[L-Z]*"))
+        assertThat(adjacent.partsHolding("p.a.Kilo")).containsExactly("early")
+        assertThat(adjacent.partsHolding("p.a.Lima")).containsExactly("late")
+        listOf("p.a.[a-k]*", "p.a.[K-A]*", "p.a.[A-K]", "p.a.A*", "p.a.*", "p.a.[AB]*", "p a").forEach { bad ->
+            assertThatThrownBy { parts("rest" to listOf("p.a", "p.b"), "bad" to listOf(bad)) }
+                .describedAs(bad).isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining(bad)
+        }
+        // Outside the group, or inside its excludes, an entry would hold nothing of the group.
+        assertThatThrownBy { parts("rest" to listOf("p.a", "p.b"), "out" to listOf("p.c.[A-K]*")) }
+            .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("p.c.[A-K]*")
+        assertThatThrownBy { parts("rest" to listOf("p.a", "p.b"), "cfg" to listOf("p.b.cfg.inner")) }
+            .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("p.b.cfg.inner")
+            .hasMessageContaining("excludes")
+        // Two parts that hold the same classes would score them twice.
+        assertThatThrownBy {
+            parts("rest" to listOf("p.a", "p.b"), "one" to listOf("p.a.[A-K]*"), "two" to listOf("p.a.[K-M]*"))
+        }.isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("p.a.[K-M]*").hasMessageContaining("twice")
+        assertThatThrownBy { parts("rest" to listOf("p.a", "p.b"), "one" to listOf("p.a.x"), "two" to listOf("p.a.x")) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("p.a.x").hasMessageContaining("twice")
+        // A package entry must read as a package: a capitalized segment is what a class-name pattern's glob takes.
+        assertThatThrownBy { parts("rest" to listOf("p.a", "p.b"), "cap" to listOf("p.a.Model")) }
+            .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("p.a.Model")
+        // The same with a package inside a package: the rest part's shard excludes p.a.x, so p.a.x.y would be lost.
+        assertThatThrownBy { parts("rest" to listOf("p.a", "p.b", "p.a.x.y"), "x" to listOf("p.a.x")) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("p.a.x.y").hasMessageContaining("PIT")
+        // The rest part's shard excludes p.a.x whole, so it could never mutate the p.a.x classes it names by pattern.
+        assertThatThrownBy {
+            parts("rest" to listOf("p.a", "p.b", "p.a.x.[A-K]*"), "x" to listOf("p.a.x"))
+        }.isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("p.a.x.[A-K]*").hasMessageContaining("PIT")
+    }
+
+    // A part's shard excludes its siblings' entries and a group's excludes, so a shard taking both would lose classes.
+    @Test
+    fun aShardRefusesGroupsWhoseExcludesWouldDropEachOther() {
+        val groups = listOf(patterned) + MutationFloors.Group(
+            "infra.storage", listOf("ai.speckitty.charter.packs.infra.storage"),
+            listOf("ai.speckitty.charter.packs.infra.storage.rules"), 85,
+        )
+
+        val siblings = "domain+application/domain,domain+application/domain.a-o"
+        assertThatThrownBy { MutationFloors.shard(":packs", siblings, groups) }
+            .hasMessageContaining("domain+application/domain").hasMessageContaining("domain.a-o")
+        assertThatThrownBy { MutationFloors.shard(":packs", "infra.storage,domain+application/storage.rules", groups) }
+            .hasMessageContaining("infra.storage").hasMessageContaining("storage.rules")
+        // Parts that exclude nothing of each other still share a shard.
+        val apart = "domain+application/application,domain+application/domain.rules"
+        assertThat(MutationFloors.shard(":packs", apart, groups).groups).hasSize(2)
+    }
 
     @Test
     fun aGroupsPartsPartitionItsPackagesExactly() {
@@ -424,22 +591,22 @@ class MutationFloorsTest {
             .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("two")
         assertThatThrownBy { parts("one" to listOf("p.a", "p.b"), "bad/name" to emptyList()) }
             .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("bad/name")
-        // A package holds its sub-packages, so a part nested in another's package would score its mutants twice.
-        val nested = { MutationFloors.Group(
+        // A part's package nested in another part's package is that part's alone: the most specific entry holds it.
+        val nested = MutationFloors.Group(
             "g", listOf("p.a", "p.a.b"), emptyList(), 80, partition = mapOf("one" to listOf("p.a"), "two" to listOf("p.a.b")),
-        ) }
-        assertThatThrownBy { nested() }
-            .isInstanceOf(IllegalArgumentException::class.java).hasMessageContaining("p.a.b").hasMessageContaining("inside")
+        )
+        assertThat(nested.partsHolding("p.a.b.C")).containsExactly("two")
+        assertThat(nested.partsHolding("p.a.C")).containsExactly("one")
     }
 
     @Test
     fun aShardCanTakeOnePartOfAGroupWithTheGroupsExcludesAndFloor() {
-        val shard = MutationFloors.shard(":packs", "domain+application/application", listOf(partitioned) + packs.drop(1))
+        val shard = MutationFloors.shard(":packs", "domain+application/application", listOf(patterned) + packs.drop(1))
 
         val part = shard.groups.single()
         assertThat(part.name).isEqualTo("domain+application")
         assertThat(part.part).isEqualTo("application")
-        assertThat(part.parts).containsExactly("application", "domain", "rules")
+        assertThat(part.parts).containsExactly("application", "domain", "domain.a-o", "domain.rules", "storage.rules")
         assertThat(part.packages).containsExactly("ai.speckitty.charter.packs.application")
         assertThat(part.floor).isEqualTo(85)
         assertThat(shard.name).isEqualTo("domain-application-application")
@@ -449,19 +616,20 @@ class MutationFloorsTest {
 
     @Test
     fun aShardRefusesAPartItCannotTakeWhole() {
-        val groups = listOf(partitioned) + packs.drop(1)
+        val groups = listOf(patterned) + packs.drop(1)
 
         assertThatThrownBy { MutationFloors.shard(":packs", "infra.fetch/x", groups) }
             .hasMessageContaining("infra.fetch").hasMessageContaining("declares no parts")
         assertThatThrownBy { MutationFloors.shard(":packs", "domain+application/nope", groups) }
-            .hasMessageContaining("nope").hasMessageContaining("application, domain, rules")
+            .hasMessageContaining("nope")
+            .hasMessageContaining("application, domain, domain.a-o, domain.rules, storage.rules")
         assertThatThrownBy { MutationFloors.shard(":packs", "domain+application,domain+application/domain", groups) }
             .hasMessageContaining("domain+application").hasMessageContaining("whole and in part")
     }
 
     @Test
     fun aPartIsScoredButOnlyTheMergedGroupMeetsTheFloor() {
-        val part = partitioned.part("domain")
+        val part = patterned.part("domain")
         val below = mutations(
             mutation("ai.speckitty.charter.packs.domain.Pack", "KILLED"),
             mutation("ai.speckitty.charter.packs.domain.Pack", "SURVIVED"),
@@ -470,15 +638,19 @@ class MutationFloorsTest {
         val outcome = MutationFloors.evaluate(":packs", "mutations.xml", below, listOf(part))
 
         assertThat(outcome.failures).isEmpty()
-        assertThat(outcome.lines.single()).contains("domain+application (part domain of application, domain, rules)")
-        assertThat(outcome.summary).contains("\"part\": \"domain\"").contains("\"parts\": [\"application\", \"domain\", \"rules\"]")
+        assertThat(outcome.lines.single())
+            .contains("domain+application (part domain of")
+            .contains("of application, domain, domain.a-o, domain.rules, storage.rules)")
+        assertThat(outcome.summary).contains("\"part\": \"domain\"")
+            .contains("\"parts\": [\"application\", \"domain\", \"domain.a-o\", \"domain.rules\", \"storage.rules\"]")
         assertThat(MutationFloors.evaluate(":packs", "mutations.xml", EMPTY_REPORT, listOf(part)).failures.single())
             .contains("domain+application").contains("no mutant")
     }
 
     /**
      * The part entries the summary script merges ([theCommittedSummaryFixtureIsWhatToJsonWrites] for a whole group):
-     * `scripts/ci/fixtures/floors-parts.json`, two shards' entries of one group, read by test_mutation_summary.py.
+     * `scripts/ci/fixtures/floors-parts.json`, three shards' entries of one group, one of them a class-name pattern
+     * part (#686), read by test_mutation_summary.py.
      */
     @Test
     fun theCommittedPartsFixtureIsWhatToJsonWrites() {
@@ -489,18 +661,20 @@ class MutationFloorsTest {
             85,
             partition = mapOf(
                 "domain" to listOf("ai.speckitty.charter.packs.domain"),
+                "domain.a-o" to listOf("ai.speckitty.charter.packs.domain.[A-O]*"),
                 "application" to listOf("ai.speckitty.charter.packs.application"),
             ),
         )
         val xml = mutations(
             *(List(8) { mutation("ai.speckitty.charter.packs.domain.Pack", "KILLED") } +
                 mutation("ai.speckitty.charter.packs.domain.Pack", "SURVIVED") +
+                List(4) { mutation("ai.speckitty.charter.packs.domain.InForceResolution", "KILLED") } +
                 List(9) { mutation("ai.speckitty.charter.packs.application.Reader", "KILLED") } +
                 mutation("ai.speckitty.charter.packs.application.Reader", "NO_COVERAGE") +
                 mutation("ai.speckitty.charter.packs.application.Reader\$Step", "TIMED_OUT")).toTypedArray(),
         )
         val mutants = MutationFloors.parse(xml).mutants
-        val parts = listOf(two.part("domain"), two.part("application"))
+        val parts = listOf(two.part("domain"), two.part("domain.a-o"), two.part("application"))
         val json = MutationFloors.toJson(":packs", mutants.size, MutationFloors.score(mutants, parts))
 
         val fixture = File(checkNotNull(System.getProperty("mutationFloors.partsFixture")) { "mutationFloors.partsFixture is not set" })
