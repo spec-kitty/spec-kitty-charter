@@ -273,11 +273,17 @@ mutationFloors {
         packages.addAll("$packsPackage.domain", "$packsPackage.application", "$packsPackage.infra.storage.rules")
         excludes.add("$packsPackage.application.config")
         floor = 85
-        // Too big for one runner's 110 minutes (#644): the mutation run takes it in three parts, one shard each, and
-        // the summary scores the group once on the merged parts. A whole-module run still scores it whole.
+        // Too big for one runner's 110 minutes (#644): the mutation run takes it in parts, one shard each, and the
+        // summary scores the group once on the merged parts. A whole-module run still scores it whole. packs.domain
+        // alone took 107 of its 110 minutes on 2026-11-30 (46342756448, #686), so it runs in three parts: the
+        // sub-package rules (about 30 % of its test runs), its top-level classes A to O (about 29 %), and the rest of
+        // the package (about 41 %: classes P to Z, any other name, and every other sub-package, new ones included). A
+        // class belongs to the part with the most specific entry that holds it (MutationFloors.Group).
         part("domain", "$packsPackage.domain")
+        part("domain.a-o", "$packsPackage.domain.[A-O]*")
+        part("domain.rules", "$packsPackage.domain.rules")
         part("application", "$packsPackage.application")
-        part("rules", "$packsPackage.infra.storage.rules")
+        part("storage.rules", "$packsPackage.infra.storage.rules")
     }
     group("infra.storage") {
         packages.add("$packsPackage.infra.storage")

@@ -1,11 +1,11 @@
 {
   "project": ":packs",
-  "mutants": 20,
+  "mutants": 24,
   "groups": [
     {
       "group": "domain+application",
       "part": "domain",
-      "parts": ["application", "domain"],
+      "parts": ["application", "domain", "domain.a-o"],
       "packages": ["ai.speckitty.charter.packs.domain"],
       "excludes": ["ai.speckitty.charter.packs.application.config"],
       "mutants": 9,
@@ -25,8 +25,27 @@
     },
     {
       "group": "domain+application",
+      "part": "domain.a-o",
+      "parts": ["application", "domain", "domain.a-o"],
+      "packages": ["ai.speckitty.charter.packs.domain.[A-O]*"],
+      "excludes": ["ai.speckitty.charter.packs.application.config"],
+      "mutants": 4,
+      "detected": 4,
+      "survived": 0,
+      "noCoverage": 0,
+      "timedOut": 0,
+      "score": 100.0,
+      "strength": 100.0,
+      "floor": 85,
+      "marginMutants": 0,
+      "marginPoints": 15.0,
+      "passed": true,
+      "topClasses": []
+    },
+    {
+      "group": "domain+application",
       "part": "application",
-      "parts": ["application", "domain"],
+      "parts": ["application", "domain", "domain.a-o"],
       "packages": ["ai.speckitty.charter.packs.application"],
       "excludes": ["ai.speckitty.charter.packs.application.config"],
       "mutants": 11,

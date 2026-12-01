@@ -520,16 +520,20 @@ class PartsTest(unittest.TestCase):
     def test_the_kotlin_parts_have_exactly_the_keys_this_reader_knows_and_merge(self) -> None:
         data = json.loads(KOTLIN_PARTS_FIXTURE.read_text(encoding="utf-8"))
         self.assertEqual(set(data), SUMMARY_KEYS)
-        self.assertEqual([entry["part"] for entry in data["groups"]], ["domain", "application"])
+        self.assertEqual([entry["part"] for entry in data["groups"]], ["domain", "domain.a-o", "application"])
         for entry in data["groups"]:
             self.assertEqual(set(entry), PART_KEYS)
+            self.assertEqual(entry["parts"], ["application", "domain", "domain.a-o"])
+        # A class-name pattern part (#686) carries its pattern as its package; the rest part names the package.
+        self.assertEqual(data["groups"][1]["packages"], ["ai.speckitty.charter.packs.domain.[A-O]*"])
+        self.assertEqual(data["groups"][0]["packages"], ["ai.speckitty.charter.packs.domain"])
         self.write("packs", KOTLIN_PARTS_FIXTURE.read_text(encoding="utf-8"))
         text = ms.render(self.root, ["service/packs"], expected=self.EXPECTED)
-        # 8 + 10 detected (a TIMED_OUT counts) of 20; 18 of the 19 covered.
+        # 8 + 4 + 10 detected (a TIMED_OUT counts) of 24; 22 of the 23 covered; the floor of 85 needs 21.
         self.assertEqual(
             self.row(text, "| `:packs` domain+application |"),
             # A tie is ordered by class name, as MutationFloors.score orders it.
-            "| `:packs` domain+application | 20 | 90.0 % | 94.7 % | 1 | 1 | 85 % | +5.0 pts, 1 | ✅ pass |"
+            "| `:packs` domain+application | 24 | 91.6 % | 95.6 % | 1 | 1 | 85 % | +6.6 pts, 1 | ✅ pass |"
             " `Reader` (1 uncovered)<br>`Pack` (1 survived) |",
         )
 

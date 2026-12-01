@@ -12,9 +12,10 @@ name: Mutation testing
 #   modules and their groups come from the build (`mutationModules`, #388), not from a list kept beside it.
 # - The rules of this paragraph are pinned by build-logic's MutationWorkflowGuardTest, and the root build fails any
 #   invocation in which verifyAll or a check depends on pitest (MutationIsolation, ADR-0060, #387).
-# - PIT runs in six shards, each on its own runner: :packs's floor groups in five (#461, #644), and the other
-#   modules. domain+application runs as three parts, one shard each; the summary merges them and scores the group once. Each shard's PIT reports, floors files and log go up as a `mutation-report-<shard>` artifact, on a red run
-#   too, kept 14 days.
+# - PIT runs in eight shards, each on its own runner: :packs's floor groups in seven (#461, #644, #686), and the other
+#   modules. domain+application runs as five parts, one shard each; the summary merges them and scores the group
+#   once. Each shard's PIT reports, floors files and log go up as a `mutation-report-<shard>` artifact, on a red
+#   run too, kept 14 days.
 # - On a scheduled run that does not succeed (red, timed out or cancelled), the alert job opens one issue labelled
 #   `mutation-testing`, or comments on the open one. A green scheduled run never touches the issue. A workflow_dispatch
 #   with force_issue takes the same path whatever the result, marked as a forced test run, so the open-or-comment path
@@ -44,11 +45,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # PIT runs in six shards, each on its own 4-core runner (#461, #644). A full :packs:pitest measured 1h06m34s alone on an
-  # idle 4-core machine (2026-11-12, 7129 mutants, 69 timed out), and a GitHub runner is ~1.4x slower through the
-  # whole mutation phase (run 43176780670 ran out of its 80-minute step), so from #461 :packs ran as two shards of its
-  # floor groups, about half of its test runs each (`-PmutationGroups`, charter.mutation-conventions): ~47 min each on
-  # a runner then. Every group is scored on all of its mutants, as in a whole-module run. The other modules take ~15 min.
+  # PIT runs in eight shards, each on its own 4-core runner (#461, #644, #686). A full :packs:pitest measured 1h06m34s
+  # alone on an idle 4-core machine (2026-11-12, 7129 mutants, 69 timed out), and a GitHub runner is ~1.4x slower
+  # through the whole mutation phase (run 43176780670 ran out of its 80-minute step), so from #461 :packs ran as two
+  # shards of its floor groups, about half of its test runs each (`-PmutationGroups`, charter.mutation-conventions):
+  # ~47 min each on a runner then. Every group is scored on all of its mutants, as in a whole-module run. The other
+  # modules take ~15 min.
   # Budget (operator ruling, 2026-11-12, raising ADR-0062's 90): 120 minutes a shard, 110 of them for the mutation
   # step, so the copy and the upload still run when PIT runs out of time. A timeout raises the mutation-testing issue.
   # #644: in the week to 2026-11-23 the :packs suite grew (101 test classes and 38 % more tests, from #554), and the
@@ -57,9 +59,15 @@ jobs:
   # with PackCompositionResolver took 61 % longer in mutation analysis, at 27 % more tests per mutation. So :packs
   # runs as three shards: domain+application alone, infra.storage alone, and infra.fetch with infra.archive. The budget
   # and the floors are unchanged. domain+application alone still ran out of its 110 minutes (45618347444), so it runs
-  # as three parts (operator ruling, 2026-11-25): domain, application and storage.rules, one shard each
-  # (`-PmutationGroups=<group>/<part>`). A part's shard never checks the floor; the summary job merges the parts, whose
-  # mutants are disjoint, scores the group once, and fails when it is below its floor.
+  # as three parts (operator ruling, 2026-11-25): domain, application and rules (now storage.rules, #686), one shard
+  # each (`-PmutationGroups=<group>/<part>`). A part's shard never checks the floor; the summary job merges the parts,
+  # whose mutants are disjoint, scores the group once, and fails when it is below its floor.
+  # #686: on 2026-11-30 (46342756448) the domain part took 107 of its 110 minutes, from 60 on 11-25, as ADR-0082 moved
+  # walks and rules into packs.domain. It runs in three parts now: domain.rules (the sub-package), domain.a-o (its
+  # top-level classes A to O, a class-name pattern part) and domain (the rest of the package), with about 30, 29 and
+  # 41 % of its test runs. The storage rules part is renamed storage.rules, its shard packs-storage-rules.
+  # MutationWorkflowGuardTest holds the matrix to the parts the service modules declare. The floors, the PIT scope,
+  # the cron and the budget are unchanged.
   # The summary job merges the shards' reports into one table.
   pitest:
     name: pitest (${{ matrix.shard }})
@@ -70,14 +78,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # :packs's floor groups in five shards (#644): domain+application in three parts, infra.storage alone, and
-          # the two smallest together.
+          # :packs's floor groups in seven shards (#644, #686): domain+application in five parts, infra.storage alone,
+          # and the two smallest together.
           - shard: packs-domain
             tasks: ":packs:pitest -PmutationGroups=domain+application/domain"
+          - shard: packs-domain-a-o
+            tasks: ":packs:pitest -PmutationGroups=domain+application/domain.a-o"
+          - shard: packs-domain-rules
+            tasks: ":packs:pitest -PmutationGroups=domain+application/domain.rules"
           - shard: packs-application
             tasks: ":packs:pitest -PmutationGroups=domain+application/application"
-          - shard: packs-rules
-            tasks: ":packs:pitest -PmutationGroups=domain+application/rules"
+          - shard: packs-storage-rules
+            tasks: ":packs:pitest -PmutationGroups=domain+application/storage.rules"
           - shard: packs-storage
             tasks: ":packs:pitest -PmutationGroups=infra.storage"
           - shard: packs-edges
@@ -138,7 +150,7 @@ jobs:
           ./gradlew mutationModules ${{ matrix.tasks }} --continue -PrequireSymlinks=true 2>&1 \
             | tee build/reports/mutation-floors/pitest.log
 
-      # Each shard's log under its own name, so the two do not overwrite each other when the summary job merges them.
+      # Each shard's log under its own name, so the shards do not overwrite each other when the summary job merges them.
       - name: Name the log after the shard
         if: always()
         env:
@@ -165,7 +177,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # The six shards' reports in one table, whatever their results.
+  # The eight shards' reports in one table, whatever their results.
   summary:
     needs: pitest
     if: always()

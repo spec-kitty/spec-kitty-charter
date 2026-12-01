@@ -16,7 +16,9 @@ A group too big for one runner runs as parts (#644): each part's shard writes an
 never fails on the floor. The summary merges a group's part entries, whose mutants are disjoint, and scores the group
 once with ``MutationFloors``' rules: the exact floor comparison, truncated percentages and the same margins. A part
 that wrote nothing leaves the group without a report; parts that disagree on the floor or the parts, or a group
-reported both whole and in parts, make it unreadable.
+reported both whole and in parts, make it unreadable. Since #686 a class-name pattern part's ``packages`` carries its
+pattern (``domain.[A-O]*``) while the part that holds the rest keeps the package, so a merged group's packages list
+both.
 
 The table goes to standard output and, when ``$GITHUB_STEP_SUMMARY`` is set, is appended to the job summary.
 The exit status is 1 when an expected module or group has no report or an unreadable one: no shard may have mutated
