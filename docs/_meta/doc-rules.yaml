@@ -99,6 +99,11 @@ rules:
     check: check_docs.py plantuml
     ci: PlantUML diagrams are current
     severity: error
+  - id: no-retired-checker-name
+    rule: No tracked live file names the retired pack checker; history (missions, Ops, changelog entries, ADR bodies) is allowlisted in NoPackCheckSurfaceTest (ADR-0083).
+    check: ./gradlew :pack-doctor:surfaceTest (NoPackCheckSurfaceTest, tag surface; needs Java 25)
+    ci: Live pages name no retired tool (surface scan)
+    severity: error
   - id: glossary-generated
     rule: docs/glossary/**/README.md are owned by doc-kitty's glossary generator — committed exactly as generated, carrying its `generated:` stamp and reduced frontmatter; not hand-edited. Terms are authored in site/.contextive/definitions.yaml (ADR-0029), never on the pages.
     check: check_docs.py frontmatter (a page under docs/glossary/ that carries the `generated:` stamp is exempt from the authored-only keys updated/type/audience, the description-length band and the terminology check; every other required key still applies, and an unstamped page there is treated as authored)
