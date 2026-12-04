@@ -163,9 +163,9 @@ taken.
   - the release-candidates plan;
   - [#468](https://github.com/spec-kitty/spec-kitty-charter/issues/468) and
     [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45), as `Refs`; their finals stay open;
-  - [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), pack-check on the kernel vocabulary, and
-    its child [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632), the cross-pack rules open-packs
-    still runs in Python (R3).
+  - [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), the pack-validation module (pack-doctor) on
+    the kernel vocabulary, and its child [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632), the
+    cross-pack rules open-packs still runs in Python (R3).
 
   [#196](https://github.com/spec-kitty/spec-kitty-charter/issues/196), the tag ruleset, is needed only before a
   final tag.
