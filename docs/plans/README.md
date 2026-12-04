@@ -23,7 +23,7 @@ Future work for this repository. The target design lives in
 - [Roadmap](/plans/roadmap/) — the bootstrap steps, from the contract skeleton to a shadow
   read, and how they line up with the core's seam work (epic spec-kitty#6099).
 - [First Light](/plans/first-light/) — the standalone operational experiment: one charter service per person,
-  built from `main`, with its increments, the R5 points and its exact baseline.
+  built from `main`, with its increments, live governance and the pin limit it records (R5), and its exact baseline.
 - [Milestones](/plans/milestones/) — the tracker's milestones (4.x cutover, post-cutover,
   backlog), what closes each one, and which issue goes where.
 - [Open questions](/plans/open-questions/) — decisions this design depends on that nobody has
@@ -54,4 +54,4 @@ Future work for this repository. The target design lives in
   release line, what changed since the last tags, the rehearsals on `main`, the tagging order and what gates it.
 - [First Light, S1 plan, 2026-12-01](/plans/first-light-2026-12-01/) — for the standalone First Light experiment:
   the core findings on the spec-kitty-open-packs directive-code rewrite (I0), the baseline, the R5
-  points, and the plan for the start script and the agent read script (I1, I2).
+  points (live governance and the pin limit), and the plan for the start script and the agent read script (I1, I2).
