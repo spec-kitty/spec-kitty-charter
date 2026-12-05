@@ -2,8 +2,8 @@
 title: "ADR-0033: The project's local activation file is the source of truth for its active charter"
 description: Local activation.yaml is written through to the service, wins visibly on a cold-start divergence, names pack ids and versions; upgrades are opt-in per project.
 doc_status: active
-updated: 2026-12-03T00:00:00Z
-decision_status: 'Accepted; decision 6 superseded in part by ADR-0048 (2026-11-02); decision 5 amended by ADR-0053 (2026-11-02); decisions 1 to 3 and 7 under interim direction (2026-12-01), pending ADR-0084 and ADR-0085'
+updated: 2026-12-05T00:00:00Z
+decision_status: 'Accepted; decision 6 superseded in part by ADR-0048 (2026-11-02); decision 5 amended by ADR-0053 (2026-11-02); decisions 1 to 3 superseded in part by ADR-0084 (2026-12-05); decision 7 superseded in part by ADR-0085 (2026-12-05)'
 decision_date: '2026-10-26'
 type: ADR
 kind: ADR
@@ -34,12 +34,12 @@ the named-packs split, an empty active charter puts nothing in force and an abse
 than the per-kind default, so "empty means defaults" in decision 5 no longer holds for any kind. This is a breaking
 change.*
 
-*Interim direction 2026-12-01: the Architect's direction of 2026-12-01 applies now (interview answer 7, "It
-applies now"; operator ruling at landing, 2026-12-03). Until the operator accepts [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)
-and [ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/), read decisions 1 to 3
-(the local file is the source of truth) as replaced by ADR-0084's direction, and decision 7 (upgrades are opt-in) as
-replaced by ADR-0085's: an unpinned active charter follows a pack update at once. The decision text below is
-unchanged until those records are accepted.*
+*Superseded in part 2026-12-05: [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/) supersedes
+decisions 1 to 3 (the local file is the source of truth): the charter service's store is the record of the active
+charter, a local copy is optional, and the operator decides each discrepancy.
+[ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/)
+supersedes decision 7 (upgrades are opt-in) as the default: an unpinned active charter follows a pack update at once,
+and a pin is the operator's choice. The Architect's direction behind both applied from 2026-12-01.*
 
 Supersedes in part:
 

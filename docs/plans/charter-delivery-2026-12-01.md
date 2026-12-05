@@ -368,7 +368,7 @@ direction as input.
 | O4 | How M1's macOS acceptance item is run. Cloud sessions run on Linux only, and S1 requires every item on macOS too. | A named person on macOS runs the checklist, and M1 is not done until it is recorded. Otherwise the operator waives macOS for M1, and the item is recorded as waived. |
 | O5 | The open-packs release that pairs with rc.4. `release.yml` allows only a final `vX.Y.Z`. | Decide the version, and who tags it after the pin pull request lands. This is open-packs' governance; the plan only names the need. |
 | O6 | Per-person standalone operation as a supported local mode (section 5). | Write the amending ADR as a docs Op beside M1, and rule on it before rc.4 is counted as goal (b). |
-| O7 | Rule on PR #693, the proposed supersessions of ADR-0033. | The parallel squad makes the recommendation. Of these slices, only M6 is bound, through its last criterion. |
+| O7 | Rule on PR #693, the proposed supersessions of ADR-0033. | **Ruled 2026-12-05:** ADR-0084 and ADR-0085 are accepted. Of these slices, only M6 is bound, through its last criterion. |
 
 ### For the Architect
 

@@ -1,10 +1,10 @@
 ---
 title: "ADR-0084: The charter service holds the authoritative active charter; a local copy is optional and never competes"
-description: "Proposed. Supersedes in part ADR-0033 d1 to d3 and the passages resting on them: the service's store is the record, and the operator decides each discrepancy."
-doc_status: draft
-updated: 2026-12-01T00:00:00Z
-decision_status: Proposed
-decision_date: '2026-12-01'
+description: "Accepted. Supersedes in part ADR-0033 d1 to d3 and the passages resting on them: the service's store is the record, and the operator decides each discrepancy."
+doc_status: active
+updated: 2026-12-05T00:00:00Z
+decision_status: Accepted
+decision_date: '2026-12-05'
 type: ADR
 kind: ADR
 related:
@@ -31,8 +31,8 @@ audience:
 
 ## Status
 
-**Proposed**, 2026-12-01. ADR-0033 stays as its recorded text until the operator accepts this record. The direction
-this record writes down already applies, though. The Architect's interview of 2026-12-01, answer 7: "It applies now".
+**Accepted**, 2026-12-05. Decider: Stijn Dejongh (operator). Proposed on 2026-12-01; on acceptance it supersedes in part ADR-0033 decisions 1 to 3, and ADR-0033 records the supersession. Its
+direction applied from 2026-12-01: the Architect's interview of 2026-12-01, answer 7: "It applies now".
 Stated direction guides work from the moment it is given, and "an accepted decision record is the durable form that
 follows."
 

@@ -1,10 +1,10 @@
 ---
 title: "ADR-0085: Governance is live: a pack update applies at once, unless the active charter pins a version"
-description: "Proposed. Supersedes in part ADR-0033 d7 as the default stance: an unpinned active charter follows a pack update at once; a deliberate pin stays the operator's choice."
-doc_status: draft
-updated: 2026-12-01T00:00:00Z
-decision_status: Proposed
-decision_date: '2026-12-01'
+description: "Accepted. Supersedes in part ADR-0033 d7 as the default stance: an unpinned active charter follows a pack update at once; a deliberate pin stays the operator's choice."
+doc_status: active
+updated: 2026-12-05T00:00:00Z
+decision_status: Accepted
+decision_date: '2026-12-05'
 type: ADR
 kind: ADR
 related:
@@ -33,8 +33,8 @@ audience:
 
 ## Status
 
-**Proposed**, 2026-12-01. ADR-0033 stays as its recorded text until the operator accepts this record. The direction
-this record writes down applies now (Architect's interview of 2026-12-01, answer 7: "It applies now").
+**Accepted**, 2026-12-05. Decider: Stijn Dejongh (operator). Proposed on 2026-12-01; on acceptance it supersedes in part ADR-0033 decision 7, and ADR-0033 records the supersession. Its
+direction applied from 2026-12-01 (Architect's interview of 2026-12-01, answer 7: "It applies now").
 
 Sources, in Wayfinder, branch `claude/wayfinder-strategic-direction`:
 

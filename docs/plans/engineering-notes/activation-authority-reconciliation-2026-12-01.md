@@ -18,7 +18,7 @@ related:
   - plans/first-light
 audience:
   - profile: governance-lead
-    guidance_text: Read the summary and section 4 for the two contradictions, the Proposed supersessions that answer them and what stays open; nothing here is decided until you accept or amend them.
+    guidance_text: Read the summary and section 4 for the two contradictions, the Proposed supersessions that answer them and what stays open; the operator accepted both on 2026-12-05 (ADR-0084, ADR-0085).
   - profile: charter-service-contributor
     guidance_text: Read section 5 before you build on activation authority, pack version pins, upgrade notices or the governance fingerprint.
   - profile: core-maintainer
