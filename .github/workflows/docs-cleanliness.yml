@@ -5,7 +5,9 @@ name: Docs cleanliness
 # asks remote sites, so it runs nightly in docs-nightly.yml, not on pull requests.
 # Each check is its own job or step so a failure names itself. It also runs the unit tests of scripts/ci
 # (the mutation run's summary script and the workflows' change detectors), which no other pull-request workflow
-# runs. The docsite build and its deploy live in docs-site.yml. Rule -> check table: docs/_meta/doc-rules.yaml.
+# runs, and pack-doctor's surface scan, which refuses the retired checker's name on any live page: a docs-only change
+# meets the scan before the merge, not first on main (#694).
+# The docsite build and its deploy live in docs-site.yml. Rule -> check table: docs/_meta/doc-rules.yaml.
 # Run the same checks locally: docs/guides/docsite.md.
 
 on:
@@ -109,6 +111,31 @@ jobs:
         run: pip install -r scripts/docs/requirements.txt
       - name: Freshness SLA
         run: python scripts/docs/check_docs.py freshness
+
+  surface-scan:
+    # pack-doctor's surface scan (NoPackCheckSurfaceTest, tag surface) reads every tracked file and refuses the retired
+    # checker's name outside its history allowlist. The service group runs it inside verifyAll, but a docs-only pull
+    # request skips that group, so a live page that named the old tool first failed on main (#694). Only the scan runs
+    # here, not verifyAll. It also runs weekly: a change outside every concern group of the CI gate (a root README,
+    # .kittify/) reaches main without the scan, and the weekly run notices it.
+    name: Live pages name no retired tool (surface scan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # The scan runs the pull request's build code; it needs no token in .git/config (as in service.yml).
+          persist-credentials: false
+      - name: Set up Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - name: Surface scan
+        run: ./gradlew :pack-doctor:surfaceTest
 
   markdown-lint:
     name: Markdown lint

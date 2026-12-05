@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: "Charter delivery after First Light, 2026-12-01"
 description: Six delivery slices from First Light to a useful, dependable, composable Charter, with reuse, dependencies, completion criteria, decisions and the first to dispatch.
 doc_status: draft
-updated: 2026-12-01T00:00:00Z
+updated: 2026-12-04T00:00:00Z
 type: Plan
 kind: Planning
 related:
@@ -163,9 +163,10 @@ taken.
   - the release-candidates plan;
   - [#468](https://github.com/spec-kitty/spec-kitty-charter/issues/468) and
     [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45), as `Refs`; their finals stay open;
-  - [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), pack-check on the kernel vocabulary, and
-    its child [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632), the cross-pack rules open-packs
-    still runs in Python (R3).
+  - [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), one pack-validation module on the kernel
+    vocabulary, packaged as pack-doctor, and its child
+    [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632), the cross-pack rules open-packs still runs in
+    Python (R3).
 
   [#196](https://github.com/spec-kitty/spec-kitty-charter/issues/196), the tag ruleset, is needed only before a
   final tag.
