@@ -194,7 +194,7 @@ Owner: **API** (the contract's surface) or **A2** (service semantics; noted and 
 | G8 | No reference to an authoritative home outside Charter | CAP | A2 (model), then API | N4 | L5, P6 | E29, E4 | CURRENT-IMPLEMENTATION |
 | G9 | Applicability is prose; no read filters or explains by it | CAP + REPR | A2 (resolution), API (exposure) | N5 | L6, P11 | E7, E25 | CURRENT-IMPLEMENTATION |
 | G10 | An unmet `requires` is silent in every read (skipped report, graph, references) | CAP | API (a read bucket), A2 (whether it should refuse) | N6 | L7, P10, Q4 | E14 to E17 | CURRENT-IMPLEMENTATION |
-| G11 | No approve state, no actor or reason on activation writes, no history read | CAP | A2 (N7 is held in Wayfinder's records; ADR-0084 d4 leaves it unallocated) | N7 | — | E20; ADR-0084 | CURRENT-IMPLEMENTATION (observed); the allocation is INTENDED-ARCHITECTURE |
+| G11 | No approve state, no actor or reason on activation writes, no history read | CAP | A2 (N7 stays in Wayfinder's records, by the requester's disposition of 2026-12-06; no ADR allocates it) | N7 | — | E20; ADR-0084 | CURRENT-IMPLEMENTATION (observed); the allocation is a provisional disposition, not an ADR |
 | G12 | Text costs one call per artifact; no batch or embed on the effective list or context | REPR | API | N8 | D3, P5 | E56 to E58 | CURRENT-IMPLEMENTATION |
 | G13 | `getPack` and `getPackDocument` answer `404 pack_not_found` for a configured built-in pack; built-in packs serve no README | REPR (status) + CAP (doc) | API | N8 | D3 | E66 to E68 | CURRENT-IMPLEMENTATION |
 | G14 | Shipped step prompts instruct Legacy CLI commands | REPR (content) | Open Packs, not the API | N8 | P14 | E59 | CURRENT-IMPLEMENTATION |
@@ -309,7 +309,7 @@ depends on an A2 semantics decision first where marked.
 5. **Pins.** `POST` refuses an unheld pin; `PUT` and other writes drop it. Is the asymmetry deliberate, given ADR-0085
    d2 says reads report `pinNotHeld`, while in practice a pin is never stored unheld, so `pinNotHeld` stays empty? (G6)
 6. **Anti-patterns.** Authored (ADR-0052) and targets of `rejects`, yet not a served kind. (G16)
-7. **N7.** Adoption evidence and approval are unallocated (ADR-0084 d4). (G11)
+7. **N7.** No ADR allocates adoption evidence or approval; the requester's disposition of 2026-12-06 keeps them in Wayfinder's records provisionally. (G11)
 
 ## 9. Proposed documentation changes
 
