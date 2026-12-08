@@ -304,3 +304,13 @@ unasserted
 Vlissides
 tarjan
 wayfinder
+premortem
+Premortem
+unsourced
+rescope
+unagreed
+distinguishability
+inspectable
+pyyaml
+deprioritizes
+deprioritization
