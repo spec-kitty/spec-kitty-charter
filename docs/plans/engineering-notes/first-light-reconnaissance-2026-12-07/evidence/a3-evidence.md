@@ -27,8 +27,8 @@ paths are replaced. Files are reproduced as they were written, each under its ow
 A3 executed evidence — commands (2026-12-07). All runs in scratch; nothing written to any other checkout.
 
 Service: charter main 80f820fa build (deployable-0.1.0-SNAPSHOT.jar,
-sha256 42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57), per (scratch, not retained)
-Own instances, scratch config roots under (scratch, not retained) and (scratch, not retained); ports 18631 and 18632
+sha256 42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57), per a scratch build record (not retained)
+Own instances, scratch config roots (not retained); ports 18631 and 18632
 (18093 was already in use by another process; not touched). Both instances stopped after use.
 
 RUN 1 — charter example packs (service/packs/src/testFixtures/resources/example-packs/{built-in,tensions}@80f820fa)
@@ -43,10 +43,10 @@ RUN 1 — charter example packs (service/packs/src/testFixtures/resources/exampl
        keys: activationId, artifactId, governanceFingerprint, kind, level, packId, policy, reason,
        required, revision, state, _links  (no value / impacts / creed member)
 
-NEGATIVE — impacts list on an artifact (scratch copy (scratch, not retained) of run1 packs)
+NEGATIVE — impacts list on an artifact (a scratch copy of the run1 packs, not retained)
   appended to tensions/directives/tension-rec-a.directive.yaml:
     impacts: [{value: agile, strength: "0.5", rationale: ...}]
-  java -jar pack-doctor-0.1.0-SNAPSHOT.jar validate --config-root (scratch, not retained)  -> exit 1
+  java -jar pack-doctor-0.1.0-SNAPSHOT.jar validate --config-root <scratch-root>  -> exit 1
   (neg-impacts-pack-doctor.txt): artifact_schema_error "unknown key 'impacts'"
   (+ a knock-on tension_orientation fault because the directive became unreadable)
 

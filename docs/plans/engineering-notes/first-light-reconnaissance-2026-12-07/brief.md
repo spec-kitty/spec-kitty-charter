@@ -93,7 +93,7 @@ governance, and new accepted ADRs.
 | Item | Value |
 |---|---|
 | spec-kitty-charter | `main` at `80f820fa` (2026-12-05). Contract `0.2.0-SNAPSHOT`: 71 paths, 79 operations |
-| Service build | built from `80f820fa`; byte-reproducible. The jar is identical to the [First Light](/plans/first-light/) R6 baseline jar, but the open-packs commit differs from R6's (`1c8959f2`), so these findings are not observations on the R6 baseline |
+| Service build | built from `80f820fa`; byte-reproducible. The jar's sha256 (`42c11744…a26f57`) matches the [First Light](/plans/first-light/) R6 baseline jar, but the open-packs commit differs from R6's (`1c8959f2`), so these findings are not observations on the R6 baseline |
 | Latest service release | `service-v0.1.0-rc.3` (2026-11-20), used only where a finding is marked as holding on rc.3 |
 | spec-kitty-open-packs | `main` at `88c38e6b` (2026-12-03); its `charter.lock.yaml` pins charter `acb4b140` |
 | Wayfinder | `main` at `16bd52ea`; the ratified ways-of-working page is the reference case |

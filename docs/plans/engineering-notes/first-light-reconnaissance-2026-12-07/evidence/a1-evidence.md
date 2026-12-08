@@ -34,7 +34,7 @@ paths are replaced. Files are reproduced as they were written, each under its ow
 | Item | Value |
 |---|---|
 | spec-kitty-charter | `main` 80f820fa (commit 80f820fa4298048e073aa740de27f37029f4ebc0, 2026-12-05) |
-| Service jar | `deployable-0.1.0-SNAPSHOT.jar`, sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` (the byte-reproducible main build recorded in (scratch, not retained); not rebuilt here) |
+| Service jar | `deployable-0.1.0-SNAPSHOT.jar`, sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` (the byte-reproducible main build recorded in a scratch run (not retained); not rebuilt here) |
 | JVM | Temurin 25.0.5 |
 | spec-kitty-open-packs | 88c38e6b; configured packs: built-in, foundation, writing, testing, refactoring, architecture, planning-analysis; all packs copied to the filesystem source root |
 | Port / config root | 18093, a scratch config root (never the default `$HOME/.spec-kitty/charter`) |
@@ -45,7 +45,7 @@ No observation was made on rc.3. Where the text cites rc.3 behaviour it is histo
 ## Start and stop (as run)
 
 ```bash
-R=<scratch>/(scratch, not retained); mkdir -p $R/root/packs $R/staging $R/src
+R=<scratch-dir>; mkdir -p $R/root/packs $R/staging $R/src   # scratch dir, not retained
 cp -r spec-kitty-open-packs/packs/{built-in,foundation,writing,testing,refactoring,architecture,planning-analysis} $R/root/packs/
 cp -r spec-kitty-open-packs/packs/* $R/src/
 (umask 077; openssl rand -hex 32 > $R/token)

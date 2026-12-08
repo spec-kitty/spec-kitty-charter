@@ -735,24 +735,24 @@ Composition and resolution, meaning the effective set, task context and profile 
 Cited elsewhere as "C45". Run on the rc.3 service with test packs; see the corrections in section 1 for what later runs on `80f820fa` changed.
 
 Operation First Light, researcher C4/C5. Date 2026-12-06. Read-only toward every repository; all work in scratch
-((scratch, not retained)).
+(not retained).
 
 ### 0. Sources, setup and evidence tags
 
 - spec-kitty-charter `main` 80f820fa (shallow checkout: release tags are absent, so rc.3 cannot be diffed against
   `main`). Running binary: release asset `spec-kitty-charter-service-0.1.0-rc.3.jar`, which investigator A downloaded
-  ((scratch, not retained)). It reports `serviceVersion 0.1.0-rc.3` and `contractVersion 0.2.0-SNAPSHOT`. ADR-0084 and
+  (in scratch, not retained). It reports `serviceVersion 0.1.0-rc.3` and `contractVersion 0.2.0-SNAPSHOT`. ADR-0084 and
   ADR-0085 both state "Representation is unchanged", so the newer docs-only commits on `main` should not change
   behavior. That is an INFERENCE.
 - spec-kitty-open-packs `main` 88c38e6b. Wayfinder: the docs named in the brief.
 - **My own instance:** `java -jar …rc.3.jar` on **127.0.0.1:18745**. It ran with these settings:
-  - its own config root, (scratch, not retained);
+  - its own config root in scratch (not retained);
   - its own worktree token;
   - `CHARTER_REGISTRATION_ENABLED=true`;
   - the filesystem source on.
 
   Charter's example `built-in` pack is copied into `root/packs/`; that copy is test fixture content, not Open Packs.
-  Scripts are in (scratch, not retained) (`start.sh`, `reg.sh`, `snap.sh`). Raw outputs were kept in scratch and are not retained. **Stopped**: PID 2220 was killed. Investigator A's native instance, PID 2176, was not touched.
+  Scripts were in scratch and are not retained (`start.sh`, `reg.sh`, `snap.sh`). Raw outputs were kept in scratch and are not retained. **Stopped**: PID 2220 was killed. Investigator A's native instance, PID 2176, was not touched.
 - I wrote my own test packs, which are not Open Packs content:
   - `fl-org`, an org pack, registered as v1.0.0, then 1.1.0, 1.2.0 and 1.2.1;
   - `fl-proj`, a project pack;
@@ -834,7 +834,7 @@ Answers to the brief:
   - Per registration: `activationsAffected` and the floor and lock notices, which only cover membership, level and
     policy changes.
   - **No artifact-level content diff, no content-change notice, and no way to fetch a replaced version's content.**
-    ADR-0085 d5 says the version history is "for label reuse only".
+    ADR-0081 decision 9 keeps the version history "for label reuse only" (cited by ADR-0085 d5).
 - **Detection vs authority:**
   - The service only detects and communicates (ADR-0085 d4: "communicated, not gated").
   - Authority over the *response* lies with the operator (ADR-0084 d3). Charter neither represents nor records it.
@@ -887,7 +887,7 @@ actions.
 | G9 | Doc drift after the 12-05 acceptance: the glossary "Active charter" still says the local `activation.yaml` is the source of truth; journey-09's description still says "opts in"; journey-10 `@WIP` scenarios still encode "local wins". ADR-0084 d7 and ADR-0085 d7 require these to change "in the landing pull request" | **Discoverability-documentation**, pending follow-up |
 | G10 | Restoring an earlier pack version is impossible (forward-only), and the service keeps no activation history | **Unresolved decision** (ADR-0085 d5). Restoring needs a client-held copy. |
 
-### 7. Command log (abridged; full scripts in (scratch, not retained))
+### 7. Command log (abridged; full scripts were in scratch, not retained)
 
 ```text
 start.sh: CHARTER_WORKTREE_TOKEN=<file> CHARTER_CONFIGROOT=run/root SERVER_PORT=18745 SERVER_ADDRESS=127.0.0.1 \
@@ -924,17 +924,17 @@ engine was built. Nothing was written into any any other checkout checkout. Core
 |---|---|
 | wayfinder | `16bd52e` |
 | spec-kitty-charter | `80f820f` |
-| spec-kitty-open-packs | `88c38e6` (inventory run over a scratch copy at (scratch, not retained)) |
+| spec-kitty-open-packs | `88c38e6` (inventory run over a scratch copy, not retained) |
 | spec-kitty (Legacy CLI, reference only) | `d7daaf3f29` |
 
-Scripts: (scratch, not retained) (field coverage), (scratch, not retained) (requires / suggests closures),
+Scripts (in scratch, not retained): field coverage, and requires / suggests closures,
 both run with `python3 -I` on the scratch copy.
 
 Tags: **[OBS]** observed by me in files or by running a script; **[SRC]** source-supported (a record
 says so, not re-verified by running); **[INTENT]** documented intent (proposal, plan, direction);
 **[INF]** my inference; **[HYP]** unresolved hypothesis.
 
-**Sibling dependency.** At the time of writing, (scratch, not retained) and (scratch, not retained) held only working
+**Sibling dependency.** At the time of writing, the C1 and C45 scratch folders (not retained) held only working
 directories (no `C1-composition-matrix.md`, no `C45-adoption-semantics.md`). This report proceeds
 from sources. Points that C1 (per-practice composition matrix) and C45 (adoption semantics) should
 confirm or overturn are marked **→C1** / **→C45**.
