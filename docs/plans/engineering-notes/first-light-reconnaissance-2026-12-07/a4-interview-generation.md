@@ -192,7 +192,7 @@ around an artifact kind [HISTORICAL-EVIDENCE].
 |---|---|---|
 | Detecting a change that affects the composition | Det | Registration lists `notices.activationsAffected`; pack `PUT`/`DELETE ?dryRun=true` reports floor and lock changes (C45 §2); `governanceFingerprint` is an experimental signal (`ch:docs/plans/open-questions.md:67`) |
 | Knowing which answered questions the change touches | Det only if answers are linked to artifact ids and revisions | No answer→artifact relation exists (C6 §5(b)) |
-| Deciding whether to reopen a choice, and re-adopting | Hum | Live governance applies at once unless pinned, pin not honored (ADR-0085 d2; DM-v2 L9); open question 35 (`open-questions.md:67`) |
+| Deciding whether to reopen a choice, and re-adopting | Hum | Live governance applies at once unless pinned, pin not honored (ADR-0085 d1, d2; DM-v2 L9); ADR-0085 answers open question 35 (`open-questions.md:67`), whose register row on `main` still reads "Open" |
 
 ### Classification overview
 
