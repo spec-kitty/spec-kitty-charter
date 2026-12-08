@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Engineering notes
 description: Point-in-time engineering assessments and findings, dated, that feed decisions and issues rather than state conventions in force.
 doc_status: draft
-updated: 2026-11-25T00:00:00Z
+updated: 2026-12-07T00:00:00Z
 type: Plan
 kind: Hub
 audience:
@@ -56,3 +56,8 @@ carry dated clarifications, marked with their date, that correct a reading of it
   where the accepted records differ from the Architect's direction of 2026-12-01 on who holds the authoritative active
   charter and on live governance, classified record by record, with the affected contract and docs, the Proposed
   ADR-0084 and ADR-0085, and the in-flight work to continue, narrow or pause.
+- [First Light reconnaissance, 2026-12-07](/plans/engineering-notes/first-light-reconnaissance-2026-12-07/) — what
+  Charter and the open packs offer an independently motivated undertaking, measured on `80f820fa` with one consumer's
+  ratified ways of working as the reference case: consumer evidence, four architectural assessments (service API, graph
+  walkers and relationship interpretation, creeds and values, interview generation) and a synthesis with the decisions
+  they request.
