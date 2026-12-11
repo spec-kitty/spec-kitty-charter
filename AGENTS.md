@@ -32,17 +32,21 @@ Read `.kittify/charter/charter.md` before planning. Two rules from it that sessi
 
 Read `docs/development/issue-tracker.md` before you file or close an issue. In short:
 
-- Fold a squad finding below MEDIUM, nits included, before the merge (deferred ones tend to cause
-  big problems later on); record a concrete reason when you cannot. File an issue only for a
-  correctness, data or security risk, or when the operator asks, with the `follow-up` label.
+- Handle a review finding by severity (`charter.md`, "How work lands"): fix a HIGH before the
+  merge; fix a MEDIUM or file it with the `follow-up` label; fold a LOW or NIT before the merge by
+  default, or record it under "Not done" with a concrete reason. Only the operator accepts a
+  deviation. File an issue only for a MEDIUM that does not belong in the change, a defect outside
+  the Mission's domain (boy-scout rule), or when the operator asks.
 - At every closeout and landing, close the issues the work delivered (`Closes #N`, or close them
   with evidence) and tick the parent epic.
 - Pack content goes to `spec-kitty-open-packs`; core work is not filed here until incorporation.
 
 ## Orchestration rules for agents (operator, 2026-11-25)
 
-- No reviewer sessions: the runner runs its own adversarial review with in-session subagents, folds
-  every finding, confirms the fold and posts the "Independent adversarial review (agent)" comment.
+- No reviewer sessions: the runner runs its own adversarial review with in-session subagents, sized
+  to the change's risk, handles each finding by severity and posts an "Adversarial review
+  (in-session subagents)" comment that states its actual independence (`charter.md`,
+  "Orchestrating cloud sessions").
   Detail: `docs/development/cloud-session-setup.md`, "Running several cloud sessions".
 
 ## Commit rules for agents (operator, 2026-11-25)
@@ -50,3 +54,11 @@ Read `docs/development/issue-tracker.md` before you file or close an issue. In s
 - Every commit a Claude agent session makes in this repository ends with
   `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name. No commit message or PR
   body names a model.
+
+## Purpose before proxy (operator, 2026-12-08)
+
+The "Purpose before proxy" directive binds all work here and wins over conflicting text. Read it in
+`.kittify/charter/charter.md`, "Purpose before proxy" (its home moves to the open-packs foundation
+pack when it lands there). Integrity protections, PROJECT_002, the required CI gate and release
+requirements stay in force. No separate attestation, checklist, test suite or recurring report is
+required merely to demonstrate adherence.

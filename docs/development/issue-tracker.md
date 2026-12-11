@@ -1,9 +1,9 @@
 ---
 okf_version: "0.2"
 title: Keep the issue tracker small
-description: When a Mission, an Op or a review squad files an issue, when it folds a finding instead, how a closeout closes what it delivered, and where pack and core work is tracked.
+description: When a Mission, an Op or a review squad files an issue, how it handles a finding by severity, how a closeout closes what it delivered, and where pack and core work is tracked.
 doc_status: draft
-updated: 2026-11-22T00:00:00Z
+updated: 2026-12-08T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -22,20 +22,25 @@ delivered, 14 overtaken by later decisions, 20 that were core work, and 64 filed
 closeouts, landings and squad deferrals. Issues were opened at 45 to 55 a week and closed at 18 to
 45, and only a triage week closed more than it opened.
 
-## Rule 1: fold a squad nit or minor; do not file it
+## Rule 1: handle a review finding by its severity
 
-A review squad's finding below MEDIUM, a nit included, is not filed as an issue. It is folded
-unless it cannot be: "deferred nits and minors tend to cause big problems later on; address them
-when we can" (operator, 2026-11-22).
+A review finding is handled by its severity, on the scale in `charter.md` ("How work lands";
+operator, 2026-11-22, made proportionate 2026-12-08). "Deferred nits and minors tend to cause big
+problems later on", so the default for a small finding is to fold it, not to file it.
 
-- **Fold** it into the pull request under review before it merges, also when the finding predates
-  the change.
-- **Record** it in the pull request body, under "Not done", only when it cannot be folded: the fix
-  is wrong for this change, it needs an operator decision, or it would collide with other work in
-  progress. Give that reason.
+`charter.md` defines the severities; this table only summarizes how each is handled.
 
-File a separate issue only when the finding is a correctness, data or security risk, or when the
-operator asks for it. Such an issue carries the `follow-up` label (Rule 3).
+| Severity | How it is handled |
+| --- | --- |
+| HIGH | Fixed before the merge |
+| MEDIUM | Fixed before the merge, or filed with the `follow-up` label when the fix does not belong in this change |
+| LOW, NIT | Folded before the merge, also when it predates the change; otherwise recorded under "Not done" with the reason; never filed |
+
+A LOW or NIT is recorded under "Not done" only when folding it is wrong for this change, it needs
+an operator decision, or it would collide with other work in progress. Give that reason.
+
+Only the operator accepts a deviation (`charter.md`, "How work lands"). A MEDIUM filed as an
+issue carries the `follow-up` label (Rule 3).
 
 The boy-scout rule (DIRECTIVE_025) still holds for defects: a failing test, a wrong answer or a
 broken reference outside the Mission's domain is filed as an issue. Tidy-ups outside the domain
