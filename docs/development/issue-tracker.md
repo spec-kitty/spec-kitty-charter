@@ -25,19 +25,19 @@ closeouts, landings and squad deferrals. Issues were opened at 45 to 55 a week a
 ## Rule 1: handle a review finding by its severity
 
 A review finding is handled by its severity, on the scale in `charter.md` ("How work lands";
-operator, 2026-11-22, made proportionate 2026-12-08). "Deferred nits and minors tend to cause big
-problems later on", so the default for a small finding is to fold it, not to file it.
+operator, 2026-11-22, made proportionate 2026-12-08 and 2026-12-11). "Deferred nits and minors
+tend to cause big problems later on", so every finding is handled when the work lands. A finding
+below HIGH is deferred only when the size of its fix warrants it.
 
 `charter.md` defines the severities; this table only summarizes how each is handled.
 
 | Severity | How it is handled |
 | --- | --- |
-| HIGH | Fixed before the merge |
-| MEDIUM | Fixed before the merge, or filed with the `follow-up` label when the fix does not belong in this change |
-| LOW, NIT | Folded before the merge, also when it predates the change; otherwise recorded under "Not done" with the reason; never filed |
+| HIGH | Fixed before the merge; never deferred |
+| MEDIUM | Fixed before the merge; when the size of the fix warrants deferring it, filed with the `follow-up` label |
+| LOW, NIT | Folded before the merge, also when it predates the change; when the size of the fix warrants deferring it, recorded under "Not done" with that reason; never filed |
 
-A LOW or NIT is recorded under "Not done" only when folding it is wrong for this change, it needs
-an operator decision, or it would collide with other work in progress. Give that reason.
+A finding that needs an operator decision is escalated to the operator, not deferred.
 
 Only the operator accepts a deviation (`charter.md`, "How work lands"). A MEDIUM filed as an
 issue carries the `follow-up` label (Rule 3).

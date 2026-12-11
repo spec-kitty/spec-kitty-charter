@@ -17,14 +17,15 @@ audience:
 # 2026-12-08: Purpose before proxy
 
 The operator adopted the "Purpose before proxy" directive as binding on this repository (#699).
-`charter.md` quotes it until it lands in the `spec-kitty-open-packs` foundation pack, and then
-points to the pack. Text that conflicted with it changed in the same pull request:
+Its text lives in the `spec-kitty-open-packs` foundation pack as `DIRECTIVE_056`, and `charter.md`
+points to it. Text that conflicted with it changed in the same pull request:
 
 - **Review is proportionate.** Contract, architecture and domain changes still get adversarial
   review at the plan point and before merge, plus operator approval. The runner sizes the review
   to the change's risk.
-- **Findings are handled by severity.** HIGH is fixed before the merge. MEDIUM is fixed or filed
-  as a follow-up. LOW and NIT are folded, or recorded under "Not done" with a reason. Only the
+- **Every finding is handled when the work lands.** HIGH is fixed before the merge. A MEDIUM, LOW
+  or NIT is deferred only when the size of its fix warrants it: a MEDIUM is then filed as a
+  follow-up, a LOW or NIT recorded under "Not done". Only the
   operator accepts a deviation ([Keep the issue tracker small](/development/issue-tracker/)).
 - **Delegated review states its independence.** The review comment is now headed "Adversarial
   review (in-session subagents)" and says what that independence is
