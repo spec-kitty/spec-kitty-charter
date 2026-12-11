@@ -2,7 +2,7 @@
 title: Set up a Claude Code cloud session
 description: Prepare a Claude Code cloud environment for this repository — Java 25, allowed domains, per-session steps — and run several cloud sessions in parallel.
 doc_status: draft
-updated: 2026-11-25T00:00:00Z
+updated: 2026-12-08T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -256,13 +256,16 @@ ruling of 2026-11-25.
   replaces the placeholders before the PR merges.
 - **Reviews run in the runner's session, with subagents** (operator, 2026-11-25). No cloud session
   is opened to review a Mission, for any review round. The runner runs its own adversarial review
-  with in-session subagents, folds every finding, confirms the fold and posts the review on the
-  pull request as a comment headed "Independent adversarial review (agent)". At least five review
-  sessions open on one open-packs Mission prompted this rule.
+  with in-session subagents, sized to the change's risk, handles each finding by severity
+  (`charter.md`, "How work lands"), confirms how each was handled and posts the review on the
+  pull request as a comment headed "Adversarial review (in-session subagents)". At least five
+  review sessions open on one open-packs Mission prompted this rule. The comment states its
+  actual independence (`charter.md`, "Orchestrating cloud sessions"; operator, 2026-12-08).
 - **Run a missing review skill by hand.** If a skill the brief names (for example
   `adversarial-squad`) is not installed, run the squad as parallel subagents, one per lens, each
   with its profile loaded by `spec-kitty agent profile show <id>`. The runner's in-session review
-  (above) takes the same form.
+  (above) takes the same form, with as many lenses as the review was sized to (`charter.md`,
+  "How work lands").
 
 ### Setup-script addition for the CLI
 
@@ -291,9 +294,9 @@ spec-kitty --version
       `open-packs#TBD-<slug>`.
 - [ ] Pick the ADR number when the ADR is written, not when the session is dispatched (see below).
 - [ ] Name the fallback for any skill the brief relies on.
-- [ ] Tell the runner to run its adversarial review with in-session subagents, fold every finding,
-      confirm the fold and post the "Independent adversarial review (agent)" comment. Plan no
-      reviewer session.
+- [ ] Tell the runner to run an adversarial review proportionate to the change with in-session
+      subagents, handle each finding by severity and post the "Adversarial review (in-session
+      subagents)" comment, stating its actual independence. Plan no reviewer session.
 - [ ] Tell the runner that every commit it makes ends with
       `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name, and that no commit
       message or PR body names a model (operator, 2026-11-25).
