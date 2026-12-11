@@ -32,11 +32,12 @@ Read `.kittify/charter/charter.md` before planning. Two rules from it that sessi
 
 Read `docs/development/issue-tracker.md` before you file or close an issue. In short:
 
-- Handle a review finding by severity (`charter.md`, "How work lands"): fix a HIGH before the
-  merge; fix a MEDIUM or file it with the `follow-up` label; fold a LOW or NIT before the merge by
-  default, or record it under "Not done" with a concrete reason. Only the operator accepts a
-  deviation. File an issue only for a MEDIUM that does not belong in the change, a defect outside
-  the Mission's domain (boy-scout rule), or when the operator asks.
+- Handle every review finding when the work lands (`charter.md`, "How work lands"): fix a HIGH
+  before the merge; fix a MEDIUM and fold a LOW or NIT too. Defer a finding below HIGH only when
+  the size of its fix warrants it: file a MEDIUM with the `follow-up` label, record a LOW or NIT
+  under "Not done". Escalate a finding that needs an operator decision. Only the operator accepts a
+  deviation. File an issue only for a deferred MEDIUM, a defect outside the Mission's domain
+  (boy-scout rule), or when the operator asks.
 - At every closeout and landing, close the issues the work delivered (`Closes #N`, or close them
   with evidence) and tick the parent epic.
 - Pack content goes to `spec-kitty-open-packs`; core work is not filed here until incorporation.
@@ -58,7 +59,7 @@ Read `docs/development/issue-tracker.md` before you file or close an issue. In s
 ## Purpose before proxy (operator, 2026-12-08)
 
 The "Purpose before proxy" directive binds all work here and wins over conflicting text. Read it in
-`.kittify/charter/charter.md`, "Purpose before proxy" (its home moves to the open-packs foundation
-pack when it lands there). Integrity protections, PROJECT_002, the required CI gate and release
-requirements stay in force. No separate attestation, checklist, test suite or recurring report is
-required merely to demonstrate adherence.
+the open-packs foundation pack, `DIRECTIVE_056` (`charter.md`, "Purpose before proxy", says where).
+Integrity protections, PROJECT_002, the required CI gate and release requirements stay in force.
+No separate attestation, checklist, test suite or recurring report is required merely to
+demonstrate adherence.

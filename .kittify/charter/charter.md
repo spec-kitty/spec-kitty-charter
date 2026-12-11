@@ -26,7 +26,9 @@ session (runner), with subagents, and every commit a Claude agent session makes 
 trailer `Co-Authored-By: Claude <noreply@anthropic.com>`; no commit or PR names a model. Amended
 2026-12-08 (operator, #699): the "Purpose before proxy" directive binds this repository's work and
 wins over conflicting text; the fold rule, review squads, review labels and test-first are
-reconciled with it.
+reconciled with it. Amended 2026-12-11 (operator, #699): the directive's text is read from the
+foundation pack (DIRECTIVE_056), and a finding below HIGH is deferred only when its size warrants
+it.
 
 ## What this repository is for
 
@@ -74,19 +76,23 @@ two.
   floor; and **PIT tuning work** (#530, #531) may run narrowed PIT locally, confirmed through `workflow_dispatch`.
 - **Issues stay small** (operator, 2026-11-11; the detail is in
   `docs/development/issue-tracker.md`):
-  - **Findings are handled by severity** (operator, 2026-11-22, made proportionate 2026-12-08;
-    "deferred nits and minors tend to cause big problems later on"). The scale:
-    - **HIGH**: a correctness, data, security or contract risk, or a PROJECT_002 failure. Fixed
-      before the merge.
+  - **Every finding is handled when the work lands** (operator, 2026-11-22, made proportionate
+    2026-12-08, 2026-12-11; "deferred nits and minors tend to cause big problems later on"). The
+    scale:
+    - **HIGH** (critical or major): a correctness, data, security or contract risk, or a
+      PROJECT_002 failure. Fixed before the merge; never deferred.
     - **MEDIUM**: a defect or a maintenance cost that matters but is not HIGH. Fixed before the
-      merge, or filed with the `follow-up` label when the fix does not belong in this change.
-    - **LOW** (a minor) and **NIT**: folded into the pull request before it merges by default,
-      also when it predates the change. When folding it is wrong for this change, needs an
-      operator decision or collides with work in progress, it is recorded under "Not done" with
-      that reason. It is never filed.
+      merge. Deferred only when the size of its fix warrants it, and then filed with the
+      `follow-up` label.
+    - **LOW** (a minor) and **NIT**: folded into the pull request before it merges, also when it
+      predates the change. Deferred only when the size of its fix warrants it, and then recorded
+      under "Not done" with that reason. It is never filed.
 
-    Only the operator accepts a deviation from this: a HIGH merged unfixed, a MEDIUM neither fixed
-    nor filed, or a LOW or NIT filed as an issue. No deviation is accepted for a PROJECT_002 failure
+    A finding that needs an operator decision is escalated to the operator, not deferred.
+
+    Only the operator accepts a deviation from this: a HIGH merged unfixed, a finding deferred for a
+    reason other than its size, a MEDIUM deferred without a follow-up, or a LOW or NIT filed as an
+    issue. No deviation is accepted for a PROJECT_002 failure
     or a red required gate: those are never merged. The boy-scout rule files only defects found
     outside the Mission's domain, not tidy-ups.
   - Every Mission closeout and landing closes the issues it delivered, with evidence, and ticks
@@ -150,49 +156,12 @@ When a session hands Missions to child cloud sessions, it follows these rules. T
 The operator adopted this directive on 2026-12-08 (#699) as binding on all work in this
 repository. It wins over any conflicting text here, in `AGENTS.md` and in the docs, and that text
 was amended with it. The integrity protections, PROJECT_002's non-negotiable failures, the
-required `CI gate / gate` check and the release requirements stay in force. Until the directive
-lands in the `spec-kitty-open-packs` foundation pack, this section quotes it; once it lands, this
-quote is replaced by a pointer to the pack, which becomes its single authoritative home.
+required `CI gate / gate` check and the release requirements stay in force.
 
-<!-- The directive is quoted verbatim. -->
-<!-- cspell:ignore realise behaviour artefacts -->
-
-> Engineering practices exist to realise benefits. Observable adherence is not a substitute for those benefits.
->
-> Verification
-> - Verify meaningful behaviour, contracts, architectural boundaries and operational guarantees.
-> - Prefer verification that remains valid under behaviour-preserving implementation changes.
-> - Do not introduce tests solely to increase coverage, mutation scores, test counts or other quantitative indicators.
-> - Do not assert incidental implementation names, private structure or interaction sequences unless they represent an intentional guarantee.
-> - Preserve meaningful negative cases and evidence that verification can detect relevant failures.
->
-> Engineering practices
-> - Use test-first development where it provides useful feedback, design discovery or defect reproduction.
-> - Do not retrospectively manufacture procedural compliance.
-> - Report the actual development sequence and evidence honestly.
-> - Treat recommendations as recommendations unless their applicable governance explicitly establishes an obligation.
->
-> Enforcement
-> - Distinguish the importance of an expectation from the appropriate consequence of deviation.
-> - Exercise explicitly permitted discretion.
-> - Do not introduce additional enforcement merely because an expectation exists.
-> - Establish whether an existing actor, mechanism or boundary already provides the necessary protection.
-> - Escalate consequential ambiguity rather than inventing additional obligations.
->
-> Complexity
-> - Before introducing a compensating mechanism, investigate whether the generating constraint can be removed, simplified or relocated.
-> - Prefer a single authoritative representation of a rule where practical.
-> - Consider the maintenance burden introduced by implementation and verification together.
-> - Do not undertake unrelated historical cleanup merely to demonstrate compliance with this directive.
->
-> Evidence and authority
-> - State what verification establishes and what remains unverified.
-> - Do not describe delegated review as independent without explaining its actual independence.
-> - Technical permission does not establish delegated decision authority.
-> - Existing integrity protections, mandatory checks and release requirements remain in force.
->
-> The objective is improved engineering outcomes, not additional compliance artefacts.
-> No separate attestation, checklist, test suite or recurring report is required merely to demonstrate adherence to this directive.
+The directive's text lives in one place: `DIRECTIVE_056` ("Purpose Before Proxy") in the
+`spec-kitty-open-packs` foundation pack, at
+`packs/foundation/directives/056-purpose-before-proxy.directive.yaml` (open-packs #366, `f3349a7`).
+Read it there; this file does not restate it.
 
 How it reads against the rules above:
 
