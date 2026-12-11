@@ -28,7 +28,8 @@ trailer `Co-Authored-By: Claude <noreply@anthropic.com>`; no commit or PR names 
 wins over conflicting text; the fold rule, review squads, review labels and test-first are
 reconciled with it. Amended 2026-12-11 (operator, #699): the directive's text is read from the
 foundation pack (DIRECTIVE_056), and a finding below HIGH is deferred only when its size warrants
-it.
+it; the runner sizes review without a fixed squad trigger, and the severity scale leaves
+PROJECT_002's failures and the required gates in force.
 
 ## What this repository is for
 
@@ -62,9 +63,8 @@ two.
   land by pull request.
 - Contract, architecture and domain changes get **adversarial review proportionate to their
   risk** at the plan point and before merge, then operator approval (amended 2026-12-08). The
-  runner sizes the review: a squad of lenses when the change could cause a failure named under
-  "What must never go wrong" or moves a module boundary, fewer lenses otherwise. The review
-  states what it covered, what it left unverified and how independent it was.
+  runner sizes the review, and the review states how it was sized and why, what it covered,
+  what it left unverified and how independent it was.
 - A call made without review is logged as an open review item, never left implicit.
 - **No PIT in mission work: only `mutation-testing.yml`'s weekly scheduled run (or a manual dispatch) runs it**
   (operator, 2026-11-20; ADR-0062). Implement, review, squad and closeout steps never run `pitest` or
@@ -92,9 +92,9 @@ two.
 
     Only the operator accepts a deviation from this: a HIGH merged unfixed, a finding deferred for a
     reason other than its size, a MEDIUM deferred without a follow-up, or a LOW or NIT filed as an
-    issue. No deviation is accepted for a PROJECT_002 failure
-    or a red required gate: those are never merged. The boy-scout rule files only defects found
-    outside the Mission's domain, not tidy-ups.
+    issue. PROJECT_002's non-negotiable failures and the required gates stay in force: this scale
+    does not relax them. The boy-scout rule files only defects found outside the Mission's
+    domain, not tidy-ups.
   - Every Mission closeout and landing closes the issues it delivered, with evidence, and ticks
     the parent epic.
   - An auto-filed follow-up carries the `follow-up` label and expires after 21 days without a
@@ -211,6 +211,6 @@ Everything else in the offering stays available, but not in force.
   `how-we-apply-directive-034`, and the quality-gates and testing style guides. The DIRECTIVE_034
   summary in `charter.yaml` also reads test-first as absolute; it is open-packs content and changes
   there (`tdd_required` stays).
-  This file's text governs. They are regenerated through `spec-kitty charter resynthesize` in a
-  separate change, because the CLI here can't load the synced org packs (see the org layer
-  under "Designing during the rewrite").
+  This file's text governs. This repository owns the model and the approach, open-packs owns the
+  content, and core's tooling follows: the generated artifacts align when open-packs carries the
+  amendment and core regenerates them, not through a change here.
