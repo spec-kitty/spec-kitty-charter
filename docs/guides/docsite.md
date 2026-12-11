@@ -2,7 +2,7 @@
 title: Building the docsite
 description: How the docs/ tree becomes a doc-kitty site — building and checking it locally, what the CI workflow runs, and the one-time GitHub settings it needs.
 doc_status: active
-updated: 2026-11-09T00:00:00Z
+updated: 2026-12-11T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -161,6 +161,7 @@ python3 -m pytest scripts/docs/tests -q         # the checks' own tests
 npx markdownlint-cli2@0.18.1                    # Markdown lint (.markdownlint-cli2.jsonc)
 npx cspell@9.2.0 --no-progress                  # spelling (cspell.json)
 cd site && npm run check:docs                   # same as `check_docs.py all`
+./gradlew :pack-doctor:surfaceTest              # no live page names the retired pack checker (Java 25)
 ```
 
 `docs/_meta/doc-rules.yaml` lists every rule with the check that enforces it, or says why
@@ -208,9 +209,14 @@ red run names what failed:
 - **Markdown lint** and **Spellcheck**, with pinned tool versions;
 - **PlantUML diagrams are current**, with the pinned jar, Java 21 and Graphviz. The jar is
   cached on its pin (`actions/cache`, keyed on `plantuml_pins.json`), so a pull request does not
-  download it unless the pin changed. The job also runs weekly, which keeps the cache entry alive.
+  download it unless the pin changed. The job also runs weekly, which keeps the cache entry alive;
+- **Live pages name no retired tool**, pack-doctor's surface scan (`./gradlew :pack-doctor:surfaceTest`): no
+  tracked file outside the history allowlist of `NoPackCheckSurfaceTest` names the retired pack checker. The
+  service build runs it too, but a docs-only pull request skips that build. It also runs weekly, for changes
+  outside every concern group of the CI gate.
 
-The weekly run of `docs-cleanliness.yml` also runs the freshness check, so a page that goes stale on its own is noticed.
+The weekly run of `docs-cleanliness.yml` also runs the freshness check, so a page that goes stale on its own is noticed,
+and the surface scan, so a retired name that reached `main` outside every concern group is noticed.
 
 `.github/workflows/docs-nightly.yml` runs the **External links** check (lychee) nightly and on demand, not on pull
 requests: it asks remote sites, which flake. It reports and never fails the run.
