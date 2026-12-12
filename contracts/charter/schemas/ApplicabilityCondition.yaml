@@ -28,9 +28,11 @@ properties:
   values:
     type: array
     description: The facet's value ids the condition names, in authored order.
+    minItems: 1
     maxItems: 256
     items:
       type: string
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
       maxLength: 64
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/ApplicabilityCondition.java

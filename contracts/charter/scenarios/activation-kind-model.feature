@@ -15,7 +15,7 @@
 
 @contract @activations
 Feature: One kind model on the activation document
-  The activation document is packs, selected, deactivated and languages (IC-20; ruling A7). Mission types, steps and
+  The activation document is packs, selected, deactivated and environment (IC-20; ruling A7; I-1). Mission types, steps and
   agent profiles are ordinary kinds of it: a mission type is selected under selected.mission_type and denied under
   deactivated.mission_type, except when a pack requires or locks it (Q2). Selecting a mission type with a cascade
   reaches the steps it holds, crossed like requires (Q1, rule W20), and a cascading deactivate of it unselects what

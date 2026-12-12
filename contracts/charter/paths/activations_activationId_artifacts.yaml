@@ -12,8 +12,8 @@ get:
     strictly after the position it names, and binds the tag of the set it pages, so a cursor presented after the
     activation's revision or the packs of its closure changed, or with another kind or state filter, is a 400 Problem
     without a code, as is a malformed one or a pageSize out of range. summary counts the whole set, not the page, and is
-    identical on every page. The language filter applies here, at read only: an activation with no languages filters
-    nothing (#408 ruling 2). A required artifact stays out of force, with required true, when it is an enhancer with no
+    identical on every page. Nothing is filtered by language: a language is a fact of environment.facts like any
+    other, and applicability marks an item, never removes it from force (I-1, D4). A required artifact stays out of force, with required true, when it is an enhancer with no
     target in force or is bound to a mission type that is not in force.
 
     ETag identifies the representation the request names: it changes with the activation's revision, with any pack of

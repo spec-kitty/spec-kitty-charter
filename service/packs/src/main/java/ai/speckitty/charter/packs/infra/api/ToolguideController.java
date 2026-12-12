@@ -236,7 +236,7 @@ public class ToolguideController implements ToolguidesApi {
                     .guide(guide)
                     .lastUpdated(body.getLastUpdated());
             bounded("commands", OptionalLists.orEmpty(body.getCommands())).forEach(builder::command);
-            builder.guidance(GuidanceDtos.guidance(body.getApplicability(), null));
+            builder.guidance(GuidanceDtos.guidance(body.getApplicability(), body.getConsiderations()));
             ai.speckitty.charter.packs.domain.Toolguide toolguide = builder.build();
             guides.write(toolguide.title(), guide);
             return toolguide;
