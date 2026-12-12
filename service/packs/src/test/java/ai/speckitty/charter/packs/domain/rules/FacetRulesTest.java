@@ -47,14 +47,19 @@ class FacetRulesTest {
     @Test
     void theCatalogueFollowsDependsOnByPackId() {
         List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION));
-        Map<String, PackCompositionFacts> facts =
-                Map.of(FOUNDATION, facts(declares("activity", "analysis")), "book", facts(extends_("foundation::activity",
-                        "drafting")));
+        Map<String, PackCompositionFacts> facts = Map.of(
+                FOUNDATION,
+                facts(declares("activity", "analysis")),
+                "book",
+                facts(extends_("foundation::activity", "drafting")));
 
-        FacetCatalog catalog = FacetRules.catalogOf(closure, member -> facts.get(member.configured().id().value()));
+        FacetCatalog catalog = FacetRules.catalogOf(
+                closure, member -> facts.get(member.configured().id().value()));
 
         assertThat(catalog.faults()).isEmpty();
-        assertThat(catalog.facet(new FacetId(new PackIdentifier(FOUNDATION), "activity")).orElseThrow().valueIds())
+        assertThat(catalog.facet(new FacetId(new PackIdentifier(FOUNDATION), "activity"))
+                        .orElseThrow()
+                        .valueIds())
                 .containsExactly("analysis", "drafting");
     }
 
@@ -63,15 +68,20 @@ class FacetRulesTest {
         List<PackUnderResolution> closure =
                 List.of(pack(FOUNDATION), pack("book", FOUNDATION), pack("cobol", FOUNDATION));
         Map<String, PackCompositionFacts> facts = Map.of(
-                FOUNDATION, facts(declares("activity", "analysis")),
-                "book", facts(extends_("foundation::activity", "porting")),
-                "cobol", facts(extends_("foundation::activity", "porting")));
+                FOUNDATION,
+                facts(declares("activity", "analysis")),
+                "book",
+                facts(extends_("foundation::activity", "porting")),
+                "cobol",
+                facts(extends_("foundation::activity", "porting")));
 
-        List<ClosureFault> faults = PackRulesets.references(closure, member -> facts.get(member.configured().id().value()));
+        List<ClosureFault> faults = PackRulesets.references(
+                closure, member -> facts.get(member.configured().id().value()));
 
         assertThat(faults).singleElement().satisfies(fault -> {
             assertThat(fault.code()).isEqualTo(RefusalCode.VALIDATION_FAILED);
-            assertThat(fault.packs()).extracting(RefusalPack::packId)
+            assertThat(fault.packs())
+                    .extracting(RefusalPack::packId)
                     .extracting(PackIdentifier::value)
                     .containsExactlyInAnyOrder("book", "cobol");
             assertThat(fault.violations()).extracting(RefusalViolation::code).containsExactly("facet_value_conflict");
@@ -81,9 +91,12 @@ class FacetRulesTest {
     @Test
     void theSamePacksInSeparateClosuresComposeEachOnItsOwn() {
         Map<String, PackCompositionFacts> facts = Map.of(
-                FOUNDATION, facts(declares("activity", "analysis")),
-                "book", facts(extends_("foundation::activity", "porting")),
-                "cobol", facts(extends_("foundation::activity", "porting")));
+                FOUNDATION,
+                facts(declares("activity", "analysis")),
+                "book",
+                facts(extends_("foundation::activity", "porting")),
+                "cobol",
+                facts(extends_("foundation::activity", "porting")));
 
         assertThat(PackRulesets.references(
                         List.of(pack(FOUNDATION), pack("book", FOUNDATION)),
@@ -99,10 +112,10 @@ class FacetRulesTest {
     void anExtensionWrittenBareIsPackReferenceUnqualified() {
         List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION));
         Map<String, PackCompositionFacts> facts = Map.of(
-                FOUNDATION, facts(declares("activity", "analysis")),
-                "book", facts(extends_("activity", "drafting")));
+                FOUNDATION, facts(declares("activity", "analysis")), "book", facts(extends_("activity", "drafting")));
 
-        assertThat(PackRulesets.references(closure, member -> facts.get(member.configured().id().value())))
+        assertThat(PackRulesets.references(
+                        closure, member -> facts.get(member.configured().id().value())))
                 .singleElement()
                 .satisfies(fault -> {
                     assertThat(fault.code()).isEqualTo(RefusalCode.PACK_REFERENCE_UNQUALIFIED);
