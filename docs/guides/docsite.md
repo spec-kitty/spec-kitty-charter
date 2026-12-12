@@ -2,7 +2,7 @@
 title: Building the docsite
 description: How the docs/ tree becomes a doc-kitty site — building and checking it locally, what the CI workflow runs, and the one-time GitHub settings it needs.
 doc_status: active
-updated: 2026-12-11T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -154,14 +154,15 @@ The docs checks need Python 3.11 or later and PyYAML (`pip install -r scripts/do
 From the repository root:
 
 ```sh
-python3 scripts/docs/check_docs.py all          # every Python check below, one report line each
-python3 scripts/docs/check_docs.py links terms  # or pick checks by name
-python3 scripts/docs/check_docs.py plantuml     # needs the pinned PlantUML and Java
-python3 -m pytest scripts/docs/tests -q         # the checks' own tests
-npx markdownlint-cli2@0.18.1                    # Markdown lint (.markdownlint-cli2.jsonc)
-npx cspell@9.2.0 --no-progress                  # spelling (cspell.json)
-cd site && npm run check:docs                   # same as `check_docs.py all`
-./gradlew :pack-doctor:surfaceTest              # no live page names the retired pack checker (Java 25)
+python3 scripts/docs/check_docs.py all                  # every Python check below, one report line each
+python3 scripts/docs/check_docs.py links terms          # or pick checks by name
+python3 scripts/docs/check_docs.py plantuml             # needs the pinned PlantUML and Java
+python3 -m pytest scripts/docs/tests -q                 # the checks' own tests
+npm ci --ignore-scripts --prefix tools/docs-lint        # the pinned lint tools, checked against their lockfile hashes
+tools/docs-lint/node_modules/.bin/markdownlint-cli2     # Markdown lint (.markdownlint-cli2.jsonc)
+tools/docs-lint/node_modules/.bin/cspell --no-progress  # spelling (cspell.json)
+cd site && npm run check:docs                           # same as `check_docs.py all`
+./gradlew :pack-doctor:surfaceTest                      # no live page names the retired pack checker (Java 25)
 ```
 
 `docs/_meta/doc-rules.yaml` lists every rule with the check that enforces it, or says why
