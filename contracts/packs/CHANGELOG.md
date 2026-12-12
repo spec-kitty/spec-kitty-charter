@@ -21,7 +21,7 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
 
 ### Breaking
 
-- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; ADR-0070; operator ruling A1 of
+- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; operator ruling A1 of
   2026-12-12).
   - **Facets:** a pack may hold `facets.yaml` (`facets.schema.json`, file kind `facets`): facets with an id, a
     required `use` (`applicability` or `value-scoping`), cardinality `one` or `many` and declared values, or `extends`

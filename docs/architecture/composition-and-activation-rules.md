@@ -1367,7 +1367,7 @@ context a required `tensions` member, under an unchanged revision and closure fi
 *Amended 2026-12-12 (#707, #713, ADR-0078 decision 4 as amended):* the domain separator is
 `"charter-effective-read\0v5\n"`. `v4` was released (contract 0.2.0-rc.3), and the profile selections now answer
 another body for the same inputs: a role pinned to a human keeps human-performed candidates only and never falls back.
-The same `v5` carries I-1 (applicable environments, ADR-0070): the effective list, the effective item and the action
+The same `v5` carries I-1 (applicable environments): the effective list, the effective item and the action
 context answer each conditioned item's `applicability`, the read's `environment` and the `inapplicable` index, and
 their `query` gains the read's lens, the resolved `env` and the `include` (the empty lens when the read states
 nothing), so one tag never serves two environments. Both changes move the domain once, together.
