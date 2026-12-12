@@ -65,3 +65,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
   remains to qualify Charter as an independently useful service: the release line, milestones and decisions, the
   verification evidence, deployment, revision handling, the known defects, and the blockers for rc.4 separated from
   future capabilities.
+- [Identifier collision (#704), 2026-12-12](/plans/engineering-notes/identifier-collision-c1-2026-12-12/) — ruling C-1:
+  the collision is an incompatibility of composition, not a breach of a global identity guarantee, so registration
+  keeps letting valid packs coexist and the fix belongs in the reads that compose every configured pack.
