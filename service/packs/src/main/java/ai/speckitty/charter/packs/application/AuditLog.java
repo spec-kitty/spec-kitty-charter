@@ -3,6 +3,7 @@ package ai.speckitty.charter.packs.application;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -16,30 +17,46 @@ import org.jspecify.annotations.Nullable;
 public interface AuditLog {
 
     /**
-     * What the request presented as its credential. The service has no principal: every request needs the worktree
-     * token, which the guard checks, so the only identity a record can name is the worktree and whether a token came.
+     * What the request presented as its credential (ADR-0087). The service has no principal: a token is known by the
+     * name it is configured under and the scopes it holds, which is all a record names of it. Its value, or its digest,
+     * is never in a record.
+     *
+     * @param wire the kind of credential as the record carries it: {@code token} for a token the guard accepted,
+     *     {@code none} when the guard runs without a token (the development flag) or the request carried none,
+     *     {@code rejected} when the request presented a credential the guard refused
+     * @param tokenName the configured name of the accepted token; empty for any other kind
+     * @param scopes the scopes the accepted token holds, as the contract spells them; empty for any other kind
      */
-    enum Credential {
-        /** The request carried the worktree bearer token the guard checked. */
-        WORKTREE_TOKEN("worktree-token"),
+    record Credential(String wire, String tokenName, List<String> scopes) {
+
         /** The guard runs without a token (the development flag), or the request carried none. */
-        NONE("none"),
+        public static final Credential NONE = new Credential("none", "", List.of());
+
         /** The request presented a credential and the guard refused it. */
-        REJECTED("rejected");
+        public static final Credential REJECTED = new Credential("rejected", "", List.of());
 
-        private final String wire;
-
-        Credential(String wire) {
-            this.wire = wire;
+        /**
+         * Checks the fields and copies the scopes.
+         *
+         * @param wire the kind of credential
+         * @param tokenName the configured name of the token
+         * @param scopes the scopes it holds
+         */
+        public Credential {
+            Objects.requireNonNull(wire, "wire");
+            Objects.requireNonNull(tokenName, "tokenName");
+            scopes = List.copyOf(scopes);
         }
 
         /**
-         * The value in the record.
+         * A token the guard accepted.
          *
-         * @return the token the log line carries
+         * @param name the name the token is configured under
+         * @param scopes the scopes it holds, as the contract spells them
+         * @return the credential
          */
-        public String wire() {
-            return wire;
+        public static Credential token(String name, List<String> scopes) {
+            return new Credential("token", name, scopes);
         }
     }
 

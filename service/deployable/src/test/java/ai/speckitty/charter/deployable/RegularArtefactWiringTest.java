@@ -50,7 +50,7 @@ class RegularArtefactWiringTest {
                 name: qa
                 pack_level: org
                 """);
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> packs.getParent().toString());
     }
 

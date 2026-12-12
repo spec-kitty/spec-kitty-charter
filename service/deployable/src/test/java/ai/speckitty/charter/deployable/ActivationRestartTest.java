@@ -44,7 +44,7 @@ class ActivationRestartTest {
         return new SpringApplicationBuilder(CharterServiceApplication.class)
                 .web(WebApplicationType.NONE)
                 // The guard refuses a token from the command line; a default property stands in for the environment.
-                .properties("charter.worktree-token=" + TOKEN)
+                .properties("charter.token=" + TOKEN)
                 .run("--charter.config-root=" + root);
     }
 

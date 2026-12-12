@@ -194,7 +194,7 @@ class ShippedConfigurationTest {
                     .matcher(BARE_REFERENCE.matcher(value).replaceAll(""))
                     .replaceAll("")
                     .strip();
-            boolean token = normalized(key).endsWith("charterworktreetoken");
+            boolean token = normalized(key).endsWith("chartertoken");
             if (!own.isEmpty() && (token || secretShaped(own))) {
                 findings.add(key);
             }
@@ -224,7 +224,7 @@ class ShippedConfigurationTest {
                     String name = path.substring(path.lastIndexOf('/') + 1);
                     boolean envFile = name.startsWith(".env") && !".env.example".equals(name);
                     boolean deploySecret = path.startsWith("deploy/") && path.contains("/secrets/");
-                    return envFile || deploySecret || "charter.worktree-token".equals(name);
+                    return envFile || deploySecret || "charter.token".equals(name);
                 })
                 .toList();
     }
@@ -280,9 +280,9 @@ class ShippedConfigurationTest {
         Map<String, String> entries = envEntries(read(ENV_TEMPLATE));
         assertThat(entries).containsOnlyKeys("CHARTER_IMAGE");
         assertThat(entries.values()).allMatch(String::isEmpty);
-        // An empty live CHARTER_WORKTREE_TOKEN would hide a mounted token file, and an empty secrets directory would
+        // An empty live CHARTER_TOKEN would hide a mounted token file, and an empty secrets directory would
         // import the whole filesystem: both stay out of the live keys.
-        assertThat(read(ENV_TEMPLATE)).contains("# CHARTER_WORKTREE_TOKEN=").doesNotContain("SECRETS_DIR");
+        assertThat(read(ENV_TEMPLATE)).contains("# CHARTER_TOKEN=").doesNotContain("SECRETS_DIR");
     }
 
     // --- what git keeps out ----------------------------------------------------------------------------------------
@@ -292,7 +292,7 @@ class ShippedConfigurationTest {
         assertThat(ignored("deploy/compose/.env")).isTrue();
         assertThat(ignored("deploy/compose/.env.local")).isTrue();
         assertThat(ignored(".env")).isTrue();
-        assertThat(ignored("deploy/compose/secrets/charter.worktree-token")).isTrue();
+        assertThat(ignored("deploy/compose/secrets/charter.token")).isTrue();
         assertThat(ignored("deploy/compose/.env.example")).isFalse();
     }
 
@@ -321,31 +321,27 @@ class ShippedConfigurationTest {
     void theSecretScanCatchesEachFormOfACommittedToken() {
         // Positive controls: each planted form is found, and by its key alone.
         String hex = "0123456789abcdef0123456789abcdef01234567";
-        assertThat(secretFindings(flattenedYaml("charter:\n  worktree-token: " + hex + "\n")))
-                .containsExactly("charter.worktree-token");
-        assertThat(secretFindings(
-                        flattenedYaml("services:\n  s:\n    environment:\n      - CHARTER_WORKTREE_TOKEN=abc\n")))
-                .containsExactly("services.s.environment.CHARTER_WORKTREE_TOKEN");
-        assertThat(secretFindings(envEntries("export CHARTER_WORKTREE_TOKEN=abc\n")))
-                .containsExactly("CHARTER_WORKTREE_TOKEN");
+        assertThat(secretFindings(flattenedYaml("charter:\n  token: " + hex + "\n")))
+                .containsExactly("charter.token");
+        assertThat(secretFindings(flattenedYaml("services:\n  s:\n    environment:\n      - CHARTER_TOKEN=abc\n")))
+                .containsExactly("services.s.environment.CHARTER_TOKEN");
+        assertThat(secretFindings(envEntries("export CHARTER_TOKEN=abc\n"))).containsExactly("CHARTER_TOKEN");
         assertThat(secretFindings(envEntries("CHARTER_WORKTREETOKEN=abc\n"))).containsExactly("CHARTER_WORKTREETOKEN");
         assertThat(secretFindings(flattenedYaml("innocent: " + hex + "\n"))).containsExactly("innocent");
         assertThat(secretFindings(flattenedYaml("url: https://user:" + hex + "@example.org\n")))
                 .containsExactly("url");
         // A reference with a default, or text around a reference, carries a value of its own.
-        assertThat(secretFindings(envEntries("CHARTER_WORKTREE_TOKEN=${CHARTER_WORKTREE_TOKEN:abc}\n")))
-                .containsExactly("CHARTER_WORKTREE_TOKEN");
+        assertThat(secretFindings(envEntries("CHARTER_TOKEN=${CHARTER_TOKEN:abc}\n")))
+                .containsExactly("CHARTER_TOKEN");
         assertThat(secretFindings(envEntries("X=${A}" + hex + "${B}\n"))).containsExactly("X");
         // What is not a secret passes: an empty value, a reference, a short ordinary value.
-        assertThat(secretFindings(envEntries("CHARTER_WORKTREE_TOKEN=\n"))).isEmpty();
-        assertThat(secretFindings(flattenedYaml("token:\n  charter-worktree-token: ${CHARTER_WORKTREE_TOKEN}\n")))
+        assertThat(secretFindings(envEntries("CHARTER_TOKEN=\n"))).isEmpty();
+        assertThat(secretFindings(flattenedYaml("token:\n  charter-token: ${CHARTER_TOKEN}\n")))
                 .isEmpty();
         assertThat(secretFindings(flattenedYaml("server:\n  port: 8080\n"))).isEmpty();
         // A secret parked in a comment of the template is seen; quotes do not hide an empty value.
-        assertThat(secretFindings(envEntries("# CHARTER_WORKTREE_TOKEN=abc\n", true)))
-                .containsExactly("CHARTER_WORKTREE_TOKEN");
-        assertThat(secretFindings(envEntries("CHARTER_WORKTREE_TOKEN=\"\"\n", true)))
-                .isEmpty();
+        assertThat(secretFindings(envEntries("# CHARTER_TOKEN=abc\n", true))).containsExactly("CHARTER_TOKEN");
+        assertThat(secretFindings(envEntries("CHARTER_TOKEN=\"\"\n", true))).isEmpty();
         // A long run of letters alone, or of digits alone, is not a credential; nor is a long path or an image digest.
         assertThat(secretFindings(flattenedYaml("name: " + "spec-kitty_charter-".repeat(3) + "\n")))
                 .isEmpty();
@@ -363,13 +359,10 @@ class ShippedConfigurationTest {
                         "deploy/compose/.env",
                         "deploy/compose/secrets/y",
                         ".env.prod",
-                        "docs/x/charter.worktree-token",
+                        "docs/x/charter.token",
                         "deploy/compose/.env.example",
                         "docs/guides/secrets/handling.md")))
                 .containsExactly(
-                        "deploy/compose/.env",
-                        "deploy/compose/secrets/y",
-                        ".env.prod",
-                        "docs/x/charter.worktree-token");
+                        "deploy/compose/.env", "deploy/compose/secrets/y", ".env.prod", "docs/x/charter.token");
     }
 }

@@ -30,9 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  * themselves, and the answer agrees with the weak comparison Spring's {@code HttpEntityMethodProcessor} would make on a
  * {@code 200} carrying the same {@code ETag}; a write's malformed precondition is a {@code 400} without a code.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationTestWiring.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationTestWiring.TOKEN)
 @AutoConfigureMockMvc
 @Import({ConfigRootTestConfiguration.class, ActivationTestWiring.class})
 class ActivationConditionalRequestTest {

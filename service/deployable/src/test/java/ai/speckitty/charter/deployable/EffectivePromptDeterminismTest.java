@@ -78,7 +78,7 @@ class EffectivePromptDeterminismTest {
     static void properties(DynamicPropertyRegistry registry) throws IOException {
         root = Files.createTempDirectory("charter-prompt-determinism");
         CONFIGURED.set(packs(root));
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> root.resolve("config").toString());
     }
 

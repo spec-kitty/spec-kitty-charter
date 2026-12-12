@@ -34,9 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
  * answered {@code 500 internal_error}, with the generic detail and nothing of the failure (no exception name, no stack
  * frame, no path), on the read and on the write that reads it first.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationTestWiring.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationTestWiring.TOKEN)
 @AutoConfigureMockMvc
 @Import({ConfigRootTestConfiguration.class, ActivationStorageFaultTest.BrokenStore.class})
 class ActivationStorageFaultTest {

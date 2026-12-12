@@ -257,6 +257,10 @@ public class RegistrationWiring {
                                     pair("at", entry.at().toString()),
                                     pair("worktree", entry.worktree()),
                                     pair("credential", entry.credential().wire()),
+                                    pair("token", entry.credential().tokenName()),
+                                    pair(
+                                            "scopes",
+                                            String.join(" ", entry.credential().scopes())),
                                     pair("operation", entry.operation()),
                                     pair("pack", entry.packId()),
                                     pair("source", entry.sourceKind()),

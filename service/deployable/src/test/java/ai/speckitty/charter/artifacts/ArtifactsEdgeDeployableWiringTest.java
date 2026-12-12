@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(
         classes = CharterServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.NONE,
-        properties = "charter.worktree-token=0123456789abcdef0123456789abcdef0123")
+        properties = "charter.token=0123456789abcdef0123456789abcdef0123")
 @Import(ConfigRootTestConfiguration.class)
 class ArtifactsEdgeDeployableWiringTest {
 

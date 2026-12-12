@@ -40,7 +40,7 @@ class RegistrationJobsUploadTest {
 
     private static final Origin ORIGIN = new Origin(
             "worktree-1",
-            Credential.WORKTREE_TOKEN,
+            Credential.token("publisher", java.util.List.of("offering:publish")),
             "registerPackFromArchive",
             "archive",
             "",

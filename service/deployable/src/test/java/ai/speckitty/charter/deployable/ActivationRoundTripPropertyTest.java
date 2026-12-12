@@ -33,9 +33,7 @@ import tools.jackson.databind.node.ObjectNode;
  * subset written unsorted and with repeats; {@code packs} absent or present (pinned or not); and non-empty deny lists
  * that avoid the fixture's required floor. Every assertion names the seed and the document, so a failure replays.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationTestWiring.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationTestWiring.TOKEN)
 @AutoConfigureMockMvc
 @Import({ConfigRootTestConfiguration.class, ActivationTestWiring.class})
 class ActivationRoundTripPropertyTest {

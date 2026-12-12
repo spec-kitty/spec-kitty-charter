@@ -461,6 +461,9 @@ public class RefusalHandler {
 
         private static final Set<RefusalCode> TIMED_OUT_CODES = EnumSet.of(RefusalCode.REGISTRATION_TIMED_OUT);
 
+        /** The guard answers scope_missing itself, before any handler; the status is the one it answers. */
+        private static final Set<RefusalCode> FORBIDDEN_CODES = EnumSet.of(RefusalCode.SCOPE_MISSING);
+
         private static final Set<RefusalCode> SERVER_ERROR_CODES = EnumSet.of(
                 RefusalCode.PACK_LEVEL_MISMATCH,
                 RefusalCode.PACK_UNREADABLE,
@@ -499,6 +502,7 @@ public class RefusalHandler {
             family(statuses, HttpStatus.CONFLICT, CONFLICT_CODES);
             family(statuses, HttpStatus.SERVICE_UNAVAILABLE, UNAVAILABLE_CODES);
             family(statuses, HttpStatus.GATEWAY_TIMEOUT, TIMED_OUT_CODES);
+            family(statuses, HttpStatus.FORBIDDEN, FORBIDDEN_CODES);
             family(statuses, HttpStatus.INTERNAL_SERVER_ERROR, SERVER_ERROR_CODES);
             Set<RefusalCode> unmapped = EnumSet.allOf(RefusalCode.class);
             unmapped.removeAll(statuses.keySet());

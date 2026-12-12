@@ -84,7 +84,7 @@ class GuardWiringTest {
 
     private static void assertRefusedWithoutTheToken(AssertableApplicationContext context, CapturedOutput output) {
         assertThat(context).hasFailed();
-        assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("charter.worktree-token");
+        assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("charter.token");
         assertThat(rootMessages(context.getStartupFailure())).doesNotContain(TOKEN);
         assertThat(output.getAll()).doesNotContain(TOKEN);
     }
@@ -104,7 +104,7 @@ class GuardWiringTest {
 
     @Test
     void aConfiguredTokenRegistersTheGuardAtHighestPrecedenceForRequestDispatchesOnly() {
-        runner.withPropertyValues("charter.worktree-token=" + TOKEN).run(context -> {
+        runner.withPropertyValues("charter.token=" + TOKEN).run(context -> {
             FilterRegistrationBean<?> registration = registration(context);
             assertThat(registration.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE);
             assertThat(registration.determineDispatcherTypes()).isEqualTo(EnumSet.of(DispatcherType.REQUEST));
@@ -116,7 +116,7 @@ class GuardWiringTest {
 
     @Test
     void theRegisteredGuardEnforcesTheConfiguredToken() {
-        runner.withPropertyValues("charter.worktree-token=" + TOKEN).run(context -> {
+        runner.withPropertyValues("charter.token=" + TOKEN).run(context -> {
             FilterRegistrationBean<?> registration = registration(context);
             assertThat(statusOf(registration, request("Bearer " + TOKEN))).isEqualTo(200);
             assertThat(statusOf(registration, request(null))).isEqualTo(401);
@@ -124,33 +124,78 @@ class GuardWiringTest {
         });
     }
 
+    private static final String READER = "reader-token-reader-token-reader-token-01";
+    private static final String READER_DIGEST = ai.speckitty.charter.testfixtures.TokenDigests.sha256Hex(READER);
+
+    @Test
+    void aConfiguredScopedTokenPassesOnItsScopesAndIsRefusedOnAnyOther() {
+        runner.withPropertyValues(
+                        "charter.token=" + TOKEN,
+                        "charter.scoped-tokens=reader sha256:" + READER_DIGEST + " offering:read activation:read")
+                .run(context -> {
+                    FilterRegistrationBean<?> registration = registration(context);
+                    assertThat(statusOf(registration, request("Bearer " + READER)))
+                            .isEqualTo(200);
+                    MockHttpServletRequest publish = request("Bearer " + READER);
+                    publish.setMethod("PUT");
+                    publish.setRequestURI("/api/v1/packs/acme");
+                    assertThat(statusOf(registration, publish)).isEqualTo(403);
+                    MockHttpServletRequest local = request("Bearer " + TOKEN);
+                    local.setMethod("PUT");
+                    local.setRequestURI("/api/v1/packs/acme");
+                    assertThat(statusOf(registration, local)).isEqualTo(200);
+                });
+    }
+
+    @Test
+    void aRefusedEntryOfTheScopedTokenListRefusesTheStartAndNamesTheEntry(CapturedOutput output) {
+        runner.withPropertyValues(
+                        "charter.token=" + TOKEN,
+                        "charter.scoped-tokens=reader sha256:" + READER_DIGEST + " offering:write")
+                .run(context -> {
+                    assertThat(failureText(context))
+                            .contains("charter.scoped-tokens: entry 1 (reader) is refused: the scope offering:write is"
+                                    + " unknown")
+                            .doesNotContain(READER_DIGEST);
+                    assertThat(output.getAll()).doesNotContain(READER_DIGEST).doesNotContain(TOKEN);
+                });
+    }
+
+    @Test
+    void aScopedTokenListWithoutTheTokenRefusesTheStartEvenUnderTheDevelopmentFlag() {
+        runner.withPropertyValues(
+                        "charter.insecure-no-token=true",
+                        "charter.scoped-tokens=reader sha256:" + READER_DIGEST + " offering:read")
+                .run(context -> assertThat(failureText(context)).contains("charter.scoped-tokens needs charter.token"));
+    }
+
     @Test
     void aTokenOfExactlyThirtyTwoCharactersIsAccepted() {
-        runner.withPropertyValues("charter.worktree-token=" + "a".repeat(32))
+        runner.withPropertyValues("charter.token=" + "a".repeat(32))
                 .run(context -> assertThat(registration(context)).isNotNull());
     }
 
     @Test
     void aBlankTokenRefusesTheStart(CapturedOutput output) {
-        runner.withPropertyValues("charter.worktree-token=").run(context -> {
+        runner.withPropertyValues("charter.token=").run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("charter.worktree-token");
+            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("charter.token");
         });
-        runner.withPropertyValues("charter.worktree-token=" + " ".repeat(40))
+        runner.withPropertyValues("charter.token=" + " ".repeat(40))
                 .run(context -> assertThat(context).hasFailed());
         assertThat(output.getAll()).doesNotContain(TOKEN);
     }
 
     @Test
     void aBlankTokenRefusesTheStartEvenWithTheDevelopmentFlag() {
-        runner.withPropertyValues("charter.worktree-token=", "charter.insecure-no-token=true")
+        runner.withPropertyValues("charter.token=", "charter.insecure-no-token=true")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void aTokenShorterThanThirtyTwoCharactersRefusesTheStart(CapturedOutput output) {
         String shortToken = "a".repeat(31);
-        runner.withPropertyValues("charter.worktree-token=" + shortToken).run(context -> {
+        runner.withPropertyValues("charter.token=" + shortToken).run(context -> {
             assertThat(context).hasFailed();
             assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("32");
             assertThat(rootMessages(context.getStartupFailure())).doesNotContain(shortToken);
@@ -160,15 +205,15 @@ class GuardWiringTest {
 
     @Test
     void aTokenFromASystemPropertyRefusesTheStart(CapturedOutput output) {
-        runner.withSystemProperties("charter.worktree-token=" + TOKEN)
+        runner.withSystemProperties("charter.token=" + TOKEN)
                 .run(context -> assertRefusedWithoutTheToken(context, output));
     }
 
     @Test
     void aTokenFromASystemPropertyInAnotherSpellingRefusesTheStart(CapturedOutput output) {
-        runner.withSystemProperties("charter.worktreeToken=" + TOKEN)
+        runner.withSystemProperties("CHARTER_TOKEN=" + TOKEN)
                 .run(context -> assertRefusedWithoutTheToken(context, output));
-        runner.withSystemProperties("charter.WORKTREE_TOKEN=" + TOKEN)
+        runner.withSystemProperties("charter.TOKEN=" + TOKEN)
                 .run(context -> assertRefusedWithoutTheToken(context, output));
     }
 
@@ -176,21 +221,21 @@ class GuardWiringTest {
     void aTokenFromTheCommandLineRefusesTheStart(CapturedOutput output) {
         runner.withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
-                        .addFirst(new SimpleCommandLinePropertySource("--charter.worktree-token=" + TOKEN)))
+                        .addFirst(new SimpleCommandLinePropertySource("--charter.token=" + TOKEN)))
                 .run(context -> assertRefusedWithoutTheToken(context, output));
     }
 
     @Test
     void aSystemPropertyTokenIsRefusedEvenWhenTheEnvironmentHoldsAValidOne(CapturedOutput output) {
-        runner.withSystemProperties("charter.worktree-token=" + "b".repeat(40))
+        runner.withSystemProperties("charter.token=" + "b".repeat(40))
                 .withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
                         .addLast(new SystemEnvironmentPropertySource(
-                                "test-environment", Map.of("CHARTER_WORKTREE_TOKEN", TOKEN))))
+                                "test-environment", Map.of("CHARTER_TOKEN", TOKEN))))
                 .run(context -> assertRefusedWithoutTheToken(context, output));
     }
 
-    private static final String JSON_TOKEN = "{\"charter\":{\"worktree-token\":\"" + TOKEN + "\"}}";
+    private static final String JSON_TOKEN = "{\"charter\":{\"token\":\"" + TOKEN + "\"}}";
 
     /** {@code ApplicationContextRunner} runs no environment post-processors, so the JSON unpacking is run here. */
     private static void unpackApplicationJson(org.springframework.context.ConfigurableApplicationContext context) {
@@ -203,7 +248,7 @@ class GuardWiringTest {
         runner.withSystemProperties("spring.application.json=" + JSON_TOKEN)
                 .withInitializer(GuardWiringTest::unpackApplicationJson)
                 .run(context -> assertRefusedWithoutTheToken(context, output));
-        runner.withSystemProperties("spring.application.json={\"charter.WORKTREE_TOKEN\":\"" + TOKEN + "\"}")
+        runner.withSystemProperties("spring.application.json={\"charter.TOKEN\":\"" + TOKEN + "\"}")
                 .withInitializer(GuardWiringTest::unpackApplicationJson)
                 .run(context -> assertRefusedWithoutTheToken(context, output));
     }
@@ -212,17 +257,17 @@ class GuardWiringTest {
         return "{\"charter\":{" + charterMembers + "}}";
     }
 
-    /** Each is JSON Boot unpacks to {@code charter.worktree-token}: the bare key, then shapes where it is not first. */
+    /** Each is JSON Boot unpacks to {@code charter.token}: the bare key, then shapes where it is not first. */
     static java.util.stream.Stream<String> jsonThatBindsTheToken() {
         String quoted = "\"" + TOKEN + "\"";
         return java.util.stream.Stream.of(
-                tokenJson("\"worktree-token\":" + quoted),
-                tokenJson("\"worktree-id\":\"wt\",\"worktree-token\":" + quoted),
-                tokenJson("\"worktree-token\":" + quoted + ",\"worktree-id\":\"wt\""),
-                tokenJson("\"worktree-id\":\"wt\",\"worktree\\u002dtoken\":" + quoted),
-                tokenJson("\"worktree-id\":\"wt\",\"worktreeToken\":" + quoted),
-                "{\"other\":1,\"charter.worktree-token\":" + quoted + "}",
-                "{\"other\":{\"x\":[1,2]},\"charter\":{\"WORKTREE_TOKEN\":" + quoted + "}}");
+                tokenJson("\"token\":" + quoted),
+                tokenJson("\"worktree-id\":\"wt\",\"token\":" + quoted),
+                tokenJson("\"token\":" + quoted + ",\"worktree-id\":\"wt\""),
+                tokenJson("\"worktree-id\":\"wt\",\"to\\u006ben\":" + quoted),
+                tokenJson("\"worktree-id\":\"wt\",\"Token\":" + quoted),
+                "{\"other\":1,\"charter.token\":" + quoted + "}",
+                "{\"other\":{\"x\":[1,2]},\"charter\":{\"TOKEN\":" + quoted + "}}");
     }
 
     @ParameterizedTest
@@ -238,9 +283,9 @@ class GuardWiringTest {
     }
 
     @Test
-    void aTokenNestedAsWorktreeTokenInJsonOnTheCommandLineIsRefusedToo(CapturedOutput output) {
-        // Boot does not bind charter.worktree.token to charter.worktree-token, but the refusal does not depend on that.
-        String json = tokenJson("\"worktree-id\":\"wt\",\"worktree\":{\"token\":\"" + TOKEN + "\"}");
+    void aTokenNestedAsToKenInJsonOnTheCommandLineIsRefusedToo(CapturedOutput output) {
+        // Boot does not bind charter.to.ken to charter.token, but the refusal does not depend on that.
+        String json = tokenJson("\"worktree-id\":\"wt\",\"to\":{\"ken\":\"" + TOKEN + "\"}");
         runner.withInitializer(context -> {
                     context.getEnvironment()
                             .getPropertySources()
@@ -282,7 +327,7 @@ class GuardWiringTest {
                     context.getEnvironment()
                             .getPropertySources()
                             .addLast(new SystemEnvironmentPropertySource(
-                                    "test-environment", Map.of("CHARTER_WORKTREE_TOKEN", TOKEN)));
+                                    "test-environment", Map.of("CHARTER_TOKEN", TOKEN)));
                     unpackApplicationJson(context);
                 })
                 .run(context -> assertThat(statusOf(registration(context), request("Bearer " + TOKEN)))
@@ -307,7 +352,7 @@ class GuardWiringTest {
         runner.withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
                         .addLast(new SystemEnvironmentPropertySource(
-                                "test-environment", Map.of("CHARTER_WORKTREE_TOKEN", TOKEN))))
+                                "test-environment", Map.of("CHARTER_TOKEN", TOKEN))))
                 .run(context -> assertThat(statusOf(registration(context), request(null)))
                         .isEqualTo(401));
     }
@@ -317,7 +362,7 @@ class GuardWiringTest {
     // /proc/<pid>/cmdline although the environment route was used.
 
     private static SystemEnvironmentPropertySource placeholderInTheEnvironment(String placeholder) {
-        return new SystemEnvironmentPropertySource("test-environment", Map.of("CHARTER_WORKTREE_TOKEN", placeholder));
+        return new SystemEnvironmentPropertySource("test-environment", Map.of("CHARTER_TOKEN", placeholder));
     }
 
     @Test
@@ -347,8 +392,8 @@ class GuardWiringTest {
 
     @Test
     void aPlaceholderInTheEnvironmentUnderARelaxedSpellingRefusesTheStart(CapturedOutput output) {
-        // CHARTER_WORKTREETOKEN binds charter.worktree-token too: Boot ignores the dash once it has attached its
-        // relaxed-name source, which a SpringApplication does at every start and the runner does not.
+        // CHARTER_TOKEN binds charter.token through Boot's relaxed-name source, which a SpringApplication attaches at
+        // every start and the runner does not.
         runner.withSystemProperties("x=" + TOKEN)
                 .withInitializer(context -> {
                     context.getEnvironment()
@@ -357,7 +402,7 @@ class GuardWiringTest {
                                     StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
                                     new SystemEnvironmentPropertySource(
                                             StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
-                                            Map.of("CHARTER_WORKTREETOKEN", "${x}")));
+                                            Map.of("CHARTER_TOKEN", "${x}")));
                     ConfigurationPropertySources.attach(context.getEnvironment());
                 })
                 .run(context -> {
@@ -368,7 +413,7 @@ class GuardWiringTest {
 
     @Test
     void aPlaceholderInAMountedTokenFileRefusesTheStart(@TempDir Path secrets, CapturedOutput output) throws Exception {
-        Files.writeString(secrets.resolve("charter.worktree-token"), "${x}");
+        Files.writeString(secrets.resolve("charter.token"), "${x}");
         runner.withSystemProperties("x=" + TOKEN)
                 .withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
@@ -386,7 +431,7 @@ class GuardWiringTest {
         runner.withInitializer(context -> {
                     context.getEnvironment()
                             .getPropertySources()
-                            .addFirst(new MapPropertySource("a-config-file", Map.of("charter.worktree-token", TOKEN)));
+                            .addFirst(new MapPropertySource("a-config-file", Map.of("charter.token", TOKEN)));
                     context.getEnvironment().getPropertySources().addLast(placeholderInTheEnvironment("${x}"));
                 })
                 .run(context -> {
@@ -397,7 +442,7 @@ class GuardWiringTest {
 
     @Test
     void aTokenFromAMountedTokenFileIsAccepted(@TempDir Path secrets) throws Exception {
-        Files.writeString(secrets.resolve("charter.worktree-token"), TOKEN);
+        Files.writeString(secrets.resolve("charter.token"), TOKEN);
         runner.withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
                         .addLast(new ConfigTreePropertySource("test-secrets", secrets)))
@@ -409,7 +454,7 @@ class GuardWiringTest {
     void aTokenFromAnotherPropertySourceIsAccepted() {
         runner.withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
-                        .addFirst(new MapPropertySource("a-config-file", Map.of("charter.worktree-token", TOKEN))))
+                        .addFirst(new MapPropertySource("a-config-file", Map.of("charter.token", TOKEN))))
                 .run(context -> assertThat(statusOf(registration(context), request("Bearer " + TOKEN)))
                         .isEqualTo(200));
     }
@@ -418,7 +463,7 @@ class GuardWiringTest {
     void noTokenWithoutTheDevelopmentFlagRefusesTheStart() {
         runner.run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("charter.worktree-token");
+            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("charter.token");
         });
     }
 
@@ -457,7 +502,7 @@ class GuardWiringTest {
 
     @Test
     void aTokenBeatsTheDevelopmentFlag() {
-        runner.withPropertyValues("charter.worktree-token=" + TOKEN, "charter.insecure-no-token=true")
+        runner.withPropertyValues("charter.token=" + TOKEN, "charter.insecure-no-token=true")
                 .run(context -> {
                     FilterRegistrationBean<?> registration = registration(context);
                     assertThat(statusOf(registration, request(null))).isEqualTo(401);
@@ -468,8 +513,8 @@ class GuardWiringTest {
 
     @Test
     void theTokenIsNeverLoggedWhateverTheStart(CapturedOutput output) {
-        runner.withPropertyValues("charter.worktree-token=" + TOKEN).run(context -> registration(context));
-        runner.withPropertyValues("charter.worktree-token=" + TOKEN, "charter.insecure-no-token=true")
+        runner.withPropertyValues("charter.token=" + TOKEN).run(context -> registration(context));
+        runner.withPropertyValues("charter.token=" + TOKEN, "charter.insecure-no-token=true")
                 .run(context -> registration(context));
         assertThat(output.getAll()).doesNotContain(TOKEN);
     }
@@ -481,18 +526,18 @@ class GuardWiringTest {
     void withoutTheProfileTheRefusalsAreTheLocalDaemonsWordForWord() {
         runner.run(context -> assertThat(context.getStartupFailure())
                 .rootCause()
-                .hasMessage("charter.worktree-token is required: set CHARTER_WORKTREE_TOKEN in the environment (for"
+                .hasMessage("charter.token is required: set CHARTER_TOKEN in the environment (for"
                         + " development only, charter.insecure-no-token=true starts the service without one)"));
-        runner.withPropertyValues("charter.worktree-token=")
+        runner.withPropertyValues("charter.token=")
                 .run(context -> assertThat(context.getStartupFailure())
                         .rootCause()
-                        .hasMessage("charter.worktree-token is blank; it must be at least 32 characters"));
+                        .hasMessage("charter.token is blank; it must be at least 32 characters"));
         runner.withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
-                        .addFirst(new SimpleCommandLinePropertySource("--charter.worktree-token=" + TOKEN)))
+                        .addFirst(new SimpleCommandLinePropertySource("--charter.token=" + TOKEN)))
                 .run(context -> assertThat(context.getStartupFailure())
                         .rootCause()
-                        .hasMessage("charter.worktree-token must come from the environment (CHARTER_WORKTREE_TOKEN),"
+                        .hasMessage("charter.token must come from the environment (CHARTER_TOKEN),"
                                 + " not from the command line or a system property, where other processes can read"
                                 + " it"));
     }
@@ -501,8 +546,8 @@ class GuardWiringTest {
     void underTheContainerProfileTheMissingTokenRefusalNamesTheEnvVarAndTheMountedFile() {
         runner.withPropertyValues(CONTAINER, HOSTS)
                 .run(context -> assertThat(failureText(context))
-                        .contains("CHARTER_WORKTREE_TOKEN")
-                        .contains("/run/secrets/charter.worktree-token")
+                        .contains("CHARTER_TOKEN")
+                        .contains("/run/secrets/charter.token")
                         .doesNotContain("charter.insecure-no-token"));
     }
 
@@ -510,7 +555,7 @@ class GuardWiringTest {
     void underTheContainerProfileTheRefusalNamesTheConfiguredSecretsDirectory() {
         runner.withPropertyValues(CONTAINER, HOSTS, "charter.container.secrets-dir=/srv/secrets/")
                 .run(context -> assertThat(failureText(context))
-                        .contains("/srv/secrets/charter.worktree-token")
+                        .contains("/srv/secrets/charter.token")
                         .doesNotContain("/run/secrets"));
     }
 
@@ -519,12 +564,12 @@ class GuardWiringTest {
         runner.withPropertyValues(CONTAINER, HOSTS)
                 .withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
-                        .addFirst(new SimpleCommandLinePropertySource("--charter.worktree-token=" + TOKEN)))
+                        .addFirst(new SimpleCommandLinePropertySource("--charter.token=" + TOKEN)))
                 .run(context -> {
                     assertThat(failureText(context))
                             .contains("not from the command line")
-                            .contains("CHARTER_WORKTREE_TOKEN")
-                            .contains("/run/secrets/charter.worktree-token");
+                            .contains("CHARTER_TOKEN")
+                            .contains("/run/secrets/charter.token");
                     assertRefusedWithoutTheToken(context, output);
                 });
     }
@@ -534,11 +579,10 @@ class GuardWiringTest {
         runner.withPropertyValues(CONTAINER, HOSTS)
                 .withInitializer(context -> context.getEnvironment()
                         .getPropertySources()
-                        .addLast(new SystemEnvironmentPropertySource(
-                                "test-environment", Map.of("CHARTER_WORKTREE_TOKEN", ""))))
+                        .addLast(new SystemEnvironmentPropertySource("test-environment", Map.of("CHARTER_TOKEN", ""))))
                 .run(context -> assertThat(failureText(context))
-                        .contains("charter.worktree-token is blank")
-                        .contains("an empty CHARTER_WORKTREE_TOKEN hides"));
+                        .contains("charter.token is blank")
+                        .contains("an empty CHARTER_TOKEN hides"));
     }
 
     private static int countOf(String text, String needle) {
@@ -563,37 +607,35 @@ class GuardWiringTest {
 
     @Test
     void underTheContainerProfileTheGuardAcceptsTheConfiguredHostsOnly() {
-        runner.withPropertyValues(CONTAINER, HOSTS, "charter.worktree-token=" + TOKEN)
-                .run(context -> {
-                    FilterRegistrationBean<?> registration = registration(context);
-                    assertThat(statusOf(registration, at("/api/v1/info", "charter.internal:8080", "Bearer " + TOKEN)))
-                            .isEqualTo(200);
-                    assertThat(statusOf(registration, at("/api/v1/info", "localhost", "Bearer " + TOKEN)))
-                            .isEqualTo(403);
-                    assertThat(statusOf(registration, at("/api/v1/info", "charter.internal", null)))
-                            .isEqualTo(401);
-                });
+        runner.withPropertyValues(CONTAINER, HOSTS, "charter.token=" + TOKEN).run(context -> {
+            FilterRegistrationBean<?> registration = registration(context);
+            assertThat(statusOf(registration, at("/api/v1/info", "charter.internal:8080", "Bearer " + TOKEN)))
+                    .isEqualTo(200);
+            assertThat(statusOf(registration, at("/api/v1/info", "localhost", "Bearer " + TOKEN)))
+                    .isEqualTo(403);
+            assertThat(statusOf(registration, at("/api/v1/info", "charter.internal", null)))
+                    .isEqualTo(401);
+        });
     }
 
     @Test
     void underTheContainerProfileOnlyTheHealthCheckPassesWithoutTheToken() {
-        runner.withPropertyValues(CONTAINER, HOSTS, "charter.worktree-token=" + TOKEN)
-                .run(context -> {
-                    FilterRegistrationBean<?> registration = registration(context);
-                    assertThat(statusOf(registration, at("/actuator/health", "charter.internal", null)))
-                            .isEqualTo(200);
-                    assertThat(statusOf(registration, at("/actuator/health/", "charter.internal", null)))
-                            .isEqualTo(401);
-                    assertThat(statusOf(registration, at("/actuator/env", "charter.internal", null)))
-                            .isEqualTo(401);
-                    assertThat(statusOf(registration, at("/actuator/health", "attacker.example", null)))
-                            .isEqualTo(403);
-                });
+        runner.withPropertyValues(CONTAINER, HOSTS, "charter.token=" + TOKEN).run(context -> {
+            FilterRegistrationBean<?> registration = registration(context);
+            assertThat(statusOf(registration, at("/actuator/health", "charter.internal", null)))
+                    .isEqualTo(200);
+            assertThat(statusOf(registration, at("/actuator/health/", "charter.internal", null)))
+                    .isEqualTo(401);
+            assertThat(statusOf(registration, at("/actuator/env", "charter.internal", null)))
+                    .isEqualTo(401);
+            assertThat(statusOf(registration, at("/actuator/health", "attacker.example", null)))
+                    .isEqualTo(403);
+        });
     }
 
     @Test
     void withoutTheProfileAConfiguredHostIsForbiddenAndHealthNeedsTheToken() {
-        runner.withPropertyValues(HOSTS, "charter.worktree-token=" + TOKEN).run(context -> {
+        runner.withPropertyValues(HOSTS, "charter.token=" + TOKEN).run(context -> {
             FilterRegistrationBean<?> registration = registration(context);
             assertThat(statusOf(registration, at("/api/v1/info", "charter.internal", "Bearer " + TOKEN)))
                     .isEqualTo(403);

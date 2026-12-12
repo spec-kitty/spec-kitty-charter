@@ -36,7 +36,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @SpringBootTest(
         classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=0123456789abcdef0123456789abcdef0123")
+        properties = "charter.token=0123456789abcdef0123456789abcdef0123")
 @ExtendWith(SpringExtension.class)
 class NullOmissionTest {
 

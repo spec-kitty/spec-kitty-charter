@@ -116,7 +116,7 @@ class ContainerPropertiesTest {
      */
     private static SpringApplicationBuilder shippedService(Map<String, Object> properties) {
         Map<String, Object> all = new HashMap<>(properties);
-        all.put("charter.worktree-token", "0123456789abcdef0123456789abcdef0123");
+        all.put("charter.token", "0123456789abcdef0123456789abcdef0123");
         return new SpringApplicationBuilder(CharterServiceApplication.class)
                 .web(WebApplicationType.NONE)
                 .profiles(ContainerProperties.PROFILE)
