@@ -39,8 +39,8 @@ branches. Consequential choices are listed in [section 12](#12-decisions-referre
 - **A generated client works against a Charter service with no Core involved.** A Python client was generated from
   the released contract `contract-charter-v0.2.0-rc.3` and run against the released `service-v0.1.0-rc.3`. A Java
   client from `client-java` at `main` was run against a service built from `main`. Neither run involved a Core
-  checkout, process or project file. Every probe passed except two, and both of those are gaps in the generated
-  clients, not in the service. The run is reproducible with
+  checkout, process or project file. Every probe answered as the contract says, except two. Those two hit gaps in the
+  generated clients, not in the service. The run is reproducible with
   [`scripts/usability/generated-client/run.sh`](https://github.com/spec-kitty/spec-kitty-charter/blob/claude/e7-client-integration/scripts/usability/generated-client/run.sh)
   ([section 9](#9-experiment-the-generated-client-without-core)). [observed]
 - **Charter's side of the approach exists but is not published.** The contract is released as candidates, with
@@ -51,14 +51,16 @@ branches. Consequential choices are listed in [section 12](#12-decisions-referre
 - **Core's guidance consumption sits behind named, ratcheted boundaries. These boundaries do not form a seam that
   an integration could switch.**
   - **Offering:** `charter.offering.api` is by design not the door that runtime code uses. The `charter.*` facades are,
-    and most of them re-export offering internals. 11 lazy reaches and 6 `TYPE_CHECKING` reaches remain outside.
+    and most of them re-export offering internals. 11 lazy (file, module) reaches and 7 `TYPE_CHECKING` imports
+    remain outside.
   - **Activation:** `charter.activation.api` is bypassed by 227 (file, module) reaches, frozen in a baseline, on `main`, the
     activation writers among them.
   - **Resolution:** operational resolution has no API module at all.
   - **Ledger:** the activation ledger is defined in `kernel`, and other modules read it from there, past both seams.
 
-  Core's own CLAUDE.md claims that offering reads "go through `charter.offering.api`" and that activation is read
-  "only through" `charter.activation.api`. The code contradicts both claims. [observed]
+  Core's ADR 2026-10-03-1 says that stage 1, "Callers move onto the seam", is reached and that the seam is
+  `charter.offering.api`. Its CLAUDE.md says the ledger is read and written "only through" `charter.activation.api`.
+  The code does not bear out either statement. [observed]
   ([section 8](#8-cores-boundaries-today-and-the-remaining-bypasses))
 - **Recommendation:** integrate by responsibility and by project, not operation by operation:
   1. verify the client outside Core's product path first;
@@ -92,7 +94,8 @@ branches. Consequential choices are listed in [section 12](#12-decisions-referre
 
 - Charter stays deterministic.
 - Independent deployment is endorsed: "Core-managed startup may remain a supported deployment arrangement, but must
-  not be an architectural prerequisite" (2026-12-12).
+  not be an architectural prerequisite" (operator instructions, batch 2, section 2, 2026-12-12: Wayfinder
+  `claude/confident-sagan-5q30br`, `dispatch/2026-12-12-operator-instructions-batch-2.md`).
 - Charter's model is canonical and core adjusts to it (2026-10-28, 2026-11-10, 2026-12-01).
 - Core's historical behavior is not the normative Charter specification (the commission, §9; ADR-0055 D3).
 
@@ -217,12 +220,15 @@ ADR-0011 already gave its seam ("the seam receives only an endpoint and a creden
 - **Java:** `ProblemDetails.from(ApiException)` returns `Optional<Problem>`. It is empty when the body is not a Problem,
   such as a proxy page or a cut-off answer.
 - **Python:** `Problem.from_json(e.body)`. Unknown members are dropped.
-- **Conditional reads.** Reads carry an `ETag` and answer `304` to a matching `If-None-Match`. Writes take `If-Match`
-  and answer `412` or `428`. **Both generated clients raise the 304 as an `ApiException`.** This is a generator
-  limitation, not a contract defect: the contract declares the 304.
-- **Content type.** **The Python client cannot decode `getOpenApiDocument`** (`application/yaml`). It raises status `0`,
-  "Unsupported content type". This is also a generator limitation: the contract declares the type. Both gaps are now
-  caveats in [the guide](/guides/generate-a-client/#caveats-for-any-language).
+- **Conditional reads.** 30 of the 57 read operations declare a `304` for a matching `If-None-Match`, the effective
+  reads and the contract document among them. `getOffering`, `/info`, the API root and the pack item reads do not.
+  Writes take `If-Match` and answer `412` or `428`. **Both generated clients raise the 304 as an `ApiException`.**
+  That is the generators' design (anything outside 2xx throws), not a contract defect: the contract declares the 304.
+- **Content type.** **The Python client cannot decode an `application/yaml` answer.** Two operations answer only in
+  it: `getOpenApiDocument` and `getActivationVocabularyContextive`. The client raises status `0`, "Unsupported
+  content type". The generator's `*_without_preload_content` variants return the raw response instead. This is
+  generator behavior too: the contract declares the type. Both gaps are now caveats in
+  [the guide](/guides/generate-a-client/#caveats-for-any-language).
 - **Client-side validation.** The Python client validates a request before sending it. `create_activation({})` fails
   locally on the missing `schemaVersion`, so the service's `422` for that case is reachable only by a hand-written
   request.
@@ -250,21 +256,21 @@ docstring (lines 18–25) says it exists "for the charter facades and the wheel,
 `activation/drg_activation.py` do. The other facades re-export offering internals directly: `missions.py`,
 `mission_steps.py`, `profiles.py`, `packs.py`, `pack_paths.py`, `glossary_packs.py`, `resolution.py`,
 `spdd_reasons.py`, `template_catalog.py`, `versioning.py`, `provenance.py` and `primitives.py`. `charter.activation`
-makes 218 offering imports across 68 files, and only one goes through `api`. [observed]
+makes about 218 offering imports across 68 files, and only one goes through `api`. [observed]
 
 **Reaches from outside `charter`.** The gate `test_runtime_charter_doctrine_boundary.py` freezes 11 lazy reaches into
 offering internals in `_LAZY_BASELINE_ALLOWLIST`, and fails on any new one. Dynamic imports are invisible to it.
 [observed]
 
 - `specify_cli/cli/commands/charter/pack_asset.py:77`
-- `_charter_pack_collect.py`: 4 into `service`, 4 into `operating_procedures` / `drg.loader` / `artifact_kinds` /
-  `pack_paths`, and 4 into `drg.override_policy`
+- `_charter_pack_collect.py`: 6 of the 11 pairs (`service`, `operating_procedures`, `drg.loader`, `artifact_kinds`,
+  `pack_paths`, `drg.override_policy`), at 12 import sites
 - `pack_tooling.py:141`
 - `tool_surface/bundles/codex.py:176`
 - `runtime/next/runtime_bridge_composition.py:229`
 - `runtime/next/runtime_bridge_io.py:1271` (rc8: 1195)
 
-6 more reaches are `TYPE_CHECKING`-only imports. [observed]
+7 more imports, in 6 files, are `TYPE_CHECKING`-only. [observed]
 
 **Raw reads of pack and graph files outside `charter`:**
 
@@ -289,13 +295,13 @@ offering internals in `_LAZY_BASELINE_ALLOWLIST`, and fails on any new one. Dyna
 - Only the rc8 ledger migration uses `api`.
 
 **The baseline.** The shrink-only baseline `charter_activation_boundary_baseline.yaml` holds **227 (file, module)
-reaches on `main`** (231 at rc8). A grep finds 310 non-`api` `charter.activation.*` import lines against 60 through
+reaches on `main`** (231 at rc8). A grep finds about 310 non-`api` `charter.activation.*` import lines against 60 through
 `api`. [observed]
 
 **Reads of the ledger and charter files past both seams** [observed]:
 
 - `charter/offering/spdd_reasons/activation.py:79-85`, through kernel. This is offering reading activation state.
-- `specify_cli/skills/command_renderer.py:403,414-452` parses `.kittify/config.yaml` with `ruamel`.
+- `specify_cli/skills/command_renderer.py:404,414-452` reads the ledger through `kernel` and parses `.kittify/config.yaml` with `ruamel`.
 - `skills/installer.py:398`
 - `cli/commands/charter/status.py:27`
 - `charter_runtime/freshness/computer.py:96,376`
@@ -308,15 +314,19 @@ In-force guidance is resolved in `charter.activation`: `context.build_charter_co
 `resolve_governance_for_profile` (:1121), and `scope_router.build_with_scope`. **None of them is on
 `charter.activation.api`.** [observed]
 
-Every caller imports them directly:
+Their callers import them directly:
 
 - `runtime/next/prompt_builder.py:28-40`
 - `invocation/executor.py:32`
 - `cli/commands/agent/workflow.py:82`
 - `cli/commands/charter/context.py:152`
-- `runtime/resolver.py:281,834`
 - `runtime/doctor.py:16`
 - `design/context.py:13`
+
+Further sites construct `ActiveCharterService`, the offering filtered by activation, from `charter.activation`
+internals. That is a bypass of `api`, though not resolution proper:
+
+- `runtime/resolver.py:281,834`
 - `invocation/registry.py:16`
 - `analysis_inputs.py:215`
 - `org_layer.py:323`
@@ -377,10 +387,18 @@ purpose. They are not **coherent seams** for an integration:
 3. **Resolution.** Operational resolution, which is what an integration most needs to replace, has no seam at all.
 4. **Authority.** Authority over the ledger is split between `kernel` and `charter.activation`.
 
-**The dated claim is not borne out by the code.** Core's CLAUDE.md says "offering reads go through
-`charter.offering.api` (#6188)". The #6188 work moved `specify_cli` from `charter` internals onto the facades. It did
-not put reads behind `charter.offering.api`. The claim that `charter.activation` is reached "only through"
-`charter.activation.api` is contradicted by Core's own baseline.
+**The dated claims are not borne out by the code.**
+
+- Core CLAUDE.md:327 says offering reads "cut over to the `spec-kitty-charter` service through
+  `charter.offering.api`", and "(The `specify_cli → charter` import move onto the seam is done, #6188)". ADR
+  2026-10-03-1:399 says: "Stage 1 ('Callers move onto the seam') is reached. The seam is `charter.offering.api`".
+  The #6188 work moved `specify_cli` from `charter` internals onto the facades. It did not put reads behind
+  `charter.offering.api`, which says of itself that it is not a runtime door.
+- Core CLAUDE.md:756 says the ledger is read and written "only through that module (`charter.activation.api` from
+  `specify_cli`); the kernel resolver `resolve_activation_source` picks the source". The sentence itself admits kernel
+  reads. The reads of section 8.2 go past `charter.activation.api` through `kernel`, the writers use `pack_manager`
+  directly, and the baseline freezes 227 further reaches into `charter.activation` internals. Main's
+  `_baselines.yaml:26` still records `boundary_baseline: 231` against the baseline's 227 rows.
 
 ## 9. Experiment: the generated client without Core
 
@@ -397,10 +415,10 @@ Charter service? **Answer: yes.** [observed, 2026-12-12]
 
 | Run | Client | Service | Result |
 | --- | --- | --- | --- |
-| A | Python, generated from `contract-charter-v0.2.0-rc.3` (sha256 checked) by openapi-generator 7.26.0 (sha1 checked) exactly as the guide's Step 4 | `service-v0.1.0-rc.3` jar (sha256 checked), example packs of its tag | 12 of 14 as expected; the 2 others are the client gaps of section 7 |
-| B | `client-java` at `914d0e6` (`charter-client-0.2.0-SNAPSHOT.jar`) | `:deployable:bootJar` at `914d0e6` (sha256 `42c11744…a5a26f57`), example packs of `main` | 9 of 10 as expected; the other is the 304 gap. `getOpenApiDocument` decodes in Java (1,174,488 chars) |
-| C | Python, generated from the `main` bundle (sha256 `eba00538…761968e`) | as B | 12 of 14, the same two gaps |
-| D | Python from rc.3 (run A's client) | as B (`main`) | 12 of 14: an older client against a newer service on this path |
+| A | Python, generated from `contract-charter-v0.2.0-rc.3` (sha256 checked) by openapi-generator 7.26.0 (sha1 checked) exactly as the guide's Step 4 | `service-v0.1.0-rc.3` jar (sha256 checked), example packs of its tag | 12 of 14 answered as the contract says; the 2 others hit the client gaps of section 7 |
+| B | `client-java` at `914d0e6` (`charter-client-0.2.0-SNAPSHOT.jar`) | `:deployable:bootJar` at `914d0e6` (sha256 `42c11744…a5a26f57`), example packs of `main` | 9 of 10 answered as the contract says; the other hit the 304 gap. `getOpenApiDocument` decodes in Java (1,174,488 chars) |
+| C | Python, generated from the `main` bundle (sha256 `eba00538…761968e`) | as B | 12 of 14; the same two gaps |
+| D | Python from rc.3 (run A's client) | as B (`main`) | 12 of 14, the same two gaps: an older client against a newer service on this path |
 
 **What the probes covered:**
 
@@ -417,9 +435,9 @@ Charter service? **Answer: yes.** [observed, 2026-12-12]
 - `getOpenApiDocument`.
 
 **Reproduce.** [`scripts/usability/generated-client/`](https://github.com/spec-kitty/spec-kitty-charter/tree/claude/e7-client-integration/scripts/usability/generated-client)
-holds `run.sh`, which runs A end to end and exits 0 when every probe answers as expected (the two documented gaps
-included). It also holds `exercise.py` and `Probe.java`, and a README. This session ran `run.sh` from a clean
-directory and it reproduced run A. [observed]
+holds `run.sh`, which runs A end to end, with `exercise.py`, `Probe.java` and a README. The committed probes expect
+the two documented gaps, so they report 14 of 14 (Python) and 10 of 10 (Java) and exit 0 when nothing beyond those
+gaps goes wrong. This session ran `run.sh` from a fresh work directory and it reproduced run A. [observed]
 
 **Limits.**
 
@@ -581,7 +599,7 @@ To the dispatcher, for the Architect. None is taken here.
 | D2 | A stateless resolution read for AA-6 | (a) a ruling that a stored document used only for resolution does not move authority; (b) a new contract read with no store; (c) no AA-6 | (b) |
 | D3 | The Python client: published by Charter, or verified only | Publish it beside the Java zip (#220); or keep "generate your own" and gate the recipe in CI | Gate the recipe in CI now (small); decide publication with #220 |
 | D4 | Amend ADR-0021 | Mark D3 to D5 (proxy, shadow, per-operation switch) as superseded by the per-project path, if D1 is ruled so | Amend with D1 |
-| D5 | Amend ADR-0011 and `service-lifecycle.md` | Record independent deployment: the deployer owns the lifecycle; Core-managed startup is one supported arrangement | Already directed on 2026-12-12; the amendment is unwritten (transfer section D.10) |
+| D5 | Amend ADR-0011 and `service-lifecycle.md` | Record independent deployment: the deployer owns the lifecycle; Core-managed startup is one supported arrangement | Already directed on 2026-12-12; the amendment is unwritten (transfer section D.10). Re-scope #70, which still reads "core starts and stops the charter service per worktree" |
 | D6 | #127 (E8, §7: scheme, scopes, version, tokens, entitlement, env name, ADR) | — | E8's recommendations; add `offering:write`, since open-packs CI registers packs |
 
 Core-side facts for Core's own planning, not filed here (issue rules: "core work is not filed here until
@@ -610,6 +628,30 @@ incorporation"):
 - **Not exercised:** writes beyond `createActivation`, pack registration through the client, macOS and the native
   binaries, and the hosted profile.
 
+**Adversarial review (in-session subagents).**
+
+- **Who reviewed.** One reviewer subagent in this session, which also wrote the note. It got the files and the
+  sources, not this session's conclusions, and was asked to find what is wrong. It is not independent of this session:
+  it shares the model, the session and the prompt author.
+- **What it found and how each was handled.** Fixed: three MEDIUM findings:
+  - the Core claims were not quoted verbatim (now quoted from CLAUDE.md:327, :756 and ADR 2026-10-03-1:399);
+  - the resolution-caller list mixed in `ActiveCharterService` constructors (now split);
+  - the `application/yaml` gap also covers `getActivationVocabularyContextive`.
+
+  Folded in: eight LOW findings and two NIT:
+  - not every read declares a 304;
+  - the pass counts of the runs;
+  - the `TYPE_CHECKING` count;
+  - the units of the 11 reaches;
+  - the `command_renderer` line;
+  - `run.sh` failing fast on a startup timeout and on a reused directory;
+  - the source of the 2026-12-12 ruling;
+  - #70;
+  - approximate import counts;
+  - "generator behavior" for "generator limitation".
+- **What was checked.** Core's counts and lines on the first pass came from a census subagent. This session
+  spot-checked them before using them, and the reviewer re-checked a sample.
+
 ## References
 
 - The commission: Wayfinder `claude/confident-sagan-5q30br`, `dispatch/2026-12-12-operation-enlightened-kitty.md`, §9.
@@ -632,4 +674,5 @@ incorporation"):
   - `docs/adr/4.x/2026-10-03-1-…`
   - `docs/adr/4.x/2026-10-16-1-…`
   - `docs/plans/4-0-0-milestone-roadmap.md`
-- Issues: #127, #128, #217, #220, #70, #485.
+- Issues: #127, #128, #217, #220, #70 (open: "core starts and stops the charter service per worktree"; to be re-scoped
+  with D5), #485.

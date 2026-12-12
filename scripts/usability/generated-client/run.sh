@@ -53,7 +53,7 @@ python3 -m venv venv
 ./venv/bin/pip -q install ./charter-client-python
 
 # The service: loopback, a clean environment, a token from a mode-600 file, over the example packs of its own tag.
-mkdir -p root/packs
+rm -rf root && mkdir -p root/packs
 git -C "$repo" fetch -q origin tag "service-v$service_version"
 git -C "$repo" archive "service-v$service_version" service/packs/src/testFixtures/resources/example-packs \
   | tar -x -C root --strip-components=5
@@ -69,5 +69,6 @@ for _ in $(seq 1 60); do
   kill -0 "$service_pid" 2>/dev/null || { cat service.log; exit 2; }
   sleep 1
 done
+grep -q "Started CharterServiceApplication" service.log || { echo "the service did not start in 60 s" >&2; cat service.log; exit 2; }
 
 ./venv/bin/python -I "$here/exercise.py" "http://127.0.0.1:$port" token
