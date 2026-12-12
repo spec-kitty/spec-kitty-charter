@@ -81,7 +81,8 @@ public final class ConfigRootLock implements AutoCloseable {
             }
             FileChannel channel;
             try {
-                channel = FileChannel.open(directory.resolve(FILE), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                channel =
+                        FileChannel.open(directory.resolve(FILE), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
             } catch (IOException | UnsupportedOperationException | SecurityException e) {
                 LOGGER.info("charter.config-root cannot be written, so no writer lock is taken: " + e.getMessage());
                 return none();
