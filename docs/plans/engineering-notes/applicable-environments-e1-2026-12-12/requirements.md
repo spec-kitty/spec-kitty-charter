@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the requirements marked with a decision number; they depend on a ruling.
 ---
 
-<!-- cspell:ignore COBOL PPP Authorised Favourable Unfavourable artefacts organisational unfavourable validatable releasable Unauthorised unauthorised authorise behavioural -->
+<!-- cspell:ignore COBOL PPP Authorised Favourable Unfavourable artefacts organisational unfavourable validatable releasable Unauthorised unauthorised authorise behavioural behaviour -->
 
 # Applicable environments (E1): requirements
 
