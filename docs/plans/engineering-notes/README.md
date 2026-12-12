@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Engineering notes
 description: Point-in-time engineering assessments and findings, dated, that feed decisions and issues rather than state conventions in force.
 doc_status: draft
-updated: 2026-12-07T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Hub
 audience:
@@ -61,3 +61,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
   ratified ways of working as the reference case: consumer evidence, four architectural assessments (service API, graph
   walkers and relationship interpretation, creeds and values, interview generation) and a synthesis with the decisions
   they request.
+- [Applicable environments (E1), 2026-12-12](/plans/engineering-notes/applicable-environments-e1-2026-12-12/) — how to
+  represent where guidance applies without Charter judging suitability: requirements with acceptance criteria over six
+  scenarios, the existing carriers and losses, candidate designs, migration, worked examples and the decisions for the
+  Architect.
