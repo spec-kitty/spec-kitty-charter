@@ -153,7 +153,7 @@ class DirectiveControllerTest {
     // ---- #292: an explicit null list is refused; an absent one is empty ------------------------------------------
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"integrityRules", "validationCriteria", "explicitAllowances"})
+    @ValueSource(strings = {"integrityRules", "validationCriteria", "applicability"})
     void anExplicitNullListIsA422OnPostAndPut(String list) throws Exception {
         String bad = body("GUARD").replace("}", ",\"" + list + "\":null}");
         mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
@@ -174,7 +174,7 @@ class DirectiveControllerTest {
     // ---- #309: a null item inside a list is refused, not a 500 --------------------------------------------------
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"integrityRules", "validationCriteria", "explicitAllowances"})
+    @ValueSource(strings = {"integrityRules", "validationCriteria", "applicability"})
     void aNullItemInAListIsA422OnPostAndPut(String list) throws Exception {
         String bad = body("GUARD").replace("}", ",\"" + list + "\":[null]}");
         mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")

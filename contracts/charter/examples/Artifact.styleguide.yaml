@@ -16,6 +16,17 @@ value:
     qualityTest: null
     structuralLintConfig: null
     appliesToLanguages: []
+    applicability: []
+    considerations:
+      importance: null
+      enablingForces: null
+      resistingForces: null
+      benefits: null
+      disadvantages: null
+      mitigations: null
+      rationale: null
+      qualifications: null
+      alternatives: null
   _links:
     self:
       href: /api/v1/packs/qa/artifacts/styleguide/java-style

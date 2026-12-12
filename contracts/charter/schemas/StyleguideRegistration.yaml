@@ -92,3 +92,16 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Styleguide.java
       symbol: Styleguide.appliesToLanguages
+  applicability:
+    type: array
+    description: >-
+      Where the styleguide pertains (I-1, D1): a conjunction of conditions over pack-declared facets. Left out, it pertains
+      everywhere.
+    maxItems: 64
+    items:
+      $ref: ApplicabilityCondition.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml

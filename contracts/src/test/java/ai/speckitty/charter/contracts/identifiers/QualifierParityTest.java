@@ -41,20 +41,25 @@ class QualifierParityTest {
     /** The URN parts a qualifier site may be followed by; a site accepts at least one after {@code a::}. */
     private static final List<String> SUFFIXES = List.of("directive:D1", "term:a/b", "tdd", "asset:x", "guard:x");
 
-    /** The qualifier sites each schema file holds, the census of #582. */
+    /** The qualifier sites each schema file holds, the census of #582, with I-1's facet references. */
     private static final Map<String, Integer> SITES_PER_FILE = new TreeMap<>(Map.ofEntries(
+            Map.entry("charter/schemas/ApplicabilityCondition.yaml", 1),
             Map.entry("charter/schemas/GlossaryContextTerm.yaml", 1),
             Map.entry("charter/schemas/GlossaryTerm.yaml", 1),
             Map.entry("charter/schemas/PackQualifiedReference.yaml", 1),
             Map.entry("charter/schemas/PackQualifiedReferenceWrite.yaml", 1),
             Map.entry("charter/schemas/VocabularyTerm.yaml", 1),
             Map.entry("packs/schemas/agent-profile.schema.json", 5),
+            Map.entry("packs/schemas/directive.schema.json", 1),
+            Map.entry("packs/schemas/facets.schema.json", 1),
             Map.entry("packs/schemas/glossary.schema.json", 1),
             Map.entry("packs/schemas/graph-shard.schema.json", 3),
             Map.entry("packs/schemas/guard.schema.json", 1),
             Map.entry("packs/schemas/lifecycle.schema.json", 1),
             Map.entry("packs/schemas/mission-type.schema.json", 1),
-            Map.entry("packs/schemas/org-fragment.schema.json", 3)));
+            Map.entry("packs/schemas/org-fragment.schema.json", 3),
+            Map.entry("packs/schemas/styleguide.schema.json", 1),
+            Map.entry("packs/schemas/tactic.schema.json", 1)));
 
     private static List<IdentifierSite> qualifierSites;
 

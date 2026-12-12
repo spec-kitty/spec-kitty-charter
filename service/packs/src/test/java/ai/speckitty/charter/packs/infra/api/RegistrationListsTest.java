@@ -30,12 +30,12 @@ class RegistrationListsTest {
     @Test
     void theListMembersOfEachRegistrationAreReadOffItsDto() {
         assertThat(RegistrationLists.of(DirectiveRegistration.class))
-                .containsExactly("explicitAllowances", "integrityRules", "validationCriteria");
+                .containsExactly("applicability", "integrityRules", "validationCriteria");
         assertThat(RegistrationLists.of(ParadigmRegistration.class))
                 .as("a paradigm registration's only list is its principles (ADR-0067)")
                 .containsExactly("principles");
         assertThat(RegistrationLists.of(StyleguideRegistration.class))
-                .containsExactly("appliesToLanguages", "patterns", "principles", "tooling");
+                .containsExactly("applicability", "appliesToLanguages", "patterns", "principles", "tooling");
         assertThat(RegistrationLists.of(ToolguideRegistration.class)).containsExactly("appliesToLanguages", "commands");
     }
 

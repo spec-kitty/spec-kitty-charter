@@ -141,7 +141,9 @@ final class ArtifactDtos {
                 tactic.notes().orElse(null),
                 tactic.steps().stream().map(ArtifactDtos::tacticStep).toList(),
                 tactic.failureModes(),
-                tactic.appliesToLanguages());
+                tactic.appliesToLanguages(),
+                GuidanceDtos.applicability(tactic.guidance()),
+                GuidanceDtos.considerations(tactic.guidance().considerations()));
     }
 
     private static TacticStep tacticStep(ai.speckitty.charter.packs.domain.TacticStep step) {
@@ -160,7 +162,9 @@ final class ArtifactDtos {
                 directive.scope().orElse(null),
                 directive.integrityRules(),
                 directive.validationCriteria(),
-                directive.explicitAllowances());
+                GuidanceDtos.allowances(directive.allowances()),
+                GuidanceDtos.applicability(directive.guidance()),
+                GuidanceDtos.considerations(directive.guidance().considerations()));
     }
 
     // ---- styleguide ---------------------------------------------------------------------------------------------
@@ -181,7 +185,9 @@ final class ArtifactDtos {
                         .structuralLintConfig()
                         .map(ArtifactDtos::styleguideConfig)
                         .orElse(null),
-                styleguide.appliesToLanguages());
+                styleguide.appliesToLanguages(),
+                GuidanceDtos.applicability(styleguide.guidance()),
+                GuidanceDtos.considerations(styleguide.guidance().considerations()));
     }
 
     private static StyleguidePattern styleguidePattern(ai.speckitty.charter.packs.domain.StyleguidePattern pattern) {

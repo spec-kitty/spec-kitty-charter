@@ -107,7 +107,7 @@ Feature: A pack's artifacts are read through one generic list and one generic it
         "kind": "directive",
         "id": "GUARD",
         "packId": "qa",
-        "directive": {"id": "GUARD", "schemaVersion": "1.0", "title": "Guard the gate", "intent": "Guard it.", "enforcement": "required", "scope": null, "integrityRules": [], "validationCriteria": [], "explicitAllowances": []},
+        "directive": {"id": "GUARD", "schemaVersion": "1.0", "title": "Guard the gate", "intent": "Guard it.", "enforcement": "required", "scope": null, "integrityRules": [], "validationCriteria": [], "explicitAllowances": {"state": "unspecified", "allowances": [], "note": null, "ref": null}, "applicability": [], "considerations": {"importance": null, "enablingForces": null, "resistingForces": null, "benefits": null, "disadvantages": null, "mitigations": null, "rationale": null, "qualifications": null, "alternatives": null}},
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/directive/GUARD"},
           "collection": {"href": "/api/v1/packs/qa/artifacts?kind=directive"}
