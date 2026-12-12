@@ -30,6 +30,7 @@ class ActivationFileCodecTest {
                 .selected(ArtifactKind.MISSION_TYPE, List.of("software-dev", "research"))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("DIRECTIVE_001"))
                 .deactivated(ArtifactKind.MISSION_TYPE, List.of("documentation"))
+                .fact("foundation::medium", List.of("source-code", "human-facing-text"))
                 .build()
                 .document();
     }
@@ -48,6 +49,7 @@ class ActivationFileCodecTest {
                 .isEqualTo("{\"schemaVersion\":2}");
         assertThat(text(ActivationFileCodec.encode(everyMember())))
                 .isEqualTo("{\"deactivated\":{\"directive\":[\"DIRECTIVE_001\"],\"mission_type\":[\"documentation\"]},"
+                        + "\"environment\":{\"facts\":{\"foundation::medium\":[\"human-facing-text\",\"source-code\"]}},"
                         + "\"languages\":[],\"packs\":[{\"packId\":\"zeta\",\"version\":\"2.0.0\"},{\"packId\":\"alpha\"}],"
                         + "\"schemaVersion\":2,\"selected\":{\"mission_type\":[\"research\",\"software-dev\"],"
                         + "\"tactic\":[\"a-tactic\",\"b-tactic\"]}}");

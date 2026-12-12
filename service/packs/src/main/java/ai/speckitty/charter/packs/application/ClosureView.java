@@ -36,6 +36,9 @@ import ai.speckitty.charter.packs.domain.RequiredFloor;
 import ai.speckitty.charter.packs.domain.RolePins;
 import ai.speckitty.charter.packs.domain.SlotCompose;
 import ai.speckitty.charter.packs.domain.StepHolding;
+import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.packs.domain.rules.FacetRules;
 import ai.speckitty.charter.packs.domain.rules.PackRulesets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -113,6 +116,7 @@ public record ClosureView(
         private final WinnerSource winners;
         private @Nullable MergedView built;
         private @Nullable MergedRelations relations;
+        private @Nullable FacetCatalog catalog;
         private List<ClosureFault> faults = List.of();
 
         /**
@@ -151,6 +155,35 @@ public record ClosureView(
         /** The facts each pack was read with, by configured identifier. */
         Map<String, PackCompositionFacts> facts() {
             return facts;
+        }
+
+        /**
+         * The facet catalogue of the closure (I-1, D5), built on first use from the facts already read, never by a
+         * second read.
+         *
+         * @return the catalogue
+         */
+        synchronized FacetCatalog facets() {
+            FacetCatalog known = catalog;
+            if (known == null) {
+                known = FacetRules.catalogOf(
+                        packs, pack -> facts.getOrDefault(pack.configured().id().value(), PackCompositionFacts.NONE));
+                catalog = known;
+            }
+            return known;
+        }
+
+        /**
+         * The applicability conditions an artifact writes in the pack that holds it.
+         *
+         * @param holder the configured id of the holding pack
+         * @param artifact the artifact
+         * @return its conditions, in authored order; empty when it writes none
+         */
+        List<ApplicabilityCondition> conditionsOf(String holder, Urn artifact) {
+            return facts.getOrDefault(holder, PackCompositionFacts.NONE)
+                    .conditions()
+                    .getOrDefault(artifact.toString(), List.of());
         }
 
         /**
@@ -558,6 +591,28 @@ public record ClosureView(
      */
     public MergedView merged() {
         return mergeInputs.merged(policy, edges);
+    }
+
+    /**
+     * The facet catalogue of the closure (I-1, D5): the facets its packs declare and extend, and the faults of their
+     * compose. A read never refuses for a fault; a value conflict makes the facts that name the value ambiguous.
+     *
+     * @return the catalogue
+     */
+    public FacetCatalog facetCatalog() {
+        return mergeInputs.facets();
+    }
+
+    /**
+     * The applicability conditions an artifact writes in the pack that holds it (I-1): those of the winner a read
+     * serves, never merged across layers (C18).
+     *
+     * @param holder the configured id of the holding pack
+     * @param artifact the artifact
+     * @return its conditions, in authored order; empty when it writes none
+     */
+    public List<ApplicabilityCondition> conditionsOf(PackIdentifier holder, Urn artifact) {
+        return mergeInputs.conditionsOf(holder.value(), artifact);
     }
 
     /**

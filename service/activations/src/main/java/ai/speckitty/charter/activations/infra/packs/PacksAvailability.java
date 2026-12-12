@@ -203,7 +203,8 @@ public class PacksAvailability implements AvailablePacks {
                 presets(view),
                 view.fingerprint(),
                 view.closureFingerprint(),
-                Set.of());
+                Set.of(),
+                FacetIndexes.of(view.facetCatalog()));
     }
 
     private static ClosureSnapshot.PackEntry entryOf(

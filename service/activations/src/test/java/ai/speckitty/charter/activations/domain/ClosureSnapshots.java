@@ -25,6 +25,7 @@ public final class ClosureSnapshots {
     private final Map<String, PresetView> presets = new LinkedHashMap<>();
     private String fingerprint = "sha256:fixture";
     private String closureFingerprint;
+    private FacetIndex facets = FacetIndex.NONE;
 
     private ClosureSnapshots() {}
 
@@ -82,6 +83,12 @@ public final class ClosureSnapshots {
         return this;
     }
 
+    /** The facets the closure declares. */
+    public ClosureSnapshots facets(FacetIndex value) {
+        facets = value;
+        return this;
+    }
+
     /** The snapshot. */
     public ClosureSnapshot build() {
         return new ClosureSnapshot(
@@ -92,6 +99,7 @@ public final class ClosureSnapshots {
                 presets,
                 fingerprint,
                 closureFingerprint == null ? fingerprint : closureFingerprint,
-                Set.of());
+                Set.of(),
+                facets);
     }
 }

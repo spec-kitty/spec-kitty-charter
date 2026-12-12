@@ -13,9 +13,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -106,22 +108,44 @@ public final class DocumentRules {
      */
     public static Optional<CharterRefusal> check(
             ActivationDocument.Built built, ClosureSnapshot snapshot, InForceFacts facts) {
-        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.NONE);
+        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.NONE, EMPTY);
         if (violations.isEmpty()) {
             return floorRefusal(built.document(), built.document(), snapshot, facts);
         }
         return Optional.of(invalid(violations));
     }
 
+    private static final ActivationDocument EMPTY =
+            ActivationDocument.builder().build().document();
+
     private static List<RefusalViolation> violations(
-            ActivationDocument.Built built, ClosureSnapshot snapshot, Tolerance tolerance) {
+            ActivationDocument.Built built, ClosureSnapshot snapshot, Tolerance tolerance, ActivationDocument stored) {
         List<RefusalViolation> violations = new ArrayList<>(built.violations());
         violations.addAll(packViolations(built.written(), snapshot, tolerance));
         if (snapshot.resolved()) {
             violations.addAll(idViolations("/selected", built.written().selected(), snapshot, tolerance));
             violations.addAll(idViolations("/deactivated", built.written().deactivated(), snapshot, tolerance));
+            violations.addAll(factViolations(built.document(), snapshot, stored));
         }
         return violations;
+    }
+
+    /**
+     * The established facts the closure cannot resolve (I-1 spec §2, §8.1): each at {@code /environment/facts/<facet>},
+     * with its {@code environment_*} or {@code applicability_language_reserved} code. A fact the stored document holds
+     * with the same values is tolerated, so a fact the closure stopped declaring never refuses a write that leaves it
+     * as it is; a read reports it as unresolved.
+     */
+    private static List<RefusalViolation> factViolations(
+            ActivationDocument document, ClosureSnapshot snapshot, ActivationDocument stored) {
+        return StatedEnvironment.resolve(document.facts(), snapshot.facets()).faults().stream()
+                .filter(fault -> !Objects.equals(
+                        stored.facts().get(fault.facet()), document.facts().get(fault.facet())))
+                .map(fault -> new RefusalViolation(
+                        "/environment/facts/" + fault.facet().replace("~", "~0").replace("/", "~1"),
+                        fault.code(),
+                        fault.detail()))
+                .toList();
     }
 
     /**
@@ -142,7 +166,7 @@ public final class DocumentRules {
     public static Optional<CharterRefusal> checkWrite(
             ActivationDocument before, ActivationDocument after, ClosureSnapshot snapshot, InForceFacts facts) {
         List<RefusalViolation> violations =
-                violations(new ActivationDocument.Built(after, List.of()), snapshot, Tolerance.NONE);
+                violations(new ActivationDocument.Built(after, List.of()), snapshot, Tolerance.NONE, before);
         if (!violations.isEmpty()) {
             return Optional.of(invalid(violations));
         }
@@ -169,7 +193,7 @@ public final class DocumentRules {
      */
     public static Optional<CharterRefusal> checkReplace(
             ActivationDocument.Built built, ActivationDocument stored, ClosureSnapshot snapshot, InForceFacts facts) {
-        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.replacing(stored));
+        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.replacing(stored), stored);
         if (!violations.isEmpty()) {
             return Optional.of(invalid(violations));
         }
@@ -348,9 +372,22 @@ public final class DocumentRules {
         ActivationDocument.Written written = built.written();
         Map<ArtifactKind, List<String>> selected = declared(written.selected(), snapshot, stored);
         Map<ArtifactKind, List<String>> deactivated = declared(written.deactivated(), snapshot, stored);
-        ActivationDocument document = built.document().withLists(selected, deactivated);
+        ActivationDocument document =
+                built.document().withLists(selected, deactivated).withFacts(qualified(built.document(), snapshot));
         return new ActivationDocument.Built(
                 document, built.violations(), new ActivationDocument.Written(written.packs(), selected, deactivated));
+    }
+
+    /** The established facts with each facet the closure resolves written by its qualified name; others as written. */
+    private static Map<String, List<String>> qualified(ActivationDocument document, ClosureSnapshot snapshot) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        document.facts().forEach((facet, values) -> {
+            String name = snapshot.facets().resolve(facet) instanceof FacetIndex.Resolution.Found found
+                    ? found.facet().qualified()
+                    : facet;
+            out.computeIfAbsent(name, n -> new ArrayList<>()).addAll(values);
+        });
+        return out;
     }
 
     private static Map<ArtifactKind, List<String>> declared(

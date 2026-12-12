@@ -16,7 +16,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * active charter, held in its canonical form (FR-005). Immutable; equal by content.
  *
  * <ul>
- *   <li>The document is {@code ⟨packs, selected, deactivated, languages⟩} at {@code schemaVersion} 2 (one kind model,
+ *   <li>The document is {@code ⟨packs, selected, deactivated, languages, environment⟩} at {@code schemaVersion} 2 (one kind model,
  *       IC-20): its kinds are the {@linkplain ArtifactKind#activatable() activatable} ones, {@code mission_type}
  *       included, which is selected and denied like any other kind. There is no kind gate and no separate mission type
  *       set.
@@ -56,6 +58,7 @@ public final class ActivationDocument {
     private final Optional<SortedSet<String>> languages;
     private final Map<ArtifactKind, SortedSet<String>> selected;
     private final Map<ArtifactKind, SortedSet<String>> deactivated;
+    private final SortedMap<String, SortedSet<String>> facts;
 
     private ActivationDocument(Builder builder) {
         this.schemaVersion = builder.schemaVersion;
@@ -63,6 +66,7 @@ public final class ActivationDocument {
         this.languages = builder.languages.map(ActivationDocument::frozen);
         this.selected = frozenLists(withoutEmpty(builder.selected));
         this.deactivated = frozenLists(builder.deactivated);
+        this.facts = frozenFacts(builder.facts);
     }
 
     /**
@@ -108,6 +112,31 @@ public final class ActivationDocument {
      */
     public Optional<SortedSet<String>> languages() {
         return languages;
+    }
+
+    /**
+     * The facts the project establishes about its environment (I-1, D3): each facet, as stored ({@code <pack>::<id>}
+     * once {@link DocumentRules#normalize} has qualified it), with the values stated for it. A facet with no value is
+     * left out; no fact is stated by default.
+     *
+     * @return the facts by facet, sorted by code point, unmodifiable
+     */
+    public SortedMap<String, SortedSet<String>> facts() {
+        return facts;
+    }
+
+    /**
+     * The document with its established facts replaced; used to store each facet by its qualified name
+     * ({@link DocumentRules#normalize}).
+     *
+     * @param newFacts the facts by facet
+     * @return the new document
+     */
+    public ActivationDocument withFacts(Map<String, ? extends Collection<String>> newFacts) {
+        Builder builder = toBuilder();
+        builder.facts.clear();
+        newFacts.forEach((facet, values) -> builder.facts.put(facet, List.copyOf(values)));
+        return new ActivationDocument(builder);
     }
 
     /**
@@ -246,6 +275,11 @@ public final class ActivationDocument {
         putKindLists(tree, "selected", selected);
         putKindLists(tree, "deactivated", deactivated);
         languages.ifPresent(l -> tree.put("languages", List.copyOf(l)));
+        if (!facts.isEmpty()) {
+            Map<String, Object> byFacet = new LinkedHashMap<>();
+            facts.forEach((facet, values) -> byFacet.put(facet, List.copyOf(values)));
+            tree.put("environment", Map.of("facts", byFacet));
+        }
         return Collections.unmodifiableMap(tree);
     }
 
@@ -278,6 +312,7 @@ public final class ActivationDocument {
         Builder builder = new Builder();
         builder.packs = packs;
         builder.languages = languages.map(List::copyOf);
+        facts.forEach((facet, values) -> builder.facts.put(facet, List.copyOf(values)));
         selected.forEach((kind, ids) -> builder.selected.put(kind, new TreeSet<>(ids)));
         deactivated.forEach((kind, ids) -> builder.deactivated.put(kind, new TreeSet<>(ids)));
         return builder;
@@ -293,6 +328,17 @@ public final class ActivationDocument {
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(ArtifactKind::token, CODE_POINT_ORDER)))
                 .forEach(list -> byToken.put(list.getKey().token(), List.copyOf(list.getValue())));
         tree.put(member, byToken);
+    }
+
+    private static SortedMap<String, SortedSet<String>> frozenFacts(Map<String, List<String>> written) {
+        TreeMap<String, SortedSet<String>> out = new TreeMap<>(CODE_POINT_ORDER);
+        written.forEach((facet, values) -> {
+            if (!values.isEmpty()) {
+                out.computeIfAbsent(facet, f -> new TreeSet<>(CODE_POINT_ORDER)).addAll(values);
+            }
+        });
+        out.replaceAll((facet, values) -> Collections.unmodifiableSortedSet(values));
+        return Collections.unmodifiableSortedMap(out);
     }
 
     private static SortedSet<String> frozen(Collection<String> ids) {
@@ -429,6 +475,7 @@ public final class ActivationDocument {
         private int schemaVersion = SCHEMA_VERSION;
         private Optional<List<PackRef>> packs = Optional.empty();
         private Optional<List<String>> languages = Optional.empty();
+        private final Map<String, List<String>> facts = new LinkedHashMap<>();
         private final Map<ArtifactKind, SortedSet<String>> selected = new EnumMap<>(ArtifactKind.class);
         private final Map<ArtifactKind, SortedSet<String>> deactivated = new EnumMap<>(ArtifactKind.class);
         private final List<RefusalViolation> violations = new ArrayList<>();
@@ -494,6 +541,20 @@ public final class ActivationDocument {
          */
         public Builder languages(Collection<String> tokens) {
             this.languages = Optional.of(List.copyOf(tokens));
+            return this;
+        }
+
+        /**
+         * One established fact (I-1, D3): the values stated for a facet, as written ({@code <id>} or
+         * {@code <pack>::<id>}). A facet written twice keeps the union of its values. Whether the facet and its values
+         * exist in the closure is {@link DocumentRules}' question.
+         *
+         * @param facet the facet as written
+         * @param values the values as written
+         * @return this builder
+         */
+        public Builder fact(String facet, Collection<String> values) {
+            facts.computeIfAbsent(facet, f -> new ArrayList<>()).addAll(values);
             return this;
         }
 

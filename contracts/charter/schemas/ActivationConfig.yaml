@@ -4,7 +4,7 @@ description: >-
   /activations/{activationId} and POST /activations and the config of every Activation answer. Core keeps its own
   files and maps them to and from this document (content alignment, not file shape).
 
-  The document is packs, selected, deactivated and languages (one kind model, IC-20): mission types, steps and agent
+  The document is packs, selected, deactivated, languages and environment (one kind model, IC-20): mission types, steps and agent
   profiles are ordinary kinds of selected and deactivated. There is no kind gate: the former activatedKinds and
   missionTypes members are not part of the shape, and a write that sends either is refused 422 validation_failed with
   one violation per member, code removed_member, naming its replacement (selected.mission_type for missionTypes;
@@ -69,6 +69,8 @@ properties:
     x-source:
       path: contracts/offering/schemas/ActivationConfig.schema.json
       symbol: '#/properties/languages'
+  environment:
+    $ref: ActivationEnvironment.yaml
 x-source:
   path: contracts/offering/schemas/ActivationConfig.schema.json
   symbol: '#'

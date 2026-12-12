@@ -37,6 +37,33 @@
         "$ref": "#/$defs/LanguageToken"
       },
       "description": "The project's languages, as authored; languages core derives are not sent. Absent means no language filter; [] means no language."
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facts"
+      ],
+      "properties": {
+        "facts": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 194
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 64
+            },
+            "maxItems": 256
+          },
+          "description": "Each facet, by its name (<id> or <pack>::<id>; stored qualified), with the values the project establishes for it. A facet with no value is left out of the canonical form."
+        }
+      },
+      "description": "What the project establishes about its environment (I-1, D3): facts over the facets its closure's packs declare. Absent means nothing is established. Every read evaluates applicability against these facts and the request's env; an inapplicable item stays in force (D4)."
     }
   },
   "$defs": {
