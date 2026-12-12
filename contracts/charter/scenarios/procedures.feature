@@ -110,7 +110,8 @@ Feature: Procedures are read by pack and under an activation (#484)
             {"title": "Fix the code until the test passes", "description": null, "role": "implementer", "onSuccess": null, "onFailure": null}
           ],
           "notes": "Keep the test.",
-          "applicability": [{"facet": "language", "mode": "any_of", "values": ["java"]}]
+          "applicability": [{"facet": "language", "mode": "any_of", "values": ["java"]}],
+          "considerations": {"importance": null, "enablingForces": null, "resistingForces": null, "contraindications": null, "benefits": null, "disadvantages": null, "mitigations": null, "rationale": null, "qualifications": null, "alternatives": null}
         },
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/procedure/test-first-bug-fixing"},
