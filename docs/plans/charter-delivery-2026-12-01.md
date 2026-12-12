@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: "Charter delivery after First Light, 2026-12-01"
 description: Six delivery slices from First Light to a useful, dependable, composable Charter, with reuse, dependencies, completion criteria, decisions and the first to dispatch.
 doc_status: draft
-updated: 2026-12-11T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Planning
 related:
@@ -176,7 +176,7 @@ taken.
   - open-packs `charter.lock.yaml` names `service-v0.1.0-rc.4` and its digests;
   - an open-packs release tag validates with that jar at 0 violations;
   - the M1 quickstart, run on the released jars and that tag, passes the S1 section 4 smoke run;
-  - for goal (b): decision O6 is ruled.
+  - for goal (b): decision O6 is ruled (met: ADR-0086 accepted, 2026-12-12).
 
   Only the quickstart criterion follows M1.
 
@@ -296,7 +296,7 @@ flowchart LR
 | Class | Items |
 | --- | --- |
 | **Blockers for rc.4 (M3)** | The proposal's gate: spec-kitty-open-packs#343 green against `main` ([Next release candidates](/plans/release-candidates-2026-11-25/), Gating), read as green at the release pull request's head. Decision O2 may change it. Also the release order on that page, and `verifyAll` green. |
-| **Blockers for rc.4 as goal (b)** | Decision O6, per-person standalone operation as a supported local mode. Without it, standalone operation is allowed for First Light only (open question 34). |
+| **Blockers for rc.4 as goal (b)** | None from the decisions: O6 was ruled on 2026-12-12 ([ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/) accepted). |
 | **Blockers before a final tag** | #196, the tag ruleset. No Mission here needs it. |
 | **Not blockers for practical use** | No release is needed for the Architect to use Charter: a build with a known sha256 is enough (R1). Also not blockers: the container image #234, the native image, the hosted reshape #127, contract 1.0.0 #128, the cutover epic #69, the launcher #70 and the generated client #217. |
 | **Deferrable until usage asks** | An MCP adapter and an agent skill (R4); failure isolation (limitation 2, open question 36); adoption semantics beyond the fingerprint signal (open question 35); historical reconstruction (Wayfinder D-07); strict references #685; the second-writer guard #349. |
@@ -350,6 +350,10 @@ mode, on M1's terms:
 
 One daemon per worktree stays the mode core uses. See decision O6.
 
+**Ruled 2026-12-12:** [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/) is accepted. It goes further than this draft: the deployer decides how the service
+runs, a per-person service is one supported arrangement, and core's launcher is one supported starter, not a
+prerequisite. Open question 34 is decided in general.
+
 ### ADR-0011 and ADR-0073: a bad pack fails the whole offering
 
 This is limitation 2; open question 36 gives the detail. It is deferred to M5, which drafts an amendment if usage shows that it costs work.
@@ -368,7 +372,7 @@ direction as input.
 | O3 | A tracking epic for these slices, with children filed only when scheduled (Rule 6 of the [issue tracker rules](/development/issue-tracker/)). The S1 plan files none, and says I1 and I2 would close one if the operator wants it. | File the epic in the Infra & Enablers milestone, the closest fit, with M1 and M2 as children. File M3 to M6 when each is dispatched. |
 | O4 | How M1's macOS acceptance item is run. Cloud sessions run on Linux only, and S1 requires every item on macOS too. | A named person on macOS runs the checklist, and M1 is not done until it is recorded. Otherwise the operator waives macOS for M1, and the item is recorded as waived. |
 | O5 | The open-packs release that pairs with rc.4. `release.yml` allows only a final `vX.Y.Z`. | Decide the version, and who tags it after the pin pull request lands. This is open-packs' governance; the plan only names the need. |
-| O6 | Per-person standalone operation as a supported local mode (section 5). | Write the amending ADR as a docs Op beside M1, and rule on it before rc.4 is counted as goal (b). |
+| O6 | Per-person standalone operation as a supported local mode (section 5). | **Ruled 2026-12-12:** ADR-0086 is accepted, so this criterion of goal (b) is met. |
 | O7 | Rule on PR #693, the proposed supersessions of ADR-0033. | **Ruled 2026-12-05:** ADR-0084 and ADR-0085 are accepted. Of these slices, only M6 is bound, through its last criterion. |
 
 ### For the Architect

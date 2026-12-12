@@ -1,9 +1,9 @@
 ---
 title: "ADR-0011: At runtime the seam fails closed, a daemon serves every read, and the service stays fresh by fingerprint and push"
-description: No Python fallback or cache; one daemon per worktree, CI included; first-load state stays in core; the service rebuilds on a changed input fingerprint and on write.
+description: No Python fallback or cache; one daemon per worktree (amended by ADR-0086); first-load state stays in core; the service rebuilds on a changed input fingerprint and on write.
 doc_status: active
 updated: 2026-12-12T00:00:00Z
-decision_status: Accepted, with Amendment 2026-10-19; superseded in part by ADR-0034 (2026-10-26), ADR-0038 (2026-10-27) ADR-0041 (2026-10-28) and ADR-0086 (2026-12-12)
+decision_status: Accepted, with Amendment 2026-10-19; superseded in part by ADR-0034 (2026-10-26), ADR-0038 (2026-10-27) and ADR-0041 (2026-10-28); decision 2 amended by ADR-0086 (2026-12-12)
 decision_date: '2026-10-19'
 type: ADR
 kind: ADR
@@ -38,9 +38,9 @@ Superseded in part by [ADR-0034](/adr/0034-local-and-hosted-deployment-options/)
 
 Superseded in part by [ADR-0038](/adr/0038-one-configuration-root-a-directory-per-domain/) (2026-10-27): packs are discovered under one configuration root, not configured, so a missing pack directory is simply not served; the fail-closed refusal for a configured pack whose directory is missing no longer has a case (decision 4).
 
-Amended 2026-12-12 by [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/): decision 2's per-worktree daemon started by core's launcher becomes one supported arrangement, and the deployer decides how the service runs. Its trust model's narrow scope becomes the local profile's default.
-
 Superseded in part by [ADR-0041](/adr/0041-containerized-configuration-model/) (2026-10-28), under the container profile only: `GET /actuator/health` is the one request that carries no token (decision 2).
+
+Amended 2026-12-12 by [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/): decision 2's per-worktree daemon started by core's launcher becomes one supported arrangement, and the deployer decides how the service runs. Its trust model's narrow scope becomes the local profile's default.
 
 ## Context
 
