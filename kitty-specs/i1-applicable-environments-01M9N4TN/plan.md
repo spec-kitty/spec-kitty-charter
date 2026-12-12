@@ -3,8 +3,8 @@
 **Mission**: `i1-applicable-environments-01M9N4TN`
 **Branch**: `kitty/mission-i1-applicable-environments-01M9N4TN`, from `main` at `a14e7e5`
 **Spec**: [spec.md](spec.md); the rules are in the I-1 spec (E1, Charter `claude/e1-applicable-environments` at
-`24ec4c3`).
-**Status**: Draft, for E1's review and the plan-point adversarial review.
+`24ec4c3`; current `f93a2d9`).
+**Status**: Approved by E1 against the I-1 spec (`f93a2d9`), with the corrections folded in; plan-point review folded in below.
 
 ## Summary
 
@@ -66,8 +66,11 @@ re-read at `a14e7e5`.
 - **Rules**, in the references phase, shared with `pack-doctor`:
   - `pack_reference_unqualified` and `pack_reference_pack_missing` for `extends.facet`;
   - `facet_extension_invalid`;
-  - `facet_value_conflict`;
-  - a duplicate declaration without `extends`, which is `facet_extension_invalid` (the I-1 spec §1.1).
+  - `facet_value_conflict` (held until #704's composition semantics settle, at E1's request);
+  - the same facet id declared twice **within one pack**, which is `facet_extension_invalid`.
+
+  Two packs that each declare `activity` declare two facets, `a::activity` and `b::activity`. That is allowed (D5,
+  AC-X.5): `FacetCatalog` keys facets by (pack, id), and a bare `activity` in a request is then ambiguous.
 - **Refusal codes:** kernel `RefusalCode`, the contract's `CharterRefusalCode` enum (additive), and `pack-doctor`
   `Problems`.
 - **Tests:** `FacetCatalogTest`, including property tests that composition is independent of the order of the
@@ -99,14 +102,20 @@ re-read at `a14e7e5`.
   `considerations` and the three-state `explicitAllowances`. These are additive. The list form keeps its present
   wire shape.
 
-  *Decision to confirm with E1:* the wire form of `none_declared` is `{noneDeclared: {note, ref}}`. That is an
-  object alternative to the array, which is additive by `oneOf`. The breaking-change check must accept it; see the risks.
+  The wire form of `none_declared` is `{noneDeclared: {note, ref}}`, an object alternative to the array (`oneOf`).
+  **Pre-decided by E1:** if the breaking-change check flags it, use a sibling field instead:
+  - YAML `explicit_allowances_none_declared: {note?, ref?}`; wire `explicitAllowancesNoneDeclared`;
+  - the list stays as it is;
+  - a non-empty list together with the sibling is refused, `allowances_state_conflict`;
+  - the ADR records why.
 
 ### WP03: Environment, classification and marking
 
 - **Activation document:**
   - an optional `environment: {facts: {<facet>: [values]}}`, in the codec `MEMBERS`, the canonical
     `ActivationConfig` schema, and the contract;
+  - no `schemaVersion` bump (pre-decided by E1): a v2 document without the member stays valid. A service built before
+    this one refuses a document that carries it, which the changelog fragment notes;
   - validation at write, with `environment_facet_unknown`, `environment_value_unknown` and
     `environment_facet_ambiguous` (`422`);
   - `languages` is unchanged.
@@ -181,7 +190,7 @@ branch rebases. E8 has been asked.
 
 | Risk | Mitigation |
 | --- | --- |
-| The breaking-change check (oasdiff) may treat `explicitAllowances` becoming `oneOf` (array or object) as a type change | Probe it in WP02 first. If it flags, use an additive sibling field `allowancesDeclared: none` and keep the array (refer to E1: this would change a specified shape) |
+| The breaking-change check (oasdiff) may treat `explicitAllowances` becoming `oneOf` (array or object) as a type change | Probe it in WP02 first. If it flags, use the sibling field `explicitAllowancesNoneDeclared` that E1 pre-decided (WP02) |
 | The new refusal codes extend a closed response enum | Adding enum values to a *response* is additive for oasdiff's default rules; confirm in WP01. If it flags, refer to E1 and the dispatcher |
 | `facets.yaml` changes the pack digest and fingerprint for packs that add it | Expected. Packs without it keep their digest, because the file sits last in the digest order |
 | The scope is about 10 to 14 days of work | Five WPs, each landing green on the branch. If the scope slips disproportionately, the authorised fallback applies: rc.4 ships without I-1 |
