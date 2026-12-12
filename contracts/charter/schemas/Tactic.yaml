@@ -2,7 +2,7 @@ title: Tactic
 description: One tactic of a Charter Pack, as the pack declares it.
 type: object
 additionalProperties: false
-required: [id, schemaVersion, name, purpose, notes, steps, failureModes, appliesToLanguages]
+required: [id, schemaVersion, name, purpose, notes, steps, failureModes, appliesToLanguages, applicability, considerations]
 properties:
   id:
     type: string
@@ -58,6 +58,19 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Tactic.java
       symbol: Tactic.appliesToLanguages
+  applicability:
+    type: array
+    description: >-
+      Where the tactic pertains (I-1, D1): a conjunction of conditions over pack-declared facets; empty when it pertains
+      everywhere.
+    maxItems: 64
+    items:
+      $ref: ApplicabilityCondition.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml
 x-source:
   path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Tactic.java
   symbol: Tactic

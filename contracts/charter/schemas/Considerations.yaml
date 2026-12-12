@@ -1,0 +1,82 @@
+title: Considerations
+description: >-
+  How to weigh an artifact (I-1, D7): nine optional sections, each a list of entries that Charter never interprets.
+  A null section is unspecified; there is no explicit "none" form.
+type: object
+additionalProperties: false
+properties:
+  importance:
+    type: ['array', 'null']
+    description: Why the guidance matters. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.IMPORTANCE
+  enablingForces:
+    type: ['array', 'null']
+    description: What helps it work. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.ENABLING_FORCES
+  resistingForces:
+    type: ['array', 'null']
+    description: What works against it. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.RESISTING_FORCES
+  benefits:
+    type: ['array', 'null']
+    description: What it gains. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.BENEFITS
+  disadvantages:
+    type: ['array', 'null']
+    description: What it costs. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.DISADVANTAGES
+  mitigations:
+    type: ['array', 'null']
+    description: How the disadvantages or resisting forces are addressed. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.MITIGATIONS
+  rationale:
+    type: ['array', 'null']
+    description: Why it is shaped as it is. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.RATIONALE
+  qualifications:
+    type: ['array', 'null']
+    description: What the practice does or does not claim. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.QUALIFICATIONS
+  alternatives:
+    type: ['array', 'null']
+    description: Other ways to the same end. Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      symbol: Considerations.Section.ALTERNATIVES
+x-source:
+  path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+  symbol: Considerations

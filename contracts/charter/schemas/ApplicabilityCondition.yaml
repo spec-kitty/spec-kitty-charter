@@ -1,0 +1,40 @@
+title: ApplicabilityCondition
+description: >-
+  One condition of an artifact's applicability (I-1, D1): the facet it names and the values it holds for. An artifact's
+  conditions are a conjunction. A condition with mode any_of holds when the stated values meet its values (for a facet
+  of cardinality many, when the stated set intersects them); one with mode none_of holds when they do not. Conditions
+  never confer or relax a force.
+type: object
+additionalProperties: false
+required: [facet, mode, values]
+properties:
+  facet:
+    type: string
+    description: >-
+      The facet, as the pack writes it: a bare id names the writing pack's own facet, <pack>::<id> a facet of a pack in
+      its depends_on closure.
+    pattern: ^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$
+    maxLength: 194
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+      symbol: ApplicabilityCondition.facet
+  mode:
+    type: string
+    enum: [any_of, none_of]
+    description: Whether the condition holds when the stated values meet its values (any_of) or when they do not (none_of).
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+      symbol: ApplicabilityCondition.mode
+  values:
+    type: array
+    description: The facet's value ids the condition names, in authored order.
+    maxItems: 256
+    items:
+      type: string
+      maxLength: 64
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+      symbol: ApplicabilityCondition.values
+x-source:
+  path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+  symbol: ApplicabilityCondition
