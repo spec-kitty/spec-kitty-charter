@@ -223,6 +223,62 @@ final class PackFileSet {
     }
 
     /**
+     * What the source fingerprint takes from one pack, from one walk (#734): the files whose bytes it digests
+     * ({@link #digested(Path, String)}), and the links and special files it names without reading. The composing read
+     * refuses a pack that holds a link or a special file (D6, R-ad), so one that appears or goes must move the
+     * fingerprint, or a read verified before it could be answered again after it. A pack that holds neither names
+     * nothing, so its fingerprint is the one it always had (NFR-002).
+     *
+     * @param files the pack-relative files whose bytes are digested, in digest order
+     * @param links the pack-relative links, in {@link String} order; never read through
+     * @param special the pack-relative special files, in {@link String} order; never opened
+     */
+    record DigestInputs(List<String> files, List<String> links, List<String> special) {
+        /**
+         * Copies the lists.
+         *
+         * @param files the digested files
+         * @param links the links
+         * @param special the special files
+         */
+        DigestInputs {
+            files = List.copyOf(files);
+            links = List.copyOf(links);
+            special = List.copyOf(special);
+        }
+
+        /**
+         * Inputs of files alone, which a test's own file list digests as.
+         *
+         * @param files the digested files
+         * @return the inputs, naming no link and no special file
+         */
+        static DigestInputs filesOnly(List<String> files) {
+            return new DigestInputs(files, List.of(), List.of());
+        }
+    }
+
+    /**
+     * The source fingerprint's inputs of a pack, from one walk of it, as the store names it.
+     *
+     * @param packDir the pack directory
+     * @param packName the pack's name, which a refusal to list it names
+     * @return the digested files, the links and the special files
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal with {@code PACK_UNREADABLE} when the tree cannot be
+     *     listed
+     */
+    static DigestInputs digestInputs(Path packDir, String packName) {
+        Path directory = normalized(packDir);
+        Walk walk = walk(directory, packName);
+        List<String> files = digested(
+                directory,
+                Set.copyOf(KindBindings.kinds()),
+                packName,
+                loaded(directory, PackFileKind.bundled(), walk.regular()));
+        return new DigestInputs(files, walk.links(), walk.special());
+    }
+
+    /**
      * One walk of a pack tree (#554, T028): every regular file that is not itself a link (the store's listing and the
      * census), every link, never followed (the census, which refuses it, D6), and every special file, never opened (the
      * census, which refuses it, R-ad), each pack-relative, {@code /}-separated and in {@link String} order. No surface

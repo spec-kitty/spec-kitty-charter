@@ -17,7 +17,8 @@ import java.util.function.Function;
 /**
  * The packs' source files as one fingerprint. The list of files per pack is {@link PackFileSet}'s: {@code pack.yaml},
  * every file of a registered kind with its companion files, and the declared graph inputs (the root
- * {@code *.graph.yaml} shards and {@code drg/fragment.yaml}), and nothing else. Every call reads the files again, each
+ * {@code *.graph.yaml} shards and {@code drg/fragment.yaml}), and nothing else; after them, the pack's links and
+ * special files by name alone, never read (#734), since the composing read refuses a pack that holds one. Every call reads the files again, each
  * pack inside the identity-checked re-read of {@link PackLocator#read}, so a pack a replace is swapping is digested
  * whole from one directory, its aside copy while the live one is missing (#490).
  */
@@ -36,7 +37,7 @@ public final class FileSystemPackSources implements PackSources {
 
     @Override
     public String fingerprint() {
-        return digestNamed(locations, locations.all(), PackFileSet::digested);
+        return digestNamed(locations, locations.all(), PackFileSet::digestInputs);
     }
 
     @Override
@@ -52,7 +53,7 @@ public final class FileSystemPackSources implements PackSources {
                 configured.stream()
                         .filter(location -> packNames.contains(location.name()))
                         .toList(),
-                PackFileSet::digested);
+                PackFileSet::digestInputs);
     }
 
     /**
@@ -65,7 +66,10 @@ public final class FileSystemPackSources implements PackSources {
      * @return {@code sha256:} and 64 lower-case hex digits
      */
     static String digest(List<PackLocation> locations, Function<Path, List<String>> filesOf) {
-        return digestNamed(() -> locations, locations, (root, packName) -> filesOf.apply(root));
+        return digestNamed(
+                () -> locations,
+                locations,
+                (root, packName) -> PackFileSet.DigestInputs.filesOnly(filesOf.apply(root)));
     }
 
     /**
@@ -73,7 +77,9 @@ public final class FileSystemPackSources implements PackSources {
      * configured name (which a listing refusal names).
      */
     private static String digestNamed(
-            Locations configured, List<PackLocation> locations, BiFunction<Path, String, List<String>> filesOf) {
+            Locations configured,
+            List<PackLocation> locations,
+            BiFunction<Path, String, PackFileSet.DigestInputs> filesOf) {
         Fingerprint fingerprint = Fingerprint.sha256();
         for (PackLocation location : locations) {
             // Each pack is read whole from one directory, then added: a read a swap moved runs again, from scratch.
@@ -95,7 +101,7 @@ public final class FileSystemPackSources implements PackSources {
      */
     static String digestOfPack(Path root, String packName) {
         Fingerprint fingerprint = Fingerprint.sha256();
-        partsOf(root, packName, PackFileSet::digested)
+        partsOf(root, packName, PackFileSet::digestInputs)
                 .forEach(part -> fingerprint.add(part.name()).add(part.bytes()));
         return fingerprint.value();
     }
@@ -119,16 +125,22 @@ public final class FileSystemPackSources implements PackSources {
         }
     }
 
-    private static List<Part> partsOf(Path directory, String name, BiFunction<Path, String, List<String>> filesOf) {
+    private static List<Part> partsOf(
+            Path directory, String name, BiFunction<Path, String, PackFileSet.DigestInputs> filesOf) {
         Path root = directory.toAbsolutePath().normalize();
         if (!Files.isDirectory(root)) {
             throw new CharterRefusal(RefusalCode.PACK_UNREADABLE, "pack " + name + " is not a directory");
         }
+        PackFileSet.DigestInputs inputs = filesOf.apply(root, name);
         List<Part> parts = new ArrayList<>();
-        for (String relative : filesOf.apply(root, name)) {
+        for (String relative : inputs.files()) {
             // The relative path is in '/' form, so the digest is the same on every OS.
             parts.add(new Part(name + "/" + relative, bytes(root.resolve(relative), name, relative)));
         }
+        // A link or a special file is named, never read (#734): after every file, so a pack without one keeps its
+        // digest (NFR-002). The NUL in the name keeps it apart from any file's part, since no path holds a NUL.
+        inputs.links().forEach(link -> parts.add(new Part(name + "\0link/" + link, new byte[0])));
+        inputs.special().forEach(entry -> parts.add(new Part(name + "\0special/" + entry, new byte[0])));
         return parts;
     }
 
