@@ -170,7 +170,7 @@ candidates already. **Do not build them ahead of T7**: each adds relation-specif
 | Nightlies on `914d0e6` and `174a072`: CPU-time budgets, Sonar (reported), native, docs, all green; mutation green on 2026-12-07 | The 11-25 regressions (red mutation run, cancelled timing nightly) are recovered | Sonar runs report-only; the quality gate's reason was unnamed on 11-25, and #463 (security and reliability findings) is open |
 | First Light (2026-12-01) and its reconnaissance (2026-12-07) | Real open-packs content (19 packs) validates at 0 violations and serves a real undertaking's reads | macOS (not exercised); one investigator per assessment, without independent review |
 | This triage's rc.3 smoke run | The released jar starts standalone, enforces the token and answers problem+json | Anything on `main` after rc.3, or with content loaded |
-| This triage's targeted test run (section 7) | See section 7 | — |
+| This triage's targeted test run (section 7) | `kernel`, `activations` and `pack-validation`: 4,753 tests green at `914d0e6` | The other modules, the scenarios and the round trip |
 
 ## 5. Alignment with Wayfinder's intended Charter
 
@@ -220,7 +220,7 @@ confirm (5.7).
 - **Run:**
   - the rc.3 smoke run described in section 2;
   - `./gradlew :kernel:test :activations:test :pack-validation:test` on Temurin 25.0.5 at `914d0e6`. The
-    result is in the test-run note below.
+    result is in the test-run note below: green.
 - **Not done:**
   - no `verifyAll`;
   - no reproduction of T3;
@@ -230,4 +230,4 @@ confirm (5.7).
   The severity of T3 depends on its reproduction.
 - **Changes nothing:** no issue, pull request, plan or ADR was changed.
 
-**Test run.** _Pending at the time of writing; recorded on completion._
+**Test run.** `./gradlew :kernel:test :activations:test :pack-validation:test` at `914d0e6` on Temurin 25.0.5+8, cold cache: BUILD SUCCESSFUL in 8 min 54 s. `kernel` 3,133 tests, `activations` 1,103, `pack-validation` 517 (1 skipped); 0 failures, 0 errors. It shows that these three modules are green on this revision in a fresh environment. It does not cover `packs`, the edge modules, the contract scenarios, the whole-pack round trip or the style gates, so it is not a substitute for `verifyAll`, and passing tests say nothing about the semantic questions of section 5.
