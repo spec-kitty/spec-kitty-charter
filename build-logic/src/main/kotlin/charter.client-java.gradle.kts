@@ -133,6 +133,35 @@ val checkClientReproducible = tasks.register<CheckTreesIdentical>("checkClientRe
     marker = layout.buildDirectory.file("reports/client-reproducible.txt")
 }
 
+// The Python client of "Generate your own client" (Step 4), generated here only so CI can check the recipe works: the
+// same generator, options and enum-template change, from the same bundle. Nothing Python is published (#716).
+// It lives in this plugin because it shares the contract bundle and the generator pin with the Java client.
+// The service job installs it and runs it against the built jar (scripts/ci/generated-client/ci-check.sh).
+/** The guide's `--additional-properties` for the Python client; HowToTest holds the guide to this string. */
+val pythonClientOptions = "enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true"
+/** The guide's `--package-name` for the Python client; HowToTest holds the guide to it. */
+val pythonClientPackage = "charter_client"
+val pythonTemplates = tasks.register<PythonEnumTemplate>("pythonClientTemplates") {
+    description = "Writes the Python enum template with the guide's _missing_ method, from the pinned generator."
+    templateDir = layout.buildDirectory.dir("python-client-templates")
+}
+tasks.register<GenerateTask>("generatePythonClient") {
+    group = "build"
+    description = "Generates the Python client as the generate-a-client guide does, for the service job's check."
+    inputs.files(contractBundleFiles).withPathSensitivity(PathSensitivity.NAME_ONLY).withPropertyName("contractBundle")
+    generatorName = "python"
+    inputSpec = bundle
+    outputDir = layout.buildDirectory.dir("generated/client-python")
+    templateDir = pythonTemplates.flatMap { it.templateDir }
+    packageName = pythonClientPackage
+    cleanupOutput = true
+    generateApiTests = false
+    generateModelTests = false
+    generateApiDocumentation = false
+    generateModelDocumentation = false
+    additionalProperties = pythonClientOptions.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
+}
+
 /** Hands the generated sources and every class directory of the client to the tests that check them. */
 abstract class ClientOutputArguments : CommandLineArgumentProvider {
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
@@ -147,6 +176,12 @@ abstract class ClientOutputArguments : CommandLineArgumentProvider {
 
     @get:Input abstract val generatorVersion: Property<String>
 
+    @get:Input abstract val pythonOptions: Property<String>
+
+    @get:Input abstract val pythonPackage: Property<String>
+
+    @get:Input abstract val pythonEnumPatch: Property<String>
+
     @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val howTo: RegularFileProperty
 
     override fun asArguments(): List<String> = listOf(
@@ -156,6 +191,9 @@ abstract class ClientOutputArguments : CommandLineArgumentProvider {
         "-Dcharter.client.contract-version=" + contractVersion.get(),
         "-Dcharter.client.release=" + release.get(),
         "-Dcharter.client.generator-version=" + generatorVersion.get(),
+        "-Dcharter.client.python-options=" + pythonOptions.get(),
+        "-Dcharter.client.python-package=" + pythonPackage.get(),
+        "-Dcharter.client.python-enum-patch=" + pythonEnumPatch.get(),
         "-Dcharter.client.how-to=" + howTo.get().asFile.absolutePath,
     )
 }
@@ -165,6 +203,10 @@ tasks.test {
         sources.from(files(generatedDir.map { it.dir("src/main/java") }).builtBy(generateClient))
         release = consumerRelease
         generatorVersion = catalog.version("openapi-generator")
+        pythonOptions = pythonClientOptions
+        pythonPackage = pythonClientPackage
+        // The anchor line and the method the build adds; the guide's script must add the same lines.
+        pythonEnumPatch = PythonEnumTemplate.ANCHOR + PythonEnumTemplate.MISSING
         // The how-to names the generator version a reader must use; HowToTest fails when a bump leaves it stale.
         howTo = rootProject.layout.projectDirectory.file("docs/guides/generate-a-client.md")
         generatedClasses.from(generated.output.classesDirs)
