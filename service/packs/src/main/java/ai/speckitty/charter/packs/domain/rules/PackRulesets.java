@@ -18,6 +18,7 @@ import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.ProfileEnhancementGateway;
 import ai.speckitty.charter.packs.domain.ScopedPolicies;
 import ai.speckitty.charter.packs.domain.ValidationWalker;
+import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
 import ai.speckitty.charter.packs.domain.graph.PackGraphNode;
 import ai.speckitty.charter.packs.domain.graph.PackNode;
 import ai.speckitty.charter.packs.domain.graph.Scope;
@@ -215,17 +216,32 @@ public final class PackRulesets {
             }
             return member;
         };
-        return new GraphCheck(
-                PackGraph.Walk.PACKS,
-                REFERENCES.stream()
-                        .map(named -> new ValidationWalker.Phase<PackGraphNode>(
-                                named.name(),
-                                List.of(new ValidationWalker.OnNode<PackGraphNode, PackNode>(
-                                        named.name(), PackNode.class, node -> true, node -> {
-                                            PackUnderResolution member = memberOf.apply(node);
-                                            return named.check().faults(closure, member, factsOf.apply(member));
-                                        }))))
-                        .toList());
+        List<ValidationWalker.Phase<PackGraphNode>> phases = new ArrayList<>(REFERENCES.stream()
+                .map(named -> new ValidationWalker.Phase<PackGraphNode>(
+                        named.name(),
+                        List.of(new ValidationWalker.OnNode<PackGraphNode, PackNode>(
+                                named.name(), PackNode.class, node -> true, node -> {
+                                    PackUnderResolution member = memberOf.apply(node);
+                                    return named.check().faults(closure, member, factsOf.apply(member));
+                                }))))
+                .toList());
+        // The facets of the closure (I-1, D5): one catalogue per check, judged per member, after the references.
+        Supplier<FacetCatalog> facets = once(() -> FacetRules.catalogOf(closure, factsOf));
+        phases.add(new ValidationWalker.Phase<PackGraphNode>(
+                FacetRules.RULE,
+                List.of(new ValidationWalker.OnNode<PackGraphNode, PackNode>(
+                        FacetRules.RULE,
+                        PackNode.class,
+                        node -> true,
+                        node -> {
+                            // Only a member whose facets.yaml declares or extends can hold a facet fault, so the
+                            // closure's catalogue, which reads every member's facts, is built only for such a member.
+                            PackUnderResolution member = memberOf.apply(node);
+                            return factsOf.apply(member).facets().isEmpty()
+                                    ? List.of()
+                                    : FacetRules.faultsOf(facets.get(), closure, member);
+                        }))));
+        return new GraphCheck(PackGraph.Walk.PACKS, List.copyOf(phases));
     }
 
     /**
