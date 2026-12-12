@@ -168,6 +168,20 @@ Each item is labeled with its source:
   distribution pack's `overrides` edge.
 - **L7.** **An activation write that names an incompatible set of packs answers 500**, not a 4xx [observed] (C-1).
 
+### Applicability (if I-1 joins rc.4)
+
+These two hold only if the applicable-environments increment (I-1) is in rc.4. The Architect authorized it on
+2026-12-12 as a preferred inclusion with a fallback (Wayfinder `dispatch/2026-12-12-architect-authorisation-i1.md`).
+
+- **L21.** **Language applicability is staged** [documented, Architect's authorization of I-1, section 2]. The existing
+  language applicability mechanism is kept for now, and it is inconsistent with D4. Generalized applicability is its
+  intended successor, and a convergence item tracks the move. No deprecated alias is introduced (C-4).
+- **L22.** **An inapplicable override still hides its target** [documented, the same authorization, section 4]. When an
+  `overrides` edge's source does not apply in the activation's environment, its target still does not apply either.
+  The service makes the resulting absence of applicable guidance intelligible to the consumer; it does not fix it.
+  This is accepted as a bounded limitation of I-1, not ratified as the final semantics. Replacement versus conditional
+  specialization is for later relationship-semantics work.
+
 ### Profiles and journeys
 
 - **L8.** **A role pinned to a human profile does not select that profile's human specializations** [observed] (#707; journey

@@ -73,4 +73,4 @@ carry dated clarifications, marked with their date, that correct a reading of it
   A proposal; nothing is implemented.
 - [rc.4: the O2 gate, #706 and the known limitations, 2026-12-12](/plans/engineering-notes/rc4-gate-advisories-limitations-2026-12-12/) —
   the open-packs release gate defined precisely and run green on `main`, what #706 adds against the guarantees that
-  already exist, and the twenty limitations an rc.4 states.
+  already exist, and the limitations an rc.4 states.
