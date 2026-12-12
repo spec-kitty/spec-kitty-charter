@@ -177,12 +177,15 @@ public final class FacetCatalog {
      * @param declaration its declaration
      * @param values its values: the declared ones, then those the closure's extensions add
      * @param contributors the pack that gave each value, by value id
+     * @param conflicted the value ids two packs of the compose add where neither depends on the other
+     *     ({@code facet_value_conflict}): a statement naming one is ambiguous
      */
     public record Facet(
             FacetId id,
             FacetDeclaration declaration,
             List<FacetValue> values,
-            Map<String, PackIdentifier> contributors) {
+            Map<String, PackIdentifier> contributors,
+            Set<String> conflicted) {
 
         /**
          * Copies the lists.
@@ -191,12 +194,14 @@ public final class FacetCatalog {
          * @param declaration its declaration
          * @param values its values
          * @param contributors the pack that gave each value
+         * @param conflicted the conflicted value ids
          */
         public Facet {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(declaration, "declaration");
             values = List.copyOf(values);
             contributors = Map.copyOf(contributors);
+            conflicted = Set.copyOf(conflicted);
         }
 
         /**
@@ -409,6 +414,7 @@ public final class FacetCatalog {
                         "facets.yaml adds value '" + value.id() + "' to " + facet.id + ", which already has it");
                 return;
             }
+            facet.conflicted.add(value.id());
             faults.add(new Fault(
                     Fault.VALUE_CONFLICT,
                     pack,
@@ -447,6 +453,7 @@ public final class FacetCatalog {
         private final FacetDeclaration declaration;
         private final List<FacetValue> values = new ArrayList<>();
         private final Map<String, PackIdentifier> contributors = new LinkedHashMap<>();
+        private final Set<String> conflicted = new HashSet<>();
 
         FacetBuilder(FacetId id, FacetDeclaration declaration) {
             this.id = id;
@@ -464,7 +471,7 @@ public final class FacetCatalog {
         }
 
         Facet build() {
-            return new Facet(id, declaration, values, contributors);
+            return new Facet(id, declaration, values, contributors, conflicted);
         }
     }
 }

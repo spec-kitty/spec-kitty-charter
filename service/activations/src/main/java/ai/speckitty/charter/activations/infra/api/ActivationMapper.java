@@ -87,6 +87,9 @@ public class ActivationMapper {
                 packs -> builder.packs(
                         packs.stream().map(ActivationMapper::packRef).toList()));
         ifPresent(config.getLanguages(), builder::languages);
+        ifPresent(
+                config.getEnvironment(),
+                environment -> environment.getFacts().forEach((facet, values) -> builder.fact(facet, values)));
         kindLists(config.getSelected()).forEach(builder::selected);
         kindLists(config.getDeactivated()).forEach(builder::deactivated);
         return builder.build();

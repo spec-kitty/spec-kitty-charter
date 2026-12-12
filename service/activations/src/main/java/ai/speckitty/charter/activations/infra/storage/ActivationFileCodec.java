@@ -45,7 +45,8 @@ import tools.jackson.databind.json.JsonMapper;
 final class ActivationFileCodec {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
-    private static final Set<String> MEMBERS = Set.of("schemaVersion", "packs", "selected", "deactivated", "languages");
+    private static final Set<String> MEMBERS =
+            Set.of("schemaVersion", "packs", "selected", "deactivated", "languages", "environment");
     private static final Set<String> VERSION_ONE_MEMBERS =
             Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated", "languages");
     private static final Set<String> PACK_MEMBERS = Set.of("packId", "version");
@@ -97,6 +98,11 @@ final class ActivationFileCodec {
         common(tree, builder);
         member(tree, "selected", s -> kindLists(s, builder::selected));
         member(tree, "deactivated", d -> kindLists(d, builder::deactivated));
+        member(
+                tree,
+                "environment",
+                e -> object(object(e, Set.of("facts")).get("facts"), Set.of())
+                        .forEach((facet, values) -> builder.fact(facet, strings(values))));
         return builder.build();
     }
 
