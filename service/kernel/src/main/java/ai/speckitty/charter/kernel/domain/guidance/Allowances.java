@@ -14,8 +14,21 @@ public sealed interface Allowances {
     /** The allowances of a directive that says nothing about them. */
     Allowances UNSPECIFIED = new Unspecified();
 
+    /**
+     * The state's token, as the contract writes it.
+     *
+     * @return {@code unspecified}, {@code none_declared} or {@code specified}
+     */
+    String state();
+
     /** The author said nothing about allowances. */
-    record Unspecified() implements Allowances {}
+    record Unspecified() implements Allowances {
+
+        @Override
+        public String state() {
+            return "unspecified";
+        }
+    }
 
     /**
      * The author declared that the directive has no allowance.
@@ -34,6 +47,11 @@ public sealed interface Allowances {
         public NoneDeclared {
             Objects.requireNonNull(note, "note");
             Objects.requireNonNull(ref, "ref");
+        }
+
+        @Override
+        public String state() {
+            return "none_declared";
         }
     }
 
@@ -55,6 +73,11 @@ public sealed interface Allowances {
             if (allowances.isEmpty()) {
                 throw new IllegalArgumentException("Specified allowances list at least one.");
             }
+        }
+
+        @Override
+        public String state() {
+            return "specified";
         }
     }
 }
