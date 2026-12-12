@@ -67,6 +67,7 @@ cases:
   - {path: core/presets/minimal.yaml, expect: mapped, rule: "*/presets/*.yaml", kind: preset, schema: schemas/preset.schema.json, content_form: yaml}
   - {path: core/pack-manifest.yaml, expect: mapped, rule: "*/pack-manifest.yaml", kind: pack-manifest, schema: schemas/pack-manifest.schema.json, content_form: yaml}
   - {path: core/policy.yaml, expect: mapped, rule: "*/policy.yaml", kind: policy, schema: schemas/policy.schema.json, content_form: yaml}
+  - {path: core/facets.yaml, expect: mapped, rule: "*/facets.yaml", kind: facets, schema: schemas/facets.schema.json, content_form: yaml}
   - {path: core/toolguides/a.guide.md, expect: mapped, rule: "**/toolguides/*.guide.md", kind: toolguide-guide, schema: schemas/toolguide-guide.schema.json, content_form: markdown}
   - {path: core/README.md, expect: mapped, rule: "*/README.md", kind: pack-document, schema: schemas/pack-document.schema.json, content_form: markdown}
   - {path: core/missions/plan/plan.mission-type.yaml, expect: mapped, rule: "**/*.mission-type.yaml", kind: mission-type, schema: schemas/mission-type.schema.json, content_form: yaml}

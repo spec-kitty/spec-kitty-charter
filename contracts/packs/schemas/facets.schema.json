@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.spec-kitty.ai/charter/packs/facets.schema.json",
+  "$defs": {
+    "id": {
+      "description": "A facet or value id: a kebab slug of at most 64 characters, so it never holds the ':' or ',' of a request statement.",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "value": {
+      "additionalProperties": false,
+      "description": "One value of a facet: its id, unique within the facet across a closure, and the words that give it meaning.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "description": "The value's short meaning.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "description": "The value's longer meaning, when written.",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "Facet Value",
+      "type": "object"
+    },
+    "values": {
+      "description": "Values, in authored order; at least one.",
+      "items": {
+        "$ref": "#/$defs/value"
+      },
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A pack's facet declarations (facets.yaml at the pack root, I-1, D5): the dimensions of the environment that the pack's applicability conditions, and those of packs that depend on it, can name.\n\nFields\n------\nschema_version : str\n    The shape's version, \"1.0\".\nfacets : list | absent\n    The facets the pack declares. A facet's identity is <pack>::<id>, so two\n    packs that each declare `activity` declare two facets. An id is declared once\n    per pack.\nextends : list | absent\n    Values the pack adds to a facet another pack of its depends_on closure\n    declares, named <pack>::<id>. An extension only adds values; it cannot\n    change a facet's cardinality or use.\n\nA value id is unique within its facet across a compose: two packs of one closure that add the same value id to one facet, where neither depends on the other, conflict for that closure (facet_value_conflict). Charter's code names no facet and no value.",
+  "properties": {
+    "schema_version": {
+      "description": "The facets shape's version, \"1.0\".",
+      "pattern": "^1\\.0$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "facets": {
+      "description": "The facets the pack declares, in authored order.",
+      "items": {
+        "additionalProperties": false,
+        "description": "One facet: its id, its meaning, what it is for, how many values one environment can state, and its closed list of values.",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "description": "The facet's short meaning.",
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "description": "The facet's longer meaning.",
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "use": {
+            "description": "What the facet is for: applicability (conditions name it) or value-scoping (it scopes a value; no applicability condition may name it).",
+            "enum": [
+              "applicability",
+              "value-scoping"
+            ],
+            "title": "Use",
+            "type": "string"
+          },
+          "cardinality": {
+            "description": "How many values one environment can state: one, or many (a set).",
+            "enum": [
+              "one",
+              "many"
+            ],
+            "title": "Cardinality",
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/$defs/values"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "use",
+          "cardinality",
+          "values"
+        ],
+        "title": "Facet",
+        "type": "object"
+      },
+      "title": "Facets",
+      "type": "array"
+    },
+    "extends": {
+      "description": "The extensions the pack makes, in authored order.",
+      "items": {
+        "additionalProperties": false,
+        "description": "Values added to another pack's facet.",
+        "properties": {
+          "facet": {
+            "description": "The extended facet, written <pack>::<id>; the pack must be in the writer's depends_on closure.",
+            "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Facet",
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/$defs/values"
+          }
+        },
+        "required": [
+          "facet",
+          "values"
+        ],
+        "title": "Facet Extension",
+        "type": "object"
+      },
+      "title": "Extends",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "Facets",
+  "type": "object"
+}
