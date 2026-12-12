@@ -3,6 +3,7 @@ package ai.speckitty.charter.packs.domain;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -44,6 +45,8 @@ import java.util.Set;
  *     {@code held} or {@code declared} (ADR-0049 decision 3); empty when the pack holds no glossary context
  * @param delegations the substep delegation candidates its mission types write with another pack's name, which the
  *     compose resolves in the closure (FR-005, {@link SubstepDelegationRule#qualifiedCandidates}); empty when none is
+ * @param facets the facets its {@code facets.yaml} declares and extends (I-1, D5); {@link FacetsDocument#EMPTY} when it
+ *     holds no such file
  */
 public record PackCompositionFacts(
         List<String> changed,
@@ -56,7 +59,8 @@ public record PackCompositionFacts(
         Map<String, List<String>> languages,
         PromptFacts prompts,
         List<String> terms,
-        List<SubstepDelegationRule.QualifiedCandidate> delegations) {
+        List<SubstepDelegationRule.QualifiedCandidate> delegations,
+        FacetsDocument facets) {
 
     /** A pack that changes, holds and writes nothing, declares no policy and holds no preset, prompt or enhancement. */
     public static final PackCompositionFacts NONE = new PackCompositionFacts(
@@ -70,7 +74,50 @@ public record PackCompositionFacts(
             Map.of(),
             PromptFacts.NONE,
             List.of(),
-            List.of());
+            List.of(),
+            FacetsDocument.EMPTY);
+
+    /**
+     * The facts of a pack that holds no {@code facets.yaml}.
+     *
+     * @param changed the artifacts it changes
+     * @param held the artifacts it holds as artifact files
+     * @param declared the graph-node URNs it declares, {@code held} added to them
+     * @param references the references it writes
+     * @param policy the mutability policy it declares
+     * @param presets the presets it holds
+     * @param edges the typed edges it writes
+     * @param languages the languages each held artifact applies to, by bare URN text
+     * @param prompts the slots its step prompts declare and its step enhancements fill
+     * @param terms the terms its glossary contexts hold, as bare URNs
+     * @param delegations the qualified substep delegation candidates it writes
+     */
+    public PackCompositionFacts(
+            List<String> changed,
+            List<String> held,
+            List<String> declared,
+            List<String> references,
+            MutabilityPolicySource policy,
+            List<Preset> presets,
+            List<Relationship> edges,
+            Map<String, List<String>> languages,
+            PromptFacts prompts,
+            List<String> terms,
+            List<SubstepDelegationRule.QualifiedCandidate> delegations) {
+        this(
+                changed,
+                held,
+                declared,
+                references,
+                policy,
+                presets,
+                edges,
+                languages,
+                prompts,
+                terms,
+                delegations,
+                FacetsDocument.EMPTY);
+    }
 
     /**
      * Checks the fields and copies the lists.
@@ -86,8 +133,10 @@ public record PackCompositionFacts(
      * @param prompts the slots its step prompts declare and its step enhancements fill
      * @param terms the terms its glossary contexts hold, as bare URNs
      * @param delegations the qualified substep delegation candidates it writes
+     * @param facets the facets it declares and extends
      */
     public PackCompositionFacts {
+        Objects.requireNonNull(facets, "facets");
         Objects.requireNonNull(changed, "changed");
         Objects.requireNonNull(held, "held");
         Objects.requireNonNull(declared, "declared");

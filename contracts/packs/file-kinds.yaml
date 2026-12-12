@@ -203,6 +203,10 @@ files:
   # key may name in this version.
   - match: "*/policy.yaml"
     schema: policy
+  # A pack's facet declarations (I-1, D5): facets.yaml at the pack root, the dimensions of the environment its
+  # applicability conditions, and those of packs that depend on it, can name.
+  - match: "*/facets.yaml"
+    schema: facets
   # A toolguide's guide (#194): the Markdown companion its guide_path names, <id>.guide.md beside
   # the toolguide. This rule is the guide companion's own (same schema, same form), so the
   # companion ownership rule admits the toolguide's guide here and refuses any other companion.

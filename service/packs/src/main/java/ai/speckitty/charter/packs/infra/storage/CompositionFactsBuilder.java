@@ -30,6 +30,7 @@ import ai.speckitty.charter.packs.domain.Styleguide;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
 import ai.speckitty.charter.packs.domain.Tactic;
 import ai.speckitty.charter.packs.domain.Toolguide;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.domain.rules.DescriptorChecks;
 import ai.speckitty.charter.packs.domain.rules.GraphBinding;
 import ai.speckitty.charter.packs.infra.storage.markdown.MarkdownCodec;
@@ -201,6 +202,25 @@ final class CompositionFactsBuilder {
             FilesystemPackStore.PackRead read,
             List<GraphDocument> graphs,
             MutabilityPolicySource policy) {
+        return build(assembled, read, graphs, policy, FacetsDocument.EMPTY);
+    }
+
+    /**
+     * The composition facts of one pack, with the facets its {@code facets.yaml} declares and extends (I-1, D5).
+     *
+     * @param assembled the pack's aggregate, built by {@link PackAssembly} from {@code read}
+     * @param read what the store read of the pack
+     * @param graphs the pack's graph documents, the root shards by name then the fragment
+     * @param policy the mutability policy the descriptor names, or the empty policy
+     * @param facets the facets file's document, or {@link FacetsDocument#EMPTY} when the pack holds none
+     * @return the facts
+     */
+    static PackCompositionFacts build(
+            Pack assembled,
+            FilesystemPackStore.PackRead read,
+            List<GraphDocument> graphs,
+            MutabilityPolicySource policy,
+            FacetsDocument facets) {
         Set<String> changed = new LinkedHashSet<>();
         Set<String> references = new LinkedHashSet<>();
         Set<String> declared = new LinkedHashSet<>();
@@ -249,7 +269,8 @@ final class CompositionFactsBuilder {
                 languages,
                 PromptFacts.of(promptSlotFacts(read), PackAssembly.stepEnhancementFacts(read, graphs), steps),
                 terms,
-                delegations);
+                delegations,
+                facets);
     }
 
     /** The terms a glossary context holds, as bare URNs, in authored order; every other kind holds none. */

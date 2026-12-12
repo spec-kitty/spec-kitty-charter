@@ -24,6 +24,7 @@ import ai.speckitty.charter.packs.domain.PackElementViolation;
 import ai.speckitty.charter.packs.domain.ReferenceFacts;
 import ai.speckitty.charter.packs.domain.StepEnhancementFault;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.domain.rules.Findings;
 import ai.speckitty.charter.packs.domain.rules.FragmentRules;
 import ai.speckitty.charter.packs.domain.rules.PromptSlotRules;
@@ -180,6 +181,7 @@ record StoreRead(
         List<String> policyFault = new ArrayList<>();
         Optional<PolicyYaml.Named> policy =
                 read.descriptor().mutabilityPolicy().flatMap(file -> policy(packDir, file, trailing, policyFault));
+        Optional<FacetsYaml.Read> facets = facets(packDir, trailing);
         trailing.forEach(builder::violation);
         storeOnly.addAll(namedPolicyFaults(read, trailing));
         Pack pack;
@@ -195,7 +197,8 @@ record StoreRead(
                         pack,
                         read,
                         graphs.documents(),
-                        policy.map(PolicyYaml.Named::source).orElse(MutabilityPolicySource.empty())))
+                        policy.map(PolicyYaml.Named::source).orElse(MutabilityPolicySource.empty()),
+                        facets.map(FacetsYaml.Read::document).orElse(FacetsDocument.EMPTY)))
                 : Optional.empty();
         Assembly.Assembled assembled = new Assembly.Assembled(
                 id,
@@ -385,6 +388,20 @@ record StoreRead(
             PresetFiles.entryPathMismatch(entry.id(), entry.path()).ifPresent(out::add);
         }
         return out;
+    }
+
+    /**
+     * The pack's facets file (I-1, D5), read and checked as the compose reads it: a held file that is invalid is a
+     * violation, so the write refuses the pack instead of storing a file the compose cannot read.
+     */
+    private static Optional<FacetsYaml.Read> facets(Path packDir, List<PackElementViolation> violations) {
+        try {
+            return FacetsYaml.readHeld(packDir);
+        } catch (FacetsYaml.Unreadable invalid) {
+            violations.add(PackElementViolation.wholeFile(
+                    FacetsYaml.FILE, StorageCodes.UNREADABLE, "the file " + invalid.getMessage()));
+            return Optional.empty();
+        }
     }
 
     /**

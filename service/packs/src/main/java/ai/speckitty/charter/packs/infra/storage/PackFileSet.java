@@ -412,7 +412,8 @@ final class PackFileSet {
      * The pack-level files the digest ends with, after every other input, in one ordered step: the presets, in path
      * order, then the pack document ({@code README.md}, #260), then {@code pack-manifest.yaml} when it is a regular file
      * (ADR-0042 decision 9), then {@code policy.yaml} when it is a regular file (ADR-0063), so a lock edit moves the
-     * fingerprint and a read cannot serve a stale level. A pack without them keeps its digest list (NFR-002). The document is digested by its
+     * fingerprint and a read cannot serve a stale level, then {@code facets.yaml} when it is a regular file (I-1, D5).
+     * A pack without them keeps its digest list (NFR-002). The document is digested by its
      * bytes, whatever the load makes of them, so a change to a {@code README.md} the load refuses still moves the
      * fingerprint; one that cannot be read refuses the digest, as any digested file does.
      */
@@ -424,6 +425,9 @@ final class PackFileSet {
         }
         if (unlinkedFile(directory, PolicyYaml.FILE)) {
             out.add(PolicyYaml.FILE);
+        }
+        if (unlinkedFile(directory, FacetsYaml.FILE)) {
+            out.add(FacetsYaml.FILE);
         }
         return out;
     }
