@@ -89,6 +89,23 @@ class MixedReadConcurrencyTest {
     /** How long a round of the fair-lock case may run before its writes still running are named and cancelled. */
     private static final Duration ROUND_DEADLINE = Duration.ofSeconds(15);
 
+    /**
+     * The rounds of the fair-lock case that always run, whatever the runner's speed: the evidence the case rests on
+     * (#593). Each round is an independent trial of 17 writes contending for the fair lock, and a write that starves does
+     * so within its round, where the bound names it.
+     */
+    private static final int MIN_FAIR_ROUNDS = 20;
+
+    /**
+     * How long the fair-lock case keeps adding rounds past {@link #MIN_FAIR_ROUNDS}, up to {@link #RUNS} (#593). The
+     * case's work is bounded by time, not by a round count, because a round is 17 whole-pack registrations whose time
+     * follows the runner's load: on a CI runner beside other modules' tests, 100 rounds whose every write kept within
+     * {@link #WAIT_BOUND} ran past the case's two-minute timeout, which then failed the build without naming a write.
+     * A round with no breach ends within about {@link #WAIT_BOUND}, so {@code MIN_FAIR_ROUNDS} rounds and this budget
+     * stay well inside the timeout, which only catches a hang.
+     */
+    private static final Duration FAIR_BUDGET = Duration.ofSeconds(60);
+
     /** What the slow rename does inside the window where the live directory is missing; tests set it. */
     private volatile Runnable midSwap = () -> {};
 
@@ -137,7 +154,9 @@ class MixedReadConcurrencyTest {
 
     /**
      * No write starves under the fair lock (#593): each write of each round is held to {@link #WAIT_BOUND}, and a breach
-     * names the write and the round. The timeout only catches a hang; the bound is what judges starvation.
+     * names the write and the round. At least {@link #MIN_FAIR_ROUNDS} rounds run, then more until {@link #FAIR_BUDGET} is
+     * used or {@link #RUNS} rounds ran, and the case stops at the first round with a breach. The timeout only catches a
+     * hang; the bound is what judges starvation.
      */
     @Test
     @Timeout(120)
@@ -145,13 +164,20 @@ class MixedReadConcurrencyTest {
         Rig rig = rig(host);
         rig.prime();
 
-        for (int run = 0; run < RUNS; run++) {
-            rig.sixteenPutsAndAReplace(run, WAIT_BOUND);
+        long started = System.nanoTime();
+        int rounds = 0;
+        while (rounds < RUNS
+                && failures.isEmpty()
+                && (rounds < MIN_FAIR_ROUNDS || System.nanoTime() - started < FAIR_BUDGET.toNanos())) {
+            rig.sixteenPutsAndAReplace(rounds, WAIT_BOUND);
+            rounds++;
         }
 
-        System.out.println(
-                "fair-lock case: the slowest write was " + slowestWrite.get() + " (bound " + WAIT_BOUND + ")");
+        System.out.println("fair-lock case: " + rounds + " rounds in "
+                + Duration.ofNanos(System.nanoTime() - started).toMillis() + " ms; the slowest write was "
+                + slowestWrite.get() + " (bound " + WAIT_BOUND + ")");
         assertThat(failures).as("a write that starved or failed").isEmpty();
+        assertThat(rounds).as("the rounds the evidence rests on").isGreaterThanOrEqualTo(MIN_FAIR_ROUNDS);
     }
 
     /**
