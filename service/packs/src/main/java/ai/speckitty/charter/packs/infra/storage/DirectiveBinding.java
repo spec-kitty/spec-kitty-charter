@@ -45,6 +45,8 @@ enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
         dso.integrityRules().forEach(builder::integrityRule);
         dso.validationCriteria().forEach(builder::validationCriterion);
         dso.explicitAllowances().forEach(builder::explicitAllowance);
+        builder.guidance(dso.guidance());
+        dso.noneDeclared().ifPresent(builder::noneDeclared);
         return builder.build();
     }
 
@@ -59,6 +61,8 @@ enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
                 directive.scope(),
                 directive.integrityRules(),
                 directive.validationCriteria(),
-                directive.explicitAllowances());
+                directive.explicitAllowances(),
+                directive.guidance(),
+                directive.noneDeclared());
     }
 }

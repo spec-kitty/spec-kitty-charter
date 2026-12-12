@@ -60,7 +60,8 @@ enum StyleguideYaml implements YamlFormat<StyleguideDso> {
                 tooling,
                 optional(root, "quality_test"),
                 lint,
-                strings(root, "applies_to_languages"));
+                strings(root, "applies_to_languages"),
+                GuidanceYaml.read(root));
     }
 
     @Override
@@ -91,7 +92,7 @@ enum StyleguideYaml implements YamlFormat<StyleguideDso> {
         styleguide
                 .structuralLintConfig()
                 .ifPresent(config -> emitter.present("structural_lint_config", config.toParsed()));
-        return emitter.strings("applies_to_languages", styleguide.appliesToLanguages())
-                .dump();
+        emitter.strings("applies_to_languages", styleguide.appliesToLanguages());
+        return GuidanceYaml.write(emitter, styleguide.guidance()).dump();
     }
 }

@@ -1,5 +1,6 @@
 package ai.speckitty.charter.packs.infra.storage;
 
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import java.util.Optional;
  * @param notes the {@code notes}, when stated
  * @param failureModes the {@code failure_modes}, in authored order
  * @param appliesToLanguages the {@code applies_to_languages}, in authored order
+ * @param guidance the {@code applicability} and {@code considerations}
  */
 record TacticDso(
         String id,
@@ -26,7 +28,8 @@ record TacticDso(
         Optional<String> purpose,
         Optional<String> notes,
         List<String> failureModes,
-        List<String> appliesToLanguages) {
+        List<String> appliesToLanguages,
+        Guidance guidance) {
 
     /**
      * Checks that the required fields are present and copies the lists.
@@ -39,9 +42,11 @@ record TacticDso(
      * @param notes the notes
      * @param failureModes the failure modes
      * @param appliesToLanguages the languages
+     * @param guidance the guidance
      */
     TacticDso {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(guidance, "guidance");
         Objects.requireNonNull(schemaVersion, "schemaVersion");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(purpose, "purpose");

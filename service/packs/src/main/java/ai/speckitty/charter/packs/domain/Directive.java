@@ -5,6 +5,8 @@ import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
+import ai.speckitty.charter.packs.domain.guidance.Allowances;
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -48,6 +50,8 @@ public final class Directive implements CharterArtifact {
     private final List<String> integrityRules;
     private final List<String> validationCriteria;
     private final List<String> explicitAllowances;
+    private final Guidance guidance;
+    private final Optional<Allowances.NoneDeclared> noneDeclared;
 
     /**
      * Reconstructs a directive from its parts; reachable only inside the domain package.
@@ -62,6 +66,8 @@ public final class Directive implements CharterArtifact {
      * @param integrityRules the integrity rules, in authored order
      * @param validationCriteria the validation criteria, in authored order
      * @param explicitAllowances the explicit allowances, in authored order
+     * @param guidance where it pertains and how to weigh it (I-1)
+     * @param noneDeclared the author's none-declared marker, when written (D10)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
     Directive(
@@ -74,7 +80,11 @@ public final class Directive implements CharterArtifact {
             Optional<String> scope,
             List<String> integrityRules,
             List<String> validationCriteria,
-            List<String> explicitAllowances) {
+            List<String> explicitAllowances,
+            Guidance guidance,
+            Optional<Allowances.NoneDeclared> noneDeclared) {
+        this.guidance = Objects.requireNonNull(guidance, "guidance");
+        this.noneDeclared = Objects.requireNonNull(noneDeclared, "noneDeclared");
         this.id = Objects.requireNonNull(id, "id");
         this.packId = Objects.requireNonNull(packId, "packId");
         this.schemaVersion = Objects.requireNonNull(schemaVersion, "schemaVersion");
@@ -199,6 +209,38 @@ public final class Directive implements CharterArtifact {
         return explicitAllowances;
     }
 
+    /**
+     * Where the artifact pertains and how to weigh it (I-1): its applicability conditions and its considerations.
+     *
+     * @return its guidance; {@link Guidance#NONE} when it writes neither
+     */
+    public Guidance guidance() {
+        return guidance;
+    }
+
+    /**
+     * The directive's allowances in their three states (D10): specified when it lists any, none declared when its author
+     * wrote the marker, else unspecified. None declared establishes nothing about what a governing authority can
+     * authorise.
+     *
+     * @return the allowances
+     */
+    public Allowances allowances() {
+        if (!explicitAllowances.isEmpty()) {
+            return new Allowances.Specified(explicitAllowances);
+        }
+        return noneDeclared.<Allowances>map(marker -> marker).orElse(Allowances.UNSPECIFIED);
+    }
+
+    /**
+     * The author's none-declared marker, as written, whatever the list holds.
+     *
+     * @return the marker, or empty when not written
+     */
+    public Optional<Allowances.NoneDeclared> noneDeclared() {
+        return noneDeclared;
+    }
+
     /** Entity identity: equal when the identifier is equal, whatever the other fields hold. */
     @Override
     public boolean equals(@Nullable Object other) {
@@ -217,6 +259,8 @@ public final class Directive implements CharterArtifact {
 
     /** Fluent builder for a {@link Directive}; {@link #build()} validates. */
     public static final class Builder {
+        private Guidance guidance = Guidance.NONE;
+        private Optional<Allowances.NoneDeclared> noneDeclared = Optional.empty();
         private @Nullable DirectiveIdentifier id;
         private @Nullable PackIdentifier packId;
         private @Nullable String schemaVersion;
@@ -341,6 +385,28 @@ public final class Directive implements CharterArtifact {
         }
 
         /**
+         * Sets where the artifact pertains and how to weigh it (I-1).
+         *
+         * @param value the guidance
+         * @return this builder
+         */
+        public Builder guidance(Guidance value) {
+            this.guidance = Objects.requireNonNull(value, "guidance");
+            return this;
+        }
+
+        /**
+         * Sets the author's none-declared allowances marker (D10).
+         *
+         * @param value the marker
+         * @return this builder
+         */
+        public Builder noneDeclared(Allowances.NoneDeclared value) {
+            this.noneDeclared = Optional.of(value);
+            return this;
+        }
+
+        /**
          * Builds the directive.
          *
          * @return the validated directive
@@ -358,7 +424,9 @@ public final class Directive implements CharterArtifact {
                     scope,
                     integrityRules,
                     validationCriteria,
-                    explicitAllowances);
+                    explicitAllowances,
+                    guidance,
+                    noneDeclared);
         }
     }
 }

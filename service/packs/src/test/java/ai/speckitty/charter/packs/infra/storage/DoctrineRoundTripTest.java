@@ -4,6 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.kernel.domain.ConfigValue;
 import ai.speckitty.charter.packs.domain.PackContents.FileRead;
+import ai.speckitty.charter.packs.domain.facets.FacetReference;
+import ai.speckitty.charter.packs.domain.guidance.Allowances;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.packs.domain.guidance.Consideration;
+import ai.speckitty.charter.packs.domain.guidance.Considerations;
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,16 +44,132 @@ class DoctrineRoundTripTest {
                 Optional.of("global"),
                 List.of("rule", "other", "rule"),
                 List.of("criterion"),
-                List.of("allowance"));
+                List.of("allowance"),
+                Guidance.NONE,
+                Optional.empty());
+
+        assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
+                .isEqualTo(dso);
+    }
+
+    /** Guidance carrying every shape: a qualified and a bare facet, both modes, sections and every entry field. */
+    private static Guidance fullGuidance() {
+        Map<Considerations.Section, List<Consideration>> sections = new LinkedHashMap<>();
+        sections.put(
+                Considerations.Section.RESISTING_FORCES,
+                List.of(new Consideration(
+                        "Legacy readers resist the change",
+                        Optional.of(Consideration.Basis.SOURCE_STATED),
+                        Optional.of("book p. 12"),
+                        Optional.of("legacy-readers"),
+                        List.of(),
+                        Optional.empty())));
+        sections.put(
+                Considerations.Section.MITIGATIONS,
+                List.of(new Consideration(
+                        "Stage the reader swap",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        List.of("legacy-readers"),
+                        Optional.of("tactic:staged-swap"))));
+        return new Guidance(
+                List.of(
+                        new ApplicabilityCondition(
+                                FacetReference.parse("facets::activity"),
+                                ApplicabilityCondition.Mode.ANY_OF,
+                                List.of("implementation", "review")),
+                        new ApplicabilityCondition(
+                                FacetReference.parse("medium"),
+                                ApplicabilityCondition.Mode.NONE_OF,
+                                List.of("slides"))),
+                new Considerations(sections));
+    }
+
+    @Test
+    void aDirectiveKeepsItsGuidanceAndNoneDeclaredMarker() {
+        DirectiveDso dso = new DirectiveDso(
+                "D",
+                "1.0",
+                "T",
+                "I",
+                "required",
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                List.of(),
+                fullGuidance(),
+                Optional.of(new Allowances.NoneDeclared(Optional.of("Nothing waivable"), Optional.empty())));
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
     }
 
     @Test
+    void anEmptyNoneDeclaredMarkerStaysWritten() {
+        DirectiveDso dso = new DirectiveDso(
+                "D",
+                "1.0",
+                "T",
+                "I",
+                "required",
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                List.of(),
+                Guidance.NONE,
+                Optional.of(new Allowances.NoneDeclared(Optional.empty(), Optional.empty())));
+
+        assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
+                .isEqualTo(dso);
+    }
+
+    @Test
+    void aTacticAndAStyleguideKeepTheirGuidance() {
+        TacticDso tactic = new TacticDso(
+                "t",
+                "1.0",
+                "Tactic",
+                List.of(new TacticDso.Step("Step", Optional.empty(), List.of())),
+                Optional.empty(),
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                fullGuidance());
+        StyleguideDso styleguide = new StyleguideDso(
+                "s",
+                "1.0",
+                "Styleguide",
+                "code",
+                List.of(new PrincipleDso("p", "A principle.")),
+                List.of(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                List.of(),
+                fullGuidance());
+
+        assertThat(read(yaml.read(TacticBinding.INSTANCE, yaml.write(TacticBinding.INSTANCE, tactic), FILE)))
+                .isEqualTo(tactic);
+        assertThat(read(yaml.read(
+                        StyleguideBinding.INSTANCE, yaml.write(StyleguideBinding.INSTANCE, styleguide), FILE)))
+                .isEqualTo(styleguide);
+    }
+
+    @Test
     void aMinimalDirectiveNormalizesAbsentListsToEmpty() {
-        DirectiveDso dso =
-                new DirectiveDso("D", "1.0", "T", "I", "advisory", Optional.empty(), List.of(), List.of(), List.of());
+        DirectiveDso dso = new DirectiveDso(
+                "D",
+                "1.0",
+                "T",
+                "I",
+                "advisory",
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                List.of(),
+                Guidance.NONE,
+                Optional.empty());
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
@@ -58,7 +180,7 @@ class DoctrineRoundTripTest {
         Map<String, ConfigValue> lint = new LinkedHashMap<>();
         lint.put("limit", ConfigValue.of(42));
         lint.put("ratio", ConfigValue.of(new java.math.BigDecimal("1.5")));
-        lint.put("strict", ConfigValue.of(true));
+        lint.put("required", ConfigValue.of(true));
         lint.put("quotedNumber", ConfigValue.of("42"));
         lint.put("nothing", ConfigValue.of(null));
         lint.put("emptyMap", ConfigValue.of(new LinkedHashMap<String, Object>()));
@@ -78,7 +200,8 @@ class DoctrineRoundTripTest {
                 Optional.of(tooling),
                 Optional.of("quality"),
                 Optional.of(new ConfigValue.Mapping(new LinkedHashMap<>(lint))),
-                List.of("java"));
+                List.of("java"),
+                Guidance.NONE);
 
         StyleguideDso back =
                 read(yaml.read(StyleguideBinding.INSTANCE, yaml.write(StyleguideBinding.INSTANCE, dso), FILE));
@@ -91,7 +214,7 @@ class DoctrineRoundTripTest {
         assertThat(((ConfigValue.Mapping) back.structuralLintConfig().orElseThrow())
                         .entries()
                         .keySet())
-                .containsExactly("limit", "ratio", "strict", "quotedNumber", "nothing", "emptyMap", "list");
+                .containsExactly("limit", "ratio", "required", "quotedNumber", "nothing", "emptyMap", "list");
     }
 
     @Test
@@ -253,6 +376,7 @@ class DoctrineRoundTripTest {
                 tooling,
                 Optional.empty(),
                 lint,
-                List.of());
+                List.of(),
+                Guidance.NONE);
     }
 }
