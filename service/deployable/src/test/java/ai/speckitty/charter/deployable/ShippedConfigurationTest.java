@@ -326,7 +326,7 @@ class ShippedConfigurationTest {
         assertThat(secretFindings(flattenedYaml("services:\n  s:\n    environment:\n      - CHARTER_TOKEN=abc\n")))
                 .containsExactly("services.s.environment.CHARTER_TOKEN");
         assertThat(secretFindings(envEntries("export CHARTER_TOKEN=abc\n"))).containsExactly("CHARTER_TOKEN");
-        assertThat(secretFindings(envEntries("CHARTER_WORKTREETOKEN=abc\n"))).containsExactly("CHARTER_WORKTREETOKEN");
+        assertThat(secretFindings(envEntries("charter_Token=abc\n"))).containsExactly("charter_Token");
         assertThat(secretFindings(flattenedYaml("innocent: " + hex + "\n"))).containsExactly("innocent");
         assertThat(secretFindings(flattenedYaml("url: https://user:" + hex + "@example.org\n")))
                 .containsExactly("url");
