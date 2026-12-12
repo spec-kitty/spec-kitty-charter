@@ -183,7 +183,7 @@ class ProfileDtosTest {
     @Test
     void everyAccessorOfTheDomainProfileHasAMemberOnTheWire() {
         // humanPerformed is derived from performer, not a field of its own; writtenReferences and selectionEntries
-        // from the reference lists (#673)
+        // from the reference lists (#673); writtenApplicability is the kernel's view of applicability (I-1)
         Set<String> notFields = Set.of(
                 "hashCode",
                 "toString",
@@ -194,7 +194,8 @@ class ProfileDtosTest {
                 "label",
                 "humanPerformed",
                 "writtenReferences",
-                "selectionEntries");
+                "selectionEntries",
+                "writtenApplicability");
         Map<String, String> renamed = Map.of("localId", "profileId", "selfReviewSteps", "selfReviewProtocol");
         Set<String> accessors = Arrays.stream(AgentProfile.class.getDeclaredMethods())
                 .filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
