@@ -80,6 +80,37 @@ Notes on the definition:
 - **Steps 2 and 3 are the same checks open-packs' CI runs against its pin.** The gate only moves them from open-packs'
   pin to the release head. This is what "#343 green against `main`" was meant to establish.
 
+### What the service check establishes, and what it does not
+
+This is read from `scripts/ci/charter_service_check.py` at open-packs `8cdc2ea` (its docstring and its checks).
+
+**It establishes**, for the service jar at H:
+
+- **The service starts** on Java 25, with a token, both with registration off and with it on.
+- **Composition.** Every pack under `packs/` and `tests/fixtures/valid/` is placed in one configuration root. The check
+  requires that `GET /offering` answers 200, that it names every pack at the level the pack declares, that it resolves
+  every `depends_on`, and that it names no pack nobody configured.
+- **Registration.** The built-in-level packs are staged read-only. Every org and project pack is sent whole, as an
+  archive (`PUT /packs/{packId}`), dependencies first, and its registration is polled to the end. Each registration
+  must succeed and read back (`GET /packs/{packId}` 200). Every `file_not_held` diagnostic is classified against the
+  packs contract: a file the contract leaves out stays a notice, and a file it treats as held content fails the run.
+  The registered set must then compose. Registration runs the relation rules on each closure, the same rules
+  pack-doctor's RELATIONS check runs.
+- **Non-vacuity.** Every invalid fixture is refused with the exact code its `expected-code` file names, once at
+  composition and once at registration. A service that accepts everything fails the gate.
+
+**It does not establish:**
+
+- **Guidance consumption.** No activation is created, and no effective read, action context, prompt, profile
+  selection or references read is made. The contract scenarios in `verifyAll` and the journey qualification (#709)
+  cover those.
+- **The git and https sources, removal, replacement and dry run.** Only the archive path of registration is used.
+- **Coexistence with packs from outside open-packs.** Only open-packs' own set is composed, so an id collision with a
+  third party's pack is out of its reach (#704).
+- **The native executables, macOS and Windows, the container profile, and concurrency.** It runs the jar only, on
+  the runner's platform.
+- **Content meaning** beyond what the rules check. A pack can pass and still say something wrong.
+
 ### Run today [observed]
 
 Charter `main` `914d0e6` (pack-doctor jar sha256 `1a9aea27…`, service jar sha256 `42c11744…`) against open-packs
