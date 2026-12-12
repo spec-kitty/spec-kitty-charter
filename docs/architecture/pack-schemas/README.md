@@ -24,6 +24,7 @@ pages cannot drift from it. For entity diagrams of the descriptor kinds and thei
 - [Asset manifest](/architecture/pack-schemas/asset/) — the sidecar manifest that describes one asset blob in a pack.
 - [Charter](/architecture/pack-schemas/charter/) — the structured shape of the git-tracked charter.yaml.
 - [Directive](/architecture/pack-schemas/directive/) — a constraint-oriented governance rule and its enforcement level.
+- [Facets](/architecture/pack-schemas/facets/) — the dimensions of the environment a pack declares or extends, with their values.
 - [Glossary context](/architecture/pack-schemas/glossary/) — one bounded context of terms, each addressed as `term:<context-id>/<term-id>`.
 - [Graph shard](/architecture/pack-schemas/graph-shard/) — a document of the Charter Reference Graph.
 - [Guard](/architecture/pack-schemas/guard/) — an enforced check a transition names, implemented by an executable asset or a built-in.
