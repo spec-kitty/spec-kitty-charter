@@ -84,8 +84,41 @@ Feature: Journey 06 — a pack author publishes a pack
     When the author registers the asset "gate-checklist.md" supporting the directive "GUARD"
     Then a read of the directive "GUARD" names the asset "gate-checklist.md"
 
-  @WIP
   Scenario: A published pack version can be registered by others
-    Given the pack "qa" at version "1.0.0" is complete and valid
-    When the author publishes it
-    Then another project can register the pack "qa" at version "1.0.0"
+    The author publishes version 1.0.0 as a git tag, a versioned source (ADR-0005); the service registers it from that
+    tag, pins it to the tag's commit, and another project's active charter can then name the pack at that version.
+    Given registration is switched on
+    And the archive "rules" holds the file "pack.yaml":
+      """
+      pack_id: 01M7RULES00000000000000RG1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: rules
+      pack_level: org
+      """
+    And the archive "rules" holds the file "directives/GUARD.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: GUARD
+      title: Guard the gate
+      intent: Guard it
+      enforcement: required
+      """
+    And the git host "git.example.org" is allowed
+    And the git repository "https://git.example.org/author/rules.git" holds the archive "rules" at the ref "refs/tags/v1.0.0"
+    When I POST "/packs" as JSON with the body:
+      """
+      {"kind": "git", "packId": "rules", "url": "https://git.example.org/author/rules.git", "ref": "refs/tags/v1.0.0"}
+      """
+    Then the response status is 202
+    When I poll the registration until it ends
+    Then the field at "/state" is "succeeded"
+    And the field at "/result/source/commit" is the commit of the ref "refs/tags/v1.0.0"
+    When I GET "/packs/rules"
+    Then the field at "/version" is "1.0.0"
+    When I POST "/activations" as JSON with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "rules", "version": "1.0.0"}], "selected": {"directive": ["GUARD"]}}
+      """
+    Then the response status is 201
+    And the field at "/config/packs/0/version" is "1.0.0"

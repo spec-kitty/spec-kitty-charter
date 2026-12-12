@@ -22,11 +22,44 @@ Feature: Journey 10 — a team lead hosts the charter service centrally
     When a caller without a login token reads the active charter
     Then the request is refused and nothing is answered from the packs
 
-  @WIP
   Scenario: A change to the active charter is written through to the hosted service
-    Given a project connected to the hosted service
-    When the project updates its active charter
-    Then the hosted service answers with the updated active charter
+    The service half of the write-through (ADR-0033 decision 1, ADR-0084 decision 1): the client replaces the stored
+    activation with its updated document, and every later read answers the update. Hosting is a deployment option of
+    the same service (ADR-0034), so the scenario holds for either option.
+    Given the org pack "qa" with the file "pack.yaml":
+      """
+      pack_id: 01ARWG13C000000000000000QA
+      pack_version: 1.0.0
+      parent_pack: null
+      name: qa
+      pack_level: org
+      """
+    And the org pack "qa" with the file "directives/GUARD.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: GUARD
+      title: Guard the gate
+      intent: Guard it
+      enforcement: required
+      """
+    And the activation "team" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "qa"}]}
+      """
+    When I PUT "/activations/team" with the stored ETag and the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "qa"}], "selected": {"directive": ["GUARD"]}}
+      """
+    Then the response status is 200
+    When I GET "/activations/team"
+    Then the response status is 200
+    And the field at "/config/selected/directive" holds exactly the ids:
+      """
+      GUARD
+      """
+    When I GET "/activations/team/artifacts/directive/GUARD"
+    Then the field at "/state" is "active"
+    And the field at "/reason" is "selected"
 
   @WIP
   Scenario: On a cold start the local active charter wins visibly

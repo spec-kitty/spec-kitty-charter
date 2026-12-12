@@ -35,8 +35,39 @@ Feature: Journey 03 — a non-engineer makes a plain-language request
     Then the mission type "small-change" is chosen
     And the person is not asked to name a directive or tactic
 
-  @WIP
   Scenario: A profile is chosen for the request's role
-    Given an active charter whose mission type "small-change" asks for the role "implementer"
-    When the request is routed
-    Then a profile that performs the role "implementer" is chosen
+    The client has matched the request to small-change, whose one step asks for the role implementer. Resolving that
+    step under the active charter chooses the profile; the person never names one (ADR-0032, ADR-0078 decision 1).
+    Given the example pack "built-in" of the charter
+    And the org pack "requests" with the file "pack.yaml":
+      """
+      pack_id: 01M7REQ0000000000000000RG1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: requests
+      pack_level: org
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "requests" with the file "missions/small-change/small-change.mission-type.yaml":
+      """
+      schema_version: "1.0"
+      id: small-change
+      title: Small change
+      description: Make one small change a person asked for
+      steps:
+        - id: change
+          title: Make the change
+          role: implementer
+      """
+    And the activation "plain" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "requests"}], "selected": {"mission_type": ["small-change"], "agent_profile": ["implementer-ivan"]}}
+      """
+    When I GET "/activations/plain/mission-types/small-change/actions/change/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      implementer-ivan in built-in as primary
+      """

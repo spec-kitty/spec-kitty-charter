@@ -29,15 +29,80 @@ Feature: Journey 04 — a governance lead sets the organisation's house rules
     And the field "id" of the response body is "GUARD"
     And the field at "/directive/title" is "Guard the gate"
 
-  @WIP
   Scenario: A project of the organisation gets the required preset
-    Given the org pack "qa" ships the governing preset "house-rules" with the directive "GUARD" as a must-have item
-    When a project of the organisation applies the preset "house-rules"
-    Then the directive "GUARD" is a required item of the project's activations
+    house-rules carries GUARD as a must-have item, so it governs (ADR-0031, ADR-0042): a project whose activation names
+    qa and applies the preset holds GUARD as a required item, in force with the reason required.
+    Given the org pack "qa" with the file "directives/GUARD.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: GUARD
+      title: Guard the gate
+      intent: Guard it
+      enforcement: required
+      """
+    And the org pack "qa" with the file "presets/house-rules.yaml":
+      """
+      schema_version: '1.0'
+      id: house-rules
+      description: The organisation's house rules.
+      activated_directives:
+        - id: GUARD
+          must_have: true
+      """
+    And the activation "project" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "qa"}]}
+      """
+    When I PUT "/activations/project/presets/house-rules" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    When I GET "/activations/project/artifacts/directive/GUARD"
+    Then the response status is 200
+    And the field at "/required" is true
+    And the field at "/state" is "active"
 
-  @WIP
   Scenario: A locked directive cannot be deactivated by a project
-    Given the org pack "qa" locks the directive "GUARD" in its policy.yaml
-    When a project deactivates the directive "GUARD"
-    Then the request is refused naming the pack "qa"
-    And the directive "GUARD" stays in the effective set
+    qa's policy.yaml locks GUARD (ADR-0063), so a project's deactivation is refused naming qa, nothing is stored and
+    GUARD stays in force with the reason locked.
+    Given the org pack "qa" with the file "pack.yaml":
+      """
+      pack_id: 01ARWG13C000000000000000QA
+      pack_version: 1.0.0
+      parent_pack: null
+      name: qa
+      pack_level: org
+      requires_core: '>=1.0'
+      pack_drg: drg/fragment.yaml
+      mutability_policy: policy.yaml
+      """
+    And the org pack "qa" with the file "policy.yaml":
+      """
+      schema_version: 1
+      artifacts:
+        directive:GUARD: locked
+      """
+    And the org pack "qa" with the file "directives/GUARD.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: GUARD
+      title: Guard the gate
+      intent: Guard it
+      enforcement: required
+      """
+    And the activation "project" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "qa"}]}
+      """
+    When I PUT "/activations/project/exclusions/directive/GUARD" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 409
+    And the problem code is "artifact_locked"
+    And the field at "/requiredBy/0/packId" is "qa"
+    When I GET "/activations/project/artifacts/directive/GUARD"
+    Then the response status is 200
+    And the field at "/state" is "active"
+    And the field at "/reason" is "locked"
