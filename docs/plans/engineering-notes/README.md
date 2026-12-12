@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Engineering notes
 description: Point-in-time engineering assessments and findings, dated, that feed decisions and issues rather than state conventions in force.
 doc_status: draft
-updated: 2026-12-07T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Hub
 audience:
@@ -61,3 +61,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
   ratified ways of working as the reference case: consumer evidence, four architectural assessments (service API, graph
   walkers and relationship interpretation, creeds and values, interview generation) and a synthesis with the decisions
   they request.
+- [Charter service triage, 2026-12-12](/plans/engineering-notes/charter-service-triage-2026-12-12/) — a prioritized
+  triage at `914d0e6`: what the service does on its own, its defects, gaps and assurance, where it meets or departs
+  from Wayfinder's intended Charter, and what to rule and dispatch first.
