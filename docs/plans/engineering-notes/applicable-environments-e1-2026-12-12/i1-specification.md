@@ -15,17 +15,35 @@ audience:
     guidance_text: Read the status column and the plan; the rest is the build specification.
 ---
 
-<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired goldens licence -->
+<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired goldens licence characterisation specialisation specialisation's specialisations -->
 
 # Applicable environments (E1): the I-1 specification
 
 ## Authority and status
 
-The Architect authorised construction of I-1 under staging B [approved direction, 2026-12-12; wayfinder
+The Architect authorised construction of I-1 [approved direction, 2026-12-12; wayfinder
 `claude/confident-sagan-5q30br`, `dispatch/2026-12-12-architect-authorisation-i1.md` at `2bbe557`]. It builds on the
-rulings for D1 to D4 (`e661fe3`) and D5 to D10 (`c1767dd`). Ordinary implementation decisions within those
-semantics are delegated to the specialists. Material deviations, compatibility consequences and changes of authority
-go back to the Architect.
+rulings for D1 to D4 (`e661fe3`) and D5 to D10 (`c1767dd`).
+
+The Architect's afternoon rulings revise it (`dispatch/2026-12-12-architect-rulings-afternoon-sheet-and-e7-journeys.md`
+at `1cec262`, §1 and §2):
+
+- **A1.** Converge language with the general facet mechanism within this undertaking, before qualifying the resulting
+  capability. Staging B is superseded, and the temporary language mechanism is not kept for hypothetical backwards
+  compatibility.
+- **A2.** Distinguish profile availability, adoption, operational applicability, suitability and actor allocation.
+  Operational candidate selection must respect the meaning of the requested operation.
+- **L22.** The inapplicable-override limitation is to be investigated and reconciled against the intended distinction
+  between replacement and conditional applicability, not accepted indefinitely.
+
+Development posture [approved direction, `1cec262` §1 and `c9e2bda`]:
+
+- Charter is unwired and pre-stabilisation, and there is no rc.4 deadline.
+- Effort alone does not justify deferral, and known conceptual inconsistencies are not retained to narrow an
+  increment.
+- Breaking contract changes are routine, recorded in a changelog entry.
+
+Ordinary implementation and sequencing decisions are delegated.
 
 Every rule on this page carries one of three statuses:
 
@@ -33,19 +51,22 @@ Every rule on this page carries one of three statuses:
 | --- | --- |
 | **Approved** | The Architect's ruled semantics |
 | **Specified** | E1's specification decision, delegated as an ordinary implementation decision within the approved semantics. A change goes back to E1, not to the Architect, unless it touches the approved semantics |
-| **Release compromise** | Valid for I-1 only, with a tracked successor |
+| **Deferred** | Outside this undertaking, with a reason |
 
-The convergence item for the language staging is **#712**.
+I-1 delivers the convergence tracked by **#712**, and closes it.
 
 ## Scope
 
 I-1 delivers:
 
 - pack-declared facets with identity;
-- `applicability` on tactic, directive and styleguide;
-- the request environment and established facts for the new facets;
-- three-valued marking after adoption, with the reporting markers;
-- `considerations` on those three kinds;
+- `applicability` on tactic, directive, styleguide, toolguide, procedure and agent profile;
+- **language as an ordinary facet**, replacing `applies_to_languages` and the activation's `languages` outright;
+- the request environment and the activation's established facts;
+- three-valued marking after adoption;
+- profile selection that respects applicability (A2);
+- conditional overrides (L22);
+- `considerations` on tactic, directive and styleguide;
 - three-state `explicit_allowances` on directives;
 - edge words on the action context;
 - the validation rules in the service and in `pack-doctor`;
@@ -53,18 +74,20 @@ I-1 delivers:
 - `@contract` scenarios;
 - a runnable consumer demonstration.
 
-Open-Packs (E3) delivers the foundation facets and five artefacts in the new shape.
+Open-Packs (E3) delivers:
 
-Out of I-1:
+- the foundation facets, including `language`;
+- the lift of `applies_to_languages` across its packs;
+- six artefacts in the new shape.
 
-- the language replacement (#712);
-- conditions on other kinds;
-- structured edge conditions;
-- profile fit on facets;
-- a protection mechanism for established facts;
+**Deferred**, each with its reason:
+
+- structured edge conditions: they come after the single walk policy, E2-b;
+- a protection mechanism for established facts: not approved (D2);
 - force derivation and indicators (D8);
 - conditional steps and forms (D9);
-- D-C and the values work.
+- D-C and the values work: under the Architect's consideration;
+- considerations on more kinds, and distribution-pack settlement of facet conflicts: no need identified yet.
 
 ## 1. Pack shapes
 
@@ -78,7 +101,7 @@ Out of I-1:
 | A pack may extend a facet declared in its `depends_on` closure. An extension adds values, and never removes one or changes the cardinality or the use | Approved (D5: composition); Specified (form) |
 | The same facet id declared by two different packs gives two distinct facets (`a::activity`, `b::activity`); that is allowed. Only a facet id declared twice within one pack is refused (`facet_extension_invalid`) | Approved (D5); Specified (the code) |
 | A value id is unique within its facet **per compose**, as for artifacts (ADR-0048 d10). A conflict exists only between two packs in the closure being judged (an activation's closure, or a pack's own closure) that add the same value id to the same facet, where neither depends on the other. It is refused for that closure, naming both packs. A registration is refused only when it would break the closure of a stored activation. An offering-wide or all-packs read never fails because two unrelated packs add the same value id | Approved (C-1, Architect's rc.4 rulings: "Do not prohibit the coexistence of independently valid offerings"); Specified (aligned with E8's #704 analysis) |
-| Settling such a conflict through a distribution pack, the facet equivalent of a sibling contest's `overrides`, is not in I-1 | Release compromise |
+| Settling such a conflict through a distribution pack, the facet equivalent of a sibling contest's `overrides`, is not in I-1 | Deferred |
 | Charter's code names no facet and no value. A new domain is pack content only | Approved (D5) |
 
 ```yaml
@@ -118,9 +141,10 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | Conditions may scope any guidance, obligations included | Approved (D1) |
 | `applicability` is an optional list, read as a conjunction. Each entry is `{facet, any_of: [...]}` or `{facet, none_of: [...]}` | Specified |
 | For a `many` facet, `any_of` holds when the stated set intersects the values, and `none_of` holds when it does not | Specified |
-| It is carried on tactic, directive and styleguide in I-1 | Release compromise (more kinds later) |
+| It is carried on tactic, directive, styleguide, toolguide, procedure and agent profile | Specified |
 | A condition on a facet with `use: value-scoping` is refused | Specified (aligned with E4) |
-| A facet whose declaration carries `reserved_by: applies_to_languages` is refused in conditions, in `env` and in established facts (`applicability_language_reserved`), while `applies_to_languages` carries language (#712). No facet name is hard-coded, so a pack's own natural-language facet, such as `book::language`, is unaffected | Release compromise (staging B); Specified (the attribute) |
+| **Language is an ordinary facet.** `applies_to_languages` is removed from the five kinds that carried it, with no dual reader and no alias. A language condition is written `{facet: <pack>::language, any_of: [...]}` against a language facet that a pack declares (Open-Packs: `foundation::language`, cardinality `many`). Charter's code names no language | Approved (A1, D5, D6); Specified (the form) |
+| A pack whose conditions need a language facet declares it, or depends on a pack that does. Charter's example packs carry their own | Specified |
 
 ### 1.4 Considerations
 
@@ -133,7 +157,7 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | An omitted section means "unspecified". There is no explicit "none" form for considerations | Specified (C-3: smallest shape) |
 | `applicability` conditions carry no `basis`. A condition derived by a curator ships only after its author confirms it, and its derivation is recorded in the pull request, not in the schema | Specified |
 | `qualifications` holds what the practice does or does not claim. `failure_modes`, which stays where it is, holds what someone does wrong. A point is not stated twice (E3's authoring rule) | Specified |
-| On tactic, directive and styleguide in I-1 | Release compromise |
+| On tactic, directive and styleguide | Specified; more kinds deferred |
 
 ### 1.5 Allowances
 
@@ -149,7 +173,9 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | Rule | Status |
 | --- | --- |
 | Established facts (the activation) and operational facts (the request) are combined | Approved (D2) |
-| The activation gains an optional `environment: {facts: {<facet>: [values]}}` for the new facets. `languages` is unchanged | Specified; release compromise for `languages` |
+| The activation gains an optional `environment: {facts: {<facet>: [values]}}` for any facet, language included. The activation's `languages` member is **removed** | Approved (A1); Specified (the form) |
+| A write that carries `languages` is refused (`422`, `removed_member`, naming `environment.facts`), as the activation document already does for its other retired members. A stored document that carries `languages` is not upgraded automatically: only First Light and test data hold one. It is answered with a clear refusal naming the replacement until it is rewritten | Specified (no migration infrastructure without an identifiable need) |
+| Profile selection's `language` and `framework` query parameters are removed. Their facts arrive through `env` like any other | Approved (A1); Specified |
 | The effective list, the effective item and the action context take `env=<facet>:<value>[,<value>]`, repeatable | Specified |
 | Each request fact is classified against the established ones: **supplement** (no established value), **refinement** (a subset of the established set, or equal for `one`) or **contradiction** (otherwise). The answer echoes every fact with its origin and class | Approved (D2: the distinctions); Specified (the classes) |
 | A contradiction is reported, with both values. For evaluation, the contradicted facet counts as **undetermined**: neither value is chosen. That leaves resolution to the actor, without inferring intent | Approved (D2, authorisation §5: no intent inferred); Specified (the treatment) |
@@ -160,22 +186,65 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 
 | Rule | Status |
 | --- | --- |
-| Adoption is unchanged: in-force resolution runs as today and never reads the environment | Approved (D4) |
+| Adoption never reads the environment. The language filter (`InForceRequest.admits`, rule E2) and its bypass for locked and floor items leave in-force resolution. `language_filtered` and `skipped.languageFiltered` are retired | Approved (D4, A1) |
 | A pure step marks each in-force item that has conditions as `applicable`, `inapplicable` or `undetermined`. Every condition is evaluated, and the results are sorted by facet id | Approved (D1, D3, D4); Specified (the algorithm, design §4.3) |
 | An item without conditions carries no mark, and is applicable | Specified |
 | `applicable` means only that the material pertains to the stated circumstances. It is not a statement of suitability, permissibility or competence, and its presence is no licence to act. Charter emits no permission and no suitability (K4 design transfer, §7) | Approved |
-| `enforcement` is passed through as authored. Charter does not tell an outcome obligation from a procedural one; that distinction belongs to D-C | Release compromise |
+| `enforcement` is passed through as authored. Charter does not tell an outcome obligation from a procedural one; that distinction belongs to D-C | Deferred (D-C) |
 | The wire shape is `applicability: {outcome, failed: [{facet, expected, stated, origin}], open: [{facet, reason: unstated \| contradicted, values: [declared values]}]}`. The open entries list the declared values so that an actor can state or refer (D3) | Specified |
 | The answer adds `environment: [{facet, values, origin, class}]` and an `inapplicable: [{kind, artifactId}]` index. The item list keeps every adopted item | Specified |
 | `enforcement` is passed through unchanged on each directive item. Its interpretation as force stays with D-C | Specified |
 | An inapplicable obligation is shown as inapplicable, never as exempt. Its allowances are served, so an authorised exception stays distinct | Approved (D1, D10) |
-| Markers: (a) a target hidden by an overrider that is inapplicable or undetermined; (b) dropped from I-1, see §8; (c) a floor item satisfied only by such an overrider; (d) an item reached only through an inapplicable root | Approved (authorisation §4: "make the resulting absence of applicable guidance intelligible"); Specified (the markers) |
+| Marker (d): a context item reached only through inapplicable roots says so. Markers (a) and (c) are superseded by conditional overrides (§3.2). Marker (b) is not reachable (§8) | Specified |
 | `considerations` and `explicit_allowances` are served on the artifact read, and on the effective item and the context item when `include=considerations` is asked | Specified |
 | Edge `when` and `reason` are served on context items that were reached through an edge | Specified |
 | The `ETag` and the list cursor digest the request environment. The in-force set does not depend on it | Specified; Approved (D4) |
+| A language-conditioned item with no language stated is undetermined, as for every facet (D3). Today it is silently admitted; that changes deliberately | Approved (D3, A1) |
 | The contract change is a **breaking 0.x minor** with `### Breaking` entries (ADR-0022). Charter is unwired and pre-stabilisation, so no compatibility with earlier RCs is required. There are no aliases, dual mechanisms or migration infrastructure without an identifiable need | Approved (the Architect's clarification, 2026-12-12 14:22 CET; wayfinder `c9e2bda`) |
 
-### 3.1 Wire spellings (E2's implementation choices, recorded)
+### 3.1 Profile selection (A2)
+
+The Architect distinguishes availability, adoption, operational applicability, suitability and allocation (A2). Each
+read answers one of them:
+
+| Concept | Where Charter answers it |
+| --- | --- |
+| Availability | The offering: which profiles packs offer |
+| Adoption | The effective list: which profiles are in force, each marked for the stated environment |
+| Operational applicability | The mark: whether a profile's conditions hold for the stated environment |
+| Suitability | Not answered. It is the actor's judgement |
+| Allocation | Profile selection: which profile Charter proposes to act for a role in this activity |
+
+| Rule | Status |
+| --- | --- |
+| A profile may carry `applicability`, language included (`applies_to_languages` is gone). Its mark is computed like any item's | Approved (A1, A2) |
+| The effective list keeps every adopted profile, applicable or not. An adopted profile may be inapplicable to an activity and remain adopted | Approved (A2, D4) |
+| **Profile selection answers "who should act for this role, in this activity".** So its candidates are the adopted profiles for the role, judged against the stated environment: an **inapplicable** profile is never selected; an **applicable** profile is preferred to an **undetermined** one; within each group, today's order applies (role fit, then specialisation and `routing-priority`, then the declared fallback) | Approved (A2: "Operational candidate selection must respect the meaning of the requested operation"); Specified (the rule) |
+| Applicability is judged for every candidate on its own conditions. It no longer depends on whether a specialisation's parent is in force: the surprise E2 found in X7 goes | Specified |
+| When the selected profile is undetermined, the answer says so and lists its open facets. When none is applicable or undetermined, the declared fallback is returned, marked as a fallback, or the answer is not found, as today | Specified |
+| The answer lists every candidate it considered, with its outcome. An inapplicable candidate is shown, not hidden | Specified (D3: nothing dropped silently) |
+| The selection is a deterministic proposal. It carries no suitability judgement and no permission, and the consumer or actor may allocate otherwise within its authority | Approved (K4 design transfer §7; D1) |
+
+### 3.2 Conditional overrides (L22)
+
+The limitation L22 was this: an override is decided at adoption, so an overrider that does not pertain to the
+activity still hid its target, and no applicable guidance remained. The Architect asked that it be reconciled against
+the distinction between replacement and conditional applicability [approved direction, `1cec262` §2].
+
+| Rule | Status |
+| --- | --- |
+| An overrider **without conditions** is a **replacement**. Its target is hidden at adoption and never pertains, as today | Specified (reconciling L22) |
+| An overrider **with conditions** is a **conditional specialisation**. At adoption, its target stays in force with reason `conditionally_overridden`, naming the overrider. Adoption still never reads the environment (D4) | Specified (reconciling L22) |
+| In the marking step, a conditionally overridden target is judged as follows. Where the overrider is **applicable**, the target is inapplicable, with the failed entry `replaced_by: <overrider>`. Where the overrider is **inapplicable**, the target is judged on its own conditions. Where the overrider is **undetermined**, the target is undetermined, with the open entry `replacement_undetermined`, unless its own conditions make it inapplicable | Specified (reconciling L22) |
+| A floor item satisfied only by a conditional overrider stays in force, under the same marking. An enhancer's conditions do not yet scope its prompt fragments (D9) | Specified |
+| This replaces markers (a) and (c). In the book scenario, the implementation-only overrider replaces the general styleguide during implementation, and leaves it applicable during analysis | Specified |
+| Artefacts that override with a language condition today (`applies_to_languages` on an overrider) become conditional specialisations through the lift. That is the intended behaviour change | Approved (A1, L22) |
+
+The reconciliation is reported to the Architect for visibility. It keeps D4, because the in-force set still never
+depends on the environment. It also needs no new relation: `overrides` is unchanged, and the overrider's own conditions
+decide which reading applies.
+
+### 3.3 Wire spellings (E2's implementation choices, recorded)
 
 The pack YAML keeps the shapes of §1. The HTTP contract spells them for generated clients
 (`kitty/mission-i1-applicable-environments-01M9N4TN` at `f7f8207`):
@@ -198,11 +267,11 @@ align them with existing naming:
 | `applicability_value_unknown` | A condition names a value the facet does not declare |
 | `applicability_condition_unsatisfiable` | `any_of` and `none_of` overlap on one facet, or the list is empty |
 | `applicability_facet_not_applicable_use` | A condition names a `value-scoping` facet |
-| `applicability_language_reserved` | A condition names `language` under staging B |
 | `facet_extension_invalid` | An extension removes values, or changes the cardinality or the use |
 | `facet_value_conflict` | Two unrelated packs add the same value id |
 | `considerations_reference_unknown` | An `addresses` id does not exist in the same block |
-| `environment_facet_unknown`, `environment_value_unknown`, `environment_facet_ambiguous` (`422`) | Request facts or established facts, at read or at activation write |
+| `environment_facet_unknown`, `environment_value_unknown`, `environment_facet_ambiguous`, `environment_value_cardinality` (`422`) | Request facts or established facts, at read or at activation write |
+| `removed_member` (existing code) | An activation write that carries `languages`, naming `environment.facts` |
 
 ## 5. The demonstration
 
@@ -213,19 +282,21 @@ and retrieval alone are insufficient" [approved direction, authorisation §6].
 
 - a facet pack declaring `activity` (cardinality `one`) and `medium` (cardinality `many`, so that an undertaking can
   establish several media and a request can refine them);
-- the book-project pack, holding labelled copies of E3's five released artefacts in their final shape, plus one
-  language-conditioned styleguide (`applies_to_languages: [java]`) and one overrider conditioned on `activity:
-  implementation` that overrides a general styleguide;
-- the activation adopts them, with `languages: [cobol, java]` and the established fact `medium: [human-facing-text,
-  source-code]`.
+- a facet pack declaring `language` (cardinality `many`: `cobol`, `java`, …);
+- the book-project pack, holding labelled copies of E3's six artefacts in their final shape, plus a Charter-authored
+  COBOL characterisation tactic (`language any_of [cobol]`), a Java styleguide (`language any_of [java]`), an
+  overrider conditioned on `activity: implementation` that overrides a general styleguide, and two profiles for the
+  `implementer` role: a COBOL specialist and a Java specialist;
+- the activation adopts them, with the established facts `medium: [human-facing-text, source-code]` and `language:
+  [cobol, java]`.
 
 **The journey.** These are the reads, all on the one activation, following the representative journey in the
 Architect's clarification (K4 Wayfinder debrief, §4: "A COBOL specialist analyses existing behaviour and rationale; a
 Java specialist implements and verifies equivalent behaviour; the Architect reviews; an editorial specialist prepares
 the chapter"):
 
-1. The COBOL specialist analyses: `env=activity:analysis`.
-2. The Java specialist implements: `env=activity:implementation`.
+1. The COBOL specialist analyses: `env=activity:analysis&env=language:cobol`.
+2. The Java specialist implements: `env=activity:implementation&env=language:java`.
 3. The Architect reviews: `env=activity:review`. This matches E4's worked example (charter `claude/e4-values-creeds` at `41ed3d2`), so the two demonstrations share one journey.
 4. The editorial specialist drafts the chapter: `env=activity:drafting`.
 5. The editorial specialist revises it: `env=activity:revision`.
@@ -240,8 +311,9 @@ information and legitimate discretion, not merely successful storage and retriev
 | The actor gets useful intellectual information | In read 4, `DIRECTIVE_047`'s forces, disadvantages, mitigations and qualifications are served, so the editorial specialist can weigh segmenting the audience |
 | The actor can consider alternatives | In read 3, `easy-to-change` is applicable, and its contraindication `ci-legacy` names other approaches for a legacy system: the strangler and facade patterns. The reviewer can weigh them against the practice. Since E3's four-way split (open-packs `0c67652`), the only artefact with an `alternatives` section is `safe-to-fail-experiment`, which applies to exploration, outside the journey. An `@contract` scenario proves that `alternatives` are served |
 | The actor keeps legitimate discretion | `DIRECTIVE_050` shows allowances none declared. A directive with specified allowances shows them. Neither says that no exception can be authorised |
-| The override limitation is intelligible | In read 1, the implementation-only overrider is inapplicable, and the general styleguide it hides carries marker (a) |
-| The language arrangement is stated | The script names how language behaves in this release: the staging-B exception (#712), or the converged facet if WP06 lands |
+| Language follows the activity | In read 1, the COBOL tactic is applicable and the Java styleguide is inapplicable. In read 2 it is the reverse. The activation is not changed, because language is a refinement of the established `language: [cobol, java]` |
+| The right specialist is proposed | Profile selection for `implementer` proposes the COBOL specialist in read 1 and the Java specialist in read 2. Each answer lists the other as considered and inapplicable (A2) |
+| A conditional override replaces only where it applies | In read 2, the implementation-only overrider replaces the general styleguide (`replaced_by`). In read 1, the general styleguide is applicable (L22, §3.2) |
 
 Undetermined facts, refinement and contradiction are proved by `@contract` scenarios, not by the demonstration. They
 cover a read with no `env`, `env=medium:human-facing-text` against the established set, and a contradicting `medium`.
@@ -254,14 +326,14 @@ The requirements page's criteria apply as far as I-1 reaches. The ones I-1 must 
 
 - AC-1.1 to AC-1.4;
 - AC-2.1 and AC-2.2;
-- AC-3.2, AC-3.3, AC-3.5 and AC-3.6;
+- AC-3.1 to AC-3.6;
 - AC-4.1 to AC-4.3;
 - AC-5.1, AC-5.3 and AC-5.4;
 - AC-6.1 to AC-6.3;
 - AC-X.1 to AC-X.7;
 - each row of section 5.
 
-They are restated for the activity and medium facets where the original names `language` or `regime`.
+Language criteria (AC-3.1, AC-3.4) apply in full, now that language is a facet.
 
 Also:
 
@@ -270,6 +342,12 @@ Also:
 - **I1-2**: the whole-pack round trip covers every shape in section 1, including both allowance states and an
   extension.
 - **I1-3**: `pack-doctor` reports every code of section 4 offline, and matches the service.
+- **I1-5**: no source file names a language, and `language_filtered` and the activation's `languages` appear only in
+  tests of their refusal.
+- **I1-6**: profile selection never returns an inapplicable profile, and a property test shows this for generated
+  candidates and environments.
+- **I1-7**: for any activation, an overrider without conditions hides its target at adoption, and an overrider with
+  conditions never changes the in-force set.
 - **I1-4**: every break the contract's breaking-change check reports is listed in the `### Breaking` entry, and the regenerated clients compile.
 
 ## 7. Plan
@@ -356,8 +434,8 @@ The Mission writes two ADRs, each numbered against `main` and the open PRs:
 Referred to the Architect:
 
 - any change to the approved rows;
-- a material change of scope, for example converging language inside I-1 (referred once, with a recommendation);
-- a slip that is "disproportionate". Then rc.4 ships without I-1, and I-1 lands in the next 0.x minor.
+- a material change of scope;
+- nothing about release numbering, provisional API compatibility, tags or routine sequencing (the Architect's rulings, `1cec262` §8).
 
 Referred to E1: a change to a specified row.
 
@@ -386,7 +464,7 @@ them as follows. All are **Specified**.
    - A value conflict found in an activation's closure is reported in `environment[]` and in diagnostics, and facts
      naming that value are treated as ambiguous.
    - A read is never refused for it. Registration is refused only where §1.1 says so.
-6. **The language reservation** is by the attribute `reserved_by: applies_to_languages` (§1.3), never by name.
+6. ~~The language reservation by the attribute `reserved_by`~~. Superseded by A1: language is an ordinary facet, and nothing is reserved.
 7. **A `one` facet in a request.**
    - More than one value is refused with `422 environment_value_cardinality`.
    - Repeated `env` entries for one facet are united, then validated.
