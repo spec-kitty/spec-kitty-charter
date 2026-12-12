@@ -200,9 +200,9 @@ rules:
   # DM-01M6TV6VDNHNCVWRHHC74WATV0). The rule is
   # written by shape, not by operationId.
   fingerprint-on-verified-reads:
-    description: The 200 of every GET other than /, /openapi.yaml, /offering/kinds, the activation document and closure reads and the registration status declares Charter-Source-Fingerprint with required true (#175).
+    description: The 200 of every GET other than /, /openapi.yaml, /offering/kinds, the list of activations, the activation document and closure reads and the registration status declares Charter-Source-Fingerprint with required true (#175).
     severity: error
-    given: "$.paths[?(@property != '/' && @property != '/openapi.yaml' && @property != '/offering/kinds' && @property != '/activations/{activationId}' && @property != '/activations/{activationId}/packs' && @property != '/pack-registrations/{registrationId}')].get.responses['200'].headers"
+    given: "$.paths[?(@property != '/' && @property != '/openapi.yaml' && @property != '/offering/kinds' && @property != '/activations' && @property != '/activations/{activationId}' && @property != '/activations/{activationId}/packs' && @property != '/pack-registrations/{registrationId}')].get.responses['200'].headers"
     then:
       - field: Charter-Source-Fingerprint
         function: truthy
@@ -219,7 +219,7 @@ rules:
   # answer, not the root's, the contract document's or the kind taxonomy's, not a shared component response. Only a GET answers a
   # verified read, so a HEAD, OPTIONS or TRACE answer declares it no more than a write's does.
   fingerprint-only-on-verified-reads:
-    description: Only the 200 of a verified read declares Charter-Source-Fingerprint; no write, refusal, root (/), /openapi.yaml, /offering/kinds, activation document, closure read or registration status answer or shared response does (#175).
+    description: Only the 200 of a verified read declares Charter-Source-Fingerprint; no write, refusal, root (/), /openapi.yaml, /offering/kinds, list of activations, activation document, closure read or registration status answer or shared response does (#175).
     severity: error
     given:
       - "$.paths[*][put,post,delete,patch,head,options,trace].responses[*].headers"
@@ -227,6 +227,7 @@ rules:
       - "$.paths['/openapi.yaml'].get.responses[*].headers"
       - "$.paths['/'].get.responses[*].headers"
       - "$.paths['/offering/kinds'].get.responses[*].headers"
+      - "$.paths['/activations'].get.responses[*].headers"
       - "$.paths['/activations/{activationId}'].get.responses[*].headers"
       - "$.paths['/activations/{activationId}/packs'].get.responses[*].headers"
       - "$.paths['/pack-registrations/{registrationId}'].get.responses[*].headers"
