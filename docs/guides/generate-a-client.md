@@ -300,6 +300,10 @@ a `String`. A plain HTTP fetch works in any language (Step 1, "From a running se
 This repository's own Java client applies the same options in its build, and opens the closed objects with a
 normalizer instead of the script.
 
+The build also generates the Python client of Step 4, with the same generator, options and enum template. Its service
+workflow runs that client against the service it built ([Building the service](/guides/service-build/#the-java-client)),
+so the Python steps are checked on every change to the contract or the service.
+
 With `containerDefaultToNull=true`, the getter of an optional list that is absent returns `null` instead of `[]` in
 every client model, for example `ActivationChange.getDropped()` and `CharterRefusal.getViolations()`. Check for `null`
 where you iterated such a list without a check.

@@ -77,6 +77,7 @@ How to build the charter service and run every check CI runs.
 | `:charter-api:validateContract` | The split OpenAPI document parses and validates |
 | `:charter-api:generateContract` | Spring interfaces and DTOs are generated; controllers that drift from the contract fail to compile |
 | `:client-java:check` | The Java client is generated from the contract bundle and compiles for Java 21; `ProblemDetails` passes every gate and its tests; two generations are byte-identical ([The Java client](#the-java-client)) |
+| `:client-java:generatePythonClient`, service job check | The Python client of [Generate your own client](/guides/generate-a-client/#step-4-generate-a-python-client) is generated with the guide's generator, options and enum-template change, and the service workflow's `jar` job runs the probes of `scripts/ci/generated-client/exercise.py` through it against the jar it built ([The Java client](#the-java-client)); `HowToTest` holds the page's Python options, package name and enum-template change to the build's |
 | `:<module>:spotlessCheck` | Hand-written main and test sources are formatted by palantir-java-format |
 | `:<module>:checkstyleMain`, `checkstyleTest` | The Checkstyle rules in `config/checkstyle/checkstyle.xml`, the complexity limits among them ([below](#exceptions-to-a-gate)); any violation fails |
 | `:<module>:compileJava` | `-Xlint:all -Werror`, Error Prone, and NullAway on `@NullMarked` code (test sources get Error Prone without NullAway) |
@@ -758,6 +759,13 @@ The nightly SonarCloud report does not cover `client-java`: `sonar.yml` names th
 - **Gates:** generated sources sit in their own source set, `generated`, outside the gates. The one hand-written class,
   `ProblemDetails.from(ApiException)`, reads an error body as the contract's `Problem` and keeps every gate.
 - **Reproducible:** `checkClientReproducible` generates a second time and fails unless the sources are identical.
+- **The Python recipe, checked:** `:client-java:generatePythonClient` generates the Python client of
+  [Generate your own client](/guides/generate-a-client/#step-4-generate-a-python-client) with the same generator,
+  options and enum-template change (`PythonEnumTemplate` patches the pinned generator's template). `HowToTest` holds the
+  page's Python options, package name and enum-template change to the build's. The service workflow's `jar` job installs the client with its dependencies
+  pinned by hash (`scripts/ci/generated-client/requirements.txt`) and runs
+  `scripts/ci/generated-client/ci-check.sh`: the probes of `exercise.py` against the jar it built, over the
+  example packs. Nothing Python is published.
 
 Never edit generated code: change the contract, and the next build regenerates the client. The coordinates are group
 `ai.speckitty.charter`, artifact `charter-client`, package `ai.speckitty.charter.client`, version the contract's
