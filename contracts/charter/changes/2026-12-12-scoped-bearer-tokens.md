@@ -22,3 +22,15 @@
   deployer for a token holding the scopes it calls (`offering:read activation:read` to consult, plus
   `activation:compose` and `activation:modify` to manage a project's active charter), or use `charter.token`, which
   holds every scope.
+- The contract scenarios follow (ADR-0087). New `scopes.feature`: the suite's scoped tokens (`reader`, `publisher`,
+  `modifier`, `composer`, configured through `charter.scoped-tokens`) call what their scopes cover and are refused the
+  rest with `403 scope_missing`, before any lookup and before the 503 of switched-off registration.
+  `every-operation.feature` gains the outline "<operation> with a token that lacks its scope <scope> is a 403
+  scope_missing", one row per scoped operation (76). The step "without the worktree token" is renamed "without a
+  token", in `SecuritySteps` and the archive upload step, with no alias; new steps: `Given I use the token "<name>"`,
+  `When I <method> "<path>" with the token "<name>"` (also `... and the header "<name>": "<value>"`) and
+  `Then the response asks for the scope "<scopes>"`. Retitled or reworded for the token's new name, with no change to
+  what they assert: `root.feature` ("The root needs a token"), `offering.feature` ("The offering needs a token"),
+  `security.feature` (its feature description and wrong-token value), `activation-register-guards.feature`,
+  `registration/whole-pack-registration.feature` and `journeys/journey-10-host-centrally.feature`. `errors.feature`
+  lists `scope_missing` among the raised codes.

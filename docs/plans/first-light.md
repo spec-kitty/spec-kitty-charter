@@ -163,7 +163,9 @@ Run `pack-doctor` under `LC_ALL=C.UTF-8`.
 
 **Service settings.**
 
-- `CHARTER_WORKTREE_TOKEN` in the environment, read from a mode-600 file made with `openssl rand -hex 32`.
+- `CHARTER_TOKEN` in the environment, read from a mode-600 file made with `openssl rand -hex 32`. It holds every
+  scope; a read-only agent can be given a scoped token instead
+  ([ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/)).
 - Launched under `env -i` with only `HOME`, `PATH`, `LANG=C.UTF-8`, `TZ=UTC` and the token, so a user's
   `SERVER_*`, `SPRING_*` or `CHARTER_*` variables (`SPRING_PROFILES_ACTIVE=container` would bind
   `0.0.0.0:8080`) cannot override the flags.

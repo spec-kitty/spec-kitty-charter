@@ -148,7 +148,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     And the field at "/config/packs" holds exactly 1 item
     And the field at "/config/selected/directive" holds exactly 2 items
 
-  Scenario: A compose token establishes an activation but cannot change its selections
+  Scenario: A compose token establishes an activation but cannot change what it selects or excludes
     Given I use the token "composer"
     When I PUT "/activations/a-2" with the body:
       """
@@ -168,6 +168,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     When I DELETE "/packs/no-such-pack" with the token "reader"
     Then the response status is 403
     And the problem code is "scope_missing"
+    And the response asks for the scope "offering:publish"
     When I GET "/pack-registrations/01ARWG13C000000000000000RG" with the token "reader"
     Then the response status is 403
     And the response asks for the scope "offering:publish"
@@ -232,3 +233,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 200
     When I PUT "/packs/acme" with the archive "acme"
     Then the response status is 202
+    When I PUT "/activations/a-3" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
+      """
+    Then the response status is 201
+    When I GET "/activations/a-3"
+    Then the response status is 200

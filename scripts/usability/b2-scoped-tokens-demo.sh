@@ -148,7 +148,7 @@ S2B=$(call publisher GET /activations/nothing-here)
 C2B=$(jq -r '.code // empty' "$WORK/body.json")
 show "GET /activations/nothing-here (publisher)" "$S2B"
 
-echo "== 3. the local token establishes an activation over built-in and org-base"
+echo "== 3. the local token establishes an activation over org-base (and built-in, which org-base depends on)"
 S3=$(call local POST /activations application/json \
     '{"schemaVersion":2,"packs":[{"packId":"org-base"}]}')
 [[ $S3 == 201 ]] || { echo "error: create answered $S3: $(cat "$WORK/body.json")" >&2; exit 4; }
@@ -197,7 +197,8 @@ check "publisher activation read: 403 scope_missing before the lookup" \
 check "consumer reads the offering, with acme in it" "$([[ $S4A == 200 && $HAS_ACME == true ]] && echo true || echo false)"
 check "consumer reads the registered directive and the activation" \
     "$([[ $S4B == 200 && $S4C == 200 ]] && echo true || echo false)"
-check "modifier selects within the closure: 200" "$(is "$S5A" 200)"
+check "modifier selects within the closure: 200, and DIRECTIVE_038 is selected" \
+    "$([[ $S5A == 200 && $(jq -r 'index("DIRECTIVE_038") != null' <<<"$SELECTED_AFTER") == true ]] && echo true || echo false)"
 check "modifier re-points the packs: 403 scope_missing, asks for activation:compose" \
     "$([[ $S5B == 403 && $C5B == scope_missing && $W5B == 'Bearer error="insufficient_scope", scope="activation:compose"' ]] && echo true || echo false)"
 check "the activation's packs are unchanged" "$(is "$PACKS_AFTER" '["org-base"]')"
