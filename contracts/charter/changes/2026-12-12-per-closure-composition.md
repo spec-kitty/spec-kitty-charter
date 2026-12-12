@@ -7,10 +7,13 @@
     `422 activation_invalid` with a violation at `/packs`; "absent means every configured pack" is gone, and a stored
     activation file without `packs` is a corrupt store. Send the activation's root packs explicitly: their
     `depends_on` and `parent_pack` closure still resolves deterministically, and registering another pack never
-    changes what the activation builds on.
-  - `createActivation` and `replaceActivation` answer `pack_sibling_conflict` with `422` when the packs they name do
-    not compose together (B3-5), under the condition the `x-refusal` operations map already states for them (#722):
-    every create names its packs, so it always proposes them; a replace that keeps the stored packs keeps `500`. The
+    changes what the activation builds on. Operators must add `packs` to any stored activation file that lacks it:
+    until #738 lands, such a file also makes `deletePack` fail closed with `500`, since the removal cannot read the
+    activation to judge whether it names the pack.
+  - `createActivation` and `replaceActivation` answer `pack_sibling_conflict` with `422` whenever the packs they name
+    do not compose together (B3-5), a replace that keeps the stored packs included. This supersedes #722's `500` for
+    that case: the `x-refusal` entry of `pack_sibling_conflict` declares `422` on both operations with no `otherwise`.
+    The other composition codes keep #722's condition (`422` when the write proposes the packs, `500` otherwise). The
     other activation writes and every read keep `500`.
   - `getOffering` judges each configured pack over its own closure (B3-3). `Offering.packs` lists the packs whose
     closure composes, and the new required member `Offering.refusedClosures` (`OfferingRefusedClosure`: `root`,
@@ -24,6 +27,8 @@
     of every configured pack (B3-1). A pack outside that closure never refuses the write: two unrelated packs that
     define one id no longer answer `422 pack_sibling_conflict` to it, and a bare `to` only such a pack holds is
     external. A closure of the pack that does not compose still refuses the write with its composition code.
-  - `deletePack` moves from ready to held in `scenarios/switch-gate.yaml` for its declared `422`: with explicit roots,
-    every closure that holds the pack names it or a dependent, so the removal answers `409 pack_has_dependents` first,
-    and no activation that lists no packs remains to reach the strict compose.
+  - `deletePack` no longer declares `422`, and no `x-refusal` entry lists it: its dependents
+    (`RemovalDependents`, `409 pack_has_dependents`) are what guard the removal. With explicit roots, a closure that
+    holds the pack is rooted at it or at a pack that reaches it over `depends_on` or `parent_pack`, and each is a
+    dependent, so a removal with no dependent leaves no closure to compose without it. The dry run's `PackImpact`
+    is refused with `409` only. `deletePack` is ready in `scenarios/switch-gate.yaml`.

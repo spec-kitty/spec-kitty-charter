@@ -67,8 +67,8 @@ public class RefusalHandler {
     /**
      * The operations that judge a write over the closures a pack joins and refuse it synchronously: the per-artifact
      * writes (a directive, a paradigm, a styleguide and a toolguide, each created and put), the relationship write and
-     * the three {@code DELETE}s, the pack's own among them (IC-15; operator ruling DM-01M6VG6GC40AKYYFRR35SV8HVW;
-     * ADR-0081 D8).
+     * the artifact and relationship {@code DELETE}s (IC-15; operator ruling DM-01M6VG6GC40AKYYFRR35SV8HVW). A pack's own
+     * {@code DELETE} is guarded by its dependents alone (409, ADR-0081 D7): with none, no closure holds the pack.
      */
     private static final List<String> IMPACT_CHECKED_WRITES = List.of(
             "registerPackDirective",
@@ -80,7 +80,6 @@ public class RefusalHandler {
             "registerPackToolguide",
             "putPackToolguide",
             "putPackRelationship",
-            "deletePack",
             "deletePackArtifact",
             "deletePackRelationship");
 
@@ -134,6 +133,16 @@ public class RefusalHandler {
         // the packs (statusOf, PROPOSING_WRITES, #722); the slot check judges the document.
         ACTIVATION_WRITES.forEach(operation ->
                 byOperation.put(operation, Map.of(RefusalCode.PROMPT_SLOT_MISSING, HttpStatus.UNPROCESSABLE_CONTENT)));
+        // The create and the replace name the activation's root packs, so packs of them that do not compose together
+        // are the request's fault in every case, a replace that keeps the stored packs included (ruling B3-5, #704):
+        // pack_sibling_conflict is 422 there without #722's condition.
+        PROPOSING_WRITES.forEach(operation -> byOperation.put(
+                operation,
+                Map.of(
+                        RefusalCode.PROMPT_SLOT_MISSING,
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        RefusalCode.PACK_SIBLING_CONFLICT,
+                        HttpStatus.UNPROCESSABLE_CONTENT)));
         return Map.copyOf(byOperation);
     }
 

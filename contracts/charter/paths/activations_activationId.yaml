@@ -69,9 +69,9 @@ put:
     satisfies, and a locked artifact is never satisfied by an override (operator ruling Q9, research R12); an unknown
     pack, kind or artifact is 422 with violations. packs is required (ruling B3-4, #704): a body without it is 422
     activation_invalid at /packs, so an activation always names its root packs and registering another pack never
-    changes what it builds on. Packs the body proposes that do not compose together, such as two packs of one level
-    that define one artifact with no overrides edge settling it, are 422 pack_sibling_conflict naming them (ruling
-    B3-5, under the condition of #722 below); nothing is stored. Both If-Match and If-None-Match on one request is 400, and so is an
+    changes what it builds on. Packs the body names that do not compose together, such as two packs of one level that
+    define one artifact with no overrides edge settling it, are 422 pack_sibling_conflict naming them in every case,
+    a replace that keeps the stored packs included (ruling B3-5); nothing is stored. Both If-Match and If-None-Match on one request is 400, and so is an
     If-None-Match other than * (a malformed precondition); so is an If-Match that is neither * nor one quoted sha256 tag
     (the revision or the getActivation tag), and an id outside the declared pattern. A body over 1 MiB, an unknown
     member or a null is 422 activation_invalid. A body that sends activatedKinds or missionTypes is 422
@@ -91,7 +91,8 @@ put:
     on a required artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does.
     A replace that names packs other than the stored document's, to a closure that does not compose (a pack
     composition code, profile_enhancement_drops_field or a layer-merge code), is 422 with that code and its packs,
-    since the request proposed it (#722); a replace that keeps the stored packs keeps the code's own 500. A
+    since the request proposed it (#722); a replace that keeps the stored packs keeps the code's own 500, except
+    pack_sibling_conflict, which is 422 in every case (ruling B3-5). A
     stored document an offering change made stale is served as stored on read (ADR-0059 D4). Without If-Match the write
     is judged against the document it replaces, read just before the write and compared on write; when another writer
     changes the activation in between, it is judged again from a fresh read, up to eight times, and when every attempt
