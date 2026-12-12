@@ -9,6 +9,7 @@ import ai.speckitty.charter.kernel.config.StartupRefusal;
 import ai.speckitty.charter.packs.application.RegistrationJobs;
 import ai.speckitty.charter.packs.infra.api.RegistrationProperties;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
+import ai.speckitty.charter.packs.infra.storage.ConfigRootLock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -118,8 +119,8 @@ class RegistrationWiringStagingTest {
         RegistrationWiring.RegistrationStagingRoot staging =
                 new RegistrationWiring.RegistrationStagingRoot(temporary.resolve("staging"));
 
-        try (RegistrationWiring.SweepRunner sweep =
-                wiring.stagingSweeper(staging, rootAt(root), mock(RegistrationJobs.class), Clock.systemUTC())) {
+        try (RegistrationWiring.SweepRunner sweep = wiring.stagingSweeper(
+                ConfigRootLock.none(), staging, rootAt(root), mock(RegistrationJobs.class), Clock.systemUTC())) {
             assertThat(sweep).isNotNull();
         }
 
@@ -138,8 +139,8 @@ class RegistrationWiringStagingTest {
                     wiring.registrationStagingRoot(new RegistrationProperties(false, null), noRoot);
             // A sweep that starts sweeps once before it returns (StagingSweeper.start), so what it would remove is gone
             // by the time the runner is handed back; the next sweep is five minutes away.
-            try (RegistrationWiring.SweepRunner sweep =
-                    wiring.stagingSweeper(staging, noRoot, mock(RegistrationJobs.class), Clock.systemUTC())) {
+            try (RegistrationWiring.SweepRunner sweep = wiring.stagingSweeper(
+                    ConfigRootLock.none(), staging, noRoot, mock(RegistrationJobs.class), Clock.systemUTC())) {
                 assertThat(sweep).isNotNull();
             }
         } finally {
