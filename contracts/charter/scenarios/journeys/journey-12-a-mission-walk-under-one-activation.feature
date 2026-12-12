@@ -98,10 +98,6 @@ Feature: Journey 12 — a team walks a whole mission under one activation
       | tasks-packages | on demand   |
       | retrospect     | on demand   |
 
-  # @WIP until slice F (#537, PR #567) adds the example packs' action nodes: built-in declares an action node for 5 of
-  # software-dev's 13 steps (specify, plan, tasks, implement, review), so the other 8 answer action_not_found. Whoever
-  # merges second drops the tag and closes #572.
-  @WIP
   Scenario: Every step comes with the context and prompt to act on
     When the team walks every step of the mission type "software-dev"
     Then every step has an action context that links each item in force to its body

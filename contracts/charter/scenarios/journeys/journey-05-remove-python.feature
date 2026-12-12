@@ -28,6 +28,7 @@ Feature: Journey 05 — We Hate Snakes LLC removes the Python artifacts
     And the field at "/toolguide/tool" is "pytest"
     And the field at "/toolguide/guide" starts with "# How to use pytest"
 
+  # Qualified 2026-12-12: (b) a removal entry has no shape: policy.yaml is closed and ADR-0030 decision 7 leaves it to a later record (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: Removing one Python toolguide leaves the rest of the pack in the offering
     Given the pack "qa" offers the toolguides "pytest" and "git"
@@ -35,6 +36,7 @@ Feature: Journey 05 — We Hate Snakes LLC removes the Python artifacts
     Then the toolguide "pytest" is not in the offering
     And the toolguide "git" is in the offering
 
+  # Qualified 2026-12-12: (b) a removal entry has no shape: policy.yaml is closed and ADR-0030 decision 7 leaves it to a later record (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: Removing a locked Python artifact is refused
     Given the org pack "qa" locks the styleguide "python-style"
