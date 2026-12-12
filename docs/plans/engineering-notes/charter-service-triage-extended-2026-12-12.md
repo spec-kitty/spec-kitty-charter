@@ -78,7 +78,7 @@ and **[proposed]**. Two more are added: **[historical]** for a past decision or 
   - the main code is about 132,000 lines, of which `packs` is about 83,000 (63%);
   - seven `packs` and `activations` classes exceed 1,000 lines;
   - `packs.infra.storage` held 51% of the hotspot score on 2026-11-25;
-  - the governance overhead is heavy: 86 decision records and a long process charter.
+  - the governance overhead is heavy: 85 decision records and a long process charter.
 
   The hexagonal slices and the ArchUnit gate hold the boundaries. The weight sits in one module and in
   relation semantics spread across several walkers (first page, T7 and T22).

@@ -67,3 +67,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [Charter service triage, extended, 2026-12-12](/plans/engineering-notes/charter-service-triage-extended-2026-12-12/) —
   Charter judged on its own terms rather than against core: independent capability, collaboration readiness, the
   core-derived mechanisms it still carries, and every open issue classified by what it needs.
+- [Charter transfer section, 2026-12-12](/plans/engineering-notes/charter-transfer-section-2026-12-12/) — the Charter
+  part of the consolidated research transfer: original intent and lineage, the current implementation with its code
+  paths and contract examples, and the engineering and assurance findings, written to stand alone.
