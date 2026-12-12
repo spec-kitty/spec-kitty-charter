@@ -21,8 +21,10 @@ audience:
 - **Gradle wrapper.** `gradle-wrapper.properties` carries `distributionSha256Sum` for Gradle 9.8.1. The sum was
   taken from `services.gradle.org`, matched against `gradle.org/release-checksums/`, and matched again against a
   fresh download.
-- **Docs lint tools.** cspell 9.2.0 and markdownlint-cli2 0.18.1 install with `npm ci` from
-  `tools/docs-lint/package-lock.json`, not `npx --yes`. The versions are unchanged.
+- **Docs lint tools.** cspell 9.2.0 and markdownlint-cli2 install with `npm ci` from
+  `tools/docs-lint/package-lock.json`, not `npx --yes`. markdownlint-cli2 moved from 0.18.1 to 0.24.2 the same day,
+  which clears the npm advisories of 0.18.1's dependencies (js-yaml, markdown-it). Its new rule MD060 (table column
+  style) is off, so the lint result is unchanged.
 - **How to bump either:** [Change a dependency](/guides/service-build/#change-a-dependency).
 
 Artifact signatures (`verify-signatures=false`) and the JDK download stay as they were; #701 keeps them open.
