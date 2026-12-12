@@ -30,7 +30,7 @@ How the service runs: the deployer decides who starts it, what it serves and how
 
 > **Status:** design only, from core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) ("Service boundary") and the sibling model in core ADR [`2026-10-01-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md) (the Mission Status Read API). The launcher, failure, handshake and freshness rules below are provisional decisions of 2026-10-19 ([ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/)). Since 2026-12-12 [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/) makes the lifecycle the deployer's choice; the per-worktree daemon is one supported arrangement. [What the labels mean](/#status).
 
-This page describes the **local** deployment option. [ADR-0034](/adr/0034-local-and-hosted-deployment-options/)
+Apart from [Deployment arrangements](#deployment-arrangements), this page describes the **local** deployment option. [ADR-0034](/adr/0034-local-and-hosted-deployment-options/)
 adds a **hosted** option: the CLI calls a configured endpoint with a standard login token and fails
 closed when it is unreachable. Its container configuration is decided in
 [ADR-0041](/adr/0041-containerized-configuration-model/) (the `container` profile); its login flow
@@ -110,7 +110,7 @@ and compiled state belong to one worktree and are never shared implicitly.
 
 ## One writer per pack
 
-Only one process writes a pack: the service daemon of its worktree. Several writer processes over one
+Only one process writes a pack: the one service over its configuration root. Several writer processes over one
 pack are not supported. The [design notes](/plans/pack-ecosystem-design-notes/#lower-impact-items-defaults-for-the-formalization-pass)
 recorded that as the default for [#183](https://github.com/spec-kitty/spec-kitty-charter/issues/183), and the
 operator confirmed it on 2026-11-02. ADR-0053 does not name #183. Its decision 24 takes only ADR-0050's
@@ -160,7 +160,8 @@ the service runs as a **daemon**, in CI too: started on first use in a worktree,
 after an idle period and when the worktree is removed. Because the seam receives only an
 endpoint and a credential, the launcher can change later without touching the seam. A daemon
 started by the CLI reopens the trust question core settled for the dashboard; the binding
-rules below are how this one is scoped to its worktree.
+rules below are how this one is scoped to its worktree in that arrangement, and ADR-0086 decision 3 makes that
+scope the local profile's default, not a condition of every deployment.
 
 ## Binding and access
 
@@ -169,7 +170,7 @@ rules below are how this one is scoped to its worktree.
   judged), is refused with 403. The `Origin` check alone would not stop DNS rebinding.
   Loopback-only HTTP is intended; do not change it to HTTPS in response to a static-analysis
   finding.
-- Every request carries the per-worktree bearer token, on every operation including `/info`. A
+- Every request carries the bearer token (per worktree in the launcher arrangement), on every operation including `/info`. A
   missing, malformed or wrong token is a 401 with `WWW-Authenticate: Bearer`. The guard runs
   first, before any file is read, so an unknown path is a 401 and not a 404.
 - The service refuses to start without a token of at least 32 characters, unless
@@ -189,7 +190,7 @@ rules below are how this one is scoped to its worktree.
   `Charter-Source-Fingerprint`, once, and no refusal does. The seam refuses a service whose
   `major.minor` does not match the contract it was built against.
 - The MCP adapter does not ship until a decision defines who may call it and how; the
-  expected answer reuses this model (loopback, Host check, worktree-scoped token). First Light
+  expected answer reuses this model (loopback, Host check, a token worktree-scoped by default). First Light
   puts a minimal read-only agent script first and decides on an adapter after use (operator,
   2026-12-01).
 
@@ -236,7 +237,7 @@ together, so there is no Python fallback at any point.
 | Situation | Behavior |
 |---|---|
 | Service not running, unreachable or too slow | The command fails with a named error and a remedy, and exits non-zero |
-| Service answers for another worktree | Refused: identity is checked on every call |
+| Service answers for another worktree than the client expects | Refused: identity is checked on every call |
 | Contract version does not match | Refused by the seam, naming both versions |
 | Inputs changed since the graph was built | Rebuild, or refuse with `stale_input`; never answer from the old graph |
 | Missing or wrong token (401), or a browser request (403) | A transport failure, not a refusal |
