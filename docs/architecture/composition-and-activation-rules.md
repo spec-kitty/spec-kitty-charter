@@ -1349,7 +1349,7 @@ tests this rule named are gone; the place rule is unchanged for the other reads.
 on `If-None-Match` answers `304` with no body.
 An effective answer changes with the document or the packs of its closure, and nothing else. `query` is the normalized
 `kind`, `state`, cursor and page size, so each representation has its own tag; the graph's `read` has no query, and the context's is
-`(mt, a, depth)`. `getActivation`'s tag has the same
+`(mt, a, depth)`; the list, item and context reads add the lens (I-1). `getActivation`'s tag has the same
 recipe with no query; an activation write's `If-Match` takes `*`, `rev(D)` or that tag, and a closure tag that no
 longer matches is `412`.
 *Source:* ADR-0059 D5 and its amendment of 2026-11-08; research R5; decisions `01M6Y11E55YP5TG1EJ1MDKCFRP`,
@@ -1367,6 +1367,10 @@ context a required `tensions` member, under an unchanged revision and closure fi
 *Amended 2026-12-12 (#707, #713, ADR-0078 decision 4 as amended):* the domain separator is
 `"charter-effective-read\0v5\n"`. `v4` was released (contract 0.2.0-rc.3), and the profile selections now answer
 another body for the same inputs: a role pinned to a human keeps human-performed candidates only and never falls back.
+The same `v5` carries I-1 (applicable environments, ADR-0070): the effective list, the effective item and the action
+context answer each conditioned item's `applicability`, the read's `environment` and the `inapplicable` index, and
+their `query` gains the read's lens, the resolved `env` and the `include` (the empty lens when the read states
+nothing), so one tag never serves two environments. Both changes move the domain once, together.
 **Built (slice C).** *Pinned by:* `EffectiveTagTest` (`theContextTagOfAFixedInputIsAFixedLiteral`,
 `thePromptHasATagOfItsOwnPerStepThatMovesWithTheClosureAndNotWithAPackOutsideIt`),
 `ClosureQueriesTest.theClosureFingerprintIsTheSameWhateverOrderThePacksAreConfiguredIn`, `EffectivePromptDeterminismTest`
