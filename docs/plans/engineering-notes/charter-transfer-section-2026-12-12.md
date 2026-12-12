@@ -354,7 +354,8 @@ flowchart LR
   - a filesystem source;
   - a git source, which runs the host `git` binary (2.50.1 or later), without JGit or a work tree.
 
-  Registration is off by default (`charter.registration.enabled`), and so is each source.
+  Registration is off by default (`charter.registration.enabled`), and so is each source. *Corrected 2026-12-12,
+  from the code:* an archive is registered with `PUT /packs/{packId}`, and `POST /packs` takes the other sources.
 - **A registration replaces the whole pack** (ADR-0065). It has a dry run, a version order in which a replacement
   must move forward, and removal (ADR-0081) [documented].
 - **Real packs register as they are** (ADR-0073). Pack content is never rewritten by the service [documented].
@@ -366,7 +367,8 @@ flowchart LR
 - **The catalogue** is `GET /offering`, with every configured pack, and `GET /offering/kinds` [verified: rc.3 run;
   on an empty configuration root, `packs` is `[]`].
 - **Validation at registration** runs the closure and schema rules, refusing with `422` and stable codes
-  [documented]. The same rules run offline in `pack-doctor` (ADR-0075) [verified by First Light: 0 violations over
+  [documented]. *Corrected 2026-12-12, from the code:* the mutability gate answers `409`, and a read answers
+  `override_not_permitted` as `500`. The same rules run offline in `pack-doctor` (ADR-0075) [verified by First Light: 0 violations over
   19 open-packs packs at `1c8959f2`, 2026-12-01].
 
 ### D.2 Pack composition and dependencies
@@ -555,12 +557,16 @@ sequenceDiagram
 ### D.6 Contextual and action-specific traversal
 
 - **Read** [documented]: `GET /activations/{id}/mission-types/{missionType}/actions/{action}/context{?depth}`. It
-  answers the artifacts that apply to one action, with `appliesThrough`, `relation`, `via` and `hops` (DIV-105), and
-  the `tensions` in force. The prompt read is `…/prompt`.
+  answers the artifacts that apply to one action, with `appliesThrough` (action, mission type or project), and the
+  `tensions` in force. The prompt read is `…/prompt`. *Corrected 2026-12-12, from the code and an experiment:* the
+  HTTP context does **not** carry `relation`, `via` or `hops`. The walk computes them and `ClosureViewSession.contextOf`
+  drops them; DIV-105's fields belong to the offering walk, which no HTTP operation exposes.
 - **"Context" is the mission type and action.** The other inputs are the activation's selections and its language
   filter. No other environmental force is an input [inspected: `EffectiveSet.queryOf`].
 - **Applicability** [verified by First Light A1, G9; documented]:
-  - the only structured filter is `applies_to_languages` (with `framework` on profile selection, ADR-0078 d1);
+  - the only structured filter is `applies_to_languages` (with `framework` on profile selection, ADR-0078 d1). It is
+    evaluated in in-force resolution from the activation's `languages`. *Added 2026-12-12:* locked and required-floor
+    items bypass it (`InForceResolution.java:166-180, 350-362`);
   - an edge's `when` is prose, accepted, and evaluated by no read;
   - a node with no action in the graph answers `404 action_not_found` (DIV-101).
 - **Cost** [verified by A1, G12]. An action context of 71 artifacts took 71 more reads, about 20 s, to fetch their
@@ -568,14 +574,20 @@ sequenceDiagram
 
 ### D.7 Profile resolution
 
-Selection is deterministic and documented in ADR-0032 d3 and ADR-0078 d2:
+Selection is deterministic and documented in ADR-0032 d3 and ADR-0078 d2. *Corrected 2026-12-12:* the contract and
+the code have ten steps, not the five first summarized here:
 
-1. every filter first, `language` and `framework` included;
-2. role fit: a primary role beats an alt-role;
-3. specialization: the most specialized profile that fits, by its `specializes_from` lineage and then its
-   `routing-priority`;
-4. the pack's declared fallback, marked as a fallback;
-5. otherwise, not found.
+1. `generic` is refused, and `operator` never falls back;
+2. a role pin keeps the pinned profile and its specializations;
+3. a human-performed profile stays only for `operator`, or when pinned;
+4. role fit: primary or alt-role;
+5. environment fit (`language`, `framework`), judged only for a specialization whose `specializes_from` parent is in
+   force;
+6. tier: primary beats alt;
+7. the longest in-force specialization chain;
+8. `routing-priority`;
+9. ties are all returned;
+10. otherwise the declared fallback, or else not found.
 
 Role pins in `policy.yaml` `role_pins` are tighten-only. `performer: agent | human` marks a human-only role.
 

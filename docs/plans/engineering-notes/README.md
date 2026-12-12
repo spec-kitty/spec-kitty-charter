@@ -70,3 +70,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [Charter transfer section, 2026-12-12](/plans/engineering-notes/charter-transfer-section-2026-12-12/) — the Charter
   part of the consolidated research transfer: original intent and lineage, the current implementation with its code
   paths and contract examples, and the engineering and assurance findings, written to stand alone.
+- [Charter machinery and functional structure, 2026-12-12](/plans/engineering-notes/charter-machinery-e2-2026-12-12/) —
+  strand E2 of Operation Enlightened Kitty: the eleven capabilities traced to code, their pure core and what needs
+  storage or transport, seven experiments on resolution independent of the recipe, and where E1's applicable
+  environments can plug in.
