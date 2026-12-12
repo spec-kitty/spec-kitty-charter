@@ -264,9 +264,9 @@ it costs a `0.3.0`.
 
 | Work | State |
 | --- | --- |
-| #703 Gradle wrapper sum, pinned docs tools | Qualified; gate green; ready for review |
-| #706 markdownlint-cli2 0.24.2 (clears the high advisories) | Stacked on #703; reviewed; gate green; ready for review |
-| #708 GraalVM archive pinned, verified on every run, cached | Draft; cache-miss run green on four targets; cache-hit run next |
+| #703 Gradle wrapper sum, pinned docs tools | Being landed by the operator's session, with #706 folded in (merge on green authorised) |
+| #706 markdownlint-cli2 0.24.2 (clears the high advisories) | Folded into #703 by the operator and closed |
+| #708 GraalVM archive pinned, verified on every run, cached | Ready for review; gate green; cache-miss and cache-hit runs green on four targets |
 | #705 Docs aligned with ADR-0084 and ADR-0085 | Draft; gate green after a fix |
 | #704 Collision defect | Filed; design choice referred |
 | #127 Compatibility assessment | With the Architect; shared with E7 |

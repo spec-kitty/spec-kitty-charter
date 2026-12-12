@@ -125,6 +125,10 @@ short-lived lint process has nothing to reach. markdown-it is not even reached b
 **Reading [interpretation]:** #706 adds no guarantee the release depends on. It removes the advisory noise. It is
 reviewed, and its lint result is identical. It costs a version bump that adopts no new rule.
 
+**Overtaken, 2026-12-12 (12:14 UTC):** the operator folded #706 into #703 (commit `e7fa4e29f`) and closed #706; #703 is
+being landed by the operator's session. That is option (a) below. The assessment stays as the record of the guarantees
+it rests on.
+
 **Options for the decision:**
 
 - **(a)** Merge it, as tool hygiene.
