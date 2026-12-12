@@ -76,7 +76,7 @@ properties:
   inapplicable:
     type: array
     description: >-
-      The index of the in-force items of the whole set, every page alike, that the read marks inapplicable, in the
+      The index of the in-force items of the set the query filters (kind, state), every page alike, that the read marks inapplicable, in the
       set's order. They stay in items with their state: inapplicable never means out of force (D4).
     items:
       $ref: InapplicableItem.yaml

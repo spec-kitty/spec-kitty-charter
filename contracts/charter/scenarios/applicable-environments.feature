@@ -1,5 +1,6 @@
-# I-1: applicability marked in the environment of a read (D1 to D4, A1). The built-in example pack declares the facet
-# language and conditions the tactic adversarial-qa-handoff on it (any_of java, python). Every read is over one
+# I-1: applicability marked in the environment of a read (D1 to D4, A1). The built-in example pack declares the facets
+# language and activity, and conditions the tactic adversarial-qa-handoff on both (language any_of java, python;
+# activity none_of analysis). Every read is over one
 # unchanged activation: the in-force set does not depend on env, and the marks do.
 
 @contract @activations
@@ -20,9 +21,15 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Then the response status is 200
     And the field at "/state" is "active"
     And the field at "/applicability/outcome" is "undetermined"
-    And the field at "/applicability/open/0/facet" is "built-in::language"
+    And the field at "/applicability/open" holds exactly 2 items
+    And the field at "/applicability/open/0/facet" is "built-in::activity"
     And the field at "/applicability/open/0/reason" is "unstated"
+    And the field at "/applicability/open/1/facet" is "built-in::language"
     When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff?env=language:java"
+    Then the response status is 200
+    And the field at "/applicability/outcome" is "undetermined"
+    And the field at "/applicability/open" holds exactly 1 item
+    When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff?env=language:java&env=activity:implementation"
     Then the response status is 200
     And the field at "/state" is "active"
     And the field at "/applicability/outcome" is "applicable"
@@ -39,6 +46,8 @@ Feature: An effective read marks what applies in the environment it is asked in,
     And the field at "/environment/0/facet" is "built-in::language"
     And the field at "/environment/0/origin" is "request"
     And the field at "/environment/0/classification" is "supplement"
+    And the field at "/inapplicable" holds exactly 1 item
+    And the field at "/inapplicable/0/kind" is "tactic"
     And the field at "/inapplicable/0/artifactId" is "adversarial-qa-handoff"
     When I GET "/activations/a-1/artifacts?kind=tactic&state=active"
     Then the response status is 200

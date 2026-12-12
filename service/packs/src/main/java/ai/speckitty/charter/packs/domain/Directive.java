@@ -221,6 +221,16 @@ public final class Directive implements CharterArtifact {
         return guidance;
     }
 
+    @Override
+    public Optional<Guidance> writtenGuidance() {
+        return Optional.of(guidance);
+    }
+
+    @Override
+    public Optional<Allowances> writtenAllowances() {
+        return Optional.of(allowances());
+    }
+
     /**
      * The directive's allowances in their three states (D10): specified when it lists any, none declared when its author
      * declared none, else unspecified. None declared establishes nothing about what a governing authority can

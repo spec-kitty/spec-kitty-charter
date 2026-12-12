@@ -15,6 +15,7 @@ import ai.speckitty.charter.api.model.ActivationEnvironment;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
+import ai.speckitty.charter.api.model.EnvironmentStatement;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.api.model.OfferingPack;
 import ai.speckitty.charter.api.model.PackPin;
@@ -49,7 +50,7 @@ class ActivationMapperTest {
     void everyMemberReachesTheDocument() {
         ActivationConfig config = new ActivationConfig(2)
                 .packs(List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
-                .environment(new ActivationEnvironment(Map.of("language", List.of("java"))))
+                .environment(new ActivationEnvironment(List.of(new EnvironmentStatement("language", List.of("java")))))
                 .selected(new SelectedArtifacts()
                         .agentProfile(List.of("p2", "p1"))
                         .missionType(List.of("software-dev")))
