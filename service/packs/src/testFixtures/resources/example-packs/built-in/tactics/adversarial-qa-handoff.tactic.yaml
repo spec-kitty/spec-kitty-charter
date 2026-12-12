@@ -30,3 +30,76 @@ notes: Pair with the reviewer profile; the handoff note is the evidence the revi
 applicability:
   - facet: language
     any_of: [java, python]
+  - facet: activity
+    none_of: [analysis]
+considerations:
+  importance:
+    - id: qa-handoff-importance
+      text: The importance of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  enabling_forces:
+    - id: qa-handoff-enabling-forces
+      text: The enabling forces of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  resisting_forces:
+    - id: qa-handoff-resisting-forces
+      text: The resisting forces of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  contraindications:
+    - id: qa-handoff-contraindications
+      text: The contraindications of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  benefits:
+    - id: qa-handoff-benefits
+      text: The benefits of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  disadvantages:
+    - id: qa-handoff-disadvantages
+      text: The disadvantages of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  mitigations:
+    - id: qa-handoff-mitigations
+      text: The mitigations of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  rationale:
+    - id: qa-handoff-rationale
+      text: The rationale of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  qualifications:
+    - id: qa-handoff-qualifications
+      text: The qualifications of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  alternatives:
+    - id: qa-handoff-alternatives
+      text: The alternatives of qa-handoff, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, qa-handoff
+      addresses: [qa-handoff-disadvantages]
+      artefact: directive:DIRECTIVE_010

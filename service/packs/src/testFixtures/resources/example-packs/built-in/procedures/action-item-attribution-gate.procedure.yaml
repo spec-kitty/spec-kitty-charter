@@ -26,3 +26,5 @@ steps:
 applicability:
   - facet: language
     any_of: [markdown]
+  - facet: activity
+    none_of: [analysis]

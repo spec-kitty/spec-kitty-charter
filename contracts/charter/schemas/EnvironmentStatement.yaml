@@ -1,5 +1,5 @@
 title: EnvironmentStatement
-description: One established fact of an activation's environment: a facet and the values the project states for it.
+description: One established fact of an activation's environment, a facet and the values the project states for it.
 type: object
 additionalProperties: false
 required: [facet, values]
