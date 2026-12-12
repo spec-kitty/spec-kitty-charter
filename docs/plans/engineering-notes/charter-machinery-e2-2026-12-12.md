@@ -732,6 +732,89 @@ locked and floor items. Section 3.6 adds both.
 - The plug-point efforts in section 7 are judgments, not estimates.
 - Wayfinder's E1 requirements were not yet available to this record. Section 7 shows capacity, not a design.
 
+## 13. Probes for E1, 2026-12-12
+
+E1 asked for four probes. Their setup:
+
+- the same jar, and copies of the six example packs in a scratch directory (the repository is unchanged);
+- three edits to those copies, made only for these probes:
+  - `styleguide:aggregate-design-rules` gets `applies_to_languages: [java]` and a `scope` edge from
+    `action:software-dev/implement`;
+  - `tactic:architectural-gate-non-vacuity` gets `applies_to_languages: [python]` and is made `locked` in
+    `policy.yaml`;
+- the `default` preset over `built-in`.
+
+The required floor includes `styleguide:boring-code-review` (`[python]`, must-have) and
+`toolguide:efficient-local-tooling` (`[shell]`, must-have). The offering accepted the edited copies; configured packs
+are not checked against their manifest at read time.
+
+| Item | `languages` unset | `["java"]` | `["cobol"]` |
+| --- | --- | --- | --- |
+| `aggregate-design-rules` (`[java]`, selected) | active, `selected` | active, `selected` | **inactive, `language_filtered`** |
+| `boring-code-review` (`[python]`, floor) | active, `required` | **active, `required`** | **active, `required`** |
+| `architectural-gate-non-vacuity` (`[python]`, locked) | active, `locked` | **active, `locked`** | **active, `locked`** |
+| `efficient-local-tooling` (`[shell]`, floor) | active, `required` | **active, `required`** | **active, `required`** |
+| Implement context | 11 items, including all four | 11 | **10**: `aggregate-design-rules` is absent |
+| `skipped.languageFiltered` (context and `/skipped`) | `[]` | `[]` | `[java-jenny, aggregate-design-rules]` |
+
+**What they establish** [observed]:
+
+- **P-a.** A selected artifact that fails the language filter is `inactive` with reason `language_filtered`.
+  - The context read lists it only in `skipped.languageFiltered`, never among its items.
+  - The same bucket is on `/skipped`.
+  - No read exposes the artifact's declared languages beside its state.
+- **P-b.** Floor and locked items that fail the filter stay `active`, with reason `required` or `locked`.
+  - Nothing on any read says that they fail the language condition: there is no flag and no bucket.
+  - A locked item also reports `required: true`.
+  - The obligation stands, and the mismatch is silent.
+- **P-c.** No third state can be represented today.
+  - The states are `active`, `inactive` and `excluded`.
+  - The `reason` enum is closed, with nine values.
+  - The skipped report has fourteen fixed buckets; none means "undetermined" or "fails a condition but stays
+    binding".
+  - Notices exist only on registrations (`activationsAffected`).
+  - [interpretation] The cheapest carrier is two parts:
+    - a new skipped bucket, for example `applicabilityUndetermined`, together with an
+      `applicabilityNotMet` bucket for binding items that fail and stay in force;
+    - a new `reason` value.
+
+    Both are contract changes. The enums are closed (#133 is the open question about extensible enums), so under
+    ADR-0022 this is a 0.x minor with a `### Breaking` entry.
+- **P-d** [interpretation]. An `env` query parameter on the effective and context reads:
+  - **Contract:** additive. It is a new optional query parameter.
+  - **ETag:** the context tag already digests every query input (`EffectiveTag.ContextQuery`). The list tag and its
+    cursor binding need the parameter added (`EffectiveReadService` tag rule).
+  - **Code:** `EffectiveSet.queryOf` takes request facts beside the document. `InForceRequest` holds a facet map.
+  - **Caching:** per-request tags differ, so representations do not collide.
+  - **Caveat:** `activationsAffected` resolves documents without any request, so "affected" would mean "under the
+    standing facts only".
+  - **Effort:** small to medium. It is P2 of section 7.
+
+**The candidate shape on paper** [interpretation]. The artifact carries
+`applicability: [{facet: language, any_of: [java]}, {facet: activity, any_of: [implementation, review]}]`. The
+request carries `?env=language:cobol&env=activity:analysis`. It would thread through as follows:
+
+1. `CompositionFactsBuilder` reads `applicability` into a facet map per artifact, as it reads `applies_to_languages`
+   today (`:284-295`).
+2. `LayerMerge` keeps the winner's own conditions, as it does for languages (C18, `:146-165`).
+3. `InForceRequest` holds the facts: the document's standing and fixed facets, merged with the request's `env`. A
+   request that contradicts a fixed facet is refused.
+4. `admits` becomes three-valued per facet: stated and matching is *in*; stated and not matching is *out*; unstated
+   is *undetermined*. Across facets, any *out* gives out; otherwise any *undetermined* gives undetermined.
+   - Here, `language: cobol` against `[java]` is *out*, so the item is out, whatever the activity.
+   - With only `env=activity:implementation`, the item is undetermined.
+5. In `candidate()` (`InForceResolution.java:166-180`), *out* gives inactive with a new reason (or the existing
+   `language_filtered`, generalized). *Undetermined* gives the new state or reason, and its bucket.
+6. Floor and locked items, under E1's position (1), pass through `admits`, unless the adopter fixed the facet.
+   - An item scoped out is reported in a bucket, never dropped silently.
+   - This replaces the blanket bypass (`base()` `:169`; `step()` `:350-362`), so it changes behavior.
+7. `reasonOf` gains a row, and the tags digest `env`.
+
+**A behavior change, not only an addition.** Today, "not stated" admits everything (`admits` returns `true` when the
+filter is absent). Treating "unstated" as *undetermined* would change the answers of existing activations that set
+no `languages`. That needs a ruling (E1 and the Architect), or a compatibility rule that limits "undetermined" to the
+new facets.
+
 ## Appendix: experiment script
 
 The script below reproduces X0 to X7. Change `S` to a scratch directory and pass the jar path as its argument.
