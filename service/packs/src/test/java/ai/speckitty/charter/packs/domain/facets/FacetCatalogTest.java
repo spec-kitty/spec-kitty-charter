@@ -250,8 +250,7 @@ class FacetCatalogTest {
                 "The facet " + id + ".",
                 FacetUse.APPLICABILITY,
                 FacetCardinality.ONE,
-                List.of(values).stream().map(FacetCatalogTest::value).toList(),
-                false);
+                List.of(values).stream().map(FacetCatalogTest::value).toList());
     }
 
     private static FacetValue value(String id) {

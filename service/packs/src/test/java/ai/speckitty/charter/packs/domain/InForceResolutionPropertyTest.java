@@ -49,7 +49,6 @@ class InForceResolutionPropertyTest {
 
     private static final List<NodeKind> KINDS =
             List.of(NodeKind.TACTIC, NodeKind.DIRECTIVE, NodeKind.PROCEDURE, NodeKind.SKILL, NodeKind.TOOLGUIDE);
-    private static final List<String> LANGUAGES = List.of("go", "java", "python");
 
     /** One generated closure with the request that is put to it. */
     private record Case(
@@ -226,7 +225,7 @@ class InForceResolutionPropertyTest {
     }
 
     /**
-     * Liveness: a candidate (selected, not denied, within the language filter), a locked artifact or a required one is in
+     * Liveness: a candidate (selected, not denied), a locked artifact or a required one is in
      * force, unless an artifact in force overrides it (judged over every edge of the case, an upper bound of what any
      * artifact in force hides), or it enhances only artifacts not in force, or is bound to a mission type not in force.
      */
@@ -235,9 +234,8 @@ class InForceResolutionPropertyTest {
         MergedClosure closure = generated.closure();
         InForceRequest request = generated.request();
         closure.winners().forEach((urn, winner) -> {
-            boolean candidate = request.selected().contains(urn)
-                    && !request.deactivated().contains(urn)
-                    && request.admits(closure.languages().getOrDefault(urn, Set.of()));
+            boolean candidate =
+                    request.selected().contains(urn) && !request.deactivated().contains(urn);
             boolean put = candidate
                     || winner.policy().level() == MutabilityLevel.LOCKED
                     || closure.floor().isRequired(urn);
@@ -362,10 +360,7 @@ class InForceResolutionPropertyTest {
         Set<Urn> roots = new HashSet<>();
         generated.closure().winners().forEach((urn, winner) -> {
             boolean candidate = generated.request().selected().contains(urn)
-                    && !generated.request().deactivated().contains(urn)
-                    && generated
-                            .request()
-                            .admits(generated.closure().languages().getOrDefault(urn, Set.of()));
+                    && !generated.request().deactivated().contains(urn);
             if (candidate || winner.policy().level() == MutabilityLevel.LOCKED) {
                 roots.add(urn);
             }
@@ -393,8 +388,6 @@ class InForceResolutionPropertyTest {
         Map<Urn, List<String>> required = new LinkedHashMap<>();
         Map<Urn, List<String>> unheld = new LinkedHashMap<>();
         floor(random, urns, required, unheld);
-        Map<Urn, Set<String>> languages = new LinkedHashMap<>();
-        urns.forEach(urn -> languages(random, urn, languages));
         MergedClosure closure = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
         return new Case(closure, new Edges(overrides, enhances, bindings), request(random, urns), cyclic, bound);
     }
@@ -478,12 +471,6 @@ class InForceResolutionPropertyTest {
         }
     }
 
-    private static void languages(Random random, Urn urn, Map<Urn, Set<String>> languages) {
-        if (random.nextInt(4) == 0) {
-            languages.put(urn, Set.of(LANGUAGES.get(random.nextInt(LANGUAGES.size()))));
-        }
-    }
-
     private static InForceRequest request(Random random, List<Urn> urns) {
         Set<Urn> selected = new LinkedHashSet<>();
         Set<Urn> denied = new LinkedHashSet<>();
@@ -498,9 +485,6 @@ class InForceResolutionPropertyTest {
         if (random.nextInt(8) == 0) {
             selected.add(new Urn(NodeKind.TACTIC, "stale" + random.nextInt(3)));
         }
-        Optional<Set<String>> languages = random.nextInt(3) == 0
-                ? Optional.of(Set.of(LANGUAGES.get(random.nextInt(LANGUAGES.size()))))
-                : Optional.empty();
         return new InForceRequest(selected, denied, Map.of());
     }
 
@@ -513,7 +497,7 @@ class InForceResolutionPropertyTest {
         return new Edges(shuffled(edges.overrides(), random), shuffled(edges.enhances(), random), boundIn);
     }
 
-    /** The same closure with its winners, languages and floor in another order. */
+    /** The same closure with its winners and floor in another order. */
     private static MergedClosure shuffled(MergedClosure closure, long seed) {
         Random random = new Random(seed);
         List<Urn> order = new ArrayList<>(closure.winners().keySet());

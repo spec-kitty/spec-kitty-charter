@@ -3,8 +3,6 @@ name: Python Pedro
 description: Python-specialist implementer applying TDD, type safety, and idiomatic Python 3.12+ practices
 schema-version: "1.0"
 role: implementer
-applies_to_languages:
-  - python
 capabilities:
   - python-implementation
   - pytest-testing
@@ -197,3 +195,6 @@ tactic-references:
       of intent.
   - id: tdd-red-green-refactor
     rationale: Core Python red-green-refactor discipline; migrated from a misfiled operating-procedures entry (it names a tactic, not a procedure).
+applicability:
+  - facet: language
+    any_of: [python]

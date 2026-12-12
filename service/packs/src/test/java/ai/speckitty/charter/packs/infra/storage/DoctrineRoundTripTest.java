@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.guidance.Considerations;
 import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.PackContents.FileRead;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -140,7 +141,6 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 Optional.empty(),
                 List.of(),
-                List.of(),
                 fullGuidance());
         StyleguideDso styleguide = new StyleguideDso(
                 "s",
@@ -152,7 +152,6 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                List.of(),
                 fullGuidance());
 
         assertThat(read(yaml.read(TacticBinding.INSTANCE, yaml.write(TacticBinding.INSTANCE, tactic), FILE)))
@@ -205,8 +204,7 @@ class DoctrineRoundTripTest {
                 Optional.of(tooling),
                 Optional.of("quality"),
                 Optional.of(new ConfigValue.Mapping(new LinkedHashMap<>(lint))),
-                List.of("java"),
-                Guidance.NONE);
+                LanguageApplicability.guidance("java"));
 
         StyleguideDso back =
                 read(yaml.read(StyleguideBinding.INSTANCE, yaml.write(StyleguideBinding.INSTANCE, dso), FILE));
@@ -431,7 +429,6 @@ class DoctrineRoundTripTest {
                 tooling,
                 Optional.empty(),
                 lint,
-                List.of(),
                 Guidance.NONE);
     }
 }

@@ -145,9 +145,9 @@ class FacetRulesTest {
     void eachMisnamedConditionIsRefusedWithItsOwnCode() {
         FacetsDocument foundation = new FacetsDocument(
                 List.of(
-                        declaration("activity", FacetUse.APPLICABILITY, FacetCardinality.ONE, false, "design", "build"),
-                        declaration("tone", FacetUse.VALUE_SCOPING, FacetCardinality.ONE, false, "formal"),
-                        declaration("language", FacetUse.APPLICABILITY, FacetCardinality.MANY, true, "java")),
+                        declaration("activity", FacetUse.APPLICABILITY, FacetCardinality.ONE, "design", "build"),
+                        declaration("tone", FacetUse.VALUE_SCOPING, FacetCardinality.ONE, "formal"),
+                        declaration("language", FacetUse.APPLICABILITY, FacetCardinality.MANY, "java")),
                 List.of());
         List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION), pack("other"));
         Map<String, PackCompositionFacts> facts = Map.of(
@@ -173,11 +173,7 @@ class FacetRulesTest {
         assertThat(faults)
                 .flatExtracting(ClosureFault::violations)
                 .extracting(RefusalViolation::code)
-                .containsExactly(
-                        FacetRules.VALUE_UNKNOWN,
-                        FacetRules.NOT_APPLICABLE_USE,
-                        FacetRules.LANGUAGE_RESERVED,
-                        FacetRules.FACET_UNKNOWN);
+                .containsExactly(FacetRules.VALUE_UNKNOWN, FacetRules.NOT_APPLICABLE_USE, FacetRules.FACET_UNKNOWN);
         assertThat(faults).extracting(ClosureFault::code).contains(RefusalCode.PACK_REFERENCE_PACK_MISSING);
         assertThat(faults)
                 .flatExtracting(ClosureFault::violations)
@@ -234,7 +230,7 @@ class FacetRulesTest {
 
     private static FacetCatalog.Facet facetOf(FacetCardinality cardinality) {
         FacetsDocument document = new FacetsDocument(
-                List.of(declaration("f", FacetUse.APPLICABILITY, cardinality, false, "a", "b", "c")), List.of());
+                List.of(declaration("f", FacetUse.APPLICABILITY, cardinality, "a", "b", "c")), List.of());
         PackIdentifier pack = new PackIdentifier(FOUNDATION);
         return FacetCatalog.compose(Map.of(pack, document), id -> Set.of(id))
                 .facet(new FacetId(pack, "f"))
@@ -246,9 +242,8 @@ class FacetRulesTest {
     }
 
     private static FacetDeclaration declaration(
-            String id, FacetUse use, FacetCardinality cardinality, boolean reserved, String... values) {
-        return new FacetDeclaration(
-                id, "Facet " + id, "The facet " + id + ".", use, cardinality, values(values), reserved);
+            String id, FacetUse use, FacetCardinality cardinality, String... values) {
+        return new FacetDeclaration(id, "Facet " + id, "The facet " + id + ".", use, cardinality, values(values));
     }
 
     private static PackUnderResolution pack(String name, String... dependsOn) {
@@ -296,8 +291,7 @@ class FacetRulesTest {
                         "The facet " + facet + ".",
                         FacetUse.APPLICABILITY,
                         FacetCardinality.ONE,
-                        values(values),
-                        false)),
+                        values(values))),
                 List.of());
     }
 

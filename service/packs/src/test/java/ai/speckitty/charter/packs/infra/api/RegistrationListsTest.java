@@ -35,8 +35,8 @@ class RegistrationListsTest {
                 .as("a paradigm registration's only list is its principles (ADR-0067)")
                 .containsExactly("principles");
         assertThat(RegistrationLists.of(StyleguideRegistration.class))
-                .containsExactly("applicability", "appliesToLanguages", "patterns", "principles", "tooling");
-        assertThat(RegistrationLists.of(ToolguideRegistration.class)).containsExactly("appliesToLanguages", "commands");
+                .containsExactly("applicability", "patterns", "principles", "tooling");
+        assertThat(RegistrationLists.of(ToolguideRegistration.class)).containsExactly("applicability", "commands");
     }
 
     /** ADR-0064: the members a body may send are read off the DTO, so a removed relationship field is not among them. */

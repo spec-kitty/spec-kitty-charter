@@ -17,6 +17,7 @@ import ai.speckitty.charter.packs.domain.StyleguideIdentifier;
 import ai.speckitty.charter.packs.domain.StyleguidePattern;
 import ai.speckitty.charter.packs.domain.StyleguideRepository;
 import ai.speckitty.charter.packs.domain.StyleguideScope;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
 import ai.speckitty.charter.packs.infra.storage.DomainRepositoryService;
 import ai.speckitty.charter.packs.infra.storage.SerializationStrategy;
@@ -150,7 +151,7 @@ class DoctrineWiringRoundTripTest {
                 .principle("be small", "be small, in one sentence.")
                 .pattern(new StyleguidePattern("P", "a pattern", Optional.of("bad"), Optional.empty()))
                 .qualityTest("does it read")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .build();
 
         styleguides.save(saved);

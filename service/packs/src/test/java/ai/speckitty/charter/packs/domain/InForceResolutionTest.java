@@ -52,7 +52,6 @@ class InForceResolutionTest {
         private final Map<Urn, Set<Urn>> overrides = new LinkedHashMap<>();
         private final Map<Urn, Set<Urn>> enhances = new LinkedHashMap<>();
         private final Map<Urn, Urn> bindings = new LinkedHashMap<>();
-        private final Map<Urn, Set<String>> languages = new LinkedHashMap<>();
         private final Map<Urn, List<String>> required = new LinkedHashMap<>();
         private final Map<Urn, List<String>> unheld = new LinkedHashMap<>();
 
@@ -99,11 +98,6 @@ class InForceResolutionTest {
 
         Closure requires(String... urns) {
             Arrays.stream(urns).forEach(urn -> required.put(u(urn), List.of(FixtureUlids.of("pack"))));
-            return this;
-        }
-
-        Closure languages(String urn, String... declared) {
-            languages.put(u(urn), Set.of(declared));
             return this;
         }
 
@@ -199,34 +193,8 @@ class InForceResolutionTest {
     }
 
     @Test
-    void theLanguageFilterExcludesAnArtifactThatDeclaresOtherLanguages() {
-        Closure closure = new Closure()
-                .open("tactic:Go", "tactic:Java", "tactic:Any")
-                .languages("tactic:Go", "go")
-                .languages("tactic:Java", "java");
-        InForceRequest request = new InForceRequest(urns("tactic:Go", "tactic:Java", "tactic:Any"), Set.of(), Map.of());
-
-        InForceStates states = closure.resolve(request);
-
-        expect(states, "tactic:Go", State.ACTIVE, Reason.SELECTED);
-        expect(states, "tactic:Java", State.INACTIVE, Reason.LANGUAGE_FILTERED);
-        expect(states, "tactic:Any", State.ACTIVE, Reason.SELECTED);
-        assertThat(states.stateOf(u("tactic:Java")).orElseThrow().bucket()).contains(Bucket.LANGUAGE_FILTERED);
-    }
-
-    @Test
-    void noLanguageFilterAdmitsEveryLanguage() {
-        InForceStates states = new Closure()
-                .open("tactic:Java")
-                .languages("tactic:Java", "java")
-                .select("tactic:Java");
-
-        expect(states, "tactic:Java", State.ACTIVE, Reason.SELECTED);
-    }
-
-    @Test
     void aLockedArtifactIsInForceWhateverTheDocumentSays() {
-        Closure closure = new Closure().locked("directive:L").languages("directive:L", "java");
+        Closure closure = new Closure().locked("directive:L");
         InForceRequest request = new InForceRequest(Set.of(), urns("directive:L"), Map.of());
 
         InForceStates states = closure.resolve(request);
@@ -432,14 +400,6 @@ class InForceResolutionTest {
 
         expect(states, "tactic:T", State.ACTIVE, Reason.REQUIRED);
         assertThat(states.denyNotApplied()).containsExactly(new DenyNotApplied(u("tactic:T"), DenyReason.REQUIRED));
-    }
-
-    @Test
-    void aRequiredArtifactTheLanguageFilterExcludesIsStillPutInForce() {
-        Closure closure = new Closure().open("tactic:T").requires("tactic:T").languages("tactic:T", "java");
-        InForceRequest request = new InForceRequest(urns("tactic:T"), Set.of(), Map.of());
-
-        expect(closure.resolve(request), "tactic:T", State.ACTIVE, Reason.REQUIRED);
     }
 
     @Test
@@ -813,31 +773,6 @@ class InForceResolutionTest {
 
         expect(states, "tactic:X", State.INACTIVE, Reason.MISSION_TYPE_NOT_IN_FORCE);
         expectBucket(states, "tactic:X", Bucket.MISSION_TYPE_NOT_IN_FORCE);
-    }
-
-    @Test
-    void anEnhancerWhoseTargetIsOutOfForceAndWhoseLanguageIsFilteredIsReportedForItsTargetFirst() {
-        Closure closure = new Closure()
-                .open("tactic:X", "tactic:T")
-                .enhances("tactic:X", "tactic:T")
-                .languages("tactic:X", "java");
-        InForceRequest request = new InForceRequest(urns("tactic:X"), Set.of(), Map.of());
-
-        InForceStates states = closure.resolve(request);
-
-        expect(states, "tactic:X", State.INACTIVE, Reason.ENHANCED_TARGET_NOT_IN_FORCE);
-        expectBucket(states, "tactic:X", Bucket.ENHANCED_TARGET_NOT_IN_FORCE);
-    }
-
-    @Test
-    void aDeniedArtifactWhoseLanguageIsFilteredIsReportedForItsLanguageFirstAndIsNotExcluded() {
-        Closure closure = new Closure().open("tactic:X").languages("tactic:X", "java");
-        InForceRequest request = new InForceRequest(urns("tactic:X"), urns("tactic:X"), Map.of());
-
-        InForceStates states = closure.resolve(request);
-
-        expect(states, "tactic:X", State.INACTIVE, Reason.LANGUAGE_FILTERED);
-        expectBucket(states, "tactic:X", Bucket.LANGUAGE_FILTERED);
     }
 
     @Test

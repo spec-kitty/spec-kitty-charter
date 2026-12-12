@@ -73,7 +73,6 @@ class PromptFactsTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 List.of(),
-                Map.of(),
                 prompts);
 
         assertThat(PackCompositionFacts.NONE.prompts()).isSameAs(PromptFacts.NONE);
@@ -85,8 +84,7 @@ class PromptFactsTest {
                                 List.of(),
                                 MutabilityPolicySource.empty(),
                                 List.of(),
-                                List.of(),
-                                Map.of())
+                                List.of())
                         .prompts())
                 .isSameAs(PromptFacts.NONE);
         assertThat(full.prompts()).isEqualTo(prompts);
