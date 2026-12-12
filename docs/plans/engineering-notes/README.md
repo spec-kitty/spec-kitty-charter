@@ -61,3 +61,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
   ratified ways of working as the reference case: consumer evidence, four architectural assessments (service API, graph
   walkers and relationship interpretation, creeds and values, interview generation) and a synthesis with the decisions
   they request.
+- [E4: values, creeds and organizational principles, 2026-12-12](/plans/engineering-notes/e4-values-and-creeds-2026-12-12/) —
+  the recovered values and creed design (ADR-0014, ADR-0028, ADR-0045, epic #16, A3, the Architect's directions of
+  8 and 12 December), its intended semantics, the deterministic calculations Charter may serve, scenarios,
+  requirements, candidate designs, dependencies and the decisions to refer. Candidate, not a decision.
