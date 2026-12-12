@@ -1,5 +1,5 @@
 schema_version: '1.0'
-manifest_hash: 2f94eeffde7ebbfaa1431dc372753470029ef67fa324dc34c683ea2f7b89572a
+manifest_hash: bb188586415fb21dc733cb7c7a840929c41f9227fa521e81b8bf2279dae6c828
 constituents:
 - kind: agent_profile
   id: generic-agent
@@ -200,7 +200,7 @@ constituents:
 - kind: procedure
   id: action-item-attribution-gate
   path: procedures/action-item-attribution-gate.procedure.yaml
-  content_hash: 7ec682f67cc7587abef319c4f85dc91b3d0dbc031e4419b51cf3d4132f2e2892
+  content_hash: 31fb65d7d83a4840c29f3a084126c6bd302b5ed13d950590c35f847c5c6a8b50
 - kind: procedure
   id: adversarial-squad-deployment
   path: procedures/adversarial-squad-deployment.procedure.yaml
@@ -312,7 +312,7 @@ constituents:
 - kind: toolguide
   id: efficient-local-tooling
   path: toolguides/efficient-local-tooling.toolguide.yaml
-  content_hash: 5701fce1f2cc7437469040c191b735e3716e6e82e07604cd8e87b7db222513d0
+  content_hash: 9d24dc7ea0b911710cb0ccd9e4ef6e618550dadfab618efc717a9174cce2d410
 - kind: toolguide
   id: execution-lanes
   path: toolguides/execution-lanes.toolguide.yaml
