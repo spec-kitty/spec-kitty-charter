@@ -36,12 +36,19 @@ import org.springframework.core.env.Environment;
  * database-backed sibling would swap the {@link SerializationStrategy} bean, not the service.
  *
  * <p>A test replaces the root with a {@code @Primary} {@link ConfigRoot} of its own (the deployable's
- * {@code ConfigRootTestConfiguration}); the pack locations follow it. No bean here creates a directory.
+ * {@code ConfigRootTestConfiguration}); the pack locations follow it. The writer lock is the one bean that creates a
+ * directory: the root itself, when it does not exist yet and the container profile is not active (#729).
  */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("ai.speckitty.charter.packs.infra.storage")
 @EnableConfigurationProperties(StorageProperties.class)
 public class StorageConfiguration {
+
+    /**
+     * The container profile (ADR-0041), under which the root must already exist; the deployable's
+     * {@code ContainerProperties.PROFILE}, which a test there keeps equal.
+     */
+    public static final String CONTAINER_PROFILE = "container";
 
     /** The properties the configuration root replaced; a stale one fails the start rather than serving nothing. */
     private static final List<ConfigurationPropertyName> RETIRED =
@@ -119,18 +126,25 @@ public class StorageConfiguration {
 
     /**
      * The one writer of the configuration root (#349): held from startup until the context closes, so a second service
-     * process started on the same root refuses to start; the contexts of one process share it. Without a configured
-     * root, or with one that does not exist yet, there is nothing to guard.
+     * process started on the same root refuses to start; the contexts of one process share it. A root that does not
+     * exist yet is created to be locked (#729), except under the container profile, whose root must already be the
+     * mounted volume (ADR-0041). Without a configured root there is nothing to guard.
      *
      * @param root the configuration root, the {@code @Primary} one when a test supplies its own
-     * @return the lock; one that holds nothing when no root is configured, or the root does not exist or cannot be
+     * @param environment the environment, read for the container profile
+     * @return the lock; one that holds nothing when no root is configured, or the root cannot be created or
      *     written
      * @throws StartupRefusal when another charter service holds the root
      */
     @Bean(destroyMethod = "close")
-    ConfigRootLock configRootLock(ObjectProvider<ConfigRoot> root) {
+    ConfigRootLock configRootLock(ObjectProvider<ConfigRoot> root, Environment environment) {
         ConfigRoot configured = root.getIfAvailable();
-        return configured == null ? ConfigRootLock.none() : ConfigRootLock.acquire(configured);
+        if (configured == null) {
+            return ConfigRootLock.none();
+        }
+        return environment.matchesProfiles(CONTAINER_PROFILE)
+                ? ConfigRootLock.acquireExisting(configured)
+                : ConfigRootLock.acquire(configured);
     }
 
     /**

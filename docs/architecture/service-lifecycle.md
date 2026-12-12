@@ -144,7 +144,10 @@ lower-impact items.
   root refuses to start: "charter.config-root is in use by another charter service". The lock is the operating
   system's advisory file lock, so a service that crashes leaves nothing to clean up. The application contexts of
   one process share it, as they share the pack write locks, whichever spelling of the root each names.
-  - A root that does not exist when the service starts is not created, and not locked until the next start.
+  - A root that does not exist when the service starts is created and locked
+    ([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)); nothing inside it is created until the
+    first write. A root that cannot be created takes no lock, and logs a warning. Under the container profile the
+    root is never created: it must be the mounted volume.
   - A root the service cannot write to has no writer to guard: it takes no lock, and logs a warning.
   - A root it can write to refuses the start when the lock file cannot be opened (another user's file), or when
     the file system refuses the lock (a network volume without locking).

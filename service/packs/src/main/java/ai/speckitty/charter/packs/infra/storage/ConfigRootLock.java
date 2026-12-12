@@ -30,10 +30,13 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>This detects a second writer; it does not make several writers safe (#233). The lock is the operating system's
  * advisory file lock: it is released when the process ends, however it ends, so a crashed service leaves nothing to
- * clean up. Nothing here creates a directory: a root that does not exist yet holds nothing to lose, and is not locked
- * until a service starts on it once it exists. A root the service cannot write to has no writer to guard: no lock is
- * taken, and that is logged. A root it can write to whose lock file it cannot open, or on a file system that refuses
- * the lock, refuses the start: either would otherwise leave a writer unguarded.
+ * clean up. A root that does not exist yet is created, as the first write would create it, and locked (#729):
+ * otherwise two services started on a fresh root would both run unguarded for their whole life. It is the one
+ * directory a storage bean creates at startup; the domain directories are still created by the first write. Where the
+ * root must already exist (the container profile, ADR-0041), {@link #acquireExisting} creates nothing. A root that
+ * cannot be created, or that the service cannot write to, has no writer to guard: no lock is taken, and that is
+ * logged. A root it can write to whose lock file it cannot open, or on a file system that refuses the lock, refuses
+ * the start: either would otherwise leave a writer unguarded.
  */
 public final class ConfigRootLock implements AutoCloseable {
 
@@ -71,16 +74,46 @@ public final class ConfigRootLock implements AutoCloseable {
      * lock: a second channel on a file this process locks would release the lock when it closed.
      *
      * @param configRoot the configuration root
-     * @return the lock, to close when the service stops; it holds nothing for a root that does not exist yet, or one
+     * @return the lock, to close when the service stops; it holds nothing for a root that cannot be created, or one
      *     the service cannot write to
      * @throws StartupRefusal when another process holds the root's lock; when the root can be written but its lock
      *     file cannot be opened; or when the file system refuses to take the lock
      */
     public static ConfigRootLock acquire(ConfigRoot configRoot) {
+        return acquire(configRoot, true);
+    }
+
+    /**
+     * Takes the lock of a configuration root that must already exist, as {@link #acquire} does, but creates nothing: a
+     * root that does not exist is not locked. For the container profile, whose root is a mounted volume (ADR-0041): a
+     * root created here would let a start on an unmounted volume pass the check that refuses it, whatever order the
+     * two run in.
+     *
+     * @param configRoot the configuration root
+     * @return the lock, to close when the service stops; it holds nothing for a root that does not exist, or one the
+     *     service cannot write to
+     * @throws StartupRefusal as {@link #acquire} does
+     */
+    public static ConfigRootLock acquireExisting(ConfigRoot configRoot) {
+        return acquire(configRoot, false);
+    }
+
+    private static ConfigRootLock acquire(ConfigRoot configRoot, boolean createMissing) {
         Path spelled = Objects.requireNonNull(configRoot, "configRoot").root();
         if (!Files.isDirectory(spelled)) {
-            LOGGER.info("charter.config-root does not exist yet, so no writer lock is taken until the next start");
-            return none();
+            if (!createMissing) {
+                LOGGER.info("charter.config-root does not exist, so no writer lock is taken");
+                return none();
+            }
+            try {
+                // As the first write creates it: the domain directories inside take the same default permissions.
+                Files.createDirectories(spelled);
+            } catch (IOException | UnsupportedOperationException | SecurityException e) {
+                LOGGER.warn("charter.config-root does not exist and cannot be created, so no writer lock is taken: "
+                        + e.getMessage());
+                return none();
+            }
+            LOGGER.info("charter.config-root did not exist, so it is created to take the writer lock");
         }
         Path directory;
         try {
