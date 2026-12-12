@@ -779,7 +779,9 @@ flowchart LR
 
 ## 9. Decisions to refer
 
-For the dispatching session to route to the Architect. Each comes with this note's recommendation.
+For the dispatching session to route to the Architect. Each comes with this note's recommendation. One worked scenario per
+decision, each comparing the recommended option with its main alternative, is on
+[E4: worked scenarios for decisions DR-1 to DR-9](/plans/engineering-notes/e4-decision-scenarios-2026-12-12/).
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|

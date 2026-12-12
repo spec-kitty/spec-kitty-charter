@@ -65,3 +65,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
   the recovered values and creed design (ADR-0014, ADR-0028, ADR-0045, epic #16, A3, the Architect's directions of
   8 and 12 December), its intended semantics, the deterministic calculations Charter may serve, scenarios,
   requirements, candidate designs, dependencies and the decisions to refer. Candidate, not a decision.
+- [E4: worked scenarios for decisions DR-1 to DR-9, 2026-12-12](/plans/engineering-notes/e4-decision-scenarios-2026-12-12/) —
+  one short scenario per E4 decision, the recommended option against its main alternative, with the evidence, for
+  the next decision round.
