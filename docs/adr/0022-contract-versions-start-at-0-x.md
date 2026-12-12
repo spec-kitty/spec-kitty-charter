@@ -2,7 +2,7 @@
 title: "ADR-0022: The contract is published as 0.x while it iterates, and 1.0.0 is minted once it is stable"
 description: Proposes publishing the charter contract as 0.x with core's generated client as the feedback loop, breaking only on a 0.x minor, and minting 1.0.0 once stable.
 doc_status: active
-updated: 2026-11-27T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-10-24'
 type: ADR
@@ -23,6 +23,8 @@ audience:
   - profile: contract-consumer
     guidance_text: Read this before you depend on a 0.x contract.
 ---
+
+<!-- cspell:ignore unwired stabilising -->
 
 # ADR-0022: The contract is published as 0.x while it iterates, and 1.0.0 is minted once it is stable
 
@@ -78,6 +80,7 @@ contract is 0.x, which is the period it changes most. Instead:
 - **`0.y.z` → `0.(y+1).0`:** may break. The CHANGELOG section must hold a `### Breaking`
   subsection that lists each break and what core's seam has to change. The gate still runs
   `oasdiff` against the previous minor and shows the result, but does not fail on it.
+  *2026-12-12: while the service is unwired, read "what a consumer has to change" (note of 2026-12-12).*
 
 From 1.0.0 the usual rules apply: a major version is the breaking boundary. Rejected: "anything
 goes in 0.x", which hides every break from core until its generated client fails to compile.
@@ -181,6 +184,30 @@ gate (`ReleaseGate`, whose Javadoc is the authority) takes the pre-release form 
   pre-release may bundle a contract candidate or an unreleased contract.
   *2026-11-25: amended by ADR-0046's amendment of 2026-11-25 (#650): a service pre-release also bundles released
   contracts, a candidate or a final release, never an unreleased one.*
+
+### Note, 2026-12-12 (the Architect's clarification): while the service is unwired, candidates need no compatibility with each other
+
+The Architect's clarification of 2026-12-12 (Operation Enlightened Kitty, "Development posture: evolve before
+stabilising"), verbatim in part:
+
+> The Architect explicitly does not require backwards compatibility with earlier Charter RCs while the system is
+> unwired and lacks meaningful dependent consumers. Breaking API/schema changes are acceptable. [...] A changelog
+> Breaking entry is routine administration, not a new architecture referral. Establish a stronger compatibility
+> commitment when preparing actual consumer integration.
+
+How the decisions above read while that holds:
+
+- **The gates stay as they are.** R1 already makes a candidate no baseline, so no gate compares two candidates: a break
+  between them is only listed, in the `### Breaking` subsection of its line's first section. Once a final release
+  exists, the candidates of its patch line are still compared against it. No gate is disabled or relaxed.
+- **D2's `### Breaking` subsection** lists each break and **what a consumer has to change**, instead of "what core's
+  seam has to change": core does not consume the contract while the service is unwired. Writing the entry is routine,
+  and needs no referral.
+- **The stronger commitment** is established when actual consumer integration is prepared. This ADR reads that as
+  coming at the latest before the first final release becomes a baseline under D2, and when D3's handshake has a
+  client.
+
+The text above this note is unchanged.
 
 ## Consequences
 
