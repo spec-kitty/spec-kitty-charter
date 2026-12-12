@@ -34,6 +34,7 @@ It is written to stand alone. The four pages are:
 | [Capability and design](/plans/engineering-notes/applicable-environments-e1-2026-12-12/design/) | What exists today, the candidate representations and resolutions, and the compatibility and migration consequences |
 | [Representative artefacts](/plans/engineering-notes/applicable-environments-e1-2026-12-12/artefacts/) | Six scenarios worked in the candidate shape, with the request and the answer Charter would give |
 | [Worked options for D1, D3 and D10](/plans/engineering-notes/applicable-environments-e1-2026-12-12/options/) | The same scenarios under each option, for the Architect's next decision round |
+| [The rc.4 increment estimate](/plans/engineering-notes/applicable-environments-e1-2026-12-12/rc4-increment/) | The smallest coherent increment for Charter rc.4: scope, effort, dependencies, qualification and the decisions it assumes |
 
 **Authority.** Nothing here is approved. No production code changes, and nothing is released or merged. Before any
 implementation, the consequential schema, authority and compatibility decisions go to the dispatcher (section
