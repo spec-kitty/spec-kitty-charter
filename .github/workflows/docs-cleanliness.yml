@@ -26,6 +26,8 @@ on:
       - 'cspell.json'
       - '.github/workflows/docs-cleanliness.yml'
       - '.github/workflows/mutation-testing.yml'
+      # scripts/ci/test_install_graalvm.py reads the GraalVM matrix of this workflow.
+      - '.github/workflows/service-native.yml'
   schedule:
     # Weekly, so a page that goes stale on its own, or a retired tool name that reached main outside every concern
     # group, is noticed without a docs change.

@@ -93,6 +93,11 @@ class ChangeDetectorTest(unittest.TestCase):
         outputs = self.run_detector("docs-cleanliness.yml", "scope", "docs/architecture/diagrams/c4.puml")
         self.assertEqual(outputs.get("run"), "true")
 
+    def test_ci_gate_runs_the_docs_group_for_the_native_workflow(self) -> None:
+        # test_install_graalvm.py reads the GraalVM matrix of service-native.yml, so a change to it alone runs those tests.
+        outputs = self.run_detector("ci.yml", "detect", ".github/workflows/service-native.yml")
+        self.assertEqual(outputs.get("docs"), "true")
+
     def test_no_workflow_pipes_into_a_quiet_grep(self) -> None:
         offenders = [
             f"{path.name}:{number}"
