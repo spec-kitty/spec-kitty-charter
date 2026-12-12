@@ -69,20 +69,22 @@ and section 11.6 records what it overtook.
   The code does not bear out either statement. [observed]
   ([section 8](#8-cores-boundaries-today-and-the-remaining-bypasses))
 - **What Core holds, what Charter would take over** ([section 11](#11-transferring-governance-responsibilities-out-of-core)).
-  - Core realizes eleven governance responsibilities in about 18% of its `src`.
+  - Core realizes eleven governance responsibilities in about 19% of its `src`.
   - Charter's contract already covers supply, offering, establishment, record, resolution and the composed prompt.
   - Core keeps the interview and the observation of the repository, the delivery channel, and enforcement in its
     workflow.
   - [interpretation]
 - **The entanglement hypothesis** (section 11.4).
-  - The structural coupling is large: 140 importing files, a ledger in `kernel`, 30 guard tests, 12 of 50 migrations.
+  - The structural coupling is large: 96 non-governance files import `charter`, the ledger lives in `kernel`, 26
+    architectural tests guard it, and 15 of 41 migrations touch it.
   - Recent change rarely touches governance: 6% of `src` commits and 4% of changed lines, from 2026-11-10 to
     2026-12-12.
   - So the evidence supports "upkeep weight". It does not show "blocks other change". [observed] / [interpretation]
 - **Recommendation:** first qualify Charter and fix the integration contract (T0), with a consumer check outside
   Core's product path (T1). Then a K5 undertaking transfers one responsibility whole per increment, and removes the
   legacy mechanism in the same increment (T2 to T4).
-  - D1, D2, D4 and D5 of the first version are settled by the direction.
+  - D1 and D2 of the first version follow from the direction, and D5 from the separate 2026-12-12 ruling.
+  - D4, retiring ADR-0021's ruled proxy, is proposed for the Architect's confirmation.
   - Three new questions go to the Architect:
     - N1: reviewable, per-branch governance;
     - N2: synthesis;
@@ -531,8 +533,8 @@ It will:
 - "remove redundant legacy mechanisms";
 - "preserve required guarantees".
 
-"Do not permanently run duplicate governance authorities." The integration must remove redundant responsibilities and
-improve extensibility "rather than adding another layer" (§7). Until then: "Continue … generated-client preparation
+"Do not permanently run duplicate governance authorities." Among the evidence of success, §7 counts an
+integration that "removes redundant responsibilities and improves extensibility rather than adding another layer". Until then: "Continue … generated-client preparation
 without premature Core cutover" (§6), and "Avoid aliases, dual mechanisms and migration infrastructure without an
 identifiable need" (§5).
 
@@ -546,7 +548,8 @@ Core at `main` `5db8b1c`. Python lines are counted with `wc -l` over `.py` files
 - `src/charter` holds 77,512 lines: `offering` 29,944 and `activation` 45,419.
 - Charter CLI commands add 12,116 lines. `specify_cli/charter_runtime` adds 4,654.
 - The ledger store lives in `kernel`.
-- Together that is about 18% of `src` (510,936 lines).
+- `specify_cli/charter_pack_synthesizer` adds 1,320 lines, and the kernel ledger store 351.
+- Together that is about 19% of `src` (510,936 lines).
 
 The "Charter" and "removable" columns are [interpretation] unless marked.
 
@@ -556,13 +559,13 @@ The "Charter" and "removable" columns are [interpretation] unless marked.
 | R2 | **The offering: catalogue, kinds, composition, graph** | `charter.offering` (directives, tactics, styleguides, paradigms, toolguides, procedures, missions, agent profiles, skills, assets, glossaries, routing, templates, the graph modules `drg` and override policy), behind 16 facades | `getOffering`, `getKindTaxonomy`, the `/packs/{packId}/artifacts/…` reads, relationships, references, presets | `charter.offering` and the facades that front it | Nothing beyond the generated client |
 | R3 | **Checking and authoring packs** | `charter pack`, `lint`, the neutrality lint, `consistency_check`, `pack_tooling`, `_charter_pack_collect` | `pack-doctor` (the registration's checks, same codes); registration refusals | Core's own pack validation. Authoring UX may call `pack-doctor` | An authoring front end, if one is wanted |
 | R4 | **Establishing what a project adopts** | `charter interview` (with org pre-fill), presets, `language_authority` (languages detected from the repository), `activate` and `deactivate`, cascade | `createActivation` and `replaceActivation`, selections, exclusions, presets, the required floor and locks; declared ids only (#485) | The selection, cascade and effective-set machinery | **The interview, and observing the repository** (2026-10-20: "Core owns the interview"). Its result is written through the client |
-| R5 | **The record of what is in force** | `.kittify/charter/activation.yaml` (defined in `kernel`), `charter.yaml` governance sections, the synthesis manifest and lock, 12 of the 50 upgrade migrations | The activation registry: id, `revision` and `If-Match` (ADR-0084: the service's document is the record) | The ledger as authority, its migrations and the kernel store. A copy only on an identified need (ADR-0084 D2; §5 "without an identifiable need") | The activation id, and the `revision` recorded with each piece of work |
+| R5 | **The record of what is in force** | `.kittify/charter/activation.yaml` (defined in `kernel`), `charter.yaml` governance sections, the synthesis manifest and lock, the charter migrations (6 of the 41 `m_*` modules are named for charter, activation or packs; 15 mention them) | The activation registry: id, `revision` and `If-Match` (ADR-0084: the service's document is the record) | The ledger as authority, its migrations and the kernel store. A copy only on an identified need (§5: no dual mechanisms "without an identifiable need"). ADR-0084 D2 allows a copy that "never competes" | The activation id, and the `revision` recorded with each piece of work |
 | R6 | **Operational resolution** | `build_charter_context`, `resolve_project_governance`, `resolve_action_governance_bundle`, `scope_router`, `profile_resolution`, `mission_type_profiles`, `progressive_disclosure`, `ActiveCharterService`, model routing | `getEffectiveActionContext`, `getEffectiveGraph`, the effective reads, `profile-selection`, `model-recommendation`, the skipped report | All of it: M6 says "no duplicated resolution logic" [documented] | Supplying the operational information: mission type, action, role, task type |
 | R7 | **Delivering guidance to the performer** | `charter context`, the `next` prompts, the `dispatch` capsule, skill projection (`skill_preparation`, `command_renderer`), AGENTS.md | `getEffectiveStepPrompt` (a composed prompt with slots); `_links` to each artifact's text; the skill reads | Prompt composition from local packs | **The channel, the timing and the record of the work** (K-7) |
 | R8 | **Freshness and diagnostics** | `charter_runtime/freshness`, `bundle_restamp`, `hasher`, `runtime/doctor`, `_diagnostics` | `ETag`, `revision`, `governanceFingerprint`, the skipped report, `staleIds`, problem+json | Most of it | Reporting a failure or refusal to the performer, never "nothing applies" |
 | R9 | **Verification and enforcement in the workflow** | Mission step contracts (`mission_step_contracts/executor`), task gates | None by design: Charter resolves, "consumers interpret and act" (K4 §4) | — | **All of it.** Enforcement is the consumer's, fed by Charter's answer |
 | R10 | **The organization layer** | `org_charter`, `org_pack_discovery`, `org_expected_artifacts`, `org_requirement_kinds` | Organization packs as registered packs, presets, `governance_policy_violation`, `artifact_locked`, the required floor | The org layer's composition | Which organization's service and activation to use |
-| R11 | **Synthesis: project-local doctrine from the interview** | `charter.activation.synthesizer` and `compiler` write project-local directives, tactics and styleguides under `.kittify/charter-packs/` | A project pack, registered like any other pack | Uncertain: see N2 | Uncertain: see N2 |
+| R11 | **Synthesis: project-local doctrine from the interview** | `charter.activation.synthesizer`, `compiler` and `specify_cli/charter_pack_synthesizer` write project-local directives, tactics and styleguides under `.kittify/charter-packs/` | A project pack, registered like any other pack | Uncertain: see N2 | Uncertain: see N2 |
 
 Two consumer-side couplings live in provider content and are not Core code. [observed]
 
@@ -590,35 +593,43 @@ The first belongs to open-packs, through E3. Its content names one consumer's co
 The hypothesis: "legacy governance entanglement is impeding Core evolution". It is a working hypothesis. What
 follows is evidence, not a verdict.
 
-**For: structural coupling and upkeep are large.** [observed, Core `main` `5db8b1c`]
+**For: structural coupling and upkeep are large.** [observed, Core `main` `5db8b1c`] "Governance code" here is any
+`.py` path matching
+`^src/(charter/|kernel/activation_ledger|specify_cli/cli/commands/charter/|specify_cli/cli/commands/_charter|specify_cli/charter_runtime/|specify_cli/charter_pack_synthesizer/|specify_cli/upgrade/migrations/.*(charter|activation|doctrine|pack))`.
 
-- Governance code is about 18% of `src`.
-- 140 of the 1,130 Python files outside `src/charter` import `charter`. Of those, 51 are in `specify_cli/cli`, 13 in
-  `upgrade`, 9 in `tool_surface` and 8 in `charter_runtime`.
+- Governance code is about 19% of `src`.
+- 96 of the 1,057 other `src` files import `charter` (`^\s*(from|import) charter`). Counting the governance files
+  themselves, it is 140 of 1,130.
 - 1,555 of 4,747 test files mention `charter`.
-- 30 of the 365 architectural tests guard the charter boundaries. Their baselines freeze 227 activation reaches and
-  11 offering reaches (section 8).
-- 12 of the 50 upgrade migrations concern charter, activation or packs.
-- 48 of the 929 lines of CLAUDE.md, and 10 of the 53 4.x ADRs, are about the charter.
-- The ledger is defined in `kernel`, the lowest layer, so governance state reaches every layer.
+- 26 of the 282 `tests/architectural/test_*.py` files are named for charter, doctrine, offering or activation. Their
+  baselines freeze 227 activation reaches and 11 offering reaches (section 8).
+- Of the 41 migration modules (`m_*.py`), 6 are named for charter, activation or packs, and 15 mention charter or
+  activation. Six more helper modules are charter-specific.
+- 48 of the 929 lines of CLAUDE.md mention "charter". 7 of the 52 4.x ADRs have charter, activation or doctrine in their title.
+
+[interpretation] Two more weigh on the same side:
+
+- The ledger is defined in `kernel`, the lowest layer, so governance state is reachable from every layer.
 - Model divergence has a cost: the Core CLI at rc9 rejects Charter's canonical pack schema (`depends_on`,
   `edges.*.when`) for Charter's own repository governance (charter #702; transfer section D.11).
 
-**Against, or not shown: recent change rarely touches governance.** [observed] Over the 1,491 non-merge commits on
-Core `main` from 2026-11-10 to 2026-12-12, from a bounded fetch of 1,500 commits with the shallow boundary commit
-excluded:
+**Against, or not shown: recent change rarely touches governance.** [observed] Over the 1,491 commits on Core `main`
+from 2026-11-10 to 2026-12-12 (a bounded fetch of 1,500, with the shallow boundary commit excluded; the history has no
+merge commits):
 
-- 550 commits touch `src`. Only 31 of them (6%) touch governance code. Governance code here means `src/charter`, the
-  ledger store, the charter CLI commands, `charter_runtime` and the charter migrations.
+- 550 commits touch `src`. Only 31 of them (6%) touch governance code, as defined above.
 - Only 20 of the 539 commits that change other `src` code (4%) also change governance code.
-- Only 6 of the 519 commits that change only other `src` code also change governance tests.
-- Governance code took 2,792 of the 73,401 changed `src` lines (4%), against its 18% share of the code.
+- Only 6 of the 519 commits that change only other `src` code also change a governance test: a path under
+  `tests/charter/`, or a `tests/` path component whose name contains charter, activation or offering.
+- Governance code took 2,792 of the 73,401 changed `src` lines (3.8%, `git log --numstat`), against its 19% share of
+  the code. A narrower or wider path class moves this between about 2% and 4%; the conclusion is the same.
 
 **Reading.** [interpretation]
 
 - The coupling is structural: imports, a kernel-level ledger, guard tests, migrations and documentation. It is not
   visible as co-change in this window.
-- Core froze its Charter work on 2026-12-10, and its ratchets stop new reaches, so the window may understate the cost.
+- On 2026-12-10 Core removed Charter-service integration from its 4.0.0 gate. Its ratchets stop new reaches.
+  Either may make the window understate the cost.
 - The data **supports** "entanglement adds maintenance and upkeep weight": gates, baselines, migrations and docs.
 - It **does not show** that governance changes block other Core changes. Showing causation would need longer history
   and pull-request level evidence: review threads, reverts, and failures of the boundary gates on unrelated changes.
@@ -634,13 +645,16 @@ life of one increment, and no in-process "backend" is kept beside the client.
 | --- | --- | --- | --- |
 | **T0. Qualify Charter and fix the integration contract** | Now; Charter side (E8, #127) | The reshape (#127, without aliases, per §5); a contract release that a service release bundles, so `/info` names a version that can be pinned; the Java client released (#220); the Python recipe checked in CI (section 9); the guarantees of 11.3 written into the integration contract, with N1 to N3 answered | — |
 | **T1. A consumer check outside the product path** | Before K5 is commissioned | The harness of section 9, run against each candidate. Later the same check runs in Core's CI against the pinned jar, as Core does for spec-kitty-events | — |
-| **T2. Offering and resolution (R1, R2, R6, R8, R10)** | First K5 increment | Core asks the service, through the generated client, for what applies to an action, under the project's activation. The answer reaches the performer through Core's channel (R7) | `charter.offering`, the facades, the resolution modules, pack fetching, freshness, the org layer, and their guard tests and baselines |
+| **T2. Offering and resolution (R1, R2, R6, R8, R10), with R4 and R5 if split from T3** | First K5 increment | Core asks the service, through the generated client, for what applies to an action, under the project's activation. The answer reaches the performer through Core's channel (R7) | `charter.offering`, the facades, the resolution modules, pack fetching, freshness, the org layer, and their guard tests and baselines |
 | **T3. Establishment and record (R4, R5, R11 per N2)** | Same or next increment | The interview writes through `createActivation` and `replaceActivation`. One migration hands each project's ledger to the service, then the migration machinery for the ledger is removed | The ledger as authority, `pack_manager`, cascade, effective sets, the ledger migrations, the kernel store (or a copy, if N1 needs one) |
 | **T4. Checking and authoring (R3)** | When convenient | Core's pack checks defer to `pack-doctor` | Core's pack validation and lints |
 
-T2 and T3 can be one increment. If they are split, T2 needs the activation in the service before T3. So T2 includes
-a one-time registration of the project's existing selection: the authority moves at that point, and the ledger
-stops being written. Two writable records never coexist. This is K5's planning to make, not this note's.
+[recommendation] T2 and T3 are best one increment. Resolution through the service needs the activation in the
+service, and the record must not be writable in two places. If K5 splits them anyway, the split must also move the
+writers: the interview, `activate`, `deactivate` and cascade, which write the ledger through `pack_manager` today.
+Those writers move to `createActivation` and `replaceActivation` in T2, together with the one-time hand-over of each
+project's ledger. T3 then only removes the ledger machinery. Either way two writable records never coexist. The
+increment plan is K5's to make, not this note's.
 
 ```mermaid
 flowchart TD
@@ -701,9 +715,9 @@ identify an activation, and T3 moves the record to Charter.
 | D1 | The coexistence rule (per operation, per project, global) | **Dropped as a decision.** The increment unit is K5's planning. This note's input: by responsibility, as in 11.5 | Settled by the direction: transfer, then remove; no permanent duplicate authority |
 | D2 | A stateless "resolve this document" read for AA-6 | **Dropped** | Settled by the direction: requests identify an activation (K4 §4), and the record moves to Charter. Another consumer may still want such a read; that would be a separate proposal |
 | D3 | The Python client: publish it or gate it | **Kept, as Charter engineering for the dispatcher** (part of T0): gate the recipe in CI now; decide publication with #220 | The integration contract needs a client proven in Core's language before K5 starts |
-| D4 | Amend ADR-0021 | **Settled; housekeeping.** Record D3 to D5 (proxy, shadow, per-operation switch) and D2's "now" as overtaken by the transfer direction | "Rather than adding another layer"; "avoid … dual mechanisms" |
-| D5 | Amend ADR-0011 and the lifecycle page; re-scope #70 | **Settled; housekeeping.** Write the amendment: the deployer owns the lifecycle, and Core-managed startup is one supported arrangement | The 2026-12-12 ruling |
-| D6 | #127 | **Kept (E8).** "No aliases" is settled by §5 ("Backwards compatibility with earlier RCs is not a present architectural requirement"). The scheme, scopes, version and env name stay open. Add `offering:write`, since open-packs CI registers packs | E8's §7 |
+| D4 | Amend ADR-0021 | **For the Architect's confirmation.** Record D3 (the proxy, **ruled**), D4 (shadow) and D5 (per-operation switch), and D2's "now", as overtaken by the transfer direction | The direction does not name ADR-0021. §5 rules out dual mechanisms "without an identifiable need", and §7 counts "rather than adding another layer" as success. Overturning a ruled decision by inference is the Architect's call |
+| D5 | Amend ADR-0011 and the lifecycle page; re-scope #70 | **Settled by the 2026-12-12 ruling (operator instructions, batch 2, section 2), not by K4's record; housekeeping.** Write the amendment: the deployer owns the lifecycle, and Core-managed startup is one supported arrangement | "Independent Charter deployment is endorsed. The deployer should determine the service lifecycle." |
+| D6 | #127 | **Kept (E8).** "No aliases" is settled by §5 ("Backwards compatibility with earlier RCs is not a present architectural requirement"). The scheme, scopes, version and env name stay open. Add `offering:write`, since open-packs CI registers packs | E8's #127 compatibility assessment, its section 7 (shared by message, 2026-12-12) |
 
 ### 12.2 New questions from the inventory, for the Architect
 
@@ -721,7 +735,7 @@ incorporation".
 - CLAUDE.md and ADR 2026-10-03-1 overstate the offering and activation seams (section 8.7).
 - Resolution has no seam.
 - The ledger is read past both seams through `kernel`.
-- After a transfer, the facades, the guard tests and baselines of section 8, and 12 of the migrations are candidates
+- After a transfer, the facades, the guard tests and baselines of section 8, and the charter migrations are candidates
   for removal, not for routing.
 
 ## 13. What this strand changed, and what it did not
@@ -764,6 +778,20 @@ incorporation".
   - #70;
   - approximate import counts;
   - "generator behavior" for "generator limitation".
+- **The revision for the clarification got a second review** by one more reviewer subagent, with the same lack of
+  independence. It found 4 MEDIUM, 6 LOW and 4 NIT, and all are handled:
+  - the T2/T3 split now moves the writers with the record, so two writable records never coexist;
+  - Core did not "freeze" charter work on 2026-12-10, it removed service integration from the 4.0.0 gate;
+  - the coupling counts now exclude governance code importing itself (96 of 1,057);
+  - the migration and architectural-test counts are recounted, with their methods stated;
+  - D4 goes to the Architect for confirmation instead of being called settled, and D5 rests on its own ruling;
+  - §7 is quoted as a success criterion, not as a rule;
+  - the ADR-0084 citation is corrected;
+  - the second synthesizer is added to R11;
+  - the citations and labels are tightened.
+
+  The reviewer's figure of 1,511 governance lines came from a different path class. This session recomputed 2,792
+  with the regex stated in 11.4, and the note now gives the range.
 - **What was checked.** Core's counts and lines on the first pass came from a census subagent. This session
   spot-checked them before using them, and the reviewer re-checked a sample.
 
