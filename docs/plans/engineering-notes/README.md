@@ -71,3 +71,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [Token reshape (#127), 2026-12-12](/plans/engineering-notes/token-reshape-c3-2026-12-12/) — ruling C-3: the proposed
   scope of each of the 79 operations, the authentication scenarios a scoped bearer must meet, and who must change what.
   A proposal; nothing is implemented.
+- [rc.4: the O2 gate, #706 and the known limitations, 2026-12-12](/plans/engineering-notes/rc4-gate-advisories-limitations-2026-12-12/) —
+  the open-packs release gate defined precisely and run green on `main`, what #706 adds against the guarantees that
+  already exist, and the twenty limitations an rc.4 states.
