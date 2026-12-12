@@ -87,7 +87,9 @@ class LinkedEntryFreshnessTest {
 
         Files.createSymbolicLink(pack.resolve("gamma-tactic.tactic.yaml"), pack.resolve("alpha-tactic.tactic.yaml"));
 
-        assertThatThrownBy(this::facts).isInstanceOf(CharterRefusal.class);
+        assertThatThrownBy(this::facts)
+                .isInstanceOf(CharterRefusal.class)
+                .hasMessageContaining("gamma-tactic.tactic.yaml");
         assertThat(loads.get())
                 .as("the link moved the digest, so the store was read again")
                 .isEqualTo(2);

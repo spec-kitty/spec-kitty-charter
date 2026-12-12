@@ -17,8 +17,8 @@ import java.util.function.Function;
 /**
  * The packs' source files as one fingerprint. The list of files per pack is {@link PackFileSet}'s: {@code pack.yaml},
  * every file of a registered kind with its companion files, and the declared graph inputs (the root
- * {@code *.graph.yaml} shards and {@code drg/fragment.yaml}), and nothing else; after them, the pack's links and
- * special files by name alone, never read (#734), since the composing read refuses a pack that holds one. Every call reads the files again, each
+ * {@code *.graph.yaml} shards and {@code drg/fragment.yaml}), and nothing else; after them, the pack's links
+ * and special files by name alone, never read (#734), since the composing read refuses a pack that holds one. Every call reads the files again, each
  * pack inside the identity-checked re-read of {@link PackLocator#read}, so a pack a replace is swapping is digested
  * whole from one directory, its aside copy while the live one is missing (#490).
  */
@@ -57,9 +57,10 @@ public final class FileSystemPackSources implements PackSources {
     }
 
     /**
-     * The fingerprint of the packs, each pack's files named by {@code filesOf}. {@link #fingerprint()} does the same with
-     * {@link PackFileSet#digested(Path, String)}; a test calls it with a list that leaves something out to prove the exactness
-     * check notices.
+     * The fingerprint of the packs, each pack's files named by {@code filesOf} and no link or special file.
+     * {@link #fingerprint()} digests the files of {@link PackFileSet#digested(Path, String)}, then names the pack's
+     * links and special files ({@link PackFileSet#digestInputs}, #734); over a pack that holds neither the two agree, and
+     * a test calls this with a list that leaves something out to prove the exactness check notices.
      *
      * @param locations the configured packs
      * @param filesOf the pack-relative paths to digest for a (normalized) pack directory

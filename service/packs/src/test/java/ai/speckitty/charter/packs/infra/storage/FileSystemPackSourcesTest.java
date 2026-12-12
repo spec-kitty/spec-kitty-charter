@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.Fingerprint;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.testfixtures.Fifos;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -186,13 +188,15 @@ class FileSystemPackSourcesTest {
         Path root = Files.createDirectories(dir.resolve("qa"));
         Files.writeString(root.resolve("a.tactic.yaml"), "id: a\n");
         String without = sources(root).fingerprint();
+        String packWithout = FileSystemPackSources.digestOfPack(root, "qa");
         Path link = Files.createSymbolicLink(root.resolve("e.tactic.yaml"), unreadable);
 
-        String with = sources(root).fingerprint();
-        assertThat(with).as("a link moves the fingerprint").isNotEqualTo(without);
+        assertThat(sources(root).fingerprint())
+                .as("a link moves the fingerprint")
+                .isNotEqualTo(without);
         assertThat(FileSystemPackSources.digestOfPack(root, "qa"))
                 .as("the per-pack digest the facts cache keys on moves too")
-                .isNotEqualTo(digestOfPackWithout(root, link));
+                .isNotEqualTo(packWithout);
 
         Files.delete(link);
         assertThat(sources(root).fingerprint()).as("gone again").isEqualTo(without);
@@ -216,25 +220,23 @@ class FileSystemPackSourcesTest {
         assertThat(withDirectory).isNotEqualTo(without).isNotEqualTo(withDangling);
     }
 
-    /** A special file, here a FIFO, is never opened (R-ad) but named, so it moves the fingerprint (#734). */
+    /**
+     * A special file, here a FIFO, is never opened (R-ad) but named, so it moves the fingerprint (#734), and gone again
+     * the pack digests as before. A FIFO that were opened would block the read: the timeout turns that into a failure.
+     */
     @Test
-    void aFifoInThePackIsNamedByTheFingerprintAndNeverOpened(@TempDir Path dir)
-            throws IOException, InterruptedException {
+    @Timeout(120)
+    void aFifoInThePackIsNamedByTheFingerprintAndNeverOpened(@TempDir Path dir) throws IOException {
         Path root = Files.createDirectories(dir.resolve("qa"));
         Files.writeString(root.resolve("a.tactic.yaml"), "id: a\n");
         String without = sources(root).fingerprint();
         Path fifo = root.resolve("b.tactic.yaml");
-        Process mkfifo;
-        try {
-            mkfifo = new ProcessBuilder("mkfifo", fifo.toString()).start();
-        } catch (IOException noMkfifo) {
-            assumeTrue(false, "no mkfifo on this system");
-            return;
-        }
-        assumeTrue(mkfifo.waitFor() == 0 && Files.exists(fifo), "mkfifo failed");
+        assumeTrue(Fifos.make(fifo), "no mkfifo on this system");
 
-        // A FIFO that were opened would block this read forever; the fingerprint names it instead.
         assertThat(sources(root).fingerprint()).isNotEqualTo(without);
+
+        Files.delete(fifo);
+        assertThat(sources(root).fingerprint()).as("gone again").isEqualTo(without);
     }
 
     /** An atomic save creates and renames a temp file in the pack while it is walked; the walk must not refuse. */
@@ -427,17 +429,6 @@ class FileSystemPackSourcesTest {
             }
         }
         return target;
-    }
-
-    /** The per-pack digest of {@code root} with {@code link} moved out of it and back. */
-    private static String digestOfPackWithout(Path root, Path link) throws IOException {
-        Path target = Files.readSymbolicLink(link);
-        Files.delete(link);
-        try {
-            return FileSystemPackSources.digestOfPack(root, "qa");
-        } finally {
-            Files.createSymbolicLink(link, target);
-        }
     }
 
     private static FileSystemPackSources sources(Path root) {
