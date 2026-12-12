@@ -199,7 +199,7 @@ building side-by-side versions first would entrench one reading.
 | #477 Whole-pack round trip refuses an `impacts` edge strength | MEDIUM | Affects pack authors using `impacts` | documented |
 | #463 SonarCloud security D, reliability E | **Untriaged; possibly HIGH.** It includes S5443 (critical vulnerability): `Files.createTempDirectory` in the shared temp directory, used as git HOME in `GitVersionCheck`, on the git-source registration path | Report-only today. A security risk is HIGH on charter.md's scale, so S5443 needs a disposition: fix it, or accept the risk with a recorded reason | documented |
 | #701 supply chain | HIGH (PROJECT_002) | Gradle wrapper and docs tools: #703 (qualified, not merged). Docs-tool advisories: #706 (low exposure). **GraalVM compiler of the released executables: #708** (Architect-approved). Signature verification is deferred by ruling | observed, ruled |
-| **#127** Worktree identity, unscoped token, project-config fingerprint | Compatibility | Breaking for a generated client. No current consumer reads these; open-packs CI renames one env var. The assessment is with the Architect (8 decisions). It can land in `0.2.0-SNAPSHOT` under `### Breaking` | observed, documented |
+| **#127** Worktree identity, unscoped token, project-config fingerprint | Compatibility | Breaking for a generated client. No current consumer reads these; open-packs CI is touched in three places: the token env var, the bearer it sends, and its pack registration, which needs a pack-write scope (E7, observed in open-packs `8cdc2ea`). The assessment is with the Architect (8 decisions). It can land in `0.2.0-SNAPSHOT` under `### Breaking` | observed, documented |
 | Limitation 2 (open question 36) | — | One unreadable file in any configured pack refuses `GET /offering` for every pack | documented |
 | #702 | — | This repository's charter artifacts cannot be regenerated with the current core CLI; a core dependency, not a service defect | documented |
 
@@ -207,11 +207,12 @@ building side-by-side versions first would entrench one reading.
 
 | Consumer | What it uses | Qualified against | Effect of rc.4 | Label |
 | --- | --- | --- | --- | --- |
-| open-packs CI (`validate-packs.yml`, `charter_service_check.py`) | Starts the service; registers and composes every pack; runs pack-doctor `validate --round-trip --full` | Charter **commit** `acb4b140`, not a release. pack-doctor validated 19 packs at 0 violations on open-packs `1c8959f2` (First Light); its `main` is now `f3349a7`, not re-measured here | It must move its lock to rc.4 (M3) and absorb the 12 breaking charter changes and the packs-contract breaks. It already uses pack-doctor at `acb4b140`, so most of them are already in force for it | observed |
+| open-packs CI (`validate-packs.yml`, `charter_service_check.py`, a hand-written HTTP client) | Starts the service; `GET /offering`; registers each pack with `PUT /packs/{packId}` and polls the registration; runs pack-doctor `validate --round-trip --full` | Charter **commit** `acb4b140`, not a release. pack-doctor validated 19 packs at 0 violations on open-packs `1c8959f2` (First Light); its `main` is now `f3349a7`, not re-measured here | It must move its lock to rc.4 (M3) and absorb the 12 breaking charter changes and the packs-contract breaks. It already uses pack-doctor at `acb4b140`, so most of them are already in force for it | observed |
 | doc-kitty | Re-syncs against the released contract ([Next release candidates](/plans/release-candidates-2026-11-25/)) | rc.3 | It re-syncs on rc.4 | documented |
 | Wayfinder's manual experiment | Reads guidance by hand from a First Light build | The R6 build, by sha256 | None until M1 and M2 | documented |
 | Core | Nothing: no HTTP path; `launchable=False` | — | None today; generates from the contract when it integrates (5.0 line) | observed |
 | Generated Java client (#217) | — | Not published | — | documented |
+| A Python client generated from `contract-charter-v0.2.0-rc.3` (strand E7) | The read and registration operations, with no core involved | The released `service-v0.1.0-rc.3` jar: 12 of 14 probes pass | Two client-side gaps: a `304 Not Modified` surfaces as an `ApiException`, and the generated Python client cannot decode `getOpenApiDocument`'s `application/yaml`. [Generate your own client](/guides/generate-a-client/) mentions neither. [recommendation] Document both before rc.4; not a blocker | observed (E7) |
 
 ## 7. Release blockers and future capabilities
 
