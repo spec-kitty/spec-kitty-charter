@@ -397,8 +397,8 @@ Feature: A deny entry on a required artifact is accepted when an active override
     ADR-0063 D3, C21; the write consults the merged closure for a deny entry on a required artifact only. core
     (built-in) locks LK, leaves OP open and has a governing preset requiring OP. The project pack proj replaces LK,
     which a locked artifact does not allow, so the layer merge of core and proj is refused. A PUT that denies OP, which
-    core requires, is therefore 500 override_not_permitted (#639, ruling Q-B), naming LK, where #399 answered 409
-    artifact_required, and nothing
+    core requires, is therefore refused override_not_permitted (#639, ruling Q-B), naming LK, where #399 answered 409
+    artifact_required; it is 422, as the write named core and proj, the packs whose merge is refused (#722), and nothing
     is stored. The control, in the same scenario, denies X, which nothing requires: the merge is not consulted, and the
     document is stored (201).
     Given the built-in pack "core" with the file "pack.yaml":
@@ -469,7 +469,7 @@ Feature: A deny entry on a required artifact is accepted when an active override
       """
       {"schemaVersion": 2, "packs": [{"packId": "core"}, {"packId": "proj"}], "deactivated": {"directive": ["OP"]}}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "override_not_permitted"
     And the field at "/detail" contains "directive:LK"
     When I GET "/activations/a-2"

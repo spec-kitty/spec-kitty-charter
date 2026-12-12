@@ -84,7 +84,11 @@ put:
     it, while a new one is 409 as above. A later write that removes the satisfying override is not refused: the stored
     deny entry is then read as not applied and listed in denyNotApplied. A closure whose layer merge refuses reaches
     this write as its 500 (override_not_permitted for a forbidden layer override, #639) when the body adds a deny entry
-    on a required artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does. A
+    on a required artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does.
+    A replace that names packs other than the stored document's, to a closure that does not compose (a pack
+    composition code, profile_enhancement_drops_field or a layer-merge code), is 422 with that code and its packs,
+    since the request proposed it (#722); a replace that keeps the stored packs, or names none (every configured
+    pack, which the request did not choose), keeps the code's own 500. A
     stored document an offering change made stale is served as stored on read (ADR-0059 D4). Without If-Match the write
     is judged against the document it replaces, read just before the write and compared on write; when another writer
     changes the activation in between, it is judged again from a fresh read, up to eight times, and when every attempt
