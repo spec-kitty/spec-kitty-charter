@@ -65,6 +65,30 @@ public record EnvironmentLens(Map<String, List<String>> written, boolean conside
         return new EnvironmentLens(written, considerations);
     }
 
+    /**
+     * The statements as {@code env} entries, one per facet as written with its values joined by {@code ,}: what a link
+     * that repeats the read writes. Entries that repeated a facet come back as the one entry their union is.
+     *
+     * @return the entries, in the order their facets were first written
+     */
+    public List<String> entries() {
+        return written.entrySet().stream()
+                .map(entry -> entry.getKey() + ":" + String.join(",", entry.getValue()))
+                .toList();
+    }
+
+    /**
+     * Adds the read's {@code env} entries and its {@code include}, when asked, to a link's query parameters.
+     *
+     * @param parameter what adds one query parameter, by name and value
+     */
+    public void writeTo(java.util.function.BiConsumer<String, String> parameter) {
+        entries().forEach(entry -> parameter.accept("env", entry));
+        if (considerations) {
+            parameter.accept("include", "considerations");
+        }
+    }
+
     private static int lastSingleColon(String entry) {
         for (int i = entry.length() - 1; i >= 0; i--) {
             if (entry.charAt(i) == ':'

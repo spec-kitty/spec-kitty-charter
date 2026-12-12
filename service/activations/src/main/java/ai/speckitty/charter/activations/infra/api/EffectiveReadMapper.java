@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
@@ -189,11 +190,23 @@ public class EffectiveReadMapper {
      * @return its wire form
      */
     public EffectiveActionContext toContext(ContextRead read, boolean depthGiven) {
+        return toContext(read, depthGiven, EnvironmentLens.NONE);
+    }
+
+    /**
+     * The action context, its {@code self} link repeating the read's {@code env} and {@code include} (I-1).
+     *
+     * @param read the read
+     * @param depthGiven whether the request named a {@code depth}
+     * @param lens the read's lens
+     * @return the wire answer
+     */
+    public EffectiveActionContext toContext(ContextRead read, boolean depthGiven, EnvironmentLens lens) {
         String id = read.stored().id().value();
         EffectiveContext context = read.context();
         List<ArtifactKind> served = linkedKinds.get();
         Map<String, Link> links = new LinkedHashMap<>();
-        links.put("self", contextLink(id, read.query(), depthGiven));
+        links.put("self", contextLink(id, read.query(), depthGiven, lens));
         if (served.contains(ArtifactKind.MISSION_TYPE)) {
             String type = read.query().missionType();
             String step = read.query().action();
@@ -324,9 +337,10 @@ public class EffectiveReadMapper {
     }
 
     /** The context's own request: its path, and the depth when the request named one. */
-    private Link contextLink(String id, EffectiveTag.ContextQuery query, boolean depthGiven) {
+    private Link contextLink(String id, EffectiveTag.ContextQuery query, boolean depthGiven, EnvironmentLens lens) {
         UriComponentsBuilder href = UriComponentsBuilder.fromPath(
                 activations.self(id) + "/mission-types/{missionType}" + "/actions/{action}/context");
+        lens.writeTo(href::queryParam);
         if (depthGiven) {
             href.queryParam("depth", query.depth());
         }
@@ -473,6 +487,7 @@ public class EffectiveReadMapper {
         UriComponentsBuilder href = UriComponentsBuilder.fromPath(activations.self(id) + "/artifacts");
         query.kind().ifPresent(kind -> href.queryParam("kind", kind.token()));
         query.state().ifPresent(state -> href.queryParam("state", state.token()));
+        query.lens().writeTo(href::queryParam);
         if (pageSizeGiven) {
             href.queryParam("pageSize", query.pageSize());
         }
