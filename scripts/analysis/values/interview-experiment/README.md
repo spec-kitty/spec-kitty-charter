@@ -24,11 +24,23 @@ are not copied here.
 4. Register the activation `book-interview`, rooted at the three project packs. It selects the five glossary contexts,
    the paradigm and the tactic. The exact requests are in `transcript.txt`.
 
+## Edits after the run
+
+`transcript.txt` records the run as served, with request paths given their `/api/v1` prefix. After the run, four texts
+were corrected during the landing review and were not re-run; the transcript shows their earlier wording:
+
+- `book-direct/tenet-fidelity`: an editorial note ("Refined after the scenario in ...") was removed from the definition,
+  so the definition is the author's statement only. The refinement is the `book-recommendations` scenario.
+- `book-creed`: the summary no longer says that every principle comes from `book-direct`, and the "Behaviour is the
+  contract" principle now quotes `book-org`'s `migration-craft` principle word for word.
+- `book-interview-questions`: the Q1.3 example, which copied the project author's answer into the org question bank,
+  was removed.
+
 ## What was demonstrated
 
 Observed on charter `main` @ `a14e7e5` with the jar built from `914d0e6`. There is no service change between the two.
 
-- All nine packs compose, and the activation registers (201).
+- The activation registers over the nine packs; its response is in `transcript.txt`. The run did not capture HTTP status lines or a pack listing.
 - Every statement reads back through `GET /activations/book-interview/artifacts/glossary/{context}`, verbatim and with
   its status. Each comes with the holding `packId` and `level`, so the CR-6 class is recoverable from what the service
   serves, deterministically:
@@ -44,7 +56,7 @@ Observed on charter `main` @ `a14e7e5` with the jar built from `914d0e6`. There 
 - **CR-7.** Four kinds of absence are kept apart:
   - deliberately unexpressed (`pref-extensible`);
   - conflicting: inherited Maintainable +0.5 against direct +0.2, both served, from different packs;
-  - unknown: Environmental, which has no term at all;
+  - unknown: a value no context names at all (here, Environmental), so nothing is served for it;
   - an unconfirmed interpretation that is `draft` and is not in the established pack.
 - **The question bank (I-A) as a tactic.** The steps read back in order, with their ids, and its `suggests` edge to
   `BOOK_001` reads back through the references read.

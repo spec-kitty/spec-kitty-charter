@@ -3,10 +3,10 @@ id: book-creed
 name: COBOL-to-Java book creed (established)
 summary: |
   The tenets the project lead established for the book project on 2026-12-12, after review of the interview. Each
-  principle restates a statement from book-direct, confirmed. Value preferences are held beside it, in the
+  principle restates a confirmed statement from book-direct or a principle adopted from book-org. Value preferences are held beside it, in the
   book-established glossary context; they complement the tenets and do not replace them.
 principles:
 - name: Fidelity, with readers
   description: "Fidelity first, but never at the cost of a listing no reader can follow. Confirmed from book-direct/tenet-fidelity."
 - name: Behaviour is the contract
-  description: "A program's observable behaviour is fixed by its inputs and outputs, not by its source text. Basis: axiom. Adopted from book-org's migration-craft paradigm."
+  description: "A migration is correct when observable behaviour is preserved; source structure may change freely. Adopted from book-org's migration-craft paradigm."

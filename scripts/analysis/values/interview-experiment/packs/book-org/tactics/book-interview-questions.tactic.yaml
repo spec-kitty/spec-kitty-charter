@@ -7,8 +7,6 @@ purpose: |
 steps:
 - title: "Q1.3 What matters most in this book, and what would you give up for it?"
   description: Elicits tenets and value preferences together. Record the interviewee's words verbatim.
-  examples:
-  - "Fidelity first, but never at the cost of a listing no reader can follow."
 - title: "Q2.1 How is a migrated listing shown to be right?"
   description: "Options: test-first as shipped (DIRECTIVE_034); behavioural equivalence by whatever evidence fits (BOOK_001); the COBOL test deck as oracle."
 - title: "Q3.1 Who is each chapter for?"
