@@ -1,0 +1,11 @@
+schema_version: '1.0'
+id: migration-craft
+name: Migration Craft
+summary: |
+  How this organisation migrates and teaches the migration of legacy systems. Behaviour is the contract; structure is
+  free to change. Expectations are established before work, whatever the medium.
+principles:
+  - name: Behaviour is the contract
+    description: A migration is correct when observable behaviour is preserved; source structure may change freely.
+  - name: Establish expectations early
+    description: State what good looks like before producing it; for code that is a test, for prose it is editorial criteria.

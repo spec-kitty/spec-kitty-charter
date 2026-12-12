@@ -1,0 +1,9 @@
+schema_version: '1.0'
+id: book-established
+name: Book creed, established value preferences
+description: Value preferences established by the project lead (CR-6 class "established"), each confirming a direct statement.
+terms:
+- id: pref-fidelity
+  name: "preference: behavioural fidelity +0.9 (established)"
+  definition: "Behavioural fidelity: +0.9. Confirmed from book-direct/pref-fidelity by the project lead."
+  status: active

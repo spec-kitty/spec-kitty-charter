@@ -1,0 +1,11 @@
+schema_version: '1.0'
+generated_at: STATIC
+nodes:
+- urn: tactic:book-interview-questions
+  kind: tactic
+edges:
+- source: tactic:book-interview-questions
+  target: directive:BOOK_001
+  relation: suggests
+  when: asking how a migrated listing is shown to be right (Q2.1)
+  reason: The answer to Q2.1 decides whether the outcome directive is adopted.

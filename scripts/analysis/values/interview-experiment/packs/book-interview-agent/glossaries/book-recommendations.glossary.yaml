@@ -1,0 +1,9 @@
+schema_version: '1.0'
+id: book-recommendations
+name: Book interview, the agent's recommendations
+description: Scenarios and recommendations an interviewing agent offered (CR-6 class "recommendation"). Never a statement of the author.
+terms:
+- id: rec-literal-unreadable
+  name: "recommendation: a faithful but unreadable listing"
+  definition: "Scenario offered to challenge 'fidelity above everything': a literal listing that is faithful but that Java readers cannot follow."
+  status: active

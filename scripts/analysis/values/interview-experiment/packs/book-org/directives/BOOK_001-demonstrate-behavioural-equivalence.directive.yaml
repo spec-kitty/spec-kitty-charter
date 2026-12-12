@@ -1,0 +1,7 @@
+id: BOOK_001
+schema_version: '1.0'
+title: Demonstrate behavioural equivalence
+intent: |
+  Each migrated listing demonstrably behaves as the COBOL it replaces, for the inputs the chapter discusses. How the
+  evidence is produced is the implementer's choice.
+enforcement: required
