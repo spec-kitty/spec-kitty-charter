@@ -288,7 +288,7 @@ and the plans. It edits no issue. A class with a leading star holds the items to
 | #6, #142 | Epics whose scope is delivered; close with evidence, or rescope |
 | #14 | Read shadow against Python: Charter is not judged against core (ruling of 2026-10-28) |
 | #36 | Bootstrap review follow-ups from 2026-11-03; review and close |
-| #494 | "Green nightlies": the nightly runs are green on `914d0e6` (first page, section 4). Close with that evidence |
+| #494 | "Green nightly runs": the nightly runs are green on `914d0e6` (first page, section 4). Close with that evidence |
 | #128 | Contract 1.0.0: excluded from Wayfinder's roadmap, and gated on 5.7 of the first page |
 | #396 | Multi-replica tenancy: hosting is not on the roadmap |
 | #159 | Accreditation needs an attestation server: no demonstrated need |
