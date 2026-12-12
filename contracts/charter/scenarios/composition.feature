@@ -2158,3 +2158,120 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       directive:C1
       """
+
+  Scenario: A relationship write is judged over its own pack's closure, never an unrelated sibling's collision
+    #704, ruling B3-1: v1 and v3 are org packs that both define directive:C1 and share no closure with u, so the
+    relationship u writes between its own directives is registered. w depends on both, so w's own closure holds the
+    collision, and the relationship w writes between its own directives is refused 422 pack_sibling_conflict (the
+    contract's x-refusal operations map) naming v3 and v1. Nothing is written: the same remembered ETag is still
+    current, so the repeated write is judged again rather than answered 412.
+    Given the org pack "u" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943R
+      pack_version: 1.0.0
+      parent_pack: null
+      name: u-pack
+      pack_level: org
+      """
+    And the org pack "u" with the file "directives/U1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: U1
+      title: Unrelated
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "u" with the file "directives/U2.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: U2
+      title: Unrelated too
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "v1" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943S
+      pack_version: 1.0.0
+      parent_pack: null
+      name: v1-pack
+      pack_level: org
+      """
+    And the org pack "v1" with the file "directives/C1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: C1
+      title: The first C1
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "v3" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943T
+      pack_version: 1.0.0
+      parent_pack: null
+      name: v3-pack
+      pack_level: org
+      """
+    And the org pack "v3" with the file "directives/C1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: C1
+      title: The second C1
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "w" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943V
+      pack_version: 1.0.0
+      parent_pack: null
+      name: w-pack
+      pack_level: org
+      depends_on:
+      - pack_id: 01M4P01D5TWB5FKZGNNQG3943S
+        range: '>=1.0.0'
+      - pack_id: 01M4P01D5TWB5FKZGNNQG3943T
+        range: '>=1.0.0'
+      """
+    And the org pack "w" with the file "directives/W1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: W1
+      title: Built on both
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "w" with the file "directives/W2.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: W2
+      title: Built on both too
+      intent: Do it
+      enforcement: required
+      """
+    When I GET "/packs/u/artifacts/directive/U1"
+    Then the response status is 200
+    When I remember the ETag
+    When I PUT "/packs/u/relationships" with the remembered ETag and the body:
+      """
+      {"from": "directive:U1", "to": "directive:U2", "type": "requires"}
+      """
+    Then the response status is 201
+    When I GET "/packs/w/artifacts/directive/W1"
+    Then the response status is 200
+    When I remember the ETag
+    When I PUT "/packs/w/relationships" with the remembered ETag and the body:
+      """
+      {"from": "directive:W1", "to": "directive:W2", "type": "requires"}
+      """
+    Then the response status is 422
+    And the problem code is "pack_sibling_conflict"
+    And the field at "/packs/0/packId" is "v3"
+    And the field at "/packs/1/packId" is "v1"
+    When I PUT "/packs/w/relationships" with the remembered ETag and the body:
+      """
+      {"from": "directive:W1", "to": "directive:W2", "type": "requires"}
+      """
+    Then the response status is 422
+    And the problem code is "pack_sibling_conflict"

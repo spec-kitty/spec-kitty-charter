@@ -19,6 +19,10 @@
   - `listArtifactReferences` resolves over the pack's own `depends_on` and `parent_pack` closure, not the compose of
     every configured pack (B3-2, replacing the operator ruling of 2026-11-03). A pack outside that closure never
     refuses it.
+  - `putPackRelationship` judges its `to` over the pack's own `depends_on` and `parent_pack` closure, not the compose
+    of every configured pack (B3-1). A pack outside that closure never refuses the write: two unrelated packs that
+    define one id no longer answer `422 pack_sibling_conflict` to it, and a bare `to` only such a pack holds is
+    external. A closure of the pack that does not compose still refuses the write with its composition code.
   - `deletePack` moves from ready to held in `scenarios/switch-gate.yaml` for its declared `422`: with explicit roots,
     every closure that holds the pack names it or a dependent, so the removal answers `409 pack_has_dependents` first,
     and no activation that lists no packs remains to reach the strict compose.
