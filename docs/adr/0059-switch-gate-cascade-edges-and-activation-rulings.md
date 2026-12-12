@@ -2,7 +2,7 @@
 title: "ADR-0059: The switch gate, the cascade edges, the layer-override grain and the activation write rulings"
 description: "Operator rulings of 2026-11-04 to 2026-11-09: BDD scenarios and contract tests gate each core switch; cascade edges; whole-artifact layer overrides; ADR-0020 questions 4 to 7."
 doc_status: active
-updated: 2026-11-14T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-04'
 type: ADR
@@ -85,6 +85,8 @@ ready. Nothing is run against core's Python answers as a gate:
   a gate;
 - no shadow comparison and no observation period gate a switch. Core's shadow route
   ([#14](https://github.com/spec-kitty/spec-kitty-charter/issues/14)) may still report differences as diagnostics.
+
+  *Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): the shadow route is retired as the target architecture.*
 
 Where the service's answer differs from core's on purpose, the
 [divergence register](/conformance/divergence-register/) records it, so core knows what changes when it switches. The
@@ -488,6 +490,7 @@ provenance cases where the operation has them. The mission makes both one rule t
 - **Core's half.** Refusing a switch the register does not hold ready is core's proxy (ADR-0021 D5), built at
   incorporation; it is recorded in the [work breakdown](/plans/pack-ecosystem-work-breakdown/), not filed here
   (issue-tracker Rule 5).
+  *Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): the proxy and per-operation switching are retired as the target architecture; what refuses an ungated switch is decided with the integration undertaking.*
 
 ## Consequences
 

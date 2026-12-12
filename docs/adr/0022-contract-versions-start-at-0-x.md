@@ -48,6 +48,8 @@ This record amends:
 
 ## Context
 
+*Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): the proxy, the shadow and per-operation switching are retired as the target architecture. The generated client stands.*
+
 ADR-0021 makes the published contract core's seam from now on: core vendors a client generated
 from it and routes each operation through a proxy. That makes core's adoption the best evidence
 the contract has, and the operator wants to use it:
@@ -139,6 +141,8 @@ The operator decides. The evidence the decision should rest on:
 **The first route switched to the service needs 1.0.0** (ADR-0021 D5). Shadow routes may run on
 0.x; production answers from the service run on a stable contract. So 1.0.0 is inside the 4.x
 cutover milestone.
+
+*Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): "shadow routes" and the "route switched" belong to the retired proxy; the stable-contract reasoning stands for any production consumer of the service.*
 
 ### D7. The URL prefix stays `/api/v1` (default)
 
