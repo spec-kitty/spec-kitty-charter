@@ -22,7 +22,7 @@ audience:
     guidance_text: Read sections 3 to 6 for the evidence behind each classification and section 9 for what to run next.
 ---
 
-<!-- cspell:ignore Wayfarer wayfinder Enlightened retrievability unreviewed finalisation uncomposable -->
+<!-- cspell:ignore Wayfarer wayfinder Enlightened retrievability unreviewed finalisation uncomposable Untriaged undercounts -->
 
 # Charter release readiness, 2026-12-12
 
@@ -79,8 +79,8 @@ delivery plan.
     alias (section 2).
   - No `service-v*` release carries the pack-doctor that open-packs uses, so open-packs pins a charter *commit*.
   - The rc.4 gate (open-packs #343) is not met, and its alternative (O2) is not ruled.
-  - Publishing rc.4 needs its own authorisation. The Architect retains release decisions, and no current commission
-    authorises release publication (Enlightened Kitty section 13; batch 2) [documented].
+  - Publishing rc.4 needs its own authorization. The Architect retains release decisions, and no current commission
+    authorizes release publication (Enlightened Kitty section 13; batch 2) [documented].
 - **The supporting decisions are not there [documented].**
   - O1 and O4, which govern the start interface, are unruled.
   - For O6, the Architect's direction is given: "Independent Charter deployment is endorsed. The deployer should
@@ -90,7 +90,7 @@ delivery plan.
     deployer a supported mode.
 
 **In one line:** Charter is functionally ready for an rc.4 that is independently usable. What stands between it and
-that release is mostly **decisions, authorisation and one release Op**. It is not missing capability. Section 7 lists
+that release is mostly **decisions, authorization and one release Op**. It is not missing capability. Section 7 lists
 eight blockers, of which one (#704) needs a design ruling.
 
 ## 2. Release candidate and delivery milestones
@@ -219,7 +219,7 @@ building side-by-side versions first would entrench one reading.
 
 | Class | Items |
 | --- | --- |
-| **Blockers** [recommendation] | 1. **Authorisation to publish rc.4.** The Architect holds release decisions, and no commission authorises publication (Enlightened Kitty section 13). The operator pushes the tags (release-candidates plan) |
+| **Blockers** [recommendation] | 1. **Authorization to publish rc.4.** The Architect holds release decisions, and no commission authorizes publication (Enlightened Kitty section 13). The operator pushes the tags (release-candidates plan) |
 | | 2. **#704**: fix it, or rule it a documented limitation with a workaround (store an activation that names no packs before registering). Only the operator accepts a HIGH left unfixed (charter.md, "How work lands") |
 | | 3. **#701's remediation merged**: #703 and #708, since rc.4 ships native executables; #706 at the operator's discretion |
 | | 4. **#463's S5443 disposed of**: fixed, or accepted with a recorded reason. This is conditional on its triage confirming it as a security risk |
@@ -240,7 +240,7 @@ it costs a `0.3.0`.
 
 | # | Decision | Who | Evidence in hand | Recommended default |
 | --- | --- | --- | --- | --- |
-| 0 | Authorise publishing rc.4, once the blockers below are met | Architect | This assessment | — |
+| 0 | Authorize publishing rc.4, once the blockers below are met | Architect | This assessment | — |
 | 1 | #704: fix by (a) or (b), or ship it as a documented limitation | Architect (design), then operator | #704's reproduction on `main` and rc.3; the `ClosureImpactCheck` scope | (a) for rc.4, because it leaves the read operations as they are; its size is not yet estimated. (b) belongs with open question 36 |
 | 2 | O6 as an ADR | Operator, on the Architect's direction | The direction of 2026-12-12; the First Light runs | Write it now as a docs Op |
 | 3 | O2: the rc.4 gate | Operator | The recommended fallback date has passed. pack-doctor at `acb4b140` validated open-packs `1c8959f2` at 0 violations (First Light); its current `main`, `f3349a7`, is not re-measured | Replace the gate: pack-doctor at the release head validates open-packs `main` at 0 violations, recorded in the release PR |
@@ -286,7 +286,7 @@ it costs a `0.3.0`.
   - **MEDIUM:**
     - #703 was missing from the blockers;
     - O2 named without its gate;
-    - no release authorisation;
+    - no release authorization;
     - ADR-0034 missing from the O6 scope;
     - the deferred label overstated;
     - #463 left unclassified;
