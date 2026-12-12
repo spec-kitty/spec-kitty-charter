@@ -21,6 +21,7 @@ import ai.speckitty.charter.packs.domain.RequiredFloor;
 import ai.speckitty.charter.packs.domain.ScopedPolicies;
 import ai.speckitty.charter.packs.domain.StepHolding;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -58,6 +59,22 @@ public final class ClosureQueries {
     private final Optional<Stores> stores;
 
     /**
+     * The composes already verified, by roots, verified digest and configured packs (J5), when this instance remembers;
+     * empty when it does not. The verified digest covers every configured pack's files and the project configuration,
+     * and the configured packs carry each pack's level, which the digest does not: a compose is a function of the three,
+     * so a remembered one is answered only while all three are unchanged, and a changed pack composes afresh. A
+     * compose is remembered only after its read is verified, never from inside the read.
+     */
+    private final Optional<Map<Remembered, Loaded>> memo;
+
+    /** How many verified composes an instance remembers; the eldest is dropped first. */
+    static final int MEMO_LIMIT = 8;
+
+    /** What a compose is remembered under: the roots, the verified digest and the configured packs it was read with. */
+    private record Remembered(
+            Optional<List<PackIdentifier>> roots, String fingerprint, List<ConfiguredPack> configured) {}
+
+    /**
      * The ports a view reads a winner's entity and a step's stored prompt through, and the profile merge it composes an
      * effective agent profile with, when it has one.
      */
@@ -72,7 +89,7 @@ public final class ClosureQueries {
      * @param read the verifier that digests the inputs before and after the read
      */
     public ClosureQueries(OfferingReadService offering, PackCatalogRepository catalog, ConsistentRead read) {
-        this(offering, catalog, read, Optional.empty());
+        this(offering, catalog, read, Optional.empty(), false);
     }
 
     /**
@@ -91,7 +108,7 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions) {
-        this(offering, catalog, read, packs, companions, Optional.empty());
+        this(offering, catalog, read, packs, companions, Optional.empty(), false);
     }
 
     /**
@@ -112,7 +129,14 @@ public final class ClosureQueries {
             PackRepository packs,
             PackCompanionFiles companions,
             ProfileEnhancementGateway profiles) {
-        this(offering, catalog, read, packs, companions, Optional.of(Objects.requireNonNull(profiles, "profiles")));
+        this(
+                offering,
+                catalog,
+                read,
+                packs,
+                companions,
+                Optional.of(Objects.requireNonNull(profiles, "profiles")),
+                true);
     }
 
     private ClosureQueries(
@@ -121,7 +145,8 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            Optional<ProfileEnhancementGateway> profiles) {
+            Optional<ProfileEnhancementGateway> profiles,
+            boolean remembers) {
         this(
                 offering,
                 catalog,
@@ -129,15 +154,40 @@ public final class ClosureQueries {
                 Optional.of(new Stores(
                         Objects.requireNonNull(packs, "packs"),
                         Objects.requireNonNull(companions, "companions"),
-                        profiles)));
+                        profiles)),
+                remembers);
     }
 
+    /**
+     * Only the deployed queries remember (the {@link Autowired} constructor), whose digest is the content digest of
+     * every input; queries over an overlay or a test double, whose digest may stand still while their packs change,
+     * compose on every read.
+     */
     private ClosureQueries(
-            OfferingReadService offering, PackCatalogRepository catalog, ConsistentRead read, Optional<Stores> stores) {
+            OfferingReadService offering,
+            PackCatalogRepository catalog,
+            ConsistentRead read,
+            Optional<Stores> stores,
+            boolean remembers) {
         this.offering = Objects.requireNonNull(offering, "offering");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.read = Objects.requireNonNull(read, "read");
         this.stores = Objects.requireNonNull(stores, "stores");
+        this.memo = remembers ? Optional.of(Collections.synchronizedMap(new Eldest())) : Optional.empty();
+    }
+
+    /** An access-ordered map that drops its eldest entry past {@link #MEMO_LIMIT}. */
+    private static final class Eldest extends LinkedHashMap<Remembered, Loaded> {
+        private static final long serialVersionUID = 1L;
+
+        Eldest() {
+            super(MEMO_LIMIT * 2, 0.75f, true);
+        }
+
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Remembered, Loaded> eldest) {
+            return size() > MEMO_LIMIT;
+        }
     }
 
     /**
@@ -185,12 +235,33 @@ public final class ClosureQueries {
 
     /** One verified read of the closure. */
     private ClosureView snapshotOnce(Optional<List<PackIdentifier>> roots) {
-        ConsistentRead.Verified<Loaded> verified = read.read(STALE, () -> loaded(roots));
+        if (memo.isEmpty()) {
+            ConsistentRead.Verified<Loaded> verified = read.read(STALE, () -> loaded(roots));
+            return viewOf(
+                    verified.value().composed(),
+                    verified.fingerprint(),
+                    verified.value().closureFingerprint());
+        }
+        Map<Remembered, Loaded> remembered = memo.get();
+        Optional<List<PackIdentifier>> key = roots.map(List::copyOf);
+        ConsistentRead.Verified<Attempt> verified = read.readAt(STALE, digest -> {
+            List<ConfiguredPack> configured = List.copyOf(catalog.configured());
+            Loaded known = remembered.get(new Remembered(key, digest, configured));
+            return new Attempt(known != null ? known : loaded(roots), configured, known == null);
+        });
+        Attempt attempt = verified.value();
+        if (attempt.composed()) {
+            // Remembered only now: the second digest agreed, so the compose read the inputs this digest names.
+            remembered.put(new Remembered(key, verified.fingerprint(), attempt.configured()), attempt.loaded());
+        }
         return viewOf(
-                verified.value().composed(),
+                attempt.loaded().composed(),
                 verified.fingerprint(),
-                verified.value().closureFingerprint());
+                attempt.loaded().closureFingerprint());
     }
+
+    /** One remembering read: the load, the configured packs it was read with, and whether it composed afresh. */
+    private record Attempt(Loaded loaded, List<ConfiguredPack> configured, boolean composed) {}
 
     /** What one load reads: the compose, and the digest of the closure's own packs taken inside the same verified read. */
     private record Loaded(OfferingReadService.ComposedClosure composed, String closureFingerprint) {}
