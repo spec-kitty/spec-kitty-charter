@@ -2,7 +2,7 @@
 title: Logical model
 description: How each concept of the conceptual model is represented — packs, levels, artifact kinds, the CRG, activation, mission types, profiles and deployment.
 doc_status: draft
-updated: 2026-11-19T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -30,6 +30,7 @@ related:
   - adr/0051-event-registry-a-thin-provider-neutral-consistency-check
   - adr/0052-procedures-tightened-and-anti-patterns-as-authored-artifacts
   - adr/0064-graph-documents-are-the-only-source-of-relationships
+  - adr/0084-the-charter-service-holds-the-authoritative-active-charter
 audience:
   - profile: pack-author
     guidance_text: Read this for the parts of the charter and how they relate.
@@ -136,10 +137,13 @@ preset files still write `name`, bare strings and `mission_type_activations`.
 - **Active charter** — what the project has activated: its `activated_<kind>` keys,
   `activated_kinds` and `mission_type_activations`. Current state: core keeps it in the
   activation ledger file `.kittify/charter/activation.yaml` (older projects: `.kittify/config.yaml`
-  or `charter.yaml` until migrated). Target ([ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/)):
-  that local file is the source of truth and a write-through cache of the service-side copy, it
-  names the offering packs by id and version, and on a cold-start divergence local wins, visibly (ADR-0033 decision 3, the
-  ruling that settles the contest between the local file and the service copy).
+  or `charter.yaml` until migrated). Target
+  ([ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)): the service's stored activation
+  document is the authoritative active charter, and a local file such as core's is an optional copy that never
+  competes; it names the offering packs by id, with a version only where it pins one
+  ([ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/)).
+  ADR-0033 decision 3's "local wins" on a cold-start divergence is superseded: the operator decides how to respond to a
+  discrepancy.
 
 The charter has two sides that match core's package split (core ADR [`2026-10-06-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-06-2-charter-offering-active-charter-and-activation-presets.md)):
 `charter.offering` (what is offered) and `charter.activation` (what is chosen, and the
@@ -532,8 +536,10 @@ naming of ADR-0020 and [ADR-0026](/adr/0026-write-surface-is-functional-registra
 record decides it, and no contract path is introduced here.
 
 - **Register.** A project registers its active charter with the service (create), and updates it
-  (replace), naming the offering pack ids and versions it builds on. The local file is written
-  through to it ([ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/)). Built since
+  (replace), naming the offering pack ids it builds on, with a version only where it pins one
+  ([ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/)). The stored document is the authoritative active charter
+  ([ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)); a client may send content from a local copy (a write-through), with
+  that operation's authority only. Built since
   2026-11-05 as `PUT /activations/{activationId}` and `POST /activations`
   ([Offering and activation](/architecture/offering-and-activation/)).
 - **Resolve.** The client passes its activation context (project, mission type, step, work

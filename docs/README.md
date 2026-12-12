@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: spec-kitty-charter documentation
 description: Documentation home for the Java charter service and its OpenAPI contract, the Brain Kitty governance producer of Spec Kitty.
 doc_status: active
-updated: 2026-11-25T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 kind: Hub
 audience:
   - profile: charter-service-contributor
@@ -25,7 +25,7 @@ This tree follows the [doc-kitty](https://github.com/spec-kitty/doc-kitty) conve
 every folder is a section whose `README.md` is its index, every page carries frontmatter,
 and the sections are registered in [`_meta/sections.yaml`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/_meta/sections.yaml).
 
-> **Status: bootstrap.** No code lives here yet. [What each page's status line means](#status).
+> **Status: pre-release.** The contract and the service are built here and released as pre-releases. [What each page's status line means](#status).
 
 ## Sections
 
@@ -40,7 +40,7 @@ and the sections are registered in [`_meta/sections.yaml`](https://github.com/sp
   describe the charter components themselves.
 - [Decision Records](/adr/) — decisions taken in this repository, and the core ADRs
   they build on.
-- [Plans](/plans/) — the bootstrap roadmap and the open questions.
+- [Plans](/plans/) — the roadmap and the open questions.
 - [API](/api/) — the public API: the service contract, whose three read operations are built,
   the Javadoc of the service, and the Python package surface, which is designed only.
 - [Conformance](/conformance/) — where the service answers differently from core on purpose,
@@ -61,9 +61,8 @@ and the sections are registered in [`_meta/sections.yaml`](https://github.com/sp
 
 ## Status
 
-The first code lives here: the charter contract, released as candidates
-(`contract-charter-v0.2.0-rc.*`), and the Java service that answers it ([Roadmap](/plans/roadmap/) steps 1 and
-2). Everything else the pages describe is the agreed direction and the target design. Each
+The charter contract, released as candidates (`contract-charter-v0.2.0-rc.*`), and the Java service that answers it,
+released as candidates (`service-v0.1.0-rc.*`), live here: [Roadmap](/plans/roadmap/) phase 1, the service, is built. Everything else the pages describe is the agreed direction and the target design. Each
 page opens with what it gives you, then carries one status line, using these labels:
 
 - **Partly built.** Some of it exists in this repository; the line says which part.
