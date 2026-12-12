@@ -68,6 +68,9 @@ Choices in the matrix [recommendation]:
   - open-packs CI registers packs (`charter_service_check.py`), so it is a real holder of this scope.
 - **`getPackRegistration` needs `offering:write`.** Only the writer that started the job needs to poll it, and the
   status names the pack, its revision and refusals.
+- **The list of activations (`listActivations`, #723, drafted) needs `activation:read`.** It names every project's
+  activation the service holds, so a per-activation entitlement (deferred below) would have to filter it to the
+  holder's own activations. Under one token it shows nothing that token cannot already read by id.
 - **A dry run (`dryRun=true`) still needs `offering:write`.** It writes nothing, but it spools and judges an untrusted
   upload with the same resources a registration uses.
 - **`offering:read` and `activation:read` stay separate.** A docs build or a pack author needs the offering and no
