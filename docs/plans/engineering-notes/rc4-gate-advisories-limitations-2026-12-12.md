@@ -126,6 +126,7 @@ short-lived lint process has nothing to reach. markdown-it is not even reached b
 reviewed, and its lint result is identical. It costs a version bump that adopts no new rule.
 
 **Options for the decision:**
+
 - **(a)** Merge it, as tool hygiene.
 - **(b)** Close it and record the advisories as accepted, for the reasons above.
 
