@@ -1,9 +1,9 @@
 ---
 title: "ADR-0021: Core adopts the generated client now, behind a proxy that routes each operation"
-description: Proposes that the published contract is core's seam today, with a generated client and a proxy that routes each operation to core's Python or to the service.
+description: Decides that the published contract is core's seam, with a generated client; D3 to D5 retired as the target architecture on 2026-12-12; D1, D2 and D6 stand.
 doc_status: active
-updated: 2026-11-04T00:00:00Z
-decision_status: Accepted; the D5 switch gate answered by ADR-0059 (2026-11-04)
+updated: 2026-12-12T00:00:00Z
+decision_status: Accepted; the D5 switch gate answered by ADR-0059 (2026-11-04); D3 to D5 retired as the target architecture (2026-12-12)
 decision_date: '2026-10-24'
 type: ADR
 kind: ADR
@@ -61,6 +61,38 @@ The operator ruled on 2026-11-03 that the Java service is built first and core's
 D1, D3, D4 and the rest of D5 (per-operation switching, fail closed) are unchanged. They now apply in phase 2, when
 core integrates. The original text stands.
 
+### Amendment 2026-12-12: the proxy and the shadow are retired as the target architecture
+
+The Architect ruled on 2026-12-12, on the afternoon decision sheet (ruling E7-D4, listed as E-D4 on the sheet; recorded verbatim in the
+Wayfinder repository, `dispatch/2026-12-12-architect-rulings-afternoon-decision-sheet.md`, branch
+`claude/confident-sagan-5q30br` at `a5a8a42`):
+
+> Retire the proxy/shadow approach as the intended target architecture. This does not prohibit justified temporary
+> transition mechanisms.
+
+The ruling follows the integration direction of the same day, recorded by K4 (the Wayfinder debrief
+`dispatch/2026-12-12-k4-wayfinder-capability-before-integration.md`, "Capability before integration"): a later integration undertaking
+"transfer[s] governance responsibilities out of Core", adapts the consumer and removes the redundant legacy
+mechanisms, "rather than adding another layer", and does "not permanently run duplicate governance authorities". The
+reasoning is in section 11.6 ("What the clarification overtook") of the E7 integration preparation note. That note is
+not in this repository; it is on the branch `claude/e7-client-integration` at `5dd88c89`
+([core-client-integration-2026-12-12.md](https://github.com/spec-kitty/spec-kitty-charter/blob/claude/e7-client-integration/docs/plans/engineering-notes/core-client-integration-2026-12-12.md)).
+It reads: "ADR-0021's anti-corruption proxy (D3), shadow route (D4) and per-operation switch (D5) are overtaken for
+the same reason: an in-process backend that answers in contract terms is 'another layer'", a premature Core change
+and a dual mechanism, where the direction asks for transfer and removal. Switching per operation also leaves one
+project with two authorities, which the direction does not permit.
+
+Annotated where they stand, the original text unchanged:
+
+- **D3** (a proxy in core routes each operation, ruled) is retired as the target architecture.
+- **D4** (the proxy is where the shadow runs) is retired with it.
+- **D5** (each operation switches on its own) is retired as the target architecture. Its fail-closed rule is not
+  retired: a consumer still never falls back to a second answer.
+
+A temporary transition mechanism stays allowed where it is justified. It is a means of one integration undertaking,
+not a standing layer. D1 (the published contract is the seam) and D2 (core generates its client from the released
+contract) stand. D6 stands as amended on 2026-11-03.
+
 ## Context
 
 The strangler plan ([Strangler transition](/architecture/strangler-transition/), ADR-0010) keeps
@@ -110,6 +142,8 @@ regenerates on every 0.x minor it adopts (ADR-0022 D3).
 
 ### D3. A proxy in core routes each operation (ruled)
 
+*Retired as the target architecture, 2026-12-12 (see [Amendment 2026-12-12](#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)).*
+
 An anti-corruption layer in core sits between the seam and two backends:
 
 - **in-process:** the as-is Python, adapted to the generated client's interface. It answers in
@@ -122,6 +156,8 @@ operations (ADR-0020 D8) are served in-process from day one, so core never sees 
 
 ### D4. The proxy is where the shadow runs (default)
 
+*Retired as the target architecture, 2026-12-12 (see [Amendment 2026-12-12](#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)).*
+
 A third route, **shadow**, answers from in-process and calls the service in the background, then
 records any difference against the contract. This is stage 2 (#14) moved into the proxy: one
 mechanism for comparing, per operation, instead of a separate harness. The conformance corpus
@@ -129,6 +165,8 @@ mechanism for comparing, per operation, instead of a separate harness. The confo
 routing.
 
 ### D5. Each operation switches on its own, fail closed (default)
+
+*Per-operation switching retired as the target architecture, 2026-12-12; fail closed stands (see [Amendment 2026-12-12](#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)).*
 
 *Amended 2026-11-03 ([ADR-0055](/adr/0055-cutover-sequencing-the-java-service-first/) D3): "the corpus passes for it" no longer gates a switch, because the design, not
 core's Python answers, is the acceptance oracle. What gates a switch in phase 2 is an open question in ADR-0055.
@@ -160,6 +198,10 @@ wait is short: the reshape of ADR-0019 and ADR-0020 follows in 0.x minors, with 
 on each one. The first route switched to the service needs 1.0.0 (ADR-0022 D6).
 
 ## Consequences
+
+*Amended 2026-12-12: the proxy, the shadow and the per-operation switch are no longer the target architecture, so the
+consequences below that rest on them (a route change per operation, the proxy's costs and risks) describe the retired
+plan; see [Amendment 2026-12-12](#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture). The text stands as written.*
 
 ### Positive
 
@@ -207,6 +249,9 @@ Rejected: ADR-0001 says no response shape is hand-written on either side.
 - A switched operation needs a fallback to stay usable, which would contradict D5.
 
 ## Requests to core
+
+*Amended 2026-12-12: the requests to build the proxy and the in-process backend, and to amend core ADR `2026-10-03-1` for the
+per-operation switch, are retired with D3 to D5; see [Amendment 2026-12-12](#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture). Vendoring the bundle and generating the client stand.*
 
 - Vendor the released bundle and generate the client with the pinned generator.
 - Build the proxy with the route table, and the in-process backend over today's Python.
