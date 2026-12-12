@@ -233,24 +233,7 @@ public class EffectiveReadMapper {
                 read.query().missionType(),
                 read.query().action(),
                 context.artifacts().stream()
-                        .map(item -> {
-                            var wire = contextItem(id, item, served);
-                            read.marking()
-                                    .markOf(item.artifact().ref())
-                                    .map(EnvironmentDtos::applicability)
-                                    .ifPresent(wire::setApplicability);
-                            @Nullable CharterArtifact entity =
-                                    read.guided().get(item.artifact().ref());
-                            if (entity != null) {
-                                entity.writtenGuidance()
-                                        .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
-                                        .ifPresent(wire::setConsiderations);
-                                entity.writtenAllowances()
-                                        .map(EnvironmentDtos::allowances)
-                                        .ifPresent(wire::setExplicitAllowances);
-                            }
-                            return wire;
-                        })
+                        .map(item -> guidedContextItem(id, item, served, read))
                         .toList(),
                 context.enhancements().stream()
                         .map(enhancement -> new ActionEnhancement(
@@ -439,6 +422,27 @@ public class EffectiveReadMapper {
      */
     static Optional<List<ArtifactReference>> references(List<ArtifactRef> overriders) {
         return overriders.isEmpty() ? Optional.empty() : Optional.of(ActivationChangeMapper.references(overriders));
+    }
+
+    /**
+     * A context item with its mark in the read's environment and, when the read asks {@code include=considerations},
+     * its considerations and allowances (I-1).
+     */
+    private EffectiveContextArtifact guidedContextItem(
+            String id, EffectiveContext.Item item, List<ArtifactKind> served, ContextRead read) {
+        EffectiveContextArtifact wire = contextItem(id, item, served);
+        read.marking()
+                .markOf(item.artifact().ref())
+                .map(EnvironmentDtos::applicability)
+                .ifPresent(wire::setApplicability);
+        @Nullable CharterArtifact entity = read.guided().get(item.artifact().ref());
+        if (entity != null) {
+            entity.writtenGuidance()
+                    .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
+                    .ifPresent(wire::setConsiderations);
+            entity.writtenAllowances().map(EnvironmentDtos::allowances).ifPresent(wire::setExplicitAllowances);
+        }
+        return wire;
     }
 
     /**

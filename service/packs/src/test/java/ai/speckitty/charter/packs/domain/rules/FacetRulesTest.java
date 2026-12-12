@@ -53,7 +53,7 @@ class FacetRulesTest {
                 FOUNDATION,
                 facts(declares("activity", "analysis")),
                 "book",
-                facts(extends_("foundation::activity", "drafting")));
+                facts(extension("foundation::activity", "drafting")));
 
         FacetCatalog catalog = FacetRules.catalogOf(
                 closure, member -> facts.get(member.configured().id().value()));
@@ -73,9 +73,9 @@ class FacetRulesTest {
                 FOUNDATION,
                 facts(declares("activity", "analysis")),
                 "book",
-                facts(extends_("foundation::activity", "porting")),
+                facts(extension("foundation::activity", "porting")),
                 "cobol",
-                facts(extends_("foundation::activity", "porting")));
+                facts(extension("foundation::activity", "porting")));
 
         List<ClosureFault> faults = PackRulesets.references(
                 closure, member -> facts.get(member.configured().id().value()));
@@ -96,9 +96,9 @@ class FacetRulesTest {
                 FOUNDATION,
                 facts(declares("activity", "analysis")),
                 "book",
-                facts(extends_("foundation::activity", "porting")),
+                facts(extension("foundation::activity", "porting")),
                 "cobol",
-                facts(extends_("foundation::activity", "porting")));
+                facts(extension("foundation::activity", "porting")));
 
         assertThat(PackRulesets.references(
                         List.of(pack(FOUNDATION), pack("book", FOUNDATION)),
@@ -114,7 +114,7 @@ class FacetRulesTest {
     void anExtensionWrittenBareIsPackReferenceUnqualified() {
         List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION));
         Map<String, PackCompositionFacts> facts = Map.of(
-                FOUNDATION, facts(declares("activity", "analysis")), "book", facts(extends_("activity", "drafting")));
+                FOUNDATION, facts(declares("activity", "analysis")), "book", facts(extension("activity", "drafting")));
 
         assertThat(PackRulesets.references(
                         closure, member -> facts.get(member.configured().id().value())))
@@ -295,7 +295,7 @@ class FacetRulesTest {
                 List.of());
     }
 
-    private static FacetsDocument extends_(String facet, String... values) {
+    private static FacetsDocument extension(String facet, String... values) {
         return new FacetsDocument(List.of(), List.of(new FacetExtension(FacetReference.parse(facet), values(values))));
     }
 

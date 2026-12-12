@@ -205,11 +205,9 @@ final class DomainRoundTrip implements WholePackRoundTrip {
         Map<String, String> notWritten = new HashMap<>();
         @Nullable Pack saved = pack == null ? null : beforeSave.apply(pack);
         @Nullable String descriptorFailure = writeAll(from, to, id, saved, sourcePlaces(sourceIds, kindOf), notWritten);
-        // #476: the policy on its own, so a source policy that cannot be read refuses only the policy file.
-        @Nullable String policyFailure = descriptorFailure == null ? writePolicy(from, to, id) : null;
-        // I-1: the facets file on its own, read and written through its model, so a source file that cannot be read
-        // refuses only the facets file.
-        @Nullable String facetsFailure = descriptorFailure == null ? writeFacets(source, target) : null;
+        SideFailures side = descriptorFailure == null
+                ? new SideFailures(writePolicy(from, to, id), writeFacets(source, target))
+                : SideFailures.NONE;
         Map<String, List<String>> refusals = pack == null ? Map.of() : byFile(pack.violations(), "");
         @Nullable String assemblyFailure = loaded.failure();
         // The shards and the org fragment are written before the read-back: the step enhancement rules read the pack's
@@ -227,8 +225,8 @@ final class DomainRoundTrip implements WholePackRoundTrip {
                 pack,
                 assemblyFailure,
                 descriptorFailure,
-                policyFailure,
-                facetsFailure,
+                side.policy(),
+                side.facets(),
                 refusals,
                 readBack,
                 written,
@@ -252,6 +250,20 @@ final class DomainRoundTrip implements WholePackRoundTrip {
             }
         });
         return outcomes;
+    }
+
+    /**
+     * The failures of the pack-level files written on their own, each refusing only its own file: the policy (#476)
+     * and the facets file (I-1), each read and written through its model.
+     *
+     * @param policy the policy's failure; null when it was written, or there was none to write
+     * @param facets the facets file's failure; null when it was written, or there was none to write
+     */
+    private record SideFailures(
+            @Nullable String policy, @Nullable String facets) {
+
+        /** Nothing was written, because the descriptor was not. */
+        static final SideFailures NONE = new SideFailures(null, null);
     }
 
     /** Every modelled source file refused, because the source directory's name is no pack id. */
@@ -336,7 +348,13 @@ final class DomainRoundTrip implements WholePackRoundTrip {
             return payload(path, kind, rewrite.pack(), rewrite.assemblyFailure(), rewrite.reloaded());
         } else if (MANIFEST.equals(kind)) {
             return manifest(rewrite.id(), rewrite.source(), rewrite.target(), path, rewrite.written());
-        } else if (PRESET.equals(kind) && rewrite.notWritten().containsKey(path)) {
+        }
+        return packLevelOutcome(path, kind, rewrite);
+    }
+
+    /** The outcome of a pack-level file: a preset, the policy, the facets or a pack document; none for another kind. */
+    private @Nullable Outcome packLevelOutcome(String path, String kind, Rewrite rewrite) {
+        if (PRESET.equals(kind) && rewrite.notWritten().containsKey(path)) {
             return new Refused(rewrite.notWritten().get(path));
         } else if (PRESET.equals(kind)) {
             return inPlace(
