@@ -2,7 +2,7 @@
 title: "Journey 01: Get started with sane defaults"
 description: An individual developer sets up a project on the minimal built-in pack, takes the sane-defaults preset and runs a first Mission under that active charter.
 doc_status: active
-updated: 2026-10-26T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Context
 kind: Explanation
 related:
@@ -11,6 +11,7 @@ related:
   - adr/0031-requirement-is-authored-as-a-preset
   - adr/0033-local-active-charter-is-source-of-truth
   - adr/0034-local-and-hosted-deployment-options
+  - adr/0084-the-charter-service-holds-the-authoritative-active-charter
 audience:
   - profile: individual-developer
     guidance_text: Read this to see what happens between installing Spec Kitty and running your first Mission.
@@ -30,8 +31,8 @@ first Mission running.
 - [Packs and derivation](/context/conceptual-model/#packs-and-derivation): the minimal built-in pack
 - [Requirement](/context/conceptual-model/#requirement): the preset in its convenience job
 - [Mission types and roles](/context/conceptual-model/#mission-types-and-roles)
-- [The active charter over time](/context/conceptual-model/#the-active-charter-over-time): local source of truth,
-  local deployment
+- [The active charter over time](/context/conceptual-model/#the-active-charter-over-time): the service as the
+  record, local deployment
 
 ## Steps
 
@@ -40,10 +41,12 @@ first Mission running.
    (local deployment) and connects to it.
 3. The built-in pack is already registered with the service. The command line points the developer
    to the open-packs offering for more.
-4. The command line applies built-in's sane-defaults preset. This is a one-time selection: the
-   preset's items are written into the project's active charter, which is a local file.
-5. The local active charter, naming the built-in pack by id and version, is registered with the
-   service (write-through).
+4. The command line registers the project's active charter with the service, naming the built-in pack by id. The
+   service's stored document is the active charter
+   ([ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)).
+5. The command line applies built-in's sane-defaults preset to that active charter on the service. This is a one-time
+   selection: the preset's items are written into the active charter. The command line may keep a local copy of it,
+   for example to detect a discrepancy or to work offline, but the copy does not decide what applies.
 6. The developer starts a first Mission of a mission type the preset selected.
 7. For each step, the command line asks the service to resolve the active charter against the
    activation context and passes what comes back (directives, profile, prompt) to the agent.
@@ -59,9 +62,11 @@ sequenceDiagram
     Dev->>CLI: set up project
     CLI->>Svc: start and connect
     Svc->>Store: load built-in pack
-    CLI->>Svc: read built-in's sane-defaults preset
-    CLI->>CLI: write active charter locally
-    CLI->>Svc: register active charter (write-through)
+    CLI->>Svc: register active charter (the service holds the record)
+    CLI->>Svc: apply built-in's sane-defaults preset to it
+    opt the client keeps a local copy
+        CLI->>CLI: write the local copy
+    end
     Dev->>CLI: start first Mission
     CLI->>Svc: resolve step for activation context
     Svc-->>CLI: directives, profile, prompt
@@ -74,10 +79,10 @@ sequenceDiagram
 | Read what the service says about itself | exists | `contracts/charter/paths/info.yaml` |
 | Read the built-in pack's artifacts (directives, tactics and the other charter kinds) | exists | `contracts/charter/paths/packs_packId_*.yaml` |
 | Start the service locally from the command line | envisioned | ADR-0034 |
-| List and read a pack's presets | missing | — |
-| Register the project's active charter | envisioned | ADR-0020, ADR-0033 |
-| Apply a preset to an active charter | envisioned | ADR-0020 |
-| Resolve a step against an activation context | envisioned | ADR-0020 (action context read), ADR-0018 |
+| List and read a pack's presets | exists | `GET /packs/{packId}/presets` |
+| Register the project's active charter | exists | `POST /activations`, `PUT /activations/{activationId}`; ADR-0020, ADR-0084 |
+| Apply a preset to an active charter | exists | `PUT /activations/{activationId}/presets/{presetId}`; ADR-0020 |
+| Resolve a step against an activation context | exists | `GET /activations/{activationId}/mission-types/{missionType}/actions/{action}/context`; ADR-0020, ADR-0018 |
 
 ## Today
 

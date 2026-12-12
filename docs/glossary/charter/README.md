@@ -7,8 +7,8 @@ glossary_context: "Charter"
 doc_status: active
 generated:
   by: "doc-kitty-glossary/0.7.0"
-  at: "2026-11-22T08:05:19Z"
-  content_hash: "sha256:ae5e4dc9338d"
+  at: "2026-12-12T11:14:10Z"
+  content_hash: "sha256:cf7d1e5d58a3"
 ---
 
 # Charter
@@ -57,7 +57,7 @@ Charter-level list of `(activation_context, charter_pack_id, artifact_id)` tuple
 
 ## Active charter
 
-What a project has chosen from the charter offering: its plate, as against the buffet. One active charter per project; there is no separate per-mission charter. It names the offering packs it builds on by id and version, and its activations and deactivations. The project's local `activation.yaml` is the source of truth, written through to the service (write-through active charter); the service resolves it per activation context. "Active charter" names the project's chosen set as a whole; "active" alone still describes one artifact; the `.kittify/charter/` tree is never called "active".
+What a project has chosen from the charter offering: its plate, as against the buffet. One active charter per project; there is no separate per-mission charter. It names the offering packs it builds on by id, with a version only where it pins one, and its activations and deactivations. The service's stored activation document is the authoritative active charter, and the service resolves it per activation context. A client may keep a local copy, such as core's `.kittify/charter/activation.yaml`, for discrepancy detection, recovery, comparison or offline use; no client must keep one, and a copy never competes with the service's document (ADR-0084). A pack update applies to it at once unless it pins that pack's version (ADR-0085). "Active charter" names the project's chosen set as a whole; "active" alone still describes one artifact; the `.kittify/charter/` tree is never called "active".
 
 **Meta:**
 
@@ -107,7 +107,7 @@ A `src/charter/<facade>.py` module that re-exports (or thinly wraps) a charter s
 
 ## Charter offering
 
-Everything a project could adopt: the buffet. It is made of Charter Packs, mostly a foundation to build on rather than a set of rules, where a derived pack builds on a broader one (org on built-in) and customizes it. The offer side of the charter; the choice side is the Active charter. The service may hold several versions of a pack side by side.
+Everything a project could adopt: the buffet. It is made of Charter Packs, mostly a foundation to build on rather than a set of rules, where a derived pack builds on a broader one (org on built-in) and customizes it. The offer side of the charter; the choice side is the Active charter. The service may hold several versions of a pack side by side (intended, ADR-0085 decision 2; the service as built holds one).
 
 **Meta:**
 

@@ -2,13 +2,14 @@
 title: "Journey 08: Resolve one step against an activation context"
 description: How a contract consumer asks the service what applies to one mission step, and how the profile for the step's role is selected, falls back, is not found or ties.
 doc_status: active
-updated: 2026-10-26T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Context
 kind: Explanation
 related:
   - context/conceptual-model
   - adr/0032-steps-name-roles-and-profile-selection-order
   - adr/0033-local-active-charter-is-source-of-truth
+  - adr/0084-the-charter-service-holds-the-authoritative-active-charter
   - adr/0018-action-context-read-and-seam-access-surface
   - adr/0020-offering-and-activations
   - architecture/resolution-model
@@ -36,8 +37,9 @@ the prompt, and the profile that fills the step's role.
 
 ## Steps
 
-1. The client has registered the project's active charter with the service (see Journey 10 for the
-   write-through). There is one active charter per project, not one per mission.
+1. The client has registered the project's active charter with the service, which holds the record
+   ([ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/); see Journey 10). There is one active
+   charter per project, not one per mission.
 2. The client builds an **activation context**: the project, the mission type, the step, and what
    the work is about ("a Python implementation"). Anything it wants added just for this mission
    (recipe ingredients aside) it passes here or adds to the active charter for the time being.
