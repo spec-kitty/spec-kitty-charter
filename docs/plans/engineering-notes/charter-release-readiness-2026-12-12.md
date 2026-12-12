@@ -44,7 +44,7 @@ Labels:
 
 | Source | Revision |
 | --- | --- |
-| spec-kitty-charter | `main` at `914d0e6` (2026-12-11). Open PRs: #703 and #706 (ready for review, marked by the operator), #705 and #708 (draft); branch `claude/journey-qualification` at `1fe14df` |
+| spec-kitty-charter | `main` at `914d0e6` (2026-12-11). Open PRs: #703 and #706 (ready for review, marked by the operator), #705, #708 and #709 (draft); #709 is the journey qualification, branch `claude/journey-qualification` at `1fe14df` |
 | Last releases | `service-v0.1.0-rc.3` (tag commit `cb9b154`, 2026-11-20); `contract-charter-v0.2.0-rc.3`; `contract-packs-v0.1.0-rc.2` |
 | spec-kitty-open-packs | `main` at `f3349a7`; `charter.lock.yaml` pins charter commit `acb4b140`, with an empty `release_tag` |
 | spec-kitty/spec-kitty (core) | `main` at `b957e6d1` and tag `v4.0.0rc8`, read only |
@@ -136,7 +136,7 @@ eight blockers, of which one (#704) needs a design ruling.
 | --- | --- | --- | --- |
 | `verifyAll` through the required `CI gate / gate`: contract lint and breaking check, unit tests, ArchUnit, contract scenarios, whole-pack round trip over charter's example packs | The service honors its OpenAPI contract and its `@contract` scenarios; pack YAML round-trips on charter's packs (ADR-0070) | That open-packs content round-trips against a *release*: open-packs proves it against commit `acb4b140` | documented, observed (green on #703's head) |
 | Scheduled runs on `914d0e6`, 2026-12-12: native (four targets), CPU-time budgets, Sonar (report-only), docs nightly, all green. Mutation green on 2026-12-07 | The 11-25 regressions have recovered; the native build works on all four targets | Sonar's quality findings (#463: security D, reliability E) are reported, not gated | observed |
-| **Journey qualification** (branch `claude/journey-qualification`, 2026-12-12): 28 `@WIP` journey scenarios run against `914d0e6` | (a) 11 pass and have their tag removed; (b) 7 fail on a real gap or need a ruling; (c) 9 are wrong against an accepted record; (d) 1 cannot run here (hosted). One new defect, #707 | macOS, containers, hosted deployments, open-packs content: the runs used inline packs and charter's example packs | observed |
+| **Journey qualification** (draft PR #709, branch `claude/journey-qualification`, 2026-12-12): 28 `@WIP` journey scenarios run against `914d0e6` | (a) 11 pass and have their tag removed; (b) 7 fail on a real gap or need a ruling; (c) 9 are wrong against an accepted record; (d) 1 cannot run here (hosted). One new defect, #707 | macOS, containers, hosted deployments, open-packs content: the runs used inline packs and charter's example packs | observed |
 | First Light (2026-12-01) and its reconnaissance (2026-12-07) | Real open-packs content (19 packs) validates at 0 violations and serves a real undertaking's reads | macOS; independent review | observed |
 | rc.3 smoke run (triage, 2026-12-12) | The released jar starts, enforces the token and answers problem+json | Anything after rc.3 | observed |
 | OBS 07 reproduction (#704) | A registration can leave the offering uncomposable (below) | — | observed |
@@ -257,7 +257,7 @@ it costs a `0.3.0`.
 3. **open-packs validated against the rc.4 pack-doctor jar** at 0 violations, and its lock moved to the release
    (M3's done-when).
 4. The **M1 quickstart run on the released jars**, on Linux and on macOS or recorded as waived (O4).
-5. The **journey qualification merged** (its PR), so that the 11 passing scenarios count in `CharterContractSuite`.
+5. The **journey qualification merged** (#709), so that the 11 passing scenarios count in `CharterContractSuite`. Its run already has `CharterContractSuite` green with every journey scenario that is not `@WIP` passing.
 
 ## 10. Bounded engineering underway
 
@@ -269,7 +269,7 @@ it costs a `0.3.0`.
 | #705 Docs aligned with ADR-0084 and ADR-0085 | Draft; gate green after a fix |
 | #704 Collision defect | Filed; design choice referred |
 | #127 Compatibility assessment | With the Architect; shared with E7 |
-| Journey qualification | Branch `claude/journey-qualification`, by another session |
+| Journey qualification | Draft PR #709, by another session. It leaves open #707, the rulings on the (c) corrections, the `supports` relation and the hosted write-through |
 
 ## How this was done, and its limits
 
