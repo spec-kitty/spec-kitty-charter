@@ -102,8 +102,8 @@ definition replaces "open-packs#343 green". It does not need to wait for open-pa
 
 ## 2. #706: purpose and the guarantees that already exist
 
-**What #706 does.** It moves markdownlint-cli2 from 0.18.1 to 0.24.2 in `tools/docs-lint`, the pinned docs tools of
-#703, and turns off the new rule MD060 so that the lint result does not change.
+**What #706 does.** It moves markdownlint-cli2 from 0.18.1 to 0.24.2 in `tools/docs-lint`, the pinned docs tools of #703,
+and turns off the new rule MD060 so that the lint result does not change.
 
 **Purpose.** It clears the npm advisories of markdownlint-cli2 0.18.1's dependencies: js-yaml (three high, two
 moderate) and markdown-it (two high, three moderate, one low). One low remains, in katex.
