@@ -361,59 +361,25 @@ Also:
 - **E3**: Open-Packs, and the labelled copies for the book-project pack.
 - **E8**: #704, which E2 sequences against.
 
-### Reconciled estimate
+### Order of delivery
 
-This is the re-plan agreed by E1 and E2 after the Architect's afternoon rulings (A1, A2, L22), plus the dispatcher's
-J5 item. It is on branch `kitty/mission-i1-applicable-environments-01M9N4TN` at `f84147b`. The units are
-implementer-days, one agent session each, and all figures are [interpretation].
+Each step lands on `main` as soon as it works end to end, rather than at one final merge (the Architect's direction,
+relayed by the dispatcher, 2026-12-12).
 
-**Done, about 4 days** [reported by E2]:
-
-- WP01: facets, the catalogue, per-compose conflicts and references.
-- WP02: guidance on three kinds, in YAML and on the wire, with its rules.
-- The WP03 core: established facts, classification and evaluation, `env` and `include`, marking, tag v5, the
-  `environment[]` and `inapplicable[]` members, and the I1-1 property test.
-
-**Remaining:**
-
-| # | Part | Days |
-| --- | --- | --- |
-| 1 | WP02 tail: `contraindications`, and the wording of `outcome` and `enforcement` | 0.25 |
-| 2 | WP03 tail: `include=considerations` on context items; `activationsAffected` for unresolved facts | 0.5 |
-| 3 | WP06, language convergence (A1): conditions on the three remaining kinds; `applies_to_languages` and the activation's `languages` removed; the adoption filter and its bypass removed; fixtures, example packs, goldens | 3 to 4 |
-| 4 | A2, profile selection | 1 to 1.5 |
-| 5 | L22, conditional overrides, with the I1-7 property test; marker (d) | 1.5 to 2.5 |
-| 6 | J5, the context-read request count: an investigation first, then bodies by `include`. The figure is uncertain | 1 to 2 |
-| 7 | WP05: the book and language demonstration, `@contract` scenarios, journey 13, ADR-0087 and ADR-0088, docs | 2 to 2.5 |
-| 8 | Qualification: `verifyAll`, the pre-merge adversarial review, CI | 1 |
-| | **E2 remaining** | **about 11 to 14.5** |
-| | Open-Packs (E3): the language facet and lift (+1.5) and seven artefacts (DIRECTIVE_041 added), after a `pack-doctor` build from the I-1 head | about 3 |
-| | The Architect: confirming the derived conditions | about 1 hour |
-
-The whole undertaking is about 15 to 18.5 days for E2, plus E3's content.
-
-### Critical path
-
-E2 works steps 1 to 8 in sequence. Steps 4 and 5 both touch the marking and selection core, so they stay with one
-implementer. Then comes a `pack-doctor` build from the I-1 head, and then E3's lift, validation and pin pairing, about
-one session. E3's content is staged in parallel. A decision-support pack for B2 and B3 (tokens, identity) runs beside
-it, off the path.
-
-### Sequence
-
-```mermaid
-flowchart LR
-  D["Done: WP01, WP02, WP03 core"] --> T["WP02 and WP03 tails"]
-  T --> W6["WP06: language convergence (A1)"]
-  W6 --> A2["A2: profile selection"]
-  A2 --> L22["L22: conditional overrides,<br/>marker (d)"]
-  L22 --> J5["J5: context-read request count"]
-  J5 --> W5["WP05: book and language demo,<br/>scenarios, ADRs, docs"]
-  W5 --> Q["Qualify: verifyAll,<br/>pre-merge review, CI"]
-  Q --> PD["pack-doctor from the I-1 head"]
-  PD --> E3b["E3: language lift, 7 artefacts,<br/>0 violations, pin pairing"]
-  E3a["E3: content staged"] -.-> E3b
-```
+1. **First vertical increment.** One facet, `activity`, works end to end in the service:
+   - `facets.yaml`;
+   - `applicability` on tactic, directive and styleguide;
+   - `env` on the effective list and the context, with marking;
+   - a small example pack;
+   - one consumer call showing applicable, inapplicable and undetermined on one unchanged activation.
+2. The `considerations` section and allowances served, `contraindications` included.
+3. Language convergence (A1): language as an ordinary facet; `applies_to_languages`, the activation's `languages` and
+   the adoption filter removed.
+4. Profile selection (A2).
+5. Conditional overrides (L22) and marker (d).
+6. The context-read request count (J5).
+7. The book-project demonstration, the journey scenario, and the ADRs and docs.
+8. Open-Packs: the language lift and seven artefacts, validated against a `pack-doctor` built from the I-1 head.
 
 ### Two ADRs
 
