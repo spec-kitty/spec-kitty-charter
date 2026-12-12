@@ -2,7 +2,7 @@
 title: "ADR-0020: The offering and activations are separate resources, and the service stores activations"
 description: Proposes /offering for what can be used and /activations for active charters the service stores, activation writes reserved before 1.0.0, and a hosted-first contract.
 doc_status: active
-updated: 2026-11-08T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted; superseded in part by ADR-0033 (2026-10-26); amended 2026-10-31 (#125); the `packs` row and amendment ruling 7 superseded in part by ADR-0048, and `missionTypes` and the amendment's mission-type rules by ADR-0050 (2026-11-02); open questions 4 to 7 ruled, and the cascade relations settled, by ADR-0059 (2026-11-04); the activation document's kind model amended 2026-11-07 (`activatedKinds` and `missionTypes` removed, `schemaVersion` 2); D6's `If-Match` takes either tag, amended 2026-11-08
 decision_date: '2026-10-24'
 type: ADR
@@ -68,6 +68,8 @@ This record supersedes or amends, point by point:
   which this record splits into `/offering` and `/activations`.
 
 Superseded in part by [ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/) (2026-10-26): local `activation.yaml` wins visibly on a cold-start divergence (D5).
+
+*Note 2026-12-12: This status note rests on ADR-0033's "local file is the source of truth", which [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/) superseded in part on 2026-12-05: the service's stored activation document is the authoritative active charter, and a local copy is optional and never competes. ADR-0084 does not revive D5's "the service wins and core fetches again" as a rule for every case. This text is unchanged.*
 
 Amended 2026-11-07 (the layer-merge mission, PR A0): the document loses `activatedKinds` and `missionTypes`, a mission
 type is an ordinary kind of `selected` and `deactivated`, and a stored document is `schemaVersion` 2. See
@@ -258,6 +260,8 @@ to register it (mode 1, D6) or after the operator chooses to overwrite. Until th
 are the authority, behind the in-process backend.
 
 *Superseded in part by ADR-0033: the local file is the source of truth; on a cold-start divergence local wins, visibly.*
+
+*Note 2026-12-12: The note above rests on ADR-0033's "local file is the source of truth", which [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/) superseded in part on 2026-12-05: the service's stored activation document is the authoritative active charter, and a local copy is optional and never competes. This text is unchanged.*
 
 ### D6. Two ways to build a document
 
