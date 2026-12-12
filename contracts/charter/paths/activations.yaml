@@ -20,7 +20,11 @@ post:
     (ActivationChange.droppedPins). A deny entry on a mission type is judged as on any kind: on a locked one it is 409,
     and on a required one it is 409 unless an override satisfies it. A closure whose layer merge refuses reaches this
     write as its 500 (override_not_permitted for a forbidden layer override, #639) when the body denies a required
-    artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does. Nothing is stored
+    artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does. A write that
+    names packs whose closure does not compose (a pack composition code, profile_enhancement_drops_field or a
+    layer-merge code) is 422 with that code and its packs: the request proposed what does not compose (#722). A create
+    that names none keeps the code's own 500, since its closure is every configured pack, which the request did not
+    choose. Nothing is stored
     on a refusal.
   tags:
   - Activation

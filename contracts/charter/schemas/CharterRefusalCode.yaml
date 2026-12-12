@@ -88,10 +88,16 @@ description: >-
   x-refusal declares, for every code, the HTTP status it is answered with, whether the read may be retried,
   and whether an operation of this version raises it (raised). A code has one status, except where its entry
   carries an operations map: operations.<operationId>.status is the status that one operation answers the
-  code with, in place of the entry's status, and every other operation answers the entry's status. Only
-  the thirteen operations that answer the composition codes as 422 declare one (below): getPackRegistration,
-  deletePack, deletePackArtifact, deletePackRelationship, putPackRelationship and the eight per-artifact writes (registerPack and
-  putPack of a directive, a paradigm, a styleguide and a toolguide). A code is raised when an operation of this version
+  code with, in place of the entry's status, and every other operation answers the entry's status. An operation
+  entry that also carries otherwise answers status only under the condition its operation states, and otherwise
+  the status otherwise names: createActivation and replaceActivation answer the eleven composition codes,
+  profile_enhancement_drops_field and the two codes of a closure's layer merge 422 when the write names packs other
+  than those the activation builds on (a create that names packs, or a replace that names packs other than the stored
+  document's), since the request proposed what does not compose, and 500 otherwise, when packs the request did not change stopped composing (#722). Only
+  the operations that answer the composition codes as 422 declare one (below): getPackRegistration,
+  deletePack, deletePackArtifact, deletePackRelationship, putPackRelationship, the eight per-artifact writes (registerPack and
+  putPack of a directive, a paradigm, a styleguide and a toolguide), and, under their condition, createActivation and
+  replaceActivation. A code is raised when an operation of this version
   reaches the code that refuses with it, even when no configuration of this version provokes the refusal
   (governance_policy_violation), or when an operation of this version lists it as the code of a violation inside a 422
   validation_failed: a refused registration lists every fault of the pack as a violation whose pointer is the
@@ -529,6 +535,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_dependency_unknown:
     status: 500
     retryable: false
@@ -560,6 +572,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_dependency_out_of_range:
     status: 500
     retryable: false
@@ -591,6 +609,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_parent_unresolved:
     status: 500
     retryable: false
@@ -622,6 +646,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_level_violation:
     status: 500
     retryable: false
@@ -653,6 +683,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_name_conflict:
     status: 500
     retryable: false
@@ -684,6 +720,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_duplicate_id:
     status: 500
     retryable: false
@@ -715,6 +757,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_sibling_conflict:
     status: 500
     retryable: false
@@ -746,6 +794,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_reference_unqualified:
     status: 500
     retryable: false
@@ -777,6 +831,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_reference_pack_missing:
     status: 500
     retryable: false
@@ -808,6 +868,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_reference_artifact_missing:
     status: 500
     retryable: false
@@ -839,6 +905,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_version_conflict:
     status: 409
     retryable: false
@@ -911,6 +983,12 @@ x-refusal:
         status: 422
       deletePackRelationship:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   enhances_cycle:
     status: 422
     retryable: false
@@ -955,6 +1033,12 @@ x-refusal:
         status: 422
       deletePackRelationship:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   override_cycle:
     status: 422
     retryable: false
@@ -1166,6 +1250,12 @@ x-refusal:
         status: 422
       deletePackRelationship:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
     description: >-
       an agent profile that enhances another would drop part of it: a list item, a sub-field or a value of a top-level
       field it declares is missing or changed, or it declares a non-empty excluding (rulings D5 and D7, #380). Identity
