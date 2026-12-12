@@ -40,6 +40,9 @@ import tools.jackson.databind.json.JsonMapper;
  *       stores version 2 (decision {@code DM-01M6RFGMDH859CJP3RHHF9YC3H}).
  * </ul>
  *
+ * <p>Either version must name its {@code packs}: an activation names its root packs (ruling B3-4, #704), and a file
+ * without them is a corrupt store, never read as every configured pack.
+ *
  * <p>Every refusal is an {@link ActivationStorageException} naming the id; any other {@code schemaVersion} is one too.
  */
 final class ActivationFileCodec {
@@ -50,6 +53,7 @@ final class ActivationFileCodec {
             Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated", "languages");
     private static final Set<String> PACK_MEMBERS = Set.of("packId", "version");
     private static final int VERSION_ONE = 1;
+    private static final String NO_PACKS = "names no packs, and an activation names its root packs (ruling B3-4, #704)";
 
     private ActivationFileCodec() {}
 
@@ -58,8 +62,12 @@ final class ActivationFileCodec {
      *
      * @param document the document
      * @return the RFC 8785 serialization of its canonical tree, as UTF-8
+     * @throws IllegalArgumentException when the document names no packs, which no stored document may lack
      */
     static byte[] encode(ActivationDocument document) {
+        if (document.packs().isEmpty()) {
+            throw new IllegalArgumentException(NO_PACKS);
+        }
         return Jcs.canonical(document.toCanonicalTree());
     }
 
@@ -83,6 +91,9 @@ final class ActivationFileCodec {
         }
         if (!built.violations().isEmpty()) {
             throw new ActivationStorageException(id, "breaks the document shape: " + built.violations());
+        }
+        if (built.document().packs().isEmpty()) {
+            throw new ActivationStorageException(id, NO_PACKS);
         }
         if (!versionOne && !Arrays.equals(encode(built.document()), bytes)) {
             throw new ActivationStorageException(id, "is not in canonical form");
@@ -112,7 +123,7 @@ final class ActivationFileCodec {
         return builder.build();
     }
 
-    /** The members both versions share and read alike: {@code packs} and {@code languages}. */
+    /** The members both versions share and read alike: {@code packs}, which both require, and {@code languages}. */
     private static void common(Map<String, @Nullable Object> tree, ActivationDocument.Builder builder) {
         member(
                 tree,

@@ -62,8 +62,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Every refusal code the contract marks {@code raised: true} has an example (WP03, T012, FR-003, SC-003): a contract
  * scenario produces it, or this class produces it through the running service from an example pack.
  *
- * <p>A scenario produces a code by a step {@code the problem code is "<code>"}, or {@code the field at "/problem/code"}
- * or {@code "/problem/violations/<n>/code"} {@code is "<code>"}, where a {@code <column>} placeholder of a scenario
+ * <p>A scenario produces a code by a step {@code the problem code is "<code>"}, or {@code the field at "/problem/code"},
+ * {@code "/problem/violations/<n>/code"} or {@code "/refusedClosures/<n>/code"} (a closure the offering reports as
+ * refused, ruling B3-3) {@code is "<code>"}, where a {@code <column>} placeholder of a scenario
  * outline stands for every value of that column in its examples. The declaration pins of {@code errors.feature}
  * ({@code the contract declares the refusal code}) and its list of raised codes produce nothing and do not count.
  *
@@ -129,7 +130,8 @@ class ExampleCoverageTest {
     private static final String REFUSAL_CODES = "contract/charter/schemas/CharterRefusalCode.yaml";
 
     private static final Pattern PRODUCED = Pattern.compile(
-            "(?:the problem code is|the field at \"/problem(?:/violations/\\d+)?/code\" is) \"([^\"]+)\"");
+            "(?:the problem code is|the field at \"/(?:problem(?:/violations/\\d+)?|refusedClosures/\\d+)/code\" is)"
+                    + " \"([^\"]+)\"");
     private static final Pattern CELL = Pattern.compile("\\|");
     private static final Pattern PLACEHOLDER = Pattern.compile("<(\\w+)>");
     private static final Pattern SCENARIO = Pattern.compile("(?m)^\\s*(?=Scenario(?: Outline| Template)?:)");
@@ -160,6 +162,8 @@ class ExampleCoverageTest {
                     Then the contract declares the refusal code "pinned_only"
                   Scenario: plain
                     And the problem code is "plain_code"
+                  Scenario: offering
+                    And the field at "/refusedClosures/0/code" is "closure_code"
                   Scenario Outline: outline
                     And the field at "/problem/violations/0/code" is "<code>"
                     Examples:
@@ -167,7 +171,7 @@ class ExampleCoverageTest {
                       | outline_code | x     |
                 """;
 
-        assertThat(producedCodes(List.of(feature))).containsExactly("outline_code", "plain_code");
+        assertThat(producedCodes(List.of(feature))).containsExactly("closure_code", "outline_code", "plain_code");
     }
 
     /** Registers the built-in example pack while the volume reports 1 MiB free; returns the refusal's code. */

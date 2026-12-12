@@ -11,6 +11,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Suggestion;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
@@ -31,7 +32,12 @@ class EffectiveArtifactMapperTest {
     private static final ActivationId ID = new ActivationId("a-1");
     private final EffectiveArtifactMapper mapper = new EffectiveArtifactMapper("/api/v1/");
     private final StoredActivation stored = new InMemoryActivationRepository()
-            .create(ID, ActivationDocument.builder().build().document())
+            .create(
+                    ID,
+                    ActivationDocument.builder()
+                            .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                            .build()
+                            .document())
             .orElseThrow();
 
     private EffectiveArtifactAnswer answer(EffectiveArtifact winner) {

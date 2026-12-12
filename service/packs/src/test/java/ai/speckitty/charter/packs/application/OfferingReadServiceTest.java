@@ -2,6 +2,7 @@ package ai.speckitty.charter.packs.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.tuple;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
@@ -92,7 +93,7 @@ class OfferingReadServiceTest {
                 configured("zeta", PackLevel.BUILT_IN),
                 configured("alpha", PackLevel.BUILT_IN));
 
-        assertThat(service(packs).offering().value())
+        assertThat(service(packs).offering().value().entries())
                 .extracting(entry -> entry.id().value() + "@" + entry.level().token())
                 .containsExactly(
                         "alpha@built-in", "zeta@built-in", "bravo@org", "omega@org", "charlie@project", "kilo@project");
@@ -104,7 +105,7 @@ class OfferingReadServiceTest {
         List<ConfiguredPack> packs = List.of(
                 configured("ab", PackLevel.ORG), configured("a0", PackLevel.ORG), configured("a-b", PackLevel.ORG));
 
-        assertThat(service(packs).offering().value())
+        assertThat(service(packs).offering().value().entries())
                 .extracting(entry -> entry.id().value())
                 .containsExactly("a-b", "a0", "ab");
     }
@@ -116,6 +117,7 @@ class OfferingReadServiceTest {
         OfferingReadService.OfferingEntry entry = service(List.of(configured("local", PackLevel.PROJECT)))
                 .offering()
                 .value()
+                .entries()
                 .getFirst();
 
         assertThat(entry.id()).isEqualTo(new PackIdentifier("local"));
@@ -157,7 +159,7 @@ class OfferingReadServiceTest {
             return D1;
         });
 
-        ConsistentRead.Verified<List<OfferingReadService.OfferingEntry>> verified =
+        ConsistentRead.Verified<OfferingReadService.Offering> verified =
                 service(List.of(configured("qa", PackLevel.ORG)), read).offering();
 
         assertThat(verified.fingerprint()).isEqualTo(D1);
@@ -166,7 +168,7 @@ class OfferingReadServiceTest {
 
     @Test
     void anEmptyCatalogIsAnEmptyOffering() {
-        assertThat(service(List.of()).offering().value()).isEmpty();
+        assertThat(service(List.of()).offering().value().entries()).isEmpty();
     }
 
     @Test
@@ -194,14 +196,17 @@ class OfferingReadServiceTest {
         holding.put("bravo", List.of("procedure:release"));
         written.put("alpha", List.of("procedure:release"));
 
-        assertThatThrownBy(() -> service(packs).offering()).isInstanceOfSatisfying(CharterRefusal.class, refused -> {
-            assertThat(refused.code()).isEqualTo(RefusalCode.PACK_REFERENCE_UNQUALIFIED);
-            assertThat(refused.getMessage()).contains("procedure:release").contains("bravo");
-        });
+        assertThatThrownBy(() -> service(packs).composed(allConfiguredIds(packs)))
+                .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
+                    assertThat(refused.code()).isEqualTo(RefusalCode.PACK_REFERENCE_UNQUALIFIED);
+                    assertThat(refused.getMessage())
+                            .contains("procedure:release")
+                            .contains("bravo");
+                });
 
         holding.put("alpha", List.of("procedure:release"));
         holding.remove("bravo");
-        assertThat(service(packs).offering().value()).hasSize(2);
+        assertThat(service(packs).composed(allConfiguredIds(packs))).hasSize(2);
     }
 
     /**
@@ -214,7 +219,7 @@ class OfferingReadServiceTest {
         holding.put("bravo", List.of("procedure:release", "procedure:review"));
         written.put("alpha", List.of("procedure:release", "procedure:review"));
 
-        CharterRefusal refused = refusalOf(() -> service(packs).offering());
+        CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
         assertThat(refused.code()).isEqualTo(RefusalCode.PACK_REFERENCE_UNQUALIFIED);
         assertThat(refused.getMessage())
@@ -226,7 +231,7 @@ class OfferingReadServiceTest {
         assertThat(refused.violations().get(1).detail()).contains("procedure:review");
 
         written.put("alpha", List.of("procedure:release"));
-        CharterRefusal alone = refusalOf(() -> service(packs).offering());
+        CharterRefusal alone = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
         assertThat(alone.violations()).isEmpty();
         assertThat(alone.getMessage()).doesNotContain("fault(s)");
     }
@@ -256,7 +261,7 @@ class OfferingReadServiceTest {
             holding.put("base", List.of("tactic:other"));
             delegations.put("top", List.of(candidate("s1", "base::tactic:tdd"), candidate("s2", "base::tactic:bdd")));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertTwoFaults(
                     refused,
@@ -282,7 +287,7 @@ class OfferingReadServiceTest {
                             enhancement("step_enhancement:one", "base::action:software-dev/nosuch"),
                             enhancement("step_enhancement:two", "gone::action:software-dev/plan")));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertTwoFaults(
                     refused,
@@ -298,7 +303,7 @@ class OfferingReadServiceTest {
             presets.put("alpha", List.of(preset("starter"), preset("strict")));
             presets.put("bravo", List.of(preset("starter"), preset("strict")));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertTwoFaults(
                     refused, RefusalCode.PACK_SIBLING_CONFLICT, "pack_sibling_conflict", "pack_sibling_conflict");
@@ -320,7 +325,7 @@ class OfferingReadServiceTest {
                                             new PresetItem("directive_001", false),
                                             new PresetItem("directive_002", false))))));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertTwoFaults(
                     refused,
@@ -384,7 +389,7 @@ class OfferingReadServiceTest {
             descriptors.put("gamma", Optional.empty());
 
             assertThat(service(packs).composed(roots("alpha"))).hasSize(2);
-            assertThat(refusalOf(() -> service(packs).composed()))
+            assertThat(refusalOf(() -> service(packs).composed(allConfiguredIds(packs))))
                     .satisfies(refused -> assertThat(refused.code()).isEqualTo(RefusalCode.PACK_UNREADABLE))
                     .hasMessage("pack gamma has no pack.yaml");
         }
@@ -403,7 +408,9 @@ class OfferingReadServiceTest {
                             Optional.empty())));
 
             assertThat(service(packs).composed(roots("alpha"))).hasSize(2);
-            assertThat(refusalOf(() -> service(packs).composed()).code()).isEqualTo(RefusalCode.PACK_UNREADABLE);
+            assertThat(refusalOf(() -> service(packs).composed(allConfiguredIds(packs)))
+                            .code())
+                    .isEqualTo(RefusalCode.PACK_UNREADABLE);
         }
 
         @Test
@@ -417,7 +424,8 @@ class OfferingReadServiceTest {
             factsUnreadable.put(
                     "gamma", new CharterRefusal(RefusalCode.PACK_UNREADABLE, "graph of gamma cannot be read"));
             assertThat(service(packs).composed(roots("alpha"))).hasSize(2);
-            assertThat(refusalOf(() -> service(packs).composed())).hasMessage("graph of gamma cannot be read");
+            assertThat(refusalOf(() -> service(packs).composed(allConfiguredIds(packs))))
+                    .hasMessage("graph of gamma cannot be read");
         }
 
         @Test
@@ -473,7 +481,9 @@ class OfferingReadServiceTest {
             packs.add(declared("namesake", PackLevel.ORG, named("namesake", "gamma pack", List.of())));
 
             assertThat(service(packs).composed(roots("alpha"))).hasSize(2);
-            assertThat(refusalOf(() -> service(packs).composed()).code()).isEqualTo(RefusalCode.PACK_DUPLICATE_ID);
+            assertThat(refusalOf(() -> service(packs).composed(allConfiguredIds(packs)))
+                            .code())
+                    .isEqualTo(RefusalCode.PACK_DUPLICATE_ID);
         }
 
         @Test
@@ -570,7 +580,7 @@ class OfferingReadServiceTest {
         void aStepEnhancementOfAStepTheNamedPackDoesNotHoldRefusesTheCompose() {
             List<ConfiguredPack> packs = enhancing("base::action:software-dev/nosuch");
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertThat(refused.code()).isEqualTo(RefusalCode.PACK_REFERENCE_ARTIFACT_MISSING);
             assertThat(refused.getMessage())
@@ -585,7 +595,7 @@ class OfferingReadServiceTest {
         void theTwinAStepEnhancementOfAHeldStepComposes() {
             List<ConfiguredPack> packs = enhancing("base::action:software-dev/plan");
 
-            assertThat(service(packs).composed()).hasSize(2);
+            assertThat(service(packs).composed(allConfiguredIds(packs))).hasSize(2);
         }
     }
 
@@ -629,7 +639,7 @@ class OfferingReadServiceTest {
             List<ConfiguredPack> packs =
                     siblingsAnd(declared("dist", PackLevel.ORG, distribution("dist", "right", "left", "right")));
 
-            assertThat(service(packs).composed()).hasSize(3);
+            assertThat(service(packs).composed(allConfiguredIds(packs))).hasSize(3);
             assertThat(service(packs).composed(roots("dist"))).hasSize(3);
         }
 
@@ -639,7 +649,7 @@ class OfferingReadServiceTest {
                     declared("member", PackLevel.ORG, settling("member", "right")),
                     declared("dist", PackLevel.ORG, distribution("dist", null, "left", "right", "member")));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertThat(refused.code()).isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
             assertThat(refused.getMessage())
@@ -657,7 +667,7 @@ class OfferingReadServiceTest {
             List<ConfiguredPack> packs = List.of(
                     declared("left", PackLevel.ORG, settling("left", "left")), configured("right", PackLevel.ORG));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertThat(refused.code()).isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
             assertThat(refused.getMessage())
@@ -670,7 +680,7 @@ class OfferingReadServiceTest {
                     declared("dist", PackLevel.ORG, distribution("dist", "right", "left", "right")),
                     declared("other", PackLevel.ORG, distribution("other", "right", "left", "right")));
 
-            CharterRefusal refused = refusalOf(() -> service(packs).offering());
+            CharterRefusal refused = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
 
             assertThat(refused.code()).isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
             assertThat(refused.getMessage()).contains("more than one distribution pack");
@@ -706,9 +716,89 @@ class OfferingReadServiceTest {
 
             OfferingReadService service = service(packs);
 
-            assertThat(service.composed())
-                    .isEqualTo(service.composed(allConfiguredIds(packs)))
+            assertThat(service.offering().value().entries())
+                    .as("every closure composes, so the offering is the whole compose, in its order")
+                    .isEqualTo(OfferingReadService.entriesOf(service.composed(allConfiguredIds(packs))))
                     .hasSize(5);
+            assertThat(service.offering().value().refused()).isEmpty();
+        }
+
+        /**
+         * Ruling B3-3 (#704): the offering judges each configured pack over its own closure. A pack is refused exactly
+         * when the compose rooted at it refuses, with that refusal's code, detail and packs, and served otherwise.
+         */
+        @ParameterizedTest
+        @EnumSource(Failure.class)
+        void eachPackIsRefusedExactlyWhenItsOwnClosureIsRefused(Failure failure) {
+            List<ConfiguredPack> packs = provoke(failure);
+            OfferingReadService.Offering offering = service(packs).offering().value();
+
+            for (ConfiguredPack pack : packs) {
+                Optional<OfferingReadService.RefusedClosure> reported = offering.refused().stream()
+                        .filter(closure -> closure.root().equals(pack.id()))
+                        .findFirst();
+                Throwable rooted = catchThrowable(() -> service(packs).composed(List.of(pack.id())));
+                if (rooted == null) {
+                    assertThat(reported).as("%s composes on its own", pack.id()).isEmpty();
+                    assertThat(offering.entries())
+                            .extracting(OfferingReadService.OfferingEntry::id)
+                            .contains(pack.id());
+                } else {
+                    CharterRefusal refused = (CharterRefusal) rooted;
+                    assertThat(reported).as("%s is reported", pack.id()).hasValueSatisfying(closure -> {
+                        assertThat(closure.code()).isEqualTo(refused.code());
+                        assertThat(closure.detail()).isEqualTo(refused.getMessage());
+                        assertThat(closure.packs()).isEqualTo(refused.packs());
+                    });
+                    assertThat(offering.entries())
+                            .extracting(OfferingReadService.OfferingEntry::id)
+                            .doesNotContain(pack.id());
+                }
+            }
+        }
+
+        @Test
+        void twoCollidingPacksThatShareNoClosureAreBothServed() {
+            // #704: v1 and v3 define one artifact and neither depends on the other; u is unrelated.
+            holding.put("v1", List.of("directive:C1"));
+            holding.put("v3", List.of("directive:C1"));
+            List<ConfiguredPack> packs = List.of(
+                    configured("u", PackLevel.ORG), configured("v1", PackLevel.ORG), configured("v3", PackLevel.ORG));
+
+            OfferingReadService.Offering offering = service(packs).offering().value();
+
+            assertThat(offering.entries())
+                    .extracting(entry -> entry.id().value())
+                    .containsExactly("u", "v1", "v3");
+            assertThat(offering.refused()).isEmpty();
+            assertThat(refusalOf(() -> service(packs).composed(roots("v1", "v3")))
+                            .code())
+                    .as("the control: a closure that holds both does not compose")
+                    .isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
+        }
+
+        @Test
+        void aPackJoiningTwoCollidingPacksIsReportedAndEveryOtherPackIsServed() {
+            holding.put("v1", List.of("directive:C1"));
+            holding.put("v3", List.of("directive:C1"));
+            List<ConfiguredPack> packs = List.of(
+                    configured("u", PackLevel.ORG),
+                    configured("v1", PackLevel.ORG),
+                    configured("v3", PackLevel.ORG),
+                    declared("w", PackLevel.ORG, withDependencies("w", "v1", "v3")));
+
+            OfferingReadService.Offering offering = service(packs).offering().value();
+
+            assertThat(offering.entries())
+                    .extracting(entry -> entry.id().value())
+                    .containsExactly("u", "v1", "v3");
+            assertThat(offering.refused()).singleElement().satisfies(closure -> {
+                assertThat(closure.root()).isEqualTo(new PackIdentifier("w"));
+                assertThat(closure.code()).isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
+                assertThat(closure.packs())
+                        .extracting(pack -> pack.packId().value())
+                        .containsExactlyInAnyOrder("v1", "v3");
+            });
         }
 
         @ParameterizedTest
@@ -716,7 +806,7 @@ class OfferingReadServiceTest {
         void eachCompositionRefusalIsTheOneTheUnrootedResolveGives(Failure failure) {
             List<ConfiguredPack> packs = provoke(failure);
 
-            CharterRefusal served = refusalOf(() -> service(packs).offering());
+            CharterRefusal served = refusalOf(() -> service(packs).composed(allConfiguredIds(packs)));
             CharterRefusal unrooted = refusalOf(() -> unrootedCompose(packs));
 
             assertThat(served.code()).isEqualTo(failure.code());

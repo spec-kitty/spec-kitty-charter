@@ -85,7 +85,7 @@ class ExamplePacksTest {
         OfferingReadService read =
                 new OfferingReadService(store, store, store, new ConsistentRead(() -> "sha256:" + "a".repeat(64)));
 
-        assertThat(read.offering().value())
+        assertThat(read.offering().value().entries())
                 .extracting(entry -> entry.name())
                 .containsExactlyElementsOf(ExamplePacks.names());
     }

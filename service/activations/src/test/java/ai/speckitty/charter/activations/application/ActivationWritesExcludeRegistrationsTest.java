@@ -7,11 +7,13 @@ import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.packs.RegistryWriteCoordination;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.transport.RetryLaterException;
 import ai.speckitty.charter.packs.application.RegistryWriteLock;
 import java.time.Duration;
@@ -115,10 +117,17 @@ class ActivationWritesExcludeRegistrationsTest {
         ActivationSelectionService selection = new ActivationSelectionService(writes);
         ActivationExclusionService exclusion = new ActivationExclusionService(writes);
 
-        service.put(ID, ActivationDocument.builder().build(), null, "*");
         service.put(
                 ID,
                 ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                        .build(),
+                null,
+                "*");
+        service.put(
+                ID,
+                ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                         .selected(ArtifactKind.DIRECTIVE, List.of("D1"))
                         .build(),
                 null,
@@ -128,7 +137,9 @@ class ActivationWritesExcludeRegistrationsTest {
         exclusion.deactivate(ID, "directive", "D2", Optional.empty(), List.of(), quoted(repository));
         exclusion.reactivate(ID, "directive", "D2", quoted(repository));
         service.delete(ID, quoted(repository));
-        service.create(ActivationDocument.builder().build());
+        service.create(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                .build());
 
         assertThat(repository.writes)
                 .as("the store of each write, in order")
@@ -167,13 +178,17 @@ class ActivationWritesExcludeRegistrationsTest {
         assertThat(holding.await(10, TimeUnit.SECONDS)).isTrue();
 
         try {
-            assertThatThrownBy(() -> service.create(ActivationDocument.builder().build()))
+            assertThatThrownBy(() -> service.create(ActivationDocument.builder()
+                            .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                            .build()))
                     .isInstanceOf(RetryLaterException.class);
             assertThat(repository.list()).as("nothing was stored").isEmpty();
         } finally {
             release.countDown();
         }
-        assertThat(service.create(ActivationDocument.builder().build()))
+        assertThat(service.create(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                        .build()))
                 .as("the control: the same write with the registry free")
                 .isNotNull();
     }

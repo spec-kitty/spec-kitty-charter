@@ -1,14 +1,15 @@
 @contract @composition
 Feature: The compose resolves the configured packs' dependency graph
-  One compose is one depends_on closure rooted at every configured pack, across levels (ADR-0053
-  decision 6, as amended): GET /offering answers
-  the closure in the resolver's order, dependencies before the packs that need them, each pack once
-  (FR-019), and every entry carries the dependencies its pack.yaml declared, each with the range it
-  declared and the version of the depended-on pack the compose resolved for it (FR-020, NFR-002).
-  A graph the resolver cannot serve refuses the whole offering, never a partial compose: the refusal
-  names the pack that broke the graph and why (ADR-0048 decisions 1 and 10, ADR-0053 decisions 4, 7, 8 and
-  9). Every refusal code here has a negative control on the same fixture shape — the happy path that
-  would break if the refusal fired wrongly (NFR-005) — so a no-op resolver cannot pass this file.
+  One compose is one depends_on closure, across levels (ADR-0053 decision 6, as amended). GET /offering judges
+  each configured pack over its own closure (ruling B3-3, #704): it answers the packs whose closure composes in the
+  resolver's order, dependencies before the packs that need them, each pack once (FR-019), and every entry carries
+  the dependencies its pack.yaml declared, each with the range it declared and the version of the depended-on pack
+  the compose resolved for it (FR-020, NFR-002). A closure the resolver cannot serve is never served partially: the
+  offering lists it in refusedClosures, naming the pack that broke the graph and why (ADR-0048 decisions 1 and 10,
+  ADR-0053 decisions 4, 7, 8 and 9), and serves the other packs. Two packs that cannot compose together but share no
+  closure are both served; a closure that holds both, such as an activation naming both, is refused (rulings B3-1
+  and B3-5). Every refusal code here has a negative control on the same fixture shape — the happy path that would
+  break if the refusal fired wrongly (NFR-005) — so a no-op resolver cannot pass this file.
 
   Scenario: A shared dependency appears once, before the packs that need it
     The diamond of User Story 1: top depends on left and right, and both depend on apex. Apex is
@@ -69,6 +70,7 @@ Feature: The compose resolves the configured packs' dependency graph
           {"packId": "right", "descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943T", "level": "org", "name": "right-pack", "version": "3.0.0", "dependsOn": [{"descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943R", "range": ">=1.0", "version": "1.0.0"}], "_links": {"artifacts": {"href": "/api/v1/packs/right/artifacts"}}},
           {"packId": "top", "descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943V", "level": "org", "name": "top-pack", "version": "4.0.0", "dependsOn": [{"descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943S", "range": ">=2.0", "version": "2.0.0"}, {"descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943T", "range": "<4.0", "version": "3.0.0"}], "_links": {"artifacts": {"href": "/api/v1/packs/top/artifacts"}}}
         ],
+        "refusedClosures": [],
         "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}
       }
       """
@@ -99,7 +101,7 @@ Feature: The compose resolves the configured packs' dependency graph
     And the response header "Charter-Source-Fingerprint" appears once
     And the response body is:
       """
-      {"packs": [{"packId": "core", "descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943R", "level": "built-in", "name": "core-pack", "version": "1.0.0", "dependsOn": [], "_links": {"artifacts": {"href": "/api/v1/packs/core/artifacts"}}}], "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}}
+      {"packs": [{"packId": "core", "descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943R", "level": "built-in", "name": "core-pack", "version": "1.0.0", "dependsOn": [], "_links": {"artifacts": {"href": "/api/v1/packs/core/artifacts"}}}], "refusedClosures": [], "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}}
       """
 
   Scenario: A dependency cycle refuses the compose naming a pack on it
@@ -129,13 +131,14 @@ Feature: The compose resolves the configured packs' dependency graph
         range: '>=1.0.0'
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_dependency_cycle"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) is on a dependency cycle: `alpha-pack` -> `beta-pack` -> `alpha-pack`"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "alpha"
-    And the field at "/packs/0/name" is "alpha-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_cycle"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) is on a dependency cycle: `alpha-pack` -> `beta-pack` -> `alpha-pack`"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "alpha"
+    And the field at "/refusedClosures/0/packs/0/name" is "alpha-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: A dependency no configured pack declares refuses the compose
     Alpha depends on an id no configured pack declares; the refusal names alpha and the missing id.
@@ -151,13 +154,14 @@ Feature: The compose resolves the configured packs' dependency graph
         range: '>=1.0.0'
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_dependency_unknown"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) depends on pack `01M4P01D5TWB5FKZGNNQG3943X`, which no configured pack declares"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "alpha"
-    And the field at "/packs/0/name" is "alpha-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_unknown"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) depends on pack `01M4P01D5TWB5FKZGNNQG3943X`, which no configured pack declares"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "alpha"
+    And the field at "/refusedClosures/0/packs/0/name" is "alpha-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: A broken compose refuses the composed read, while a pack-scoped read of one artifact still answers
     A broken compose never reaches a composed read (operator ruling of 2026-11-03): the offering and the
@@ -184,8 +188,9 @@ Feature: The compose resolves the configured packs' dependency graph
       enforcement: required
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_dependency_unknown"
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_unknown"
     When I GET "/packs/alpha/artifacts/directive/SHARE/references"
     Then the response status is 500
     And the problem code is "pack_dependency_unknown"
@@ -265,6 +270,14 @@ Feature: The compose resolves the configured packs' dependency graph
         range: '>=2'
       """
     When I GET "/offering"
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 1 item
+    And the field at "/refusedClosures/0/root" is "right"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_out_of_range"
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_dependency_out_of_range"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943S) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943T) require pack `apex-pack` (01M4P01D5TWB5FKZGNNQG3943R) in ranges `<2` and `>=2`, which no version satisfies together (2 fault(s); every one is in violations)"
@@ -332,16 +345,17 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: org
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_dependency_out_of_range"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) requires pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) in range `==2.0.0`, but `beta-pack` is at version 1.9.0"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "alpha"
-    And the field at "/packs/0/name" is "alpha-pack"
-    And the field at "/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
-    And the field at "/packs/1/packId" is "beta"
-    And the field at "/packs/1/name" is "beta-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_out_of_range"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) requires pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) in range `==2.0.0`, but `beta-pack` is at version 1.9.0"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "alpha"
+    And the field at "/refusedClosures/0/packs/0/name" is "alpha-pack"
+    And the field at "/refusedClosures/0/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
+    And the field at "/refusedClosures/0/packs/1/packId" is "beta"
+    And the field at "/refusedClosures/0/packs/1/name" is "beta-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: A range the held version satisfies resolves
     The negative control of the out-of-range refusal: the same fixture with a range 1.9.0 satisfies,
@@ -382,13 +396,14 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: org
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_parent_unresolved"
-    And the field "detail" of the response body is "pack `orphan-pack` (01M4P01D5TWB5FKZGNNQG3943R) names parent_pack `01M4P01D5TWB5FKZGNNQG3943X`, which no configured pack declares"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "orphan"
-    And the field at "/packs/0/name" is "orphan-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "orphan"
+    And the field at "/refusedClosures/0/code" is "pack_parent_unresolved"
+    And the field at "/refusedClosures/0/detail" is "pack `orphan-pack` (01M4P01D5TWB5FKZGNNQG3943R) names parent_pack `01M4P01D5TWB5FKZGNNQG3943X`, which no configured pack declares"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "orphan"
+    And the field at "/refusedClosures/0/packs/0/name" is "orphan-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: A parent_pack a configured pack declares resolves, the parent first
     The negative control of the unresolved-parent refusal: the same child with its parent
@@ -435,11 +450,12 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: org
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_dependency_cycle"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) is on a dependency cycle: `alpha-pack` -> `beta-pack` -> `alpha-pack`"
-    And the field at "/packs/0/packId" is "alpha"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_cycle"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) is on a dependency cycle: `alpha-pack` -> `beta-pack` -> `alpha-pack`"
+    And the field at "/refusedClosures/0/packs/0/packId" is "alpha"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: A pack naming itself as its parent_pack refuses the compose as a cycle
     Given the org pack "alpha" with the file "pack.yaml":
@@ -451,10 +467,11 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: org
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_dependency_cycle"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) names itself as its parent_pack"
-    And the field at "/packs/0/packId" is "alpha"
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_dependency_cycle"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) names itself as its parent_pack"
+    And the field at "/refusedClosures/0/packs/0/packId" is "alpha"
 
   Scenario: An org pack depending on a project pack refuses the compose
     A pack may take a dependency or a parent only at its own level or one nearer built-in (ADR-0048
@@ -482,16 +499,17 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: project
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_level_violation"
-    And the field "detail" of the response body is "pack `house-pack` (01M4P01D5TWB5FKZGNNQG3943R) at org depends on pack `team-pack` (01M4P01D5TWB5FKZGNNQG3943W) at project; a pack may take a dependency or a parent only at its own level or one nearer built-in"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "house"
-    And the field at "/packs/0/name" is "house-pack"
-    And the field at "/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943W"
-    And the field at "/packs/1/packId" is "team"
-    And the field at "/packs/1/name" is "team-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "house"
+    And the field at "/refusedClosures/0/code" is "pack_level_violation"
+    And the field at "/refusedClosures/0/detail" is "pack `house-pack` (01M4P01D5TWB5FKZGNNQG3943R) at org depends on pack `team-pack` (01M4P01D5TWB5FKZGNNQG3943W) at project; a pack may take a dependency or a parent only at its own level or one nearer built-in"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "house"
+    And the field at "/refusedClosures/0/packs/0/name" is "house-pack"
+    And the field at "/refusedClosures/0/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943W"
+    And the field at "/refusedClosures/0/packs/1/packId" is "team"
+    And the field at "/refusedClosures/0/packs/1/name" is "team-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: A project pack depending on an org pack resolves
     The negative control of the level-violation refusal: the same two packs with the dependency
@@ -541,16 +559,17 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: project
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_level_violation"
-    And the field "detail" of the response body is "pack `child-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org names pack `team-pack` (01M4P01D5TWB5FKZGNNQG3943W) at project as its parent_pack; a pack may take a dependency or a parent only at its own level or one nearer built-in"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
-    And the field at "/packs/0/packId" is "child"
-    And the field at "/packs/0/name" is "child-pack"
-    And the field at "/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943W"
-    And the field at "/packs/1/packId" is "team"
-    And the field at "/packs/1/name" is "team-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "child"
+    And the field at "/refusedClosures/0/code" is "pack_level_violation"
+    And the field at "/refusedClosures/0/detail" is "pack `child-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org names pack `team-pack` (01M4P01D5TWB5FKZGNNQG3943W) at project as its parent_pack; a pack may take a dependency or a parent only at its own level or one nearer built-in"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
+    And the field at "/refusedClosures/0/packs/0/packId" is "child"
+    And the field at "/refusedClosures/0/packs/0/name" is "child-pack"
+    And the field at "/refusedClosures/0/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943W"
+    And the field at "/refusedClosures/0/packs/1/packId" is "team"
+    And the field at "/refusedClosures/0/packs/1/name" is "team-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: Two packs declaring one name refuse the compose
     A name is unique inside a compose (data-model invariant 2), so a pack-qualified reference is
@@ -572,6 +591,12 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: org
       """
     When I GET "/offering"
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "one"}, {"packId": "two"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_name_conflict"
     And the field "detail" of the response body is "packs `shared-house-rules` (01M4P01D5TWB5FKZGNNQG3943R) and `shared-house-rules` (01M4P01D5TWB5FKZGNNQG3943S) both declare the name `shared-house-rules`"
@@ -603,16 +628,17 @@ Feature: The compose resolves the configured packs' dependency graph
       pack_level: org
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_duplicate_id"
-    And the field "detail" of the response body is "packs `one-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `two-pack` (01M4P01D5TWB5FKZGNNQG3943R) both declare the pack_id 01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "two"
-    And the field at "/packs/0/name" is "two-pack"
-    And the field at "/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/1/packId" is "one"
-    And the field at "/packs/1/name" is "one-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "one"
+    And the field at "/refusedClosures/0/code" is "pack_duplicate_id"
+    And the field at "/refusedClosures/0/detail" is "packs `one-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `two-pack` (01M4P01D5TWB5FKZGNNQG3943R) both declare the pack_id 01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "two"
+    And the field at "/refusedClosures/0/packs/0/name" is "two-pack"
+    And the field at "/refusedClosures/0/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/1/packId" is "one"
+    And the field at "/refusedClosures/0/packs/1/name" is "one-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario: Two configured packs with distinct pack_ids resolve
     The negative control of the duplicate-id and the name-conflict refusals: the same two configured
@@ -709,7 +735,13 @@ Feature: The compose resolves the configured packs' dependency graph
         relation: overrides
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both change the artifact `directive:software-dev/test-first`, and no pack of the compose declares an overrides edge settling it"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
@@ -847,7 +879,13 @@ Feature: The compose resolves the configured packs' dependency graph
       enforcement: required
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both define the artifact `directive:SHARE`, and no pack of the compose declares an overrides edge settling it"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
@@ -924,13 +962,14 @@ Feature: The compose resolves the configured packs' dependency graph
         range: '>=1.0'
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_sibling_conflict"
-    And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both define the artifact `directive:SHARE`, and an overrides edge settling it is declared by pack `member-pack` (01M4P01D5TWB5FKZGNNQG3943V), which is not the distribution pack, the pack that depends on every contestant and that no pack of the contest's level depends on"
-    And the field at "/packs/0/packId" is "member"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943V"
-    And the field at "/packs/1/packId" is "right"
-    And the field at "/packs/2/packId" is "left"
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "dist"
+    And the field at "/refusedClosures/0/code" is "pack_sibling_conflict"
+    And the field at "/refusedClosures/0/detail" is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both define the artifact `directive:SHARE`, and an overrides edge settling it is declared by pack `member-pack` (01M4P01D5TWB5FKZGNNQG3943V), which is not the distribution pack, the pack that depends on every contestant and that no pack of the contest's level depends on"
+    And the field at "/refusedClosures/0/packs/0/packId" is "member"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943V"
+    And the field at "/refusedClosures/0/packs/1/packId" is "right"
+    And the field at "/refusedClosures/0/packs/2/packId" is "left"
 
   Scenario: A contestant's overrides edge does not settle its own contest
     #358: a contestant cannot decide its own contest, even when nothing depends on it. left declares
@@ -972,7 +1011,12 @@ Feature: The compose resolves the configured packs' dependency graph
       enforcement: required
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both define the artifact `directive:SHARE`, and an overrides edge settling it is declared by pack `left-pack` (01M4P01D5TWB5FKZGNNQG3943R), which is not the distribution pack, the pack that depends on every contestant and that no pack of the contest's level depends on"
     And the field at "/packs/0/packId" is "left"
@@ -1047,7 +1091,13 @@ Feature: The compose resolves the configured packs' dependency graph
         member: 01M4P01D5TWB5FKZGNNQG3943R
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "dist"}, {"packId": "other"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both define the artifact `directive:SHARE`, and overrides edges settling it are declared by packs `dist-pack` (01M4P01D5TWB5FKZGNNQG3943T) and `other-pack` (01M4P01D5TWB5FKZGNNQG3943W), more than one distribution pack, and only one may settle a contest"
     And the field at "/packs/0/packId" is "dist"
@@ -1077,7 +1127,13 @@ Feature: The compose resolves the configured packs' dependency graph
     And the example pack "org-base" of the charter
     And the example pack "org-alt" of the charter
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "org-base"}, {"packId": "org-alt"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field "detail" of the response body is "packs `org-alt` (01M74H0000000000000000RG2A) and `org-base` (01M6Y9ACNAAD96XPNQS0XWP2FF) at org both define the artifact `styleguide:reasons-canvas-writing`, and no pack of the compose declares an overrides edge settling it"
     And the field at "/packs/0/packId" is "org-base"
@@ -1179,7 +1235,13 @@ Feature: The compose resolves the configured packs' dependency graph
           must_have: true
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943R) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943S) at org both hold the preset `team`, and neither extends the other by parent_pack"
     And the field at "/packs/0/packId" is "right"
@@ -1383,6 +1445,11 @@ Feature: The compose resolves the configured packs' dependency graph
       enforcement: required
       """
     When I GET "/offering"
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_reference_unqualified"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the bare reference `directive:SHARE`, which resolves only in pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S); a cross-pack reference is written pack-qualified"
@@ -1437,6 +1504,11 @@ Feature: The compose resolves the configured packs' dependency graph
       enforcement: required
       """
     When I GET "/offering"
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_reference_pack_missing"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the reference `beta-pack::directive:SHARE`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) is outside its depends_on closure"
@@ -1499,6 +1571,11 @@ Feature: The compose resolves the configured packs' dependency graph
       enforcement: required
       """
     When I GET "/offering"
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_reference_unqualified"
     And the field at "/violations" holds exactly 3 items
@@ -1593,16 +1670,17 @@ Feature: The compose resolves the configured packs' dependency graph
         relation: scope
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_reference_artifact_missing"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the reference `beta-pack::directive:SHARE`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) does not hold `directive:SHARE`"
-    And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
-    And the field at "/packs/0/packId" is "alpha"
-    And the field at "/packs/0/name" is "alpha-pack"
-    And the field at "/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
-    And the field at "/packs/1/packId" is "beta"
-    And the field at "/packs/1/name" is "beta-pack"
-    And the response has no "Charter-Source-Fingerprint" header
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_reference_artifact_missing"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the reference `beta-pack::directive:SHARE`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) does not hold `directive:SHARE`"
+    And the field at "/refusedClosures/0/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
+    And the field at "/refusedClosures/0/packs/0/packId" is "alpha"
+    And the field at "/refusedClosures/0/packs/0/name" is "alpha-pack"
+    And the field at "/refusedClosures/0/packs/1/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
+    And the field at "/refusedClosures/0/packs/1/packId" is "beta"
+    And the field at "/refusedClosures/0/packs/1/name" is "beta-pack"
+    And the response header "Charter-Source-Fingerprint" is a sha256 digest
 
   Scenario Outline: A relationship whose target the compose cannot resolve is refused 422 before anything is written
     The registration judges its own to against the compose of the pack it writes into (FR-017), so an edge
@@ -1905,6 +1983,11 @@ Feature: The compose resolves the configured packs' dependency graph
         relation: suggests
       """
     When I GET "/offering"
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_reference_unqualified"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the bare reference `directive:SHARE`, which resolves only in pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S); a cross-pack reference is written pack-qualified"
@@ -1967,3 +2050,111 @@ Feature: The compose resolves the configured packs' dependency graph
     Then the response status is 200
     And the field at "/packs/0/packId" is "beta"
     And the field at "/packs/1/packId" is "alpha"
+
+  Scenario: Two packs that define one artifact but share no closure are both served, and only a closure holding both is refused
+    #704, rulings B3-1, B3-2, B3-3 and B3-5: u, v1 and v3 are org packs, none depends on another, and v1 and v3 both
+    define directive:C1. Each closure composes, so the offering serves all three and the references of u's artifact
+    answer. An activation naming v1 and v3 proposes a closure that does not compose, so the write is refused 422
+    pack_sibling_conflict and nothing is stored. Once w depends on both, w's own closure is the one the offering
+    reports, and the others are still served.
+    Given the org pack "u" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943R
+      pack_version: 1.0.0
+      parent_pack: null
+      name: u-pack
+      pack_level: org
+      """
+    And the org pack "u" with the file "directives/U1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: U1
+      title: Unrelated
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "v1" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943S
+      pack_version: 1.0.0
+      parent_pack: null
+      name: v1-pack
+      pack_level: org
+      """
+    And the org pack "v1" with the file "directives/C1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: C1
+      title: The first C1
+      intent: Do it
+      enforcement: required
+      """
+    And the org pack "v3" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943T
+      pack_version: 1.0.0
+      parent_pack: null
+      name: v3-pack
+      pack_level: org
+      """
+    And the org pack "v3" with the file "directives/C1.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: C1
+      title: The second C1
+      intent: Do it
+      enforcement: required
+      """
+    When I GET "/offering"
+    Then the response status is 200
+    And the field at "/packs" holds exactly 3 items
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I GET "/packs/u/artifacts/directive/U1/references"
+    Then the response status is 200
+    When I GET "/packs/v1/artifacts/directive/C1/references"
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "v1"}, {"packId": "v3"}]}
+      """
+    Then the response status is 422
+    And the problem code is "pack_sibling_conflict"
+    And the field at "/packs/0/packId" is "v3"
+    And the field at "/packs/1/packId" is "v1"
+    When I GET "/activations/both"
+    Then the response status is 404
+    When I PUT "/activations/one" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "v1"}], "selected": {"directive": ["C1"]}}
+      """
+    Then the response status is 201
+    Given the org pack "w" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943V
+      pack_version: 1.0.0
+      parent_pack: null
+      name: w-pack
+      pack_level: org
+      depends_on:
+      - pack_id: 01M4P01D5TWB5FKZGNNQG3943S
+        range: '>=1.0.0'
+      - pack_id: 01M4P01D5TWB5FKZGNNQG3943T
+        range: '>=1.0.0'
+      """
+    When I GET "/offering"
+    Then the response status is 200
+    And the field at "/packs" holds exactly 3 items
+    And the field at "/packs/0/packId" is "u"
+    And the field at "/packs/1/packId" is "v1"
+    And the field at "/packs/2/packId" is "v3"
+    And the field at "/refusedClosures" holds exactly 1 item
+    And the field at "/refusedClosures/0/root" is "w"
+    And the field at "/refusedClosures/0/code" is "pack_sibling_conflict"
+    And the field at "/refusedClosures/0/packs/0/packId" is "v3"
+    And the field at "/refusedClosures/0/packs/1/packId" is "v1"
+    When I GET "/activations/one/artifacts?kind=directive"
+    Then the response status is 200
+    And the field at "/items" holds exactly the ids:
+      """
+      directive:C1
+      """

@@ -100,12 +100,13 @@ Feature: A step enhancement composes only onto a held step whose mission type ta
       {"packs":[{"packId":"base"},{"packId":"enhancer"}],"schemaVersion":2}
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_reference_artifact_missing"
-    And the field at "/detail" contains "step_enhancement:spdd-plan"
-    And the field at "/detail" contains "base::action:software-dev/nosuch"
-    And the field at "/packs/0/packId" is "enhancer"
-    And the field at "/packs/1/packId" is "base"
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "enhancer"
+    And the field at "/refusedClosures/0/code" is "pack_reference_artifact_missing"
+    And the field at "/refusedClosures/0/detail" contains "step_enhancement:spdd-plan"
+    And the field at "/refusedClosures/0/detail" contains "base::action:software-dev/nosuch"
+    And the field at "/refusedClosures/0/packs/0/packId" is "enhancer"
+    And the field at "/refusedClosures/0/packs/1/packId" is "base"
     When I GET "/activations/a-1/artifacts"
     Then the response status is 500
     And the problem code is "pack_reference_artifact_missing"
@@ -322,6 +323,11 @@ Feature: A step enhancement composes only onto a held step whose mission type ta
         relation: enhances
       """
     When I GET "/offering"
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "enhancer"}, {"packId": "other"}]}
+      """
     Then the response status is 500
     And the problem code is "pack_reference_pack_missing"
     And the field at "/detail" contains "other::action:software-dev/plan"

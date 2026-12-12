@@ -53,12 +53,14 @@ class ActivationServiceTest {
 
     private static ActivationDocument.Built selecting(String... ids) {
         return ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of(ids))
                 .build();
     }
 
     private static ActivationDocument.Built denying(String id) {
         return ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of(id))
                 .build();
     }
@@ -82,7 +84,7 @@ class ActivationServiceTest {
         assertThat(created.document().selected(ArtifactKind.DIRECTIVE).orElseThrow())
                 .containsExactly("D1", "D2");
         assertThat(packs.calls()).isEqualTo(1);
-        assertThat(packs.lastRoots()).isEmpty();
+        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("alpha")));
     }
 
     @Test
@@ -402,6 +404,7 @@ class ActivationServiceTest {
     void aPutJudgesTheFloorOnADenyEntryItAddsNextToAToleratedOne() {
         StoredActivation stale = stored(denying("D1"));
         ActivationDocument.Built adding = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("D1", "D2"))
                 .build();
         packs.answer(ClosureSnapshots.snapshot()
@@ -422,6 +425,7 @@ class ActivationServiceTest {
     @Test
     void a4AGetThenPutAfterAPackUpgradeRemovedAnIdDropsItAndReportsIt() {
         ActivationDocument.Built read = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D2", "GONE"))
                 .deactivated(ArtifactKind.TACTIC, List.of("OLD"))
                 .build();
@@ -435,6 +439,7 @@ class ActivationServiceTest {
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"), new ArtifactRef(ArtifactKind.TACTIC, "OLD"));
         assertThat(written.stored().document())
                 .isEqualTo(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                         .selected(ArtifactKind.DIRECTIVE, List.of("D2"))
                         .build()
                         .document());
@@ -446,6 +451,7 @@ class ActivationServiceTest {
     @ValueSource(strings = {"directive:GONE", "gone", "DIRECTIVE:gone"})
     void aPutNamingAStaleIdInAnotherSpellingReportsItAsStored(String spelling) {
         StoredActivation before = stored(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D2", "GONE"))
                 .deactivated(ArtifactKind.TACTIC, List.of("OLD"))
                 .build());
@@ -453,6 +459,7 @@ class ActivationServiceTest {
         ActivationService.Written written = service.put(
                 ID,
                 ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                         .selected(ArtifactKind.DIRECTIVE, List.of("D2", spelling))
                         .build(),
                 quoted(before),
@@ -645,10 +652,14 @@ class ActivationServiceTest {
 
         assertThat(service.packs(ID, "\"" + etag + "\"")).isEqualTo(new ActivationService.Read.NotModified<>(etag));
 
-        packs.answer(ClosureSnapshots.snapshot().fingerprint("sha256:second").build());
+        packs.answer(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
+                .fingerprint("sha256:second")
+                .build());
         assertThat(service.packs(ID, "\"" + etag + "\"")).isInstanceOf(ActivationService.Read.Found.class);
 
         packs.answer(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
                 .fingerprint("sha256:first")
                 .held(ArtifactKind.DIRECTIVE, "D1")
                 .build());

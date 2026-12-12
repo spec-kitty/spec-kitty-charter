@@ -7,11 +7,13 @@ import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.FileActivationRepository;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import java.nio.file.Path;
@@ -57,13 +59,16 @@ class ActivationServiceRaceTest {
         for (int n = 0; n <= WRITERS; n++) {
             ids[n] = "D" + n;
         }
-        FakeAvailablePacks packs = new FakeAvailablePacks(
-                ClosureSnapshots.snapshot().held(ArtifactKind.DIRECTIVE, ids).build());
+        FakeAvailablePacks packs = new FakeAvailablePacks(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
+                .held(ArtifactKind.DIRECTIVE, ids)
+                .build());
         return new ActivationService(new FileActivationRepository(root), packs, new ActivationIdMint());
     }
 
     private static ActivationDocument.Built selecting(int n) {
         return ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D" + n))
                 .build();
     }
@@ -180,8 +185,10 @@ class ActivationServiceRaceTest {
     }
 
     private ActivationService serviceWhereAnotherDeleterWinsFirst() {
-        FakeAvailablePacks packs = new FakeAvailablePacks(
-                ClosureSnapshots.snapshot().held(ArtifactKind.DIRECTIVE, "D0").build());
+        FakeAvailablePacks packs = new FakeAvailablePacks(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
+                .held(ArtifactKind.DIRECTIVE, "D0")
+                .build());
         return new ActivationService(
                 new LosingDeleteRegister(new FileActivationRepository(root)), packs, new ActivationIdMint());
     }

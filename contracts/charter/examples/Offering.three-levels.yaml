@@ -34,6 +34,7 @@ value:
       _links:
         artifacts:
           href: /api/v1/packs/my-project/artifacts
+  refusedClosures: []
   _links:
     self:
       href: /api/v1/offering

@@ -156,11 +156,10 @@ delete:
     pack_unreadable naming it, before any dependent is judged. The removed pack's own pack.yaml need not be readable:
     such a pack can still be deleted, and is judged by its configured name. Any dependent refuses the removal with 409 pack_has_dependents, whose
     packs member names the dependent packs and whose violations name every dependent (at most 100; the detail counts
-    the rest), and nothing is written. Then every other closure that holds the pack (an activation that lists no packs) is composed without it,
+    the rest), and nothing is written. Then every other closure that holds the pack is composed without it,
     strictly: one that does not compose or breaks a rule refuses the removal with 422 and its composition code, naming
-    the closure, as an artifact DELETE does. An activation that lists no packs and holds a selection of one of the pack's
-    artifacts is not a dependent: the selection reads as stale and is dropped on the next write, as after an artifact
-    DELETE. The pack's version history is kept (ADR-0065 D9), for the label-reuse rule only. With dryRun=true the request
+    the closure, as an artifact DELETE does. Since an activation names its root packs (ruling B3-4, #704), a closure
+    that holds the pack names it or a pack that depends on it, which the dependents refuse first. The pack's version history is kept (ADR-0065 D9), for the label-reuse rule only. With dryRun=true the request
     is judged the same way and nothing is written: a removal that would succeed or would be refused by its dependents or
     its compose answers 200 with a PackImpact; every earlier answer keeps its status.
   tags:
@@ -240,7 +239,7 @@ delete:
       $ref: ../responses/PackPreconditionFailed.yaml
     '422':
       description: >-
-        The compose is strict: a closure that holds the pack and that no dependent names (an activation that lists no packs)
+        The compose is strict: a closure that holds the pack and that no dependent names
         does not compose without it, or breaks a rule, so the removal is refused with the composition code or one of
         override_not_permitted, enhances_cycle, conflicting_relations, self_override and override_cycle, naming the
         packs; or prompt_slot_missing (C38), the activation named in the detail. Nothing is written.

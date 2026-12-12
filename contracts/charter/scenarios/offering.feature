@@ -76,6 +76,7 @@ Feature: The offering lists the configured packs in force
           {"packId": "c-kilo", "descriptorPackId": "01ARWG13C0000000000000K110", "level": "project", "name": "kilo-pack", "version": "1.0.0", "dependsOn": [], "_links": {"artifacts": {"href": "/api/v1/packs/c-kilo/artifacts"}}},
           {"packId": "charlie", "descriptorPackId": "01ARWG13C0000000000CHAR11E", "level": "project", "name": "charlie-pack", "version": "1.0.0", "dependsOn": [], "_links": {"artifacts": {"href": "/api/v1/packs/charlie/artifacts"}}}
         ],
+        "refusedClosures": [],
         "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}
       }
       """
@@ -115,7 +116,7 @@ Feature: The offering lists the configured packs in force
     And the response header "Charter-Source-Fingerprint" appears once
     And the response body is:
       """
-      {"packs": [], "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}}
+      {"packs": [], "refusedClosures": [], "refusedClosures": [], "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}}
       """
 
   Scenario: The artifacts link of every pack answers its artifacts

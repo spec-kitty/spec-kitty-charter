@@ -97,6 +97,9 @@ public class RefusalHandler {
             "reactivateActivationArtifact",
             "applyActivationPreset");
 
+    /** The activation writes whose body names the activation's root packs: the create and the replace. */
+    private static final List<String> NAMING_WRITES = List.of("createActivation", "replaceActivation");
+
     /**
      * The activation writes that can propose the packs an activation builds on: the create and the replace (#722). When
      * the request changes those packs and they do not compose, the refusal is marked as proposed by the request, and
@@ -134,6 +137,16 @@ public class RefusalHandler {
         // the packs (statusOf, PROPOSING_WRITES, #722); the slot check judges the document.
         ACTIVATION_WRITES.forEach(operation ->
                 byOperation.put(operation, Map.of(RefusalCode.PROMPT_SLOT_MISSING, HttpStatus.UNPROCESSABLE_CONTENT)));
+        // The create and the replace name the activation's root packs: roots that do not compose together are the
+        // request's fault, so pack_sibling_conflict is 422 there (ruling B3-5, #704). The other writes keep the
+        // stored roots, and a read of them keeps its 500.
+        NAMING_WRITES.forEach(operation -> byOperation.put(
+                operation,
+                Map.of(
+                        RefusalCode.PROMPT_SLOT_MISSING,
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        RefusalCode.PACK_SIBLING_CONFLICT,
+                        HttpStatus.UNPROCESSABLE_CONTENT)));
         return Map.copyOf(byOperation);
     }
 

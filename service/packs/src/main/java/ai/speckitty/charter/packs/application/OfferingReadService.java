@@ -6,6 +6,8 @@ import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.PackUlid;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.RefusalPack;
+import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import ai.speckitty.charter.packs.domain.ClosureFault;
 import ai.speckitty.charter.packs.domain.ClosureVerdict;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
@@ -46,7 +48,10 @@ import org.springframework.stereotype.Service;
  *
  * <p>It is one read verified by {@link ConsistentRead}: the catalog and every descriptor are read between two
  * digests, so the list and its fingerprint name the same inputs. A pack whose descriptor cannot be read refuses the
- * whole offering; it is never partial. A configured pack without a {@code pack.yaml} is no readable canonical pack
+ * whole offering. Composition is judged per closure (ruling B3-3, #704): each configured pack is composed over its own
+ * {@code depends_on} and {@code parent_pack} closure, the packs whose closure composes are served, and the packs whose
+ * closure does not are reported with the refusal a read of that closure answers, so two packs that share no closure
+ * never refuse each other. A configured pack without a {@code pack.yaml} is no readable canonical pack
  * either (operator ruling of 2026-10-31): it refuses the offering as unreadable, as an invalid one does.
  */
 @Service
@@ -203,8 +208,139 @@ public final class OfferingReadService {
      *     is missing or it has no readable descriptor (none, or one that cannot be read), or with {@code STALE_INPUT}
      *     when the inputs changed while the offering was read
      */
-    public ConsistentRead.Verified<List<OfferingEntry>> offering() {
-        return read.read(STALE, () -> entriesOf(composed()));
+    public ConsistentRead.Verified<Offering> offering() {
+        return read.read(STALE, this::perClosure);
+    }
+
+    /**
+     * The offering as one read answers it (ruling B3-3, #704): the packs whose own closure composes, and the packs
+     * whose closure does not, each with its refusal.
+     *
+     * @param entries the packs whose closure composes, in the merge order
+     * @param refused the packs whose closure does not compose, in the merge order
+     */
+    public record Offering(List<OfferingEntry> entries, List<RefusedClosure> refused) {
+
+        /**
+         * An offering.
+         *
+         * @param entries the packs whose closure composes
+         * @param refused the packs whose closure does not
+         */
+        public Offering {
+            entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
+            refused = List.copyOf(Objects.requireNonNull(refused, "refused"));
+        }
+    }
+
+    /**
+     * A configured pack whose own closure does not compose, with the refusal a read of that closure answers.
+     *
+     * @param root the configured identifier of the pack the closure is rooted at
+     * @param code the composition code the closure is refused with
+     * @param detail what is wrong
+     * @param packs the packs the refusal names, the pack that broke the rule first
+     * @param violations the refusal's violations, a header per fault when it has more than one
+     */
+    public record RefusedClosure(
+            PackIdentifier root,
+            RefusalCode code,
+            String detail,
+            List<RefusalPack> packs,
+            List<RefusalViolation> violations) {
+
+        /**
+         * A refused closure.
+         *
+         * @param root the root pack
+         * @param code the refusal code
+         * @param detail the detail
+         * @param packs the packs it names
+         * @param violations its violations
+         */
+        public RefusedClosure {
+            Objects.requireNonNull(root, "root");
+            Objects.requireNonNull(code, "code");
+            Objects.requireNonNull(detail, "detail");
+            packs = List.copyOf(Objects.requireNonNull(packs, "packs"));
+            violations = List.copyOf(Objects.requireNonNull(violations, "violations"));
+        }
+
+        private static RefusedClosure of(PackIdentifier root, CharterRefusal refusal) {
+            return new RefusedClosure(
+                    root,
+                    refusal.code(),
+                    Objects.toString(refusal.getMessage(), ""),
+                    refusal.packs(),
+                    refusal.violations());
+        }
+    }
+
+    /**
+     * Composes the closure rooted at each configured pack, once the catalog and every descriptor are resolved. A
+     * descriptor that cannot be read refuses the whole answer, as before, in catalog order: the pack cannot be placed
+     * in any order. A closure the resolver refuses is reported, and the others are served; a read failure inside a
+     * closure ({@code pack_unreadable}, {@code stale_input}) still refuses the whole answer.
+     */
+    private Offering perClosure() {
+        Resolution resolved = resolveNow();
+        OfferingReadService once = new OfferingReadService(this, () -> resolved);
+        List<PackUnderResolution> configured = new ArrayList<>();
+        for (DescriptorRead pack : resolved.reads()) {
+            if (pack.refusal().isPresent()) {
+                throw pack.refusal().get();
+            }
+            configured.add(
+                    new PackUnderResolution(pack.configured(), pack.descriptor().orElseThrow()));
+        }
+        Map<PackIdentifier, OfferingEntry> served = new HashMap<>();
+        Map<PackIdentifier, RefusedClosure> refused = new HashMap<>();
+        for (PackUnderResolution root : configured) {
+            once.judgeRoot(root.configured().id(), served, refused);
+        }
+        List<OfferingEntry> entries = new ArrayList<>();
+        List<RefusedClosure> refusals = new ArrayList<>();
+        for (PackUnderResolution pack : PackCompositionResolver.mergeOrder(configured)) {
+            PackIdentifier id = pack.configured().id();
+            Optional.ofNullable(served.get(id)).ifPresent(entries::add);
+            Optional.ofNullable(refused.get(id)).ifPresent(refusals::add);
+        }
+        return new Offering(entries, refusals);
+    }
+
+    /**
+     * Composes the closure rooted at one pack and files the pack as served, with its entry as that closure resolved
+     * it, or as refused, with the refusal a read of that closure answers.
+     */
+    private void judgeRoot(
+            PackIdentifier root,
+            Map<PackIdentifier, OfferingEntry> served,
+            Map<PackIdentifier, RefusedClosure> refused) {
+        try {
+            Judged judged = judged(List.of(root));
+            if (judged.closure().isEmpty()) {
+                CharterRefusal refusal = judged.orRefuseRefusal();
+                if (isReadFailure(refusal)) {
+                    throw refusal;
+                }
+                refused.put(root, RefusedClosure.of(root, refusal));
+                return;
+            }
+            entriesOf(judged.closure().get().packs()).stream()
+                    .filter(entry -> entry.id().equals(root))
+                    .findFirst()
+                    .ifPresent(entry -> served.put(root, entry));
+        } catch (CharterRefusal refusal) {
+            if (isReadFailure(refusal)) {
+                throw refusal;
+            }
+            refused.put(root, RefusedClosure.of(root, refusal));
+        }
+    }
+
+    /** A refusal that says an input could not be read, which no closure isolates. */
+    private static boolean isReadFailure(CharterRefusal refusal) {
+        return refusal.code() == RefusalCode.PACK_UNREADABLE || refusal.code() == RefusalCode.STALE_INPUT;
     }
 
     /**
@@ -259,19 +395,6 @@ public final class OfferingReadService {
     }
 
     /**
-     * The compose, resolved now and not verified: for a read that already runs inside its own {@link ConsistentRead},
-     * so it resolves the compose once for itself and never nests a second verified read per reference or per hop. It
-     * is the compose rooted at every configured pack ({@link #composed(Collection)}), so it reads and judges every pack.
-     *
-     * @return the compose's closure, dependencies first, each pack once
-     * @throws CharterRefusal with {@code PACK_UNREADABLE} when an input cannot be read or a configured pack has no readable
-     *     descriptor, or with a composition refusal when the graph cannot be served
-     */
-    public List<PackUnderResolution> composed() {
-        return composedWithFacts().packs();
-    }
-
-    /**
      * A resolved compose with the composition facts it was judged on, so a read that needs more of each pack than the
      * resolver keeps (its presets, its policy) never reads the facts a second time.
      *
@@ -303,11 +426,12 @@ public final class OfferingReadService {
     }
 
     /**
-     * The compose rooted at every configured pack with its facts, resolved now and not verified, as {@link #composed()}
-     * resolves it.
+     * The compose rooted at every configured pack with its facts, resolved now and not verified: the closure of an
+     * activation document that names no packs. No document the API accepts or the store reads lacks them (ruling
+     * B3-4, #704); only the domain's own type still allows it.
      *
      * @return the closure and the facts it was judged on
-     * @throws CharterRefusal as {@link #composed()} refuses
+     * @throws CharterRefusal as {@link #composed(Collection)} refuses
      */
     public ComposedClosure composedWithFacts() {
         Resolution resolved = resolution.get();
@@ -381,7 +505,11 @@ public final class OfferingReadService {
         }
 
         private ComposedClosure orRefuse() {
-            return closure.orElseThrow(() -> PackRefusals.of(new ClosureVerdict(faults)));
+            return closure.orElseThrow(this::orRefuseRefusal);
+        }
+
+        private CharterRefusal orRefuseRefusal() {
+            return PackRefusals.of(new ClosureVerdict(faults));
         }
     }
 

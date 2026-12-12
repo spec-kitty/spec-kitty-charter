@@ -63,13 +63,6 @@ class ActivationImpactAdapterTest {
                 .document();
     }
 
-    private static ActivationDocument listingNone() {
-        return ActivationDocument.builder()
-                .selected(ArtifactKind.TACTIC, List.of("t-one"))
-                .build()
-                .document();
-    }
-
     @Test
     void noStoredActivationHasNoRootSet() {
         assertThat(new ActivationImpactAdapter(new InMemoryActivationRepository()).activationRoots())
@@ -77,17 +70,17 @@ class ActivationImpactAdapterTest {
     }
 
     @Test
-    void eachStoredActivationGivesItsPacksInTheOrderWrittenAndOneWithNoneGivesEmpty() {
+    void eachStoredActivationGivesItsPacksInTheOrderWritten() {
         InMemoryActivationRepository repository = new InMemoryActivationRepository();
         repository.create(
                 new ActivationId("one"),
                 listing(PackRef.of(new PackIdentifier("beta")), PackRef.pinned(new PackIdentifier("alpha"), "1.2")));
-        repository.create(new ActivationId("two"), listingNone());
+        repository.create(new ActivationId("two"), listing(PackRef.of(new PackIdentifier("main"))));
 
         assertThat(new ActivationImpactAdapter(repository).activationRoots())
                 .containsExactlyInAnyOrder(
                         new ActivationImpact.ActivationRoots("one", Optional.of(List.of("beta", "alpha"))),
-                        new ActivationImpact.ActivationRoots("two", Optional.empty()));
+                        new ActivationImpact.ActivationRoots("two", Optional.of(List.of("main"))));
     }
 
     @Test
@@ -286,6 +279,7 @@ class ActivationImpactAdapterTest {
 
     private static ActivationDocument selecting(String... enhancements) {
         return ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("M"))
                 .selected(ArtifactKind.STEP_ENHANCEMENT, List.of(enhancements))
                 .build()

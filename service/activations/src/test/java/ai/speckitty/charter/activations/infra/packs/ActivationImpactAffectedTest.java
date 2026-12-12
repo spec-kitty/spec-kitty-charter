@@ -213,10 +213,10 @@ class ActivationImpactAffectedTest {
 
     @Test
     void aClosureThatDidNotExistBeforeHasNothingInForceBefore() {
-        activation("a-1", Optional.empty(), "A");
-        activation("a-2", Optional.empty(), "Z");
-        ClosureChanges closures =
-                closures(Map.of(Optional.empty(), new ClosureChange(Optional.empty(), holding("directive:A"))));
+        activation("a-1", Optional.of("acme"), "A");
+        activation("a-2", Optional.of("acme"), "Z");
+        ClosureChanges closures = closures(
+                Map.of(Optional.of(List.of("acme")), new ClosureChange(Optional.empty(), holding("directive:A"))));
 
         assertThat(adapter.activationsAffected(closures))
                 .as("a-1 selects A, which the new closure puts in force; a-2 selects Z, which nothing holds")

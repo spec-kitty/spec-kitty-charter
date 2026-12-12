@@ -28,26 +28,27 @@ import org.junit.jupiter.api.Test;
 
 class ActivationMapperTest {
 
+    private static final List<PackPin> ALPHA = List.of(new PackPin("alpha"));
+
     private final ActivationMapper mapper = new ActivationMapper("/api/v1/");
 
     @Test
     void anEmptyAllowListIsNoneOfTheKindAsAnAbsentOneIs() {
-        ActivationConfig config = new ActivationConfig(2)
+        ActivationConfig config = new ActivationConfig(2, ALPHA)
                 .selected(new SelectedArtifacts().directive(List.of()).missionType(List.of()));
 
         ActivationDocument document = mapper.toDocument(config).document();
 
         assertThat(document.languages()).isEmpty();
-        assertThat(document.packs()).isEmpty();
         assertThat(document.selected()).isEmpty();
         assertThat(document)
-                .isEqualTo(mapper.toDocument(new ActivationConfig(2)).document());
+                .isEqualTo(mapper.toDocument(new ActivationConfig(2, ALPHA)).document());
     }
 
     @Test
     void everyMemberReachesTheDocument() {
-        ActivationConfig config = new ActivationConfig(2)
-                .packs(List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
+        ActivationConfig config = new ActivationConfig(
+                        2, List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
                 .languages(List.of("java"))
                 .selected(new SelectedArtifacts()
                         .agentProfile(List.of("p2", "p1"))
@@ -69,8 +70,8 @@ class ActivationMapperTest {
 
     @Test
     void anEmptyDenyListIsAShapeViolation() {
-        ActivationDocument.Built built =
-                mapper.toDocument(new ActivationConfig(2).deactivated(new DeactivatedArtifacts().directive(List.of())));
+        ActivationDocument.Built built = mapper.toDocument(
+                new ActivationConfig(2, ALPHA).deactivated(new DeactivatedArtifacts().directive(List.of())));
 
         assertThat(built.violations()).singleElement().satisfies(violation -> {
             assertThat(violation.pointer()).isEqualTo("/deactivated/directive");
@@ -80,8 +81,8 @@ class ActivationMapperTest {
 
     @Test
     void aConfigRoundTripsThroughTheDocumentInCanonicalForm() {
-        ActivationConfig config = new ActivationConfig(2)
-                .packs(List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
+        ActivationConfig config = new ActivationConfig(
+                        2, List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
                 .selected(new SelectedArtifacts()
                         .directive(List.of("D2", "D1"))
                         .skill(List.of())

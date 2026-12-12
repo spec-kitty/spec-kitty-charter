@@ -30,6 +30,6 @@ public final class ComposedRelationshipTargetCheck implements RelationshipTarget
     public void require(PackIdentifier source, PackQualifiedReference target) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(target, "target");
-        CompositeComponentResolver.holderIn(offerings.composed(), target, source);
+        CompositeComponentResolver.holderIn(offerings.composedWithFacts().packs(), target, source);
     }
 }

@@ -43,9 +43,11 @@ class ActivationFileCodecTest {
 
     @Test
     void writesSchemaVersionTwo() {
-        assertThat(text(ActivationFileCodec.encode(
-                        ActivationDocument.builder().build().document())))
-                .isEqualTo("{\"schemaVersion\":2}");
+        assertThat(text(ActivationFileCodec.encode(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("p"))))
+                        .build()
+                        .document())))
+                .isEqualTo("{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}");
         assertThat(text(ActivationFileCodec.encode(everyMember())))
                 .isEqualTo("{\"deactivated\":{\"directive\":[\"DIRECTIVE_001\"],\"mission_type\":[\"documentation\"]},"
                         + "\"languages\":[],\"packs\":[{\"packId\":\"zeta\",\"version\":\"2.0.0\"},{\"packId\":\"alpha\"}],"
@@ -56,10 +58,12 @@ class ActivationFileCodecTest {
     @Test
     void anEmptyAllowListAndAnAbsentOneEncodeToTheSameBytesAndRevision() {
         ActivationDocument absent = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("p"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D1"))
                 .build()
                 .document();
         ActivationDocument empty = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("p"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D1"))
                 .selected(ArtifactKind.SKILL, List.of())
                 .selected(ArtifactKind.MISSION_TYPE, List.of())
@@ -83,9 +87,12 @@ class ActivationFileCodecTest {
 
     @Test
     void decodesTheMinimalDocument() {
-        ActivationDocument minimal = ActivationDocument.builder().build().document();
+        ActivationDocument minimal = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("p"))))
+                .build()
+                .document();
 
-        assertThat(ActivationFileCodec.decode(ID, utf8("{\"schemaVersion\":2}")))
+        assertThat(ActivationFileCodec.decode(ID, utf8("{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}")))
                 .isEqualTo(minimal);
     }
 
@@ -93,12 +100,13 @@ class ActivationFileCodecTest {
     void decodesAVersionOneDocumentAsItsVersionTwoUpgrade() {
         ActivationDocument read = ActivationFileCodec.decode(
                 ID,
-                utf8("{\"activatedKinds\":[\"directive\"],\"missionTypes\":[\"software-dev\"],"
-                        + "\"schemaVersion\":1,\"selected\":{\"directive\":[\"SD\"],\"tactic\":[\"T1\"]}}"));
+                utf8(
+                        "{\"activatedKinds\":[\"directive\"],\"missionTypes\":[\"software-dev\"],"
+                                + "\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"selected\":{\"directive\":[\"SD\"],\"tactic\":[\"T1\"]}}"));
 
         assertThat(read.schemaVersion()).isEqualTo(2);
         assertThat(text(ActivationFileCodec.encode(read)))
-                .isEqualTo("{\"schemaVersion\":2,\"selected\":{\"directive\":[\"SD\"],"
+                .isEqualTo("{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"SD\"],"
                         + "\"mission_type\":[\"software-dev\"],\"tactic\":[\"T1\"]}}");
     }
 
@@ -108,26 +116,28 @@ class ActivationFileCodecTest {
                 "",
                 "not json",
                 "[]",
-                "{\"schemaVersion\":2",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2",
                 "{}",
-                "{\"schemaVersion\":\"2\"}",
-                "{\"schemaVersion\":0}",
-                "{\"schemaVersion\":3}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":\"2\"}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":0}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":3}",
                 "{\"packs\":[],\"schemaVersion\":2}",
                 "{\"packs\":[{\"packId\":\"a\",\"packId2\":\"b\"}],\"schemaVersion\":2}",
                 "{\"packs\":[{\"packId\":\"Not A Slug\"}],\"schemaVersion\":2}",
                 "{\"packs\":[{\"packId\":\"a\"},{\"packId\":\"a\"}],\"schemaVersion\":2}",
-                "{\"activatedKinds\":[],\"schemaVersion\":2}",
-                "{\"missionTypes\":[],\"schemaVersion\":2}",
-                "{\"schemaVersion\":2,\"selected\":{\"no_such_kind\":[\"x\"]}}",
-                "{\"schemaVersion\":2,\"selected\":{\"template\":[\"x\"]}}",
-                "{\"deactivated\":{\"tactic\":[]},\"schemaVersion\":2}",
-                "{\"schemaVersion\":2,\"selected\":{\"tactic\":[]}}",
-                "{\"schemaVersion\":2,\"selected\":{}}",
-                "{\"languages\":[1],\"schemaVersion\":2}",
-                "{\"schemaVersion\":2,\"surprise\":true}",
-                "{ \"schemaVersion\": 2 }",
-                "{\"languages\":[\"b\",\"a\"],\"schemaVersion\":2}"
+                "{\"activatedKinds\":[],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}",
+                "{\"missionTypes\":[],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"no_such_kind\":[\"x\"]}}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"template\":[\"x\"]}}",
+                "{\"deactivated\":{\"tactic\":[]},\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"tactic\":[]}}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{}}",
+                "{\"languages\":[1],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"surprise\":true}",
+                "{ \"packs\":[{\"packId\":\"p\"}],\"schemaVersion\": 2 }",
+                "{\"languages\":[\"b\",\"a\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}",
+                "{\"schemaVersion\":2}",
+                "{\"selected\":{\"directive\":[\"D1\"]},\"schemaVersion\":2}"
             })
     void refusesAFileThatIsNotACanonicalVersionTwoDocumentAndNamesTheId(String text) {
         assertThatThrownBy(() -> ActivationFileCodec.decode(ID, utf8(text)))
@@ -138,18 +148,20 @@ class ActivationFileCodecTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"schemaVersion\":1,\"surprise\":true}",
-                "{\"contextActivations\":[],\"schemaVersion\":1}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"surprise\":true}",
+                "{\"contextActivations\":[],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
                 "{\"packs\":[],\"schemaVersion\":1}",
                 "{\"packs\":[{\"packId\":\"a\"},{\"packId\":\"a\"}],\"schemaVersion\":1}",
-                "{\"activatedKinds\":[\"no_such_kind\"],\"schemaVersion\":1}",
-                "{\"activatedKinds\":[\"mission_type\"],\"schemaVersion\":1}",
-                "{\"activatedKinds\":\"tactic\",\"schemaVersion\":1}",
-                "{\"missionTypes\":\"software-dev\",\"schemaVersion\":1}",
-                "{\"schemaVersion\":1,\"selected\":{\"mission_type\":[\"x\"]}}",
-                "{\"deactivated\":{\"mission_type\":[\"x\"]},\"schemaVersion\":1}",
-                "{\"deactivated\":{\"tactic\":[]},\"schemaVersion\":1}",
-                "{\"languages\":[1],\"schemaVersion\":1}"
+                "{\"activatedKinds\":[\"no_such_kind\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"activatedKinds\":[\"mission_type\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"activatedKinds\":\"tactic\",\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"missionTypes\":\"software-dev\",\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"selected\":{\"mission_type\":[\"x\"]}}",
+                "{\"deactivated\":{\"mission_type\":[\"x\"]},\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"deactivated\":{\"tactic\":[]},\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"languages\":[1],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                "{\"schemaVersion\":1}",
+                "{\"missionTypes\":[\"software-dev\"],\"schemaVersion\":1}"
             })
     void refusesAVersionOneFileThatBreaksTheVersionOneShape(String text) {
         assertThatThrownBy(() -> ActivationFileCodec.decode(ID, utf8(text)))
