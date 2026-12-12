@@ -131,6 +131,12 @@ It **amends**, each with a dated note where it stands:
      specialization of the pinned profile serves the role, where its context fits. To watch, re-evaluate later: a pack
      below the org can route steps of an agent-pinned role to a human the org did not plan for. If that bites, the
      remedy is a separate org policy setting, not a change to the pin rule.*
+     *Amended 2026-12-12 (Architect, #717):* "the pinned profile's own declared performer" is the version the pinning
+     pack's own closure holds. When another pack of an activation's closure overrides that profile with a version that
+     is not human-performed, the selection reads of that activation refuse the pinned role with
+     `422 role_pin_overridden`. The refusal is scoped to the Charter that holds the pin: no registration is refused for
+     it, since the overriding pack is a valid offering wherever the pin is not, and activation writes judge it no more
+     than any other closure fault.
    - **A fallback profile is agent-performed.** A human-performed `fallback_profile` is refused at registration with
      `422 fallback_profile_not_agent`, since a fallback serves every role.
 5. **#380: an enhancement replaces fields, and a replacement that loses content is refused** *(operator, D5)*.
