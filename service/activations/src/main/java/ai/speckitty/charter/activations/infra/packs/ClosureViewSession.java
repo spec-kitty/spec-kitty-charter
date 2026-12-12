@@ -339,7 +339,9 @@ final class ClosureViewSession implements PacksSession {
         }
         if (humanAuthor.isPresent() && !winnerHuman) {
             return new ProfileCandidates.Pin.Overridden(
-                    profileId, humanAuthor.get().value(), winner.holder().packId().value());
+                    profileId,
+                    humanAuthor.get().value(),
+                    winner.holder().packId().value());
         }
         // Not refused: no author holds the profile as human over a non-human winner, so the pin is to a human exactly
         // when the version in force is, and the pin carries that version.

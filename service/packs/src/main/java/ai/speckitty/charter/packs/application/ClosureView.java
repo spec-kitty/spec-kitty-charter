@@ -1052,22 +1052,6 @@ public record ClosureView(
         }
         return List.copyOf(mostDerived);
     }
-        MergedClosure closure = merged().closure();
-        Map<PackIdentifier, PackLevel> holders = new LinkedHashMap<>();
-        closure.winnerOf(urn.get()).ifPresent(winner -> holders.put(winner.packId(), winner.level()));
-        closure.layerOverrides().stream()
-                .filter(override -> override.urn().equals(urn.get()))
-                .forEach(override -> {
-                    holders.putIfAbsent(
-                            override.winner().packId(), override.winner().level());
-                    holders.putIfAbsent(
-                            override.loser().packId(), override.loser().level());
-                });
-        return holders.entrySet().stream()
-                .filter(holder -> packs.contains(holder.getKey()))
-                .max(Map.Entry.comparingByValue())
-                .flatMap(holder -> mergeInputs().winners().read(holder.getKey(), kind, id));
-    }
 
     /**
      * The winners of one kind across the closure's levels, read from the merge alone: the version of each artifact of
