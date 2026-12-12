@@ -64,3 +64,21 @@ carry dated clarifications, marked with their date, that correct a reading of it
   ratified ways of working as the reference case: consumer evidence, four architectural assessments (service API, graph
   walkers and relationship interpretation, creeds and values, interview generation) and a synthesis with the decisions
   they request.
+- [E4: values, creeds and organizational principles, 2026-12-12](/plans/engineering-notes/e4-values-and-creeds-2026-12-12/) —
+  the recovered values and creed design (ADR-0014, ADR-0028, ADR-0045, epic #16, A3, the Architect's directions of
+  8 and 12 December), its intended semantics, the deterministic calculations Charter may serve, scenarios,
+  requirements, candidate designs, dependencies and the original decisions (their referral superseded; V-B and V-D since ruled). Candidate, not a decision.
+- [E4: worked scenarios for decisions DR-1 to DR-9, 2026-12-12](/plans/engineering-notes/e4-decision-scenarios-2026-12-12/) —
+  one short scenario per E4 decision, the recommended option against its main alternative, with the evidence, for
+  the next decision round.
+- [E4: values and creeds worked through the book project, 2026-12-12](/plans/engineering-notes/e4-book-project-worked-example-2026-12-12/) —
+  how values and creeds inform establishment and consultation for the COBOL-to-Java book, shown by a deterministic
+  reference calculator (`scripts/analysis/values/`) over real artifacts, with the one consolidated values referral.
+- [E4: knowledge, composition and delegated judgment, 2026-12-12](/plans/engineering-notes/e4-knowledge-composition-2026-12-12/) —
+  Charter's kinds, relationship grammar and add-relationship operation against K4's distinctions, a five-pack
+  composition with adopter-added edges run on a local build, the test-first reach into documentation work, and
+  batched referrals. Evidence: [the run's transcripts](/plans/engineering-notes/e4-knowledge-composition-evidence-2026-12-12/).
+- [E4: revised assessment of values, creeds, principles and paradigms, 2026-12-12](/plans/engineering-notes/e4-revised-assessment-2026-12-12/) —
+  the V-B and V-D rulings recorded; creeds and value assessments reassessed with Principle, Paradigm and K4's design
+  transfer as invariants rather than representations; and the incremental interview recovered and run through the
+  book project. Pending with the Architect: V-A, V-C (as invariants), I-A and P-1 to P-3.
