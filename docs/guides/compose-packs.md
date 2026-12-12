@@ -37,10 +37,12 @@ edge, and what the strict check refuses. The concepts are in the [logical model]
 the decisions are [ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/) and
 [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/).
 
-The offering resolves the [compose](/glossary/charter/#compose): the
-[closure](/glossary/charter/#closure) of `depends_on` rooted at every configured pack, across levels, dependencies first,
-each level contiguous (built-in, then org, then project). It serves the compose whole or refuses it by name. Packs that
-no dependency relates keep the configured-level, then pack-id order.
+The offering judges each configured pack over its own [compose](/glossary/charter/#compose): the
+[closure](/glossary/charter/#closure) of `depends_on` and `parent_pack` rooted at that pack, across levels, dependencies
+first, each level contiguous (built-in, then org, then project). It serves the packs whose closure composes and lists
+each pack whose closure does not in `refusedClosures`, with the refusal and the packs it names. Two packs that cannot
+compose together but share no closure are both served. Packs that no dependency relates keep the configured-level, then
+pack-id order.
 
 ## Migrating an existing pack
 
@@ -184,8 +186,9 @@ when any file of a configured pack is invalid or cannot be read, an artifact fil
 `depends_on` ranges, `requires_core` or `pack_version` are malformed, the same verdict validate mode gives. A
 pack-scoped read of an artifact that is readable still answers.
 
-The offering names and composes every configured pack whole, so one unreadable file refuses it, while that pack's
-pack-scoped reads still answer.
+The offering names every configured pack, so one unreadable file refuses it, while that pack's pack-scoped reads
+still answer. A composition fault refuses only the closures that hold it: the offering lists those packs in
+`refusedClosures` and serves the others.
 
 | Code | Cause | Fix |
 |---|---|---|
@@ -290,8 +293,8 @@ with.
 - It is refused `409 pack_has_dependents` while another pack declares `depends_on` or `parent_pack` on it, a stored
   activation names it in its `packs`, or another pack's artifact refers to one of its artifacts. The refusal names
   every dependent; remove or change them first.
-- An activation that lists no packs is not a dependent. Its closure is composed without the pack, and one that no
-  longer composes refuses the delete `422`. A selection it holds of one of the pack's artifacts reads as stale.
+- An activation names its root packs, so any activation whose closure holds the pack names it or a pack that depends
+  on it, and those dependents refuse the delete first.
 - A built-in pack, a pack in a read-only location, or a linked pack cannot be removed (`409 registration_conflict`).
 - A pack whose own `pack.yaml` no longer reads can still be removed; it is judged by its configured name. Any other
   pack that cannot be read refuses the delete `500 pack_unreadable`, since it might depend on the pack.

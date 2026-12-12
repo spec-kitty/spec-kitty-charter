@@ -180,8 +180,9 @@ The composition closure is every pack reachable from the roots over `depends_on`
 > (C5, C6); qualified references use the `depends_on`-only closure (C12). No ADR records that lineage widens the
 > closure.
 
-**C2 Rooting.** `roots(D) = {cid | (cid, _) ∈ packs}` when `packs ≠ ⊥`, else `P`; the offering's roots are `P`.
-An activation composes the closure of its own `packs`, or of every configured pack when `packs` is absent.
+**C2 Rooting.** `roots(D) = {cid | (cid, _) ∈ packs}`, and `packs ≠ ⊥` (ruling B3-4, #704); the offering composes
+`{p}` for each `p ∈ P` on its own (B3-3), and a pack's references read and relationship write compose `{p}` for the pack
+`p` (B3-1, B3-2). An activation composes the closure of its own `packs`.
 *Source:* ADR-0053 d6 (amended); ADR-0020 D4 (amended 2026-11-05); `ClosureQueries.snapshot`. **Built.**
 
 **C3 Known roots.** `roots(D) ⊆ P`, else the write is refused `422 activation_invalid` (`unknown_pack`).
@@ -617,7 +618,8 @@ compose.
   (research R7). With no activation stored the gate judges nothing.
 - The relationship write (`putPackRelationship`, a `relate` in C25's terms) runs, in order, before anything is
   written: #447's `overrides_source_not_activatable` (C27), R-REL's `prompt_fragment_invalid` (F4), the reference
-  check of its target (C12), the mutability gate (C25), then this check, with C37, the inherited lock and C38.
+  check of its target over the pack's own closure (C12; ruling B3-1, #704: a pack outside that closure never refuses
+  the write), the mutability gate (C25), then this check, with C37, the inherited lock and C38.
 
 **Partly built (slice C)** for these additions; C21 and the floor stay as above. *Pinned by:* the tests named under
 C37, C38, C22 and C25, among them `ClosureImpactCheckTest.theWholePackRegistrationAsksTheGateAndItsRefusalIsNotSwallowed`
@@ -722,7 +724,7 @@ document, `D'` the one the write computes, `C = C(D)` and `t` the artifact the p
 type or more than 1 MiB is `422 activation_invalid`.
 *Source:* ADR-0020 D4, D9 and build notes; activation mission FR-006. **Built.**
 
-**W2 Absent means none.** `⟦⊥⟧ = ∅` for `sel(k)`, `mission_type` included; `packs = ⊥` means `P`; `⊥` and `∅` stay
+**W2 Absent means none.** `⟦⊥⟧ = ∅` for `sel(k)`, `mission_type` included; `packs` is never `⊥` (B3-4); `⊥` and `∅` stay
 distinct on the wire.
 An absent list puts nothing of its kind in force, `skill` included.
 *Source:* ADR-0053 d10; ADR-0013 d2 and ADR-0020 D6 (amended 2026-11-05); DIV-203; A7. **Built** for `sel`, which
