@@ -145,7 +145,7 @@ final class ActivationFileCodec {
         return CharterRefusal.withViolations(
                 RefusalCode.ACTIVATION_INVALID,
                 "The stored activation '" + id.value() + "' carries languages, which the document no longer has;"
-                        + " replace it with PUT, stating languages as environment.facts.",
+                        + " rewrite the stored file, stating its languages as environment.facts.",
                 List.of(new RefusalViolation(
                         "/" + LANGUAGES,
                         "removed_member",

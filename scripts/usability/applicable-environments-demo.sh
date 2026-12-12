@@ -4,7 +4,7 @@
 #   scripts/usability/applicable-environments-demo.sh [--jar <path>] [--keep]
 #
 # It starts the service over the charter's example packs built-in and org-base, creates one activation, and reads it
-# with no env, with env=activity:implementation and with env=activity:analysis. It shows, against the built jar:
+# with no env, with env=activity:implementation&env=language:java and with env=activity:analysis. It shows, against the built jar:
 #   - the conditioned directive ORG_RELEASE_GATE is undetermined, applicable and inapplicable in turn;
 #   - the in-force set (ids and states of the whole effective list) is identical across the three reads (D4);
 #   - a statement the closure cannot resolve is refused 422 validation_failed with its code.
@@ -91,11 +91,11 @@ O1=$(jq -r '.applicability.outcome' "$WORK/body.json")
 echo "   ORG_RELEASE_GATE: state $(jq -r .state "$WORK/body.json"), applicability $O1"
 jq -c '.applicability.open' "$WORK/body.json" | sed 's/^/   open: /'
 
-echo "== read 2: env=activity:implementation"
-call GET "/activations/$AID/artifacts?pageSize=200&env=activity:implementation" >/dev/null
+echo "== read 2: env=activity:implementation&env=language:java (both conditions stated)"
+call GET "/activations/$AID/artifacts?pageSize=200&env=activity:implementation&env=language:java" >/dev/null
 SET2=$(in_force)
 jq -c '.environment' "$WORK/body.json" | sed 's/^/   environment: /'
-call GET "/activations/$AID/artifacts/directive/ORG_RELEASE_GATE?env=activity:implementation" >/dev/null
+call GET "/activations/$AID/artifacts/directive/ORG_RELEASE_GATE?env=activity:implementation&env=language:java" >/dev/null
 O2=$(jq -r '.applicability.outcome' "$WORK/body.json")
 echo "   ORG_RELEASE_GATE: state $(jq -r .state "$WORK/body.json"), applicability $O2"
 
@@ -115,7 +115,7 @@ echo "   $S4 $(jq -r .code "$WORK/body.json") $C4"
 
 echo "== checks"
 check "no env: ORG_RELEASE_GATE is undetermined" "$([[ $O1 == undetermined ]] && echo true || echo false)"
-check "implementation: ORG_RELEASE_GATE is applicable" "$([[ $O2 == applicable ]] && echo true || echo false)"
+check "implementation, java: ORG_RELEASE_GATE is applicable" "$([[ $O2 == applicable ]] && echo true || echo false)"
 check "analysis: ORG_RELEASE_GATE is inapplicable" "$([[ $O3 == inapplicable ]] && echo true || echo false)"
 check "the in-force set is identical across the three reads" \
     "$([[ $SET1 == "$SET2" && $SET2 == "$SET3" && -n $SET1 ]] && echo true || echo false)"

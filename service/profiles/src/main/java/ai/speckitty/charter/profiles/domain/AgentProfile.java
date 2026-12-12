@@ -429,6 +429,11 @@ public final class AgentProfile implements CharterArtifact, RoleBearer, ModelBea
         return applicability;
     }
 
+    @Override
+    public List<ApplicabilityCondition> writtenApplicability() {
+        return applicability();
+    }
+
     /**
      * The {@code directive-references}, in authored order.
      *

@@ -1,6 +1,7 @@
 package ai.speckitty.charter.kernel.domain;
 
 import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import java.util.List;
 import java.util.Optional;
@@ -91,6 +92,16 @@ public interface CharterArtifact {
      */
     default Optional<Guidance> writtenGuidance() {
         return Optional.empty();
+    }
+
+    /**
+     * The applicability conditions the artefact writes (I-1): its guidance's, or, for a kind that writes conditions and
+     * no considerations (an agent profile), its own.
+     *
+     * @return its conditions, in authored order; empty when it writes none
+     */
+    default List<ApplicabilityCondition> writtenApplicability() {
+        return writtenGuidance().map(Guidance::applicability).orElse(List.of());
     }
 
     /**

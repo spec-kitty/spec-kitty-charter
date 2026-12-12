@@ -236,7 +236,7 @@ public final class StatedEnvironment {
         SortedMap<String, SortedSet<String>> evaluated = new TreeMap<>(ActivationDocument.CODE_POINT_ORDER);
         SortedSet<String> contradicted = new TreeSet<>(ActivationDocument.CODE_POINT_ORDER);
         SortedMap<String, SortedSet<String>> kept = new TreeMap<>(ActivationDocument.CODE_POINT_ORDER);
-        new TreeMap<>(established).forEach((facet, values) -> {
+        sortedByCodePoint(established).forEach((facet, values) -> {
             Resolved resolved = resolve(Map.of(facet, values), index);
             if (resolved.faults().isEmpty() && resolved.facts().containsKey(facet)) {
                 kept.put(facet, sorted(values));
@@ -250,7 +250,7 @@ public final class StatedEnvironment {
                 evaluated.put(facet, values);
             }
         });
-        new TreeMap<>(request).forEach((facet, written) -> {
+        sortedByCodePoint(request).forEach((facet, written) -> {
             SortedSet<String> values = sorted(written);
             SortedSet<String> base = kept.get(facet);
             Classification classification;
@@ -321,6 +321,13 @@ public final class StatedEnvironment {
      */
     public boolean contradicted(String facet) {
         return contradicted.contains(facet);
+    }
+
+    /** A copy of the map, its keys in code-point order. */
+    private static <V> SortedMap<String, V> sortedByCodePoint(Map<String, V> map) {
+        SortedMap<String, V> sorted = new TreeMap<>(ActivationDocument.CODE_POINT_ORDER);
+        sorted.putAll(map);
+        return sorted;
     }
 
     private static boolean takesOne(Map<String, FacetIndex.Facet> facets, String qualified) {
