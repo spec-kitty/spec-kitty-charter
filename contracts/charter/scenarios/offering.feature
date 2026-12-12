@@ -407,8 +407,8 @@ Feature: The offering lists the configured packs in force
     When I GET "/offering"
     Then the response status is 200
 
-  Scenario: The offering needs the worktree token
-    When I GET "/offering" without the worktree token
+  Scenario: The offering needs a token
+    When I GET "/offering" without a token
     Then the response status is 401
     And the response has no "Charter-Source-Fingerprint" header
 

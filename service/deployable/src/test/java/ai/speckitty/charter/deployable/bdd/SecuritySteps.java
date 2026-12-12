@@ -1,11 +1,17 @@
 package ai.speckitty.charter.deployable.bdd;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import java.util.Map;
 
 /**
- * The steps that decide what a request sends for the worktree guard: no token, another {@code Authorization} header
- * or a browser header. Every other request of the suite carries the suite's token, which {@code ScenarioHttp} adds.
+ * The steps that decide what a request sends for the guard: no token, one of the suite's scoped tokens
+ * ({@link ScenarioTokens}), another {@code Authorization} header or a browser header. Every other request of the suite
+ * carries the suite's token, which {@code ScenarioHttp} adds, or the token a scenario chose with
+ * {@code I use the token}.
  * In an {@code Authorization} or header value, {@code {token}} stands for that token.
  */
 public class SecuritySteps {
@@ -18,7 +24,23 @@ public class SecuritySteps {
         this.http = http;
     }
 
-    @When("I {word} {string} without the worktree token")
+    @Given("I use the token {string}")
+    public void useToken(String name) {
+        http.useToken(ScenarioTokens.token(name));
+    }
+
+    @When("I {word} {string} with the token {string}")
+    public void withToken(String method, String path, String name) throws Exception {
+        http.perform(method, path, Map.of(), null, ScenarioTokens.token(name));
+    }
+
+    @When("I {word} {string} with the token {string} and the header {string}: {string}")
+    public void withTokenAndHeader(String method, String path, String name, String header, String value)
+            throws Exception {
+        http.perform(method, path, Map.of(header, value), null, ScenarioTokens.token(name));
+    }
+
+    @When("I {word} {string} without a token")
     public void withoutToken(String method, String path) throws Exception {
         http.perform(method, path, Map.of(), null, null);
     }
@@ -33,7 +55,7 @@ public class SecuritySteps {
         http.perform(method, path, Map.of("Authorization", expand(value)), null);
     }
 
-    @When("I {word} {string} without the worktree token and with the header {string}: {string}")
+    @When("I {word} {string} without a token and with the header {string}: {string}")
     public void withoutTokenWithHeader(String method, String path, String name, String value) throws Exception {
         http.perform(method, path, Map.of(name, expand(value)), null, null);
     }
@@ -45,7 +67,13 @@ public class SecuritySteps {
         http.perform(method, path, Map.of(first, expand(firstValue), second, expand(secondValue)), null);
     }
 
+    @Then("the response asks for the scope {string}")
+    public void asksForScope(String scope) {
+        assertThat(http.response().getHeaders("WWW-Authenticate"))
+                .containsExactly("Bearer error=\"insufficient_scope\", scope=\"" + scope + "\"");
+    }
+
     private String expand(String value) {
-        return value.replace(TOKEN, http.suiteToken());
+        return value.replace(TOKEN, http.bearer());
     }
 }

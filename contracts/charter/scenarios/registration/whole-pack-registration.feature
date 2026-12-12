@@ -973,8 +973,8 @@ Feature: Registering a whole pack replaces the pack the service holds
     Then the field at "/version" is "2.0.0"
 
   # bound by: WP16 (FR-037, IC-18: the guard answers 401 before routing, so no registration rule is shown)
-  Scenario: A registration without the worktree token is refused with the guard's 401, and one with it is accepted
-    When I PUT "/packs/acme" with the archive "v1" without the worktree token
+  Scenario: A registration without a token is refused with the guard's 401, and one with it is accepted
+    When I PUT "/packs/acme" with the archive "v1" without a token
     Then the response status is 401
     And the problem has no code
     And the response has no "Location" header

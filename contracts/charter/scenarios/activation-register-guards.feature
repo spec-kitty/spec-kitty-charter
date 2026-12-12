@@ -1,7 +1,7 @@
 @contract @activations
 Feature: The guards of the activation register
-  The activation register answers the launcher's core process alone, as every operation does (ADR-0011): a
-  request without the worktree token, or with another one, is a 401, and a request a browser makes is a 403.
+  The activation register answers the holders of a token, as every operation does (ADR-0011, ADR-0087): a
+  request without a token, or with another one, is a 401, and a request a browser makes is a 403.
   A write evaluates its preconditions before it judges its document (RFC 9110 section 13.2.2): a stale If-Match,
   or If-None-Match: * on a stored id, is a 412 even when the document names what its packs do not hold, and the
   stored document is kept. An If-Match on an id nothing is stored under is a 412 too, on PUT and on DELETE: no
@@ -25,14 +25,14 @@ Feature: The guards of the activation register
       enforcement: required
       """
 
-  Scenario: A write without the worktree token is a 401 that asks for a bearer token
-    When I POST "/activations" without the worktree token
+  Scenario: A write without a token is a 401 that asks for a bearer token
+    When I POST "/activations" without a token
     Then the response status is 401
     And the response header "WWW-Authenticate" is "Bearer"
     And the response has no "Charter-Source-Fingerprint" header
 
   Scenario: A read with another token is a 401
-    When I GET "/activations/a-1" with the Authorization "Bearer not-the-worktree-token-not-the-worktree-token"
+    When I GET "/activations/a-1" with the Authorization "Bearer not-the-charter-token-not-the-charter-token-0"
     Then the response status is 401
     And the response header "WWW-Authenticate" is "Bearer"
 
