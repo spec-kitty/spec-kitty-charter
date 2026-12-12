@@ -11,8 +11,8 @@ value:
     guide: "# How to use git\n\n## Overview\n\nUse git under governance.\n"
     summary: Using git under governance.
     commands: []
-    appliesToLanguages: []
     lastUpdated: null
+    applicability: []
   _links:
     self:
       href: /api/v1/packs/qa/artifacts/toolguide/git

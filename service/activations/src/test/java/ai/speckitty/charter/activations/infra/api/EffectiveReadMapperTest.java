@@ -320,7 +320,7 @@ class EffectiveReadMapperTest {
         assertThat(report.getStaleIds())
                 .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "A"));
         assertTheDenyEnhancerAndOverrideBuckets(report);
-        assertTheRequiredPinLanguageAndDeactivatedBuckets(report);
+        assertTheRequiredPinAndDeactivatedBuckets(report);
         assertThat(report.getSkippedByScope()).isEmpty();
         assertThat(report.getUnreachedBehindDeactivated()).isEmpty();
         assertThat(report.getSkippedShared()).isEmpty();
@@ -350,8 +350,7 @@ class EffectiveReadMapperTest {
         });
     }
 
-    private static void assertTheRequiredPinLanguageAndDeactivatedBuckets(
-            ai.speckitty.charter.api.model.SkippedReport report) {
+    private static void assertTheRequiredPinAndDeactivatedBuckets(ai.speckitty.charter.api.model.SkippedReport report) {
         assertThat(report.getRequiredNotHeld())
                 .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "GONE"));
         assertThat(report.getRequiredNotInForce()).singleElement().satisfies(entry -> {
@@ -364,8 +363,6 @@ class EffectiveReadMapperTest {
             assertThat(pin.getPackId()).isEqualTo("main");
             assertThat(pin.getVersion()).isEqualTo("9.9.9");
         });
-        assertThat(report.getLanguageFiltered())
-                .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "B"));
         assertThat(report.getMissionTypeNotInForce())
                 .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.TACTIC, "step"));
         assertThat(report.getSkippedDeactivated()).singleElement().satisfies(entry -> {

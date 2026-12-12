@@ -272,6 +272,32 @@ class ContractConformanceTest {
     }
 
     @Test
+    void propertyNamesIsImplementedAMemberNameThatBreaksItIsAViolation() throws IOException {
+        write("charter/openapi.yaml", "openapi: 3.1.0\npaths:\n  /x:\n    $ref: paths/x.yaml\n");
+        write("charter/paths/x.yaml", """
+                get:
+                  responses:
+                    '200':
+                      description: d
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            propertyNames: {pattern: '^[a-z]+$'}
+                            additionalProperties: {type: string}
+                """);
+
+        ContractConformance check = new ContractConformance(fixture);
+
+        assertThat(check.violations("get", "/x", 200, "application/json", json("{\"ab\":\"x\"}")))
+                .isEmpty();
+        assertThat(check.violations("get", "/x", 200, "application/json", json("{\"Ab\":\"x\"}")))
+                .singleElement()
+                .asString()
+                .contains("'Ab'");
+    }
+
+    @Test
     void aSchemaNoBodyWalksIsVettedWhenTheCheckIsBuilt() throws IOException {
         minimalContract();
         write("charter/schemas/Unused.yaml", "type: array\nitems: {type: string}\nuniqueItems: true\n");

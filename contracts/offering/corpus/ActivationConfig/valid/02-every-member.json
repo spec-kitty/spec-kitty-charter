@@ -32,7 +32,11 @@
       "research"
     ]
   },
-  "languages": [
-    "java"
-  ]
+  "environment": {
+    "facts": {
+      "language": [
+        "java"
+      ]
+    }
+  }
 }
