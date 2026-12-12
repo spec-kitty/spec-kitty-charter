@@ -365,4 +365,3 @@ them as follows. All are **Specified**.
 packs in the canonical shape, changing with the contract. It does not forbid content that started as Open-Packs
 doctrine. The book pack's copies are charter-owned, frozen from open-packs `2ac521f`, labelled as copies, and not kept
 in sync. Its README says so.
-
