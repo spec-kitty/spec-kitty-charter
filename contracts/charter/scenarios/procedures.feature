@@ -34,6 +34,19 @@ Feature: Procedures are read by pack and under an activation (#484)
       name: qa
       pack_level: org
       """
+    And the org pack "qa" with the file "facets.yaml":
+      """
+      schema_version: "1.0"
+      facets:
+        - id: language
+          title: Language
+          description: The languages of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: java
+              title: Java
+      """
     And the org pack "qa" with the file "directives/guard.directive.yaml":
       """
       schema_version: '1.0'
@@ -59,8 +72,9 @@ Feature: Procedures are read by pack and under an activation (#484)
         - title: Fix the code until the test passes
           role: implementer
       notes: Keep the test.
-      applies_to_languages:
-        - java
+      applicability:
+        - facet: language
+          any_of: [java]
       """
     And the org pack "qa" with the file "procedures.graph.yaml":
       """
@@ -96,7 +110,7 @@ Feature: Procedures are read by pack and under an activation (#484)
             {"title": "Fix the code until the test passes", "description": null, "role": "implementer", "onSuccess": null, "onFailure": null}
           ],
           "notes": "Keep the test.",
-          "appliesToLanguages": ["java"]
+          "applicability": [{"facet": "language", "mode": "any_of", "values": ["java"]}]
         },
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/procedure/test-first-bug-fixing"},
@@ -113,7 +127,7 @@ Feature: Procedures are read by pack and under an activation (#484)
     And the field at "/procedure/steps/0/role" is null
     And the field at "/procedure/antiPatterns" is absent
     And the field at "/procedure/notes" is null
-    And the field at "/procedure/appliesToLanguages" holds exactly 0 items
+    And the field at "/procedure/applicability" holds exactly 0 items
     When I GET "/packs/core/artifacts?kind=procedure"
     Then the response status is 200
     And the response header "Charter-Source-Fingerprint" appears once

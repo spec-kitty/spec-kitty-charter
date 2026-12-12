@@ -1,5 +1,5 @@
 schema_version: '1.0'
-manifest_hash: 1b6c66d8cde19e9c0b56140628dd736ed61d530f7d53d0719a3759ec213ee845
+manifest_hash: b74a85d84ff785df0e0995a7c96a155152e411ecbb566e0e72e2797db8cb9c66
 constituents:
 - kind: agent_profile
   id: generic-agent
@@ -12,11 +12,11 @@ constituents:
 - kind: agent_profile
   id: java-jenny
   path: agent_profiles/java-jenny.agent.yaml
-  content_hash: ec93ab6ab14dcf7ad73fe090a7b9bc4c8dc91f938e832353ba821c324721b154
+  content_hash: eaa6405af1dfc364764c0950c80a3677c540e7fc22080324d111ed5681df84c3
 - kind: agent_profile
   id: python-pedro
   path: agent_profiles/python-pedro.agent.yaml
-  content_hash: 390444dce8278a9cbe9caedf7040e63958b36efe61d21d4df48f76b9c77afb13
+  content_hash: bab7bb74efc1339598a01123d4d47e5553384c2c087e3127a08b0d29fcca56ea
 - kind: agent_profile
   id: reviewer-renata
   path: agent_profiles/reviewer-renata.agent.yaml
@@ -200,7 +200,7 @@ constituents:
 - kind: procedure
   id: action-item-attribution-gate
   path: procedures/action-item-attribution-gate.procedure.yaml
-  content_hash: 1fe8e55f3d18c4f7acac7be50005d2cbf6690b94062c79786a415823f168015e
+  content_hash: 253be5d8bdbbdce7361689ebfb598ef81cc2e78db2908458671f8db25c074931
 - kind: procedure
   id: adversarial-squad-deployment
   path: procedures/adversarial-squad-deployment.procedure.yaml
@@ -236,7 +236,7 @@ constituents:
 - kind: styleguide
   id: boring-code-review
   path: styleguides/boring-code-review.styleguide.yaml
-  content_hash: c002f511287e2de40be22d19cc27050d4cbcd17e8c259b18782ed3ac9ae0944e
+  content_hash: 3392ce3524944ed0a5135e53ed282087540202268b2c141bcd3773638d0e8141
 - kind: styleguide
   id: java-conventions
   path: styleguides/java-conventions.styleguide.yaml
@@ -252,7 +252,7 @@ constituents:
 - kind: tactic
   id: adversarial-qa-handoff
   path: tactics/adversarial-qa-handoff.tactic.yaml
-  content_hash: 7b5e5c1873dadcac01104186f416b4a6f35a70ad57e86391c5f06e45a5f7f559
+  content_hash: cf253a33d8a984a9cff1f0cb936b7e76019631bfa9e8c86e008da718b7f0e0f9
 - kind: tactic
   id: architectural-gate-non-vacuity
   path: tactics/architectural-gate-non-vacuity.tactic.yaml
@@ -312,7 +312,7 @@ constituents:
 - kind: toolguide
   id: efficient-local-tooling
   path: toolguides/efficient-local-tooling.toolguide.yaml
-  content_hash: d579be38e070b07bca1c4b2f4ffb864bcb42e2e58ee7f78c5acc22afe78cd5af
+  content_hash: af3c4b8c0884924f01a987d405bbbc1a0b2f38c8a45b5471ed2cf66cf39772cd
 - kind: toolguide
   id: execution-lanes
   path: toolguides/execution-lanes.toolguide.yaml

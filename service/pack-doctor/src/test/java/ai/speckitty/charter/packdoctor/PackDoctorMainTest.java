@@ -212,7 +212,9 @@ class PackDoctorMainTest {
                 "toolguides/execution-lanes.toolguide.yaml",
                 "toolguides/execution-lanes.guide.md",
                 "styleguides/boring-code-review.styleguide.yaml",
-                "procedures/git-flow.procedure.yaml")) {
+                "procedures/git-flow.procedure.yaml",
+                // boring-code-review names the built-in's own language facet, which the copy declares too
+                "facets.yaml")) {
             Files.copy(builtIn.resolve(file), base.resolve(file));
         }
         Files.createDirectories(org.resolve("agent_profiles"));

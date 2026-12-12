@@ -113,6 +113,9 @@ class ProfileDtosTest {
         return ref == null ? property : root.at(ref.asString().substring(1));
     }
 
+    /** The keys an applicability condition of a pack writes its values under, one per mode, in camel case. */
+    private static final Set<String> CONDITION_MODES = Set.of("anyOf", "noneOf");
+
     /** Every property of the schema node appears on the wire node, and the wire holds no other, down to the leaves. */
     private static void assertSameShape(
             JsonNode root, JsonNode schema, JsonNode wire, String at, List<String> problems) {
@@ -122,6 +125,12 @@ class ProfileDtosTest {
         }
         Set<String> expected = new TreeSet<>();
         properties.propertyNames().forEach(name -> expected.add(camel(name)));
+        if (expected.containsAll(CONDITION_MODES)) {
+            // An applicability condition: the pack writes its mode as the key of its values (any_of or none_of), the
+            // wire as a mode member beside a values member (ApplicabilityCondition.yaml).
+            expected.removeAll(CONDITION_MODES);
+            expected.addAll(Set.of("mode", "values"));
+        }
         Set<String> actual = new TreeSet<>(names(wire));
         if (!expected.equals(actual)) {
             problems.add(at + ": the schema has " + expected + " and the wire " + actual);
@@ -132,7 +141,8 @@ class ProfileDtosTest {
             if (name.equals("excluding")) {
                 continue;
             }
-            JsonNode member = wire.get(name);
+            // An applicability condition's mode key holds its values: the wire's values member.
+            JsonNode member = wire.get(CONDITION_MODES.contains(name) ? "values" : name);
             JsonNode nested = definitionOf(root, property.getValue());
             if (member.isArray() && !member.isEmpty() && nested.has("properties")) {
                 assertSameShape(root, nested, member.get(0), at + "/" + name + "/0", problems);

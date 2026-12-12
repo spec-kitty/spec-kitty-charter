@@ -88,7 +88,7 @@ Feature: A pack's artifacts are read through one generic list and one generic it
         "kind": "tactic",
         "id": "rehearse",
         "packId": "qa",
-        "tactic": {"id": "rehearse", "schemaVersion": "1.0", "name": "Rehearse", "purpose": null, "notes": null, "steps": [{"title": "Only step", "description": null, "examples": []}], "failureModes": [], "appliesToLanguages": []},
+        "tactic": {"id": "rehearse", "schemaVersion": "1.0", "name": "Rehearse", "purpose": null, "notes": null, "steps": [{"title": "Only step", "description": null, "examples": []}], "failureModes": [], "applicability": [], "considerations": {"importance": null, "enablingForces": null, "resistingForces": null, "contraindications": null, "benefits": null, "disadvantages": null, "mitigations": null, "rationale": null, "qualifications": null, "alternatives": null}},
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/tactic/rehearse"},
           "collection": {"href": "/api/v1/packs/qa/artifacts?kind=tactic"}
@@ -126,7 +126,7 @@ Feature: A pack's artifacts are read through one generic list and one generic it
         "kind": "styleguide",
         "id": "java-style",
         "packId": "qa",
-        "styleguide": {"id": "java-style", "schemaVersion": "1.0", "title": "Java style", "scope": "code", "principles": [{"name": "Name things plainly", "description": "Name things plainly, in one sentence."}], "patterns": [], "tooling": [], "qualityTest": null, "structuralLintConfig": null, "appliesToLanguages": []},
+        "styleguide": {"id": "java-style", "schemaVersion": "1.0", "title": "Java style", "scope": "code", "principles": [{"name": "Name things plainly", "description": "Name things plainly, in one sentence."}], "patterns": [], "tooling": [], "qualityTest": null, "structuralLintConfig": null, "applicability": [], "considerations": {"importance": null, "enablingForces": null, "resistingForces": null, "contraindications": null, "benefits": null, "disadvantages": null, "mitigations": null, "rationale": null, "qualifications": null, "alternatives": null}},
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/styleguide/java-style"},
           "collection": {"href": "/api/v1/packs/qa/artifacts?kind=styleguide"}
@@ -164,7 +164,7 @@ Feature: A pack's artifacts are read through one generic list and one generic it
         "kind": "toolguide",
         "id": "git",
         "packId": "qa",
-        "toolguide": {"id": "git", "schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "# How to use git\n\n## Overview\n\nUse git under governance.\n", "summary": "Using git under governance.", "commands": [], "appliesToLanguages": [], "lastUpdated": null},
+        "toolguide": {"id": "git", "schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "# How to use git\n\n## Overview\n\nUse git under governance.\n", "summary": "Using git under governance.", "commands": [], "lastUpdated": null, "applicability": []},
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/toolguide/git"},
           "collection": {"href": "/api/v1/packs/qa/artifacts?kind=toolguide"}

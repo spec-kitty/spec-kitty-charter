@@ -1,4 +1,8 @@
 {
   "schemaVersion": 2,
-  "languages": null
+  "environment": {
+    "facts": {
+      "language": null
+    }
+  }
 }

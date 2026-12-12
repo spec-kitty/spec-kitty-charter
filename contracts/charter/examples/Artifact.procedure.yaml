@@ -22,8 +22,11 @@ value:
         onSuccess: null
         onFailure: null
     notes: Keep the test.
-    appliesToLanguages:
-      - java
+    applicability:
+      - facet: language
+        mode: any_of
+        values:
+          - java
   _links:
     self:
       href: /api/v1/packs/qa/artifacts/procedure/test-first-bug-fixing

@@ -15,7 +15,6 @@ value:
     tooling: []
     qualityTest: null
     structuralLintConfig: null
-    appliesToLanguages: []
     applicability: []
     considerations:
       importance: null
