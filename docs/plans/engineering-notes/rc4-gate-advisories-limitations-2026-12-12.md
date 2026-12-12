@@ -214,8 +214,10 @@ These two hold only if the applicable-environments increment (I-1) is in rc.4. T
 
 ### Process
 
-- **L19.** **The SonarCloud ratings are stale.** The nightly analysis fails to authenticate, on five of the last eight nights
-  [observed] (release-readiness assessment, section 6).
+- **L19.** **SonarCloud evidence is stale or unavailable, not passing** [observed]. No nightly analysis has completed since
+  2026-11-28: from 2026-11-29 the scanner is refused (`Not authorized or organization not found`), and the job stays
+  green because it is report-only. Any Sonar rating a release record cites is from 2026-11-28 or earlier. The operator's
+  action is in #715.
 - **L20.** **macOS is built and smoke-checked by CI only** [observed]. No person has run it (decision O4).
 
 ## Limits
