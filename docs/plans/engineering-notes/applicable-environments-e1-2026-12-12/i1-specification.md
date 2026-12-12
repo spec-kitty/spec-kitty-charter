@@ -76,6 +76,7 @@ Out of I-1:
 | A facet's identity is `<declaring-pack>::<id>`. Its meaning is its `title` and `description` | Approved (D5: identity); Specified (form) |
 | A facet has a cardinality (`one` or `many`), a use (`applicability` or `value-scoping`) and a closed list of values. Each value has an `id`, a `title` and an optional `description` | Specified |
 | A pack may extend a facet declared in its `depends_on` closure. An extension adds values, and never removes one or changes the cardinality or the use | Approved (D5: composition); Specified (form) |
+| The same facet id declared by two different packs gives two distinct facets (`a::activity`, `b::activity`); that is allowed. Only a facet id declared twice within one pack is refused (`facet_extension_invalid`) | Approved (D5); Specified (the code) |
 | A value id is unique within its facet across the closure. Two packs that add the same id, where neither depends on the other, are refused as a conflict naming both packs | Specified |
 | Charter's code names no facet and no value. A new domain is pack content only | Approved (D5) |
 

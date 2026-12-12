@@ -304,7 +304,7 @@ E2 §3.3 and X5].
 
 - a condition on an undeclared facet or value;
 - `any_of` and `none_of` on the same facet with overlapping values, or a condition that can never hold;
-- a facet declared in two packs where neither extends the other;
+- a facet id declared twice in the same pack (the same id in two different packs is allowed: they are two facets, D5);
 - an extension that removes values or changes the cardinality.
 - an `applicability` condition on a facet declared for `value-scoping` only.
 
