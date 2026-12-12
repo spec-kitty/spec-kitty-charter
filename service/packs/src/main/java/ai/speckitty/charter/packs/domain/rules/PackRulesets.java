@@ -231,12 +231,19 @@ public final class PackRulesets {
                 FacetRules.RULE,
                 List.of(new ValidationWalker.OnNode<PackGraphNode, PackNode>(
                         FacetRules.RULE, PackNode.class, node -> true, node -> {
-                            // Only a member whose facets.yaml declares or extends can hold a facet fault, so the
-                            // closure's catalogue, which reads every member's facts, is built only for such a member.
+                            // Only a member whose facets.yaml declares or extends, or whose artifacts write
+                            // conditions, can hold a facet fault, so the closure's catalogue, which reads every
+                            // member's facts, is built only for such a member.
                             PackUnderResolution member = memberOf.apply(node);
-                            return factsOf.apply(member).facets().isEmpty()
-                                    ? List.of()
-                                    : FacetRules.faultsOf(facets.get(), closure, member);
+                            PackCompositionFacts own = factsOf.apply(member);
+                            if (own.facets().isEmpty() && own.conditions().isEmpty()) {
+                                return List.of();
+                            }
+                            List<ClosureFault> faults =
+                                    new ArrayList<>(FacetRules.faultsOf(facets.get(), closure, member));
+                            faults.addAll(
+                                    FacetRules.applicabilityFaultsOf(facets.get(), closure, member, own.conditions()));
+                            return faults;
                         }))));
         return new GraphCheck(PackGraph.Walk.PACKS, List.copyOf(phases));
     }

@@ -5,6 +5,7 @@ import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.PromptFacts;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.util.List;
 import java.util.Map;
 
@@ -39,7 +40,9 @@ public final class CompositionFacts {
                 Map.of(),
                 PromptFacts.NONE,
                 List.of(),
-                List.of());
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     /**
@@ -71,7 +74,9 @@ public final class CompositionFacts {
                 Map.of(),
                 PromptFacts.NONE,
                 List.of(),
-                List.of());
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     /**
@@ -105,7 +110,9 @@ public final class CompositionFacts {
                 Map.of(),
                 PromptFacts.NONE,
                 List.of(),
-                List.of());
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     /**
@@ -141,7 +148,9 @@ public final class CompositionFacts {
                 languages,
                 PromptFacts.NONE,
                 List.of(),
-                List.of());
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     /**
@@ -169,7 +178,19 @@ public final class CompositionFacts {
             Map<String, List<String>> languages,
             PromptFacts prompts) {
         return new PackCompositionFacts(
-                changed, held, declared, references, policy, presets, edges, languages, prompts, List.of(), List.of());
+                changed,
+                held,
+                declared,
+                references,
+                policy,
+                presets,
+                edges,
+                languages,
+                prompts,
+                List.of(),
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     /**
@@ -199,6 +220,18 @@ public final class CompositionFacts {
             PromptFacts prompts,
             List<String> terms) {
         return new PackCompositionFacts(
-                changed, held, declared, references, policy, presets, edges, languages, prompts, terms, List.of());
+                changed,
+                held,
+                declared,
+                references,
+                policy,
+                presets,
+                edges,
+                languages,
+                prompts,
+                terms,
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 }

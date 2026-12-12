@@ -347,6 +347,52 @@ class DoctrineRoundTripTest {
         assertThat(violation.pointer()).containsExactly("alt-roles", "1");
     }
 
+    @Test
+    void aMitigationAddressingAnUnknownIdIsUnreadableAtTheAddress() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                considerations:
+                  disadvantages:
+                    - {text: Slow, id: slow}
+                  mitigations:
+                """;
+
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Cache, addresses: [slow]}\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        FileRead<DirectiveDso> read =
+                yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Cache, addresses: [slow, fast]}\n", FILE);
+        assertThat(read).isInstanceOf(FileRead.Unreadable.class);
+        var violation = ((FileRead.Unreadable<DirectiveDso>) read).violations().getFirst();
+        assertThat(violation.pointer()).containsExactly("considerations", "mitigations", "0", "addresses", "1");
+        assertThat(violation.args().get(Wording.REASON)).asString().startsWith("considerations_reference_unknown");
+    }
+
+    @Test
+    void aListedAllowanceBesideTheNoneDeclaredMarkerIsAStateConflict() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                explicit_allowances_none_declared: {note: none}
+                """;
+
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head, FILE)).isInstanceOf(FileRead.Read.class);
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: []\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        FileRead<DirectiveDso> read =
+                yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: [waive]\n", FILE);
+        assertThat(read).isInstanceOf(FileRead.Unreadable.class);
+        var violation = ((FileRead.Unreadable<DirectiveDso>) read).violations().getFirst();
+        assertThat(violation.pointer()).containsExactly("explicit_allowances_none_declared");
+        assertThat(violation.args().get(Wording.REASON)).asString().startsWith("allowances_state_conflict");
+    }
+
     /** FR-016: the schemas are closed-world; the control proves the same fixture reads clean without the stray key. */
     @Test
     void anUnknownTopLevelKeyIsUnreadableWhileTheKnownKeyControlReadsClean() {

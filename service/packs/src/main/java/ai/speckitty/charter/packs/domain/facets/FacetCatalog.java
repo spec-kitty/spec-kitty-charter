@@ -265,10 +265,10 @@ public final class FacetCatalog {
      */
     public record Fault(String code, PackIdentifier pack, List<PackIdentifier> others, String detail) {
 
-        /** A facet id declared twice in one pack, or a value id written twice in one declaration or extension. */
-        public static final String DECLARATION_INVALID = "facet_declaration_invalid";
-
-        /** An extension of the pack's own facet, or one that adds a value its facet already has. */
+        /**
+         * A facet id declared twice in one pack, a value id written twice in one declaration or extension, an extension
+         * of the pack's own facet, or one that adds a value its facet already has (I-1 spec §1.1 and §4).
+         */
         public static final String EXTENSION_INVALID = "facet_extension_invalid";
 
         /** Two packs of the compose, neither depending on the other, add one value id to one facet. */
@@ -329,7 +329,7 @@ public final class FacetCatalog {
                     FacetId id = new FacetId(pack, declaration.id());
                     if (declared.containsKey(id)) {
                         fault(
-                                Fault.DECLARATION_INVALID,
+                                Fault.EXTENSION_INVALID,
                                 pack,
                                 "facets.yaml declares facet '" + declaration.id() + "' twice");
                         continue;
@@ -424,7 +424,7 @@ public final class FacetCatalog {
             for (FacetValue value : values) {
                 if (!seen.add(value.id())) {
                     fault(
-                            Fault.DECLARATION_INVALID,
+                            Fault.EXTENSION_INVALID,
                             pack,
                             "facets.yaml writes value '" + value.id() + "' twice in " + where);
                 }

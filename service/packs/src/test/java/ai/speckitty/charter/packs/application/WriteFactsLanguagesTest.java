@@ -30,7 +30,7 @@ class WriteFactsLanguagesTest {
     @Test
     void anArtifactAddedLeavesTheLanguagesOfTheOthers() {
         PackCompositionFacts after =
-                WriteFacts.withArtifact(facts(), Urn.parse("tactic:new").orElseThrow());
+                WriteFacts.withArtifact(facts(), Urn.parse("tactic:new").orElseThrow(), List.of());
 
         assertThat(after.languages()).containsEntry("tactic:jvm", List.of("java"));
     }

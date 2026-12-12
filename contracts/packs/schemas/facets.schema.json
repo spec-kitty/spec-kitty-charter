@@ -93,6 +93,14 @@
             "title": "Cardinality",
             "type": "string"
           },
+          "reserved_by": {
+            "description": "Marks the facet as the one applies_to_languages already carries (staging B, #712): while that field carries language, no condition, request statement or established fact may name the facet (applicability_language_reserved). The reservation is by this attribute, never by the facet's name.",
+            "enum": [
+              "applies_to_languages"
+            ],
+            "title": "Reserved By",
+            "type": "string"
+          },
           "values": {
             "$ref": "#/$defs/values"
           }

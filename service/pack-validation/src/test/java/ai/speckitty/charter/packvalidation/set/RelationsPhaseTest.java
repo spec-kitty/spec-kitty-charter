@@ -2,6 +2,7 @@ package ai.speckitty.charter.packvalidation.set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.kernel.domain.PackDependency;
 import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -72,7 +73,7 @@ class RelationsPhaseTest {
                         Map.of(),
                         PromptFacts.NONE,
                         List.of(),
-                        List.of()));
+                        List.of(), FacetsDocument.EMPTY, Map.of()));
     }
 
     private PackCompositionFacts factsOf(PackUnderResolution pack) {

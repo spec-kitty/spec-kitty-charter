@@ -123,7 +123,7 @@ class FacetCatalogTest {
     }
 
     @Test
-    void aFacetDeclaredTwiceInOnePackAndAValueWrittenTwiceAreDeclarationFaults() {
+    void aFacetDeclaredTwiceInOnePackAndAValueWrittenTwiceAreExtensionFaults() {
         FacetsDocument twice = new FacetsDocument(
                 List.of(declaration("activity", "analysis", "analysis"), declaration("activity", "drafting")),
                 List.of());
@@ -131,7 +131,7 @@ class FacetCatalogTest {
 
         assertThat(catalog.faults())
                 .extracting(Fault::code)
-                .containsExactly(Fault.DECLARATION_INVALID, Fault.DECLARATION_INVALID);
+                .containsExactly(Fault.EXTENSION_INVALID, Fault.EXTENSION_INVALID);
         assertThat(catalog.facet(new FacetId(FOUNDATION, "activity"))
                         .orElseThrow()
                         .valueIds())
@@ -249,7 +249,8 @@ class FacetCatalogTest {
                 "The facet " + id + ".",
                 FacetUse.APPLICABILITY,
                 FacetCardinality.ONE,
-                List.of(values).stream().map(FacetCatalogTest::value).toList());
+                List.of(values).stream().map(FacetCatalogTest::value).toList(),
+                false);
     }
 
     private static FacetValue value(String id) {

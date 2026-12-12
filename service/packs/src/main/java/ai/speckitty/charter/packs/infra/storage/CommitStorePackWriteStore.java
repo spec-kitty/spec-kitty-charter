@@ -324,7 +324,8 @@ public final class CommitStorePackWriteStore implements PackWriteStore, PackRemo
                 pack,
                 facts -> {
                     PackCompositionFacts written = change.artifact()
-                            .map(artifact -> WriteFacts.withArtifact(facts, artifact.urn()))
+                            .map(artifact -> WriteFacts.withArtifact(
+                                    facts, artifact.urn(), PackCompositionFacts.conditionsOf(artifact)))
                             .orElse(facts);
                     return change.relationships()
                             .map(after -> WriteFacts.withRegisteredEdges(written, registeredBefore, after))
