@@ -162,7 +162,7 @@ Feature: An anti_pattern node needs its file in the same pack, and a rejects edg
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_pack_missing"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943T) writes the reference `beta-pack::anti_pattern:x`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) is outside its depends_on closure"
 

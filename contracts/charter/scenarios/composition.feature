@@ -278,7 +278,7 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_dependency_out_of_range"
     And the field "detail" of the response body is "packs `left-pack` (01M4P01D5TWB5FKZGNNQG3943S) and `right-pack` (01M4P01D5TWB5FKZGNNQG3943T) require pack `apex-pack` (01M4P01D5TWB5FKZGNNQG3943R) in ranges `<2` and `>=2`, which no version satisfies together (2 fault(s); every one is in violations)"
     And the field at "/violations" holds exactly 2 items
@@ -597,7 +597,7 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       {"schemaVersion": 2, "packs": [{"packId": "one"}, {"packId": "two"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_name_conflict"
     And the field "detail" of the response body is "packs `shared-house-rules` (01M4P01D5TWB5FKZGNNQG3943R) and `shared-house-rules` (01M4P01D5TWB5FKZGNNQG3943S) both declare the name `shared-house-rules`"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943S"
@@ -1450,7 +1450,7 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_unqualified"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the bare reference `directive:SHARE`, which resolves only in pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S); a cross-pack reference is written pack-qualified"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
@@ -1509,7 +1509,7 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_pack_missing"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the reference `beta-pack::directive:SHARE`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) is outside its depends_on closure"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
@@ -1576,7 +1576,7 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_unqualified"
     And the field at "/violations" holds exactly 3 items
     And the field at "/violations/0/code" is "pack_reference_unqualified"
@@ -1684,8 +1684,9 @@ Feature: The compose resolves the configured packs' dependency graph
 
   Scenario Outline: A relationship whose target the compose cannot resolve is refused 422 before anything is written
     The registration judges its own to against the compose of the pack it writes into (FR-017), so an edge
-    the next offering read would refuse never lands. alpha depends on beta and not on gamma: a qualifier naming
-    gamma is outside its closure, a bare SHARE only beta holds is unqualified, and beta-pack::NOPE names a pack
+    the next offering read would refuse never lands. That compose is alpha's own closure (ruling B3-1, #704).
+    alpha depends on beta and not on gamma: a qualifier naming gamma names no pack of that closure, so the
+    refusal names alpha alone; a bare SHARE only beta holds is unqualified, and beta-pack::NOPE names a pack
     of the closure that does not hold it. Each of the three reference codes answers 422 on putPackRelationship
     (the contract's x-refusal operations map) where the reads answer 500, and the packs member names alpha
     first. The refused write changed nothing: the same remembered ETag still registers a target no pack holds,
@@ -1746,8 +1747,9 @@ Feature: The compose resolves the configured packs' dependency graph
     And the problem code is "<code>"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"
     And the field at "/packs/0/packId" is "alpha"
-    And the field at "/packs/1/descriptorPackId" is "<second descriptor>"
-    And the field at "/packs/1/packId" is "<second>"
+    And the field at "/packs/<last>/descriptorPackId" is "<last descriptor>"
+    And the field at "/packs/<last>/packId" is "<last pack>"
+    And the field at "/packs" holds exactly <count> items
     When I PUT "/packs/alpha/relationships" with the remembered ETag and the body:
       """
       {"from": "directive:MINE", "to": "directive:ELSEWHERE", "type": "requires"}
@@ -1755,10 +1757,10 @@ Feature: The compose resolves the configured packs' dependency graph
     Then the response status is 201
 
     Examples:
-      | code                            | to                      | second | second descriptor          |
-      | pack_reference_pack_missing     | gamma-pack::directive:SHARE | gamma  | 01M4P01D5TWB5FKZGNNQG3943T |
-      | pack_reference_unqualified      | directive:SHARE         | beta   | 01M4P01D5TWB5FKZGNNQG3943S |
-      | pack_reference_artifact_missing | beta-pack::directive:NOPE | beta   | 01M4P01D5TWB5FKZGNNQG3943S |
+      | code                            | to                          | count | last | last pack | last descriptor            |
+      | pack_reference_pack_missing     | gamma-pack::directive:SHARE | 1     | 0    | alpha     | 01M4P01D5TWB5FKZGNNQG3943R |
+      | pack_reference_unqualified      | directive:SHARE             | 2     | 1    | beta      | 01M4P01D5TWB5FKZGNNQG3943S |
+      | pack_reference_artifact_missing | beta-pack::directive:NOPE   | 2     | 1    | beta      | 01M4P01D5TWB5FKZGNNQG3943S |
 
   Scenario: The references of an artifact are read across packs, each resolved through the compose
     A composed read (operator ruling of 2026-11-03). Alpha depends on beta, and alpha's graph document relates its
@@ -1988,7 +1990,7 @@ Feature: The compose resolves the configured packs' dependency graph
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_unqualified"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943R) writes the bare reference `directive:SHARE`, which resolves only in pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S); a cross-pack reference is written pack-qualified"
     And the field at "/packs/0/descriptorPackId" is "01M4P01D5TWB5FKZGNNQG3943R"

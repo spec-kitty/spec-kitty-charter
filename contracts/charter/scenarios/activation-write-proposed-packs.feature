@@ -3,8 +3,8 @@ Feature: An activation write that proposes packs which do not compose is the req
   #722: two org packs that both define the directive SAME do not compose (pack_sibling_conflict). A create or replace
   that changes the packs an activation builds on, to a set that does not compose, asked for what is refused: it is
   422, with the composition code and its packs, as a registration of the same packs is. A write that does not change
-  the packs, or a create that names none (its closure is every configured pack, which the request did not choose),
-  meets packs that stopped composing on their own: that stays 500, the packs' fault. Nothing is stored either way.
+  the packs meets packs that stopped composing on their own: that stays 500, the packs' fault. Every create and
+  replace names its packs (ruling B3-4, #704). Nothing is stored either way.
 
   Background:
     Given the org pack "left" with the file "pack.yaml":
@@ -55,14 +55,6 @@ Feature: An activation write that proposes packs which do not compose is the req
       """
     Then the response status is 201
 
-  Scenario: A create that names no packs is 500: every configured pack is the closure, and they do not compose
-    When I POST "/activations" as JSON with the body:
-      """
-      {"schemaVersion": 2}
-      """
-    Then the response status is 500
-    And the problem code is "pack_sibling_conflict"
-
   Scenario: A create by PUT under If-None-Match that names packs which do not compose is 422
     When I PUT "/activations/a-5" with the header "If-None-Match": "*" and the body:
       """
@@ -110,18 +102,6 @@ Feature: An activation write that proposes packs which do not compose is the req
       {"schemaVersion": 2, "packs": [{"packId": "left"}, {"packId": "right"}]}
       """
     Then the response status is 422
-    And the problem code is "pack_sibling_conflict"
-
-  Scenario: A replace that names no packs is 500: like a create that names none, it did not choose every configured pack
-    Given the activation "a-4" holds:
-      """
-      {"schemaVersion": 2, "packs": [{"packId": "left"}]}
-      """
-    When I PUT "/activations/a-4" with the body:
-      """
-      {"schemaVersion": 2}
-      """
-    Then the response status is 500
     And the problem code is "pack_sibling_conflict"
 
   Scenario Outline: No other code carries a condition on <operation>: exactly these answer 422 when proposed, else 500

@@ -8,9 +8,10 @@
     activation file without `packs` is a corrupt store. Send the activation's root packs explicitly: their
     `depends_on` and `parent_pack` closure still resolves deterministically, and registering another pack never
     changes what the activation builds on.
-  - `createActivation` and `replaceActivation` answer `pack_sibling_conflict` with `422`, not `500`, when the packs
-    they name do not compose together (B3-5; the `x-refusal` operations map of `pack_sibling_conflict`). The other
-    activation writes and every read keep `500`.
+  - `createActivation` and `replaceActivation` answer `pack_sibling_conflict` with `422` when the packs they name do
+    not compose together (B3-5), under the condition the `x-refusal` operations map already states for them (#722):
+    every create names its packs, so it always proposes them; a replace that keeps the stored packs keeps `500`. The
+    other activation writes and every read keep `500`.
   - `getOffering` judges each configured pack over its own closure (B3-3). `Offering.packs` lists the packs whose
     closure composes, and the new required member `Offering.refusedClosures` (`OfferingRefusedClosure`: `root`,
     `code`, `detail`, `packs`, `violations`) lists each pack whose closure does not, with the refusal a read of that

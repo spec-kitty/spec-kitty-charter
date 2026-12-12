@@ -770,10 +770,6 @@ x-refusal:
     operations:
       getPackRegistration:
         status: 422
-      createActivation:
-        status: 422
-      replaceActivation:
-        status: 422
       deletePackArtifact:
         status: 422
       deletePack:

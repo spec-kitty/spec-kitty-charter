@@ -328,7 +328,7 @@ Feature: A step enhancement composes only onto a held step whose mission type ta
       """
       {"schemaVersion": 2, "packs": [{"packId": "enhancer"}, {"packId": "other"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_pack_missing"
     And the field at "/detail" contains "other::action:software-dev/plan"
     And the field at "/packs/0/packId" is "enhancer"

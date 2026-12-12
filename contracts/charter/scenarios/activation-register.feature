@@ -295,7 +295,7 @@ Feature: The activation register and the packs an activation builds on
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_artifact_missing"
     And the field at "/packs/0/packId" is "alpha"
     When I GET "/activations/a-1"
@@ -351,7 +351,7 @@ Feature: The activation register and the packs an activation builds on
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_artifact_missing"
 
   Scenario: A policy lock on an id no pack of the closure holds changes no write
