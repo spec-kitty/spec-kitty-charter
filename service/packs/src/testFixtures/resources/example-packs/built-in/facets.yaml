@@ -8,9 +8,22 @@ facets:
     values:
       - id: java
         title: Java
+        description: Java source and its build files.
       - id: python
         title: Python
       - id: shell
         title: Shell
       - id: markdown
         title: Markdown
+  - id: activity
+    title: Kind of activity
+    description: The kind of work being done at the moment guidance is asked for.
+    use: applicability
+    cardinality: one
+    values:
+      - id: analysis
+        title: Analysing an existing system or text
+      - id: implementation
+        title: Implementing a change
+      - id: review
+        title: Reviewing a change

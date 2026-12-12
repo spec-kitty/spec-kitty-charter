@@ -201,3 +201,5 @@ performer: agent
 applicability:
   - facet: language
     any_of: [java]
+  - facet: activity
+    none_of: [analysis]
