@@ -64,3 +64,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [Charter service triage, 2026-12-12](/plans/engineering-notes/charter-service-triage-2026-12-12/) — a prioritized
   triage at `914d0e6`: what the service does on its own, its defects, gaps and assurance, where it meets or departs
   from Wayfinder's intended Charter, and what to rule and dispatch first.
+- [Charter service triage, extended, 2026-12-12](/plans/engineering-notes/charter-service-triage-extended-2026-12-12/) —
+  Charter judged on its own terms rather than against core: independent capability, collaboration readiness, the
+  core-derived mechanisms it still carries, and every open issue classified by what it needs.

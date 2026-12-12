@@ -12,6 +12,7 @@ related:
   - plans/engineering-notes/first-light-reconnaissance-2026-12-07/synthesis
   - plans/codebase-health-2026-11-25
   - plans/open-questions
+  - plans/engineering-notes/charter-service-triage-extended-2026-12-12
   - adr/0084-the-charter-service-holds-the-authoritative-active-charter
   - adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version
 audience:
@@ -42,6 +43,10 @@ authority. Section 7 says how it was done and what it leaves unverified.
 
 Labels used below: **[current]** is behavior observed or read in source at these revisions. **[intended]** is
 an accepted Charter ADR or a Decided Wayfinder statement. **[proposed]** is this triage's recommendation.
+
+**Extended on the same day:** [Charter service triage, extended](/plans/engineering-notes/charter-service-triage-extended-2026-12-12/)
+judges Charter on its own terms rather than against core, and classifies every open issue. Where this page frames an
+item against core (#702, #332 to #343, #452, ADR-0011), the extended page reads it again.
 
 ## 1. Summary
 
