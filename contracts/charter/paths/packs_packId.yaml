@@ -143,7 +143,7 @@ delete:
   summary: Remove a registered Charter Pack whole.
   description: >-
     Removes the org or project pack the packId names, by its configured name or its declared pack_id, as one unit, and
-    answers 204 with no body (ADR-0081 D1, D7, D8). It is synchronous: it reads no source and does one bounded compose,
+    answers 204 with no body (ADR-0081 D1, D7, D8). It is synchronous: it reads no source and does no compose,
     under the registry write lock and then the pack's lock, and the pack's directory is renamed away in one step, so a
     concurrent read sees the pack or no pack, and a failure leaves the pack whole. While charter.registration.enabled is
     off (the default) the answer is 503 pack_source_unavailable before the pack, the path or If-Match is judged (ADR-0065
@@ -156,12 +156,12 @@ delete:
     pack_unreadable naming it, before any dependent is judged. The removed pack's own pack.yaml need not be readable:
     such a pack can still be deleted, and is judged by its configured name. Any dependent refuses the removal with 409 pack_has_dependents, whose
     packs member names the dependent packs and whose violations name every dependent (at most 100; the detail counts
-    the rest), and nothing is written. Then every other closure that holds the pack is composed without it,
-    strictly: one that does not compose or breaks a rule refuses the removal with 422 and its composition code, naming
-    the closure, as an artifact DELETE does. Since an activation names its root packs (ruling B3-4, #704), a closure
-    that holds the pack names it or a pack that depends on it, which the dependents refuse first. The pack's version history is kept (ADR-0065 D9), for the label-reuse rule only. With dryRun=true the request
-    is judged the same way and nothing is written: a removal that would succeed or would be refused by its dependents or
-    its compose answers 200 with a PackImpact; every earlier answer keeps its status.
+    the rest), and nothing is written. The dependents are what guards the removal: an activation names its root packs
+    (ruling B3-4, #704), so a closure that holds the pack is rooted at it or at a pack that reaches it over depends_on or
+    parent_pack, and each is a dependent. With none, no closure holds the pack and nothing is composed without it. The
+    pack's version history is kept (ADR-0065 D9), for the label-reuse rule only. With dryRun=true the request
+    is judged the same way and nothing is written: a removal that would succeed or would be refused by its dependents
+    answers 200 with a PackImpact; every earlier answer keeps its status.
   tags:
   - Registration
   parameters:
@@ -171,7 +171,7 @@ delete:
     '200':
       description: >-
         Only with dryRun=true: what the removal would do, judged and not written (PackImpact). outcome deleted when it
-        would succeed; refused with the problem it would answer (409 pack_has_dependents or a 422 of the compose).
+        would succeed; refused with the problem it would answer (409 pack_has_dependents).
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -237,21 +237,6 @@ delete:
                   detail: The activation team-default names acme-style-pack in its packs.
     '412':
       $ref: ../responses/PackPreconditionFailed.yaml
-    '422':
-      description: >-
-        The compose is strict: a closure that holds the pack and that no dependent names
-        does not compose without it, or breaks a rule, so the removal is refused with the composition code or one of
-        override_not_permitted, enhances_cycle, conflicting_relations, self_override and override_cycle, naming the
-        packs; or prompt_slot_missing (C38), the activation named in the detail. Nothing is written.
-      headers:
-        Charter-Contract-Version:
-          $ref: ../headers/CharterContractVersion.yaml
-        Charter-Worktree:
-          $ref: ../headers/CharterWorktree.yaml
-      content:
-        application/problem+json:
-          schema:
-            $ref: ../schemas/CharterRefusal.yaml
     '428':
       $ref: ../responses/PreconditionRequired.yaml
     '500':

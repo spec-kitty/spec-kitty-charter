@@ -24,10 +24,7 @@ operations:
     switch: held
     statuses: [500]
     reason: its declared 500 is a failure of the activation storage alone (a quoted revision or * reads no packs), and the scenarios hold activations in memory with no seam to fail it
-  deletePack:
-    switch: held
-    statuses: [422]
-    reason: since an activation names its root packs (ruling B3-4, #704), every closure that holds the pack names it or a pack that depends on it, so the removal is refused 409 pack_has_dependents before any closure is composed without it; the declared 422 has no scenario that can reach it
+  deletePack: {switch: ready}
   deletePackArtifact: {switch: ready}
   deletePackRelationship: {switch: ready}
   getActivation: {switch: ready}

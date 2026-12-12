@@ -1403,11 +1403,6 @@ class ClosureImpactCheckTest {
                 public View with(ImpactCheck.Replacement written) {
                     return counted(session.with(written));
                 }
-
-                @Override
-                public View without(ai.speckitty.charter.kernel.domain.PackIdentifier pack) {
-                    return counted(session.without(pack));
-                }
             };
         }
 
