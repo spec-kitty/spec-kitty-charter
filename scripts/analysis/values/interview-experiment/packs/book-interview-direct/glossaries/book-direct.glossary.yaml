@@ -5,7 +5,7 @@ description: Statements made directly by the interviewee, verbatim (CR-6 class "
 terms:
 - id: tenet-fidelity
   name: "tenet: fidelity, with readers"
-  definition: "Fidelity first, but never at the cost of a listing no reader can follow. (Refined after the scenario in book-recommendations/rec-literal-unreadable.)"
+  definition: "Fidelity first, but never at the cost of a listing no reader can follow."
   status: active
 - id: pref-fidelity
   name: "preference: behavioural fidelity +0.9"
