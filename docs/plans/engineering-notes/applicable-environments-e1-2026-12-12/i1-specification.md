@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the status column and the plan; the rest is the build specification.
 ---
 
-<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired goldens -->
+<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired goldens licence -->
 
 # Applicable environments (E1): the I-1 specification
 
@@ -127,7 +127,8 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | Rule | Status |
 | --- | --- |
 | Optional and actor-interpretable. Every category is optional, and Charter never interprets them | Approved (D7) |
-| Sections: `importance`, `enabling_forces`, `resisting_forces`, `benefits`, `disadvantages`, `mitigations`, `rationale`, `qualifications`, `alternatives`. Each is a list | Specified |
+| Sections: `importance`, `enabling_forces`, `resisting_forces`, `contraindications`, `benefits`, `disadvantages`, `mitigations`, `rationale`, `qualifications`, `alternatives`. Each is a list | Specified |
+| `contraindications` holds the circumstances in which the author advises avoiding or adapting the practice. It is a reason to avoid, where a resisting force only reduces suitability. It is the author's position, not an adopter's prohibition, and Charter never turns it into one (K4 design transfer, §5, endorsed by the Architect; wayfinder `2ae3c03`) | Specified (within D7) |
 | An entry is `{text, basis?, ref?, id?, addresses?, artefact?}`. `basis` is one of `source-stated`, `current` or `derived` (unconfirmed by the author). `addresses` (on a mitigation) lists the ids of disadvantages or resisting forces. `artefact` (on an alternative) is an artifact reference | Specified |
 | An omitted section means "unspecified". There is no explicit "none" form for considerations | Specified (C-3: smallest shape) |
 | `applicability` conditions carry no `basis`. A condition derived by a curator ships only after its author confirms it, and its derivation is recorded in the pull request, not in the schema | Specified |
@@ -162,6 +163,8 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | Adoption is unchanged: in-force resolution runs as today and never reads the environment | Approved (D4) |
 | A pure step marks each in-force item that has conditions as `applicable`, `inapplicable` or `undetermined`. Every condition is evaluated, and the results are sorted by facet id | Approved (D1, D3, D4); Specified (the algorithm, design §4.3) |
 | An item without conditions carries no mark, and is applicable | Specified |
+| `applicable` means only that the material pertains to the stated circumstances. It is not a statement of suitability, permissibility or competence, and its presence is no licence to act. Charter emits no permission and no suitability (K4 design transfer, §7) | Approved |
+| `enforcement` is passed through as authored. Charter does not tell an outcome obligation from a procedural one; that distinction belongs to D-C | Release compromise |
 | The wire shape is `applicability: {outcome, failed: [{facet, expected, stated, origin}], open: [{facet, reason: unstated \| contradicted, values: [declared values]}]}`. The open entries list the declared values so that an actor can state or refer (D3) | Specified |
 | The answer adds `environment: [{facet, values, origin, class}]` and an `inapplicable: [{kind, artifactId}]` index. The item list keeps every adopted item | Specified |
 | `enforcement` is passed through unchanged on each directive item. Its interpretation as force stays with D-C | Specified |
