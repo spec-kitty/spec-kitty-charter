@@ -91,7 +91,7 @@ delivery plan.
 
 **In one line:** Charter is functionally ready for an rc.4 that is independently usable. What stands between it and
 that release is mostly **decisions, authorization and one release Op**. It is not missing capability. Section 7 lists
-eight blockers, of which one (#704) needs a design ruling.
+eight blockers; one (#704) needs a design ruling, and one (S5443) is already resolved.
 
 ## 2. Release candidate and delivery milestones
 
@@ -197,7 +197,7 @@ building side-by-side versions first would entrench one reading.
 | **#707** A pin to a human profile drops that profile's human specializations from selection | MEDIUM | Journey 11 step 6. Fixing it needs a reading of ADR-0078 decision 4 | observed |
 | #679, #676, #675, #601 | LOW to MEDIUM, follow-ups | Small correctness bugs in registration and closure judging; #679 can answer 503 while a slot is free | documented |
 | #477 Whole-pack round trip refuses an `impacts` edge strength | MEDIUM | Affects pack authors using `impacts` | documented |
-| #463 SonarCloud security D, reliability E | **Untriaged; possibly HIGH.** It includes S5443 (critical vulnerability): `Files.createTempDirectory` in the shared temp directory, used as git HOME in `GitVersionCheck`, on the git-source registration path | Report-only today. A security risk is HIGH on charter.md's scale, so S5443 needs a disposition: fix it, or accept the risk with a recorded reason | documented |
+| #463 SonarCloud security D, reliability E | **S5443: not exploitable, and already addressed** (assessed 2026-12-12, after the Architect's ruling) | S5443 flagged `Files.createTempDirectory` in the shared temp directory, used as git HOME by `GitVersionCheck` (the git `--version` probe). It was **fixed on 2026-11-11**: `c9d388b` uses an owner-only home, `740e93a` and `915f551` add the ACL fallback; rc.3 (2026-11-20) has the fix. It was also not exploitable before the fix: the JDK creates a temp directory `rwx------` on POSIX whatever the umask (checked on JDK 25 with `umask 000`), and the probe runs only `git --version`, with an empty environment, under a 10 s deadline. #463's checkbox was never ticked. **The Sonar ratings cannot be re-measured:** the nightly analysis has failed on 5 of the last 8 nights with `Not authorized or organization not found`, and the job stays green because it is report-only. The other critical findings (S6416 ×3, S2095, S9428) are untriaged reliability items | observed |
 | #701 supply chain | HIGH (PROJECT_002) | Gradle wrapper and docs tools: #703 (qualified, not merged). Docs-tool advisories: #706 (low exposure). **GraalVM compiler of the released executables: #708** (Architect-approved). Signature verification is deferred by ruling | observed, ruled |
 | **#127** Worktree identity, unscoped token, project-config fingerprint | Compatibility | Breaking for a generated client. No current consumer reads these; open-packs CI is touched in three places: the token env var, the bearer it sends, and its pack registration, which needs a pack-write scope (E7, observed in open-packs `8cdc2ea`). The assessment is with the Architect (8 decisions). It can land in `0.2.0-SNAPSHOT` under `### Breaking` | observed, documented |
 | Limitation 2 (open question 36) | — | One unreadable file in any configured pack refuses `GET /offering` for every pack | documented |
@@ -223,7 +223,7 @@ building side-by-side versions first would entrench one reading.
 | **Blockers** [recommendation] | 1. **Authorization to publish rc.4.** The Architect holds release decisions, and no commission authorizes publication (Enlightened Kitty section 13). The operator pushes the tags (release-candidates plan) |
 | | 2. **#704**: fix it, or rule it a documented limitation with a workaround (store an activation that names no packs before registering). Only the operator accepts a HIGH left unfixed (charter.md, "How work lands") |
 | | 3. **#701's remediation merged**: #703 and #708, since rc.4 ships native executables; #706 at the operator's discretion |
-| | 4. **#463's S5443 disposed of**: fixed, or accepted with a recorded reason. This is conditional on its triage confirming it as a security risk |
+| | 4. ~~#463's S5443~~ **Resolved: addressed on 2026-11-11 and not exploitable** (section 6). It remains to tick it in #463 with that evidence. The broken Sonar authentication should be fixed so that the ratings can be re-measured; that is not a blocker |
 | | 5. **O6 recorded in an ADR**: independent deployment as a supported mode (the Architect's direction; section 4) |
 | | 6. **O2 ruled, and its gate met at the release PR's head**: either open-packs #343 green, or pack-doctor built at the head validating open-packs `main` at 0 violations, recorded in the release PR |
 | | 7. **Release notes that state the known limitations**: the pin is not held and no outdated notice (ADR-0085 d2 and d3); no historical reconstruction (d5); limitation 2; #707; the journey (b) items; and the pack-doctor rename with no alias. `service-release.yml` writes fixed notes, so the operator adds these after publishing (ruling 3 of the release-candidates plan) |
@@ -247,7 +247,7 @@ it costs a `0.3.0`.
 | 3 | O2: the rc.4 gate | Operator | The recommended fallback date has passed. pack-doctor at `acb4b140` validated open-packs `1c8959f2` at 0 violations (First Light); its current `main`, `f3349a7`, is not re-measured | Replace the gate: pack-doctor at the release head validates open-packs `main` at 0 violations, recorded in the release PR |
 | 4 | O1 and O4: M1 and M2, macOS acceptance | Operator | The S1 plan | Approve; waive macOS for M1, recorded as waived, unless a macOS user is named |
 | 5 | #127: the 8 decisions of its assessment | Architect, referred | The compatibility assessment of 2026-12-12 | Before the first *final* tag, not before rc.4 |
-| 5a | #463: triage S5443 and the other critical findings | Operator | #463's list | Fix S5443 (an owner-only directory) before rc.4; triage the rest |
+| 5a | #463: tick S5443 with the evidence of section 6; fix the Sonar analysis's authentication; triage the remaining critical reliability findings | Operator | Section 6 | Not an rc.4 blocker |
 | 6 | O5: the open-packs release that pairs with rc.4 | open-packs | `release.yml` allows finals only | — |
 | 7 | T6: revision uptake | Architect | ADR-0085; the direction of 8 December | Keep "live, or pin" for rc.4 as documented. Rule before building held pins |
 
