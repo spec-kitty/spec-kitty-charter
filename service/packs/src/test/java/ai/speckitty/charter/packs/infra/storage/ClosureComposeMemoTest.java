@@ -3,20 +3,25 @@ package ai.speckitty.charter.packs.infra.storage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.packs.application.ClosureQueries;
 import ai.speckitty.charter.packs.application.ClosureView;
 import ai.speckitty.charter.packs.application.ConsistentRead;
 import ai.speckitty.charter.packs.application.OfferingReadService;
+import ai.speckitty.charter.packs.domain.PackSources;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +43,9 @@ class ClosureComposeMemoTest {
     private final AtomicInteger composeReads = new AtomicInteger();
 
     private ClosureQueries queries;
+
+    /** A change to make once, right after the next whole-source digest. */
+    private final AtomicReference<Runnable> afterDigest = new AtomicReference<>();
 
     @BeforeEach
     void wire() throws IOException, URISyntaxException {
@@ -63,7 +71,25 @@ class ClosureComposeMemoTest {
                 },
                 new YamlSerializationStrategy());
         DomainRepositoryService catalog = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
-        ConsistentRead read = new ConsistentRead(new FileSystemPackSources(() -> locations));
+        FileSystemPackSources files = new FileSystemPackSources(() -> locations);
+        // The digest the reads verify at; a test may change a file right after one digest is taken.
+        PackSources sources = new PackSources() {
+            @Override
+            public String fingerprint() {
+                String digest = files.fingerprint();
+                Runnable change = afterDigest.getAndSet(null);
+                if (change != null) {
+                    change.run();
+                }
+                return digest;
+            }
+
+            @Override
+            public String fingerprintOf(Collection<String> packNames) {
+                return files.fingerprintOf(packNames);
+            }
+        };
+        ConsistentRead read = new ConsistentRead(sources);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
         queries = new ClosureQueries(offering, catalog, read, store, store, AgentProfileEnhancements.INSTANCE);
     }
@@ -126,5 +152,50 @@ class ClosureComposeMemoTest {
 
         assertThat(restored.fingerprint()).isEqualTo(before.fingerprint());
         assertThat(restored.heldIds()).isEqualTo(before.heldIds());
+    }
+
+    @Test
+    void aReadThatWentStaleRemembersNothingUnderTheDigestItStartedAt() throws IOException {
+        Path alpha = pack.resolve("alpha-tactic.tactic.yaml");
+        String original = Files.readString(alpha, StandardCharsets.UTF_8);
+        // The first digest names the original file; the compose then reads an edited one, so the read is stale and
+        // retried. Nothing the stale read composed may be answered for the original digest.
+        afterDigest.set(() -> write(alpha, original.replace("id: alpha-tactic", "id: delta-tactic")));
+        ClosureView edited = snapshot();
+        assertThat(edited.heldIds().get(ArtifactKind.TACTIC)).contains("delta-tactic");
+
+        write(alpha, original);
+        int composed = composeReads.get();
+        ClosureView restored = snapshot();
+
+        assertThat(composeReads.get())
+                .as("the original digest was never remembered")
+                .isGreaterThan(composed);
+        assertThat(restored.heldIds().get(ArtifactKind.TACTIC))
+                .contains("alpha-tactic")
+                .doesNotContain("delta-tactic");
+    }
+
+    @Test
+    void aReadRootedAtAPackIsRememberedApartFromTheReadOfEveryPack() {
+        Optional<List<PackIdentifier>> rooted = Optional.of(List.of(new PackIdentifier("pack-a")));
+        ClosureView all = snapshot();
+        int composed = composeReads.get();
+
+        ClosureView first = queries.snapshot(rooted);
+        int afterRooted = composeReads.get();
+        ClosureView again = queries.snapshot(rooted);
+
+        assertThat(afterRooted).as("other roots compose on their own").isGreaterThan(composed);
+        assertThat(composeReads.get()).as("the same roots are remembered").isEqualTo(afterRooted);
+        assertThat(again.heldIds()).isEqualTo(first.heldIds()).isEqualTo(all.heldIds());
+    }
+
+    private static void write(Path file, String content) {
+        try {
+            Files.writeString(file, content, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

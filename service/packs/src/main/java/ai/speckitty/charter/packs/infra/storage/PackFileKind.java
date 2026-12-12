@@ -100,7 +100,7 @@ final class PackFileKind {
      */
     static final Set<String> BYTES_KINDS = Set.of(ASSET_PAYLOAD, TEMPLATE);
 
-    /** The most paths {@link #memo} holds; past it a path is classified afresh, so the memo cannot grow unbounded. */
+    /** The most paths {@link #memo} holds; when it is full it is cleared and fills again, so it cannot grow unbounded. */
     static final int MEMO_LIMIT = 65_536;
 
     private static final PackFileKind BUNDLED = load();
@@ -267,7 +267,8 @@ final class PackFileKind {
      * The classifications already worked out, by path. A classification depends only on the path and this immutable
      * table, never on a file's content, so a remembered one can never be stale: a changed file keeps its path and is
      * still re-read and re-digested by every caller. The verified read classifies every configured pack file twice
-     * per request (J5), so remembering saves the regex run that dominated a read. Bounded by {@link #MEMO_LIMIT}.
+     * per request (J5), so remembering saves the regex run that dominated a read. Bounded by {@link #MEMO_LIMIT}; the
+     * paths of staging and aside copies (a first segment that starts with a dot) are never remembered.
      */
     private final Map<String, Classification> memo = new ConcurrentHashMap<>();
 
@@ -415,7 +416,11 @@ final class PackFileKind {
             return known;
         }
         Classification classification = classifyAfresh(path);
-        if (memo.size() < MEMO_LIMIT) {
+        // A staging or aside copy sits in a directory whose name starts with a dot and is never classified again.
+        if (!path.startsWith(".")) {
+            if (memo.size() >= MEMO_LIMIT) {
+                memo.clear(); // a full memo starts over, so a pack configured later is remembered too
+            }
             memo.putIfAbsent(path, classification);
         }
         return classification;
