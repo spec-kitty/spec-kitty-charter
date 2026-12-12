@@ -354,6 +354,7 @@ public record ClosureView(
      *     narrows it to its kind)
      * @param holder the pack that holds the version in force: its configured identifier and level
      * @param governance the profile's governance under the activation; empty for every kind but {@code agent_profile}
+     * @param node the provenance and tags the holding pack's graph documents declare for the winner's node
      */
     public record EffectiveArtifactView(
             CharterArtifact artifact,
