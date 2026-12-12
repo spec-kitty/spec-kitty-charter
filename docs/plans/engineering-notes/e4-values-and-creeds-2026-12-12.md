@@ -50,7 +50,10 @@ practical suitability or exercising judgement." Charter may provide "structured 
 and "deterministic calculations and constraint evaluation". Actors judge.
 
 **Not blocking E1.** Nothing in E1 (applicable environments) has to wait for this note. Where this design needs a
-condition ("under these circumstances"), it reuses E1's carrier, whatever E1 settles on (section 10).
+condition ("under these circumstances"), it reuses E1's carrier (section 10): a conjunction of
+`{facet, any_of | none_of: [value]}` over pack-declared facets, evaluated against stated facts with three outcomes,
+*pertains*, *does not pertain* and *undetermined* (charter `claude/e1-applicable-environments` @ `e3e562e`, design
+§4.2 and §4.3, FR-4 to FR-9). This note uses E1's word "undetermined".
 
 **Baselines.**
 
@@ -380,12 +383,15 @@ Each subsection follows the same order: what the records say, then this note's r
 - **[recommendation]** Semantics:
   1. **A preference statement** is `{holder, scope, condition?, value, preference ∈ [-1, 1], rationale, provenance}`.
      - **Scope**: organisation, project, activation context (a mission type or step), or one request.
-     - **Condition**: E1's carrier, "in safety-critical work".
+     - **Condition**: E1's carrier, for example `{facet: safety-critical, any_of: [yes]}`.
   2. **Absent is unknown, not zero.** Zero states indifference. An absent statement states nothing, and no calculation
      may fill it.
   3. **A preference never displaces an obligation.** It acts only inside the discretion an adopter left (E5's point
      3; R8 F5 finds no path by which a value overrides the floor). The decision-support read says so on every answer
-     that touches a required or locked artefact.
+     that touches an artefact whose **force** is binding. With E1, force is a per-item field derived from
+     `enforcement`: binding, binding with allowances, or advisory. It is not the same as adoption: `required` and
+     `locked` keep an artefact in force, but a locked advisory tactic is not an obligation. Under "binding with
+     allowances", a preference may act within the stated allowances only.
   4. **A request-scoped preference is ephemeral.** It rides on the action-context request (5.3) and is never stored
      as establishment unless its holder registers it.
   5. **Requester strictness is adjacent, not the same.** The lost 0–4 leniency dial (`wf-dispatch` transfer §E.1:
@@ -416,8 +422,12 @@ Each subsection follows the same order: what the records say, then this note's r
      - Every statement carries its assessor.
      - Statements from different assessors are never averaged. They are shown side by side.
   4. **Conditional impacts.** An impact may hold only under an E1 condition, for example "Minimal: +2 in a short-lived
-     undertaking, −1 in a long-lived one" for avoid-gold-plating (E1 scenario 1). Charter evaluates the condition only
-     if E1 makes it machine-evaluable. Otherwise it serves the condition as words.
+     undertaking, −1 in a long-lived one" for avoid-gold-plating (E1 scenario 1). Charter evaluates the condition with E1's
+     grammar. When it is undetermined, Charter serves the condition as words.
+     - **Value-scoping facets.** A facet such as undertaking lifespan may be declared to scope impacts and
+       preferences. It **must not** condition artefact applicability: under E1's FR-5 a condition expresses
+       pertinence only, and lifespan is served as a force there. A value-scoping facet that conditioned
+       applicability would bring back the suitability-as-applicability slip E1 removed.
   5. **Uncertainty** is optional and ordinal (`low`, `medium`, `high`), and is shown with the claim.
   6. **Never derived.** No impact is computed from another artefact's (operator, #82), from a tension (ADR-0028), or
      by a model inside Charter (the boundary).
@@ -451,8 +461,9 @@ Each subsection follows the same order: what the records say, then this note's r
     structural one, extending ADR-0045's pair classes. A pair cannot both support and exclude.
   - **None of them reaches.** None of them is followed by a walk, a cascade or closure reach (ADR-0045 d10, d13,
     extended).
-  - **"Contextually exclusive"** is `excludes` with a `when`. If E1's condition is machine-evaluable, the finding
-    fires only when it holds. Otherwise the finding carries the words and the actor judges.
+  - **"Contextually exclusive"** is `excludes` with a `when`. The finding fires when E1's condition pertains. It
+    does not fire when it does not pertain. When it is undetermined, the finding carries the words, is marked
+    undetermined, and the actor judges.
   - **Exclusion is not a value judgement.** It states composability. It is never derived from impacts, as tension is
     not (ADR-0028).
   - **Who may author `excludes`.**
@@ -516,7 +527,7 @@ actor's stated parameters, and its output says so.
 | C1 | **Value profile of a selection**: per value, the impacts of the artefacts in force | impacts (by assessor), in-force set, E1 conditions | per value: lists of enabling, deterring, neutral and unknown artefacts, with rationales. No sum by default. | allowed |
 | C2 | **Alignment against preferences**: where an in-force artefact's impact sign opposes a stated preference sign | C1 and preferences in scope | "misalignment" items with both rationales | allowed (signs only, no magnitude product) |
 | C3 | **Evaluative findings**: tension (built), exclusion, support gap | relations, in-force set, conditions | findings with resolutions and links | allowed |
-| C4 | **Obligation floor check**: whether a preference or a candidate change touches a required, locked or guarded artefact | floor, locks, guards | "bound: preference does not apply" notes | allowed |
+| C4 | **Obligation check**: whether a preference or a candidate change touches an artefact whose force is binding (E1's per-item `force`, from `enforcement`), or a guard | force, guards; adoption (`required`, `locked`) only for which artefacts are in force | "bound: preference does not apply" notes; under "binding with allowances", the allowances | allowed |
 | C5 | **Tenet coverage**: the tenets with no `realisedBy` artefact in force | creed, in-force set | uncovered tenets | allowed |
 | C6 | **Cross-holder differences**: organisation, project and profile preferences that differ in sign on a value | creeds in scope | differences, each with both holders | allowed |
 | C7 | **Constraint satisfaction**: which candidate compositions satisfy the stated hard constraints (`excludes`, floor, locks, actor-stated "must not deter value V") | candidates, constraints | the satisfying set, **unordered** | allowed (the 8 December "pathfinding") |
@@ -581,7 +592,8 @@ At establishment, C3 shows the tension as reconciled and the support relation as
 
 **S3. A binding restriction overrides a desirable approach** (8 December scenario 9, E1 scenario 5).
 
-1. The organisation requires and locks "customer data never leaves the region".
+1. The organisation requires and locks the directive "customer data never leaves the region", whose force is
+   binding.
 2. The project prefers Agile (+0.9), and a fast-path tactic enables Agile.
 3. The tactic `excludes` the locked directive under `when: handles customer data`.
 
@@ -598,8 +610,8 @@ The preference is shown and has no effect on the floor.
 2. In a spike step whose E1 context marks it non-production, no finding fires.
 3. In an implement step, the exclusion finding fires.
 
-If E1 cannot evaluate the condition, the finding is served with its words as "condition not evaluable", and the actor
-judges.
+If E1's condition is undetermined for the step, the finding is served with its words, marked undetermined, and the
+actor judges.
 
 **S5. Unknown is not neutral.**
 
@@ -644,7 +656,7 @@ No finding, because only one is in force. If a project activates both, an exclus
 
 1. A book project's creed states the tenets "accuracy over speed" (basis: value) and "a source is cited where it is
    used" (basis: value, intellectual honesty; the publisher's rule itself is authored separately as a required
-   directive, and the tenet points at it with `realisedBy`).
+   directive with binding force, and the tenet points at it with `realisedBy`).
 2. C5 reports the citation tenet as covered by the in-force directive.
 3. C4 reports any preference touching that directive as bound.
 
@@ -676,7 +688,7 @@ at the contract.
 | FR-V-07 | No creed, preference or impact changes what is in force, refuses a write or lifts an obligation. | Property test: adding or removing any value data leaves every existing read's in-force set unchanged. |
 | FR-V-08 | `supports` and `excludes` join `tension` in the evaluative pair class. None of the three is a reach relation. | A pair with `requires` and `excludes` loads. A pair with `supports` and `excludes` is refused. The cascade over `supports` and `excludes` adds nothing. |
 | FR-V-09 | An exclusion between two artefacts in force yields a finding. Its resolutions withhold excluding a required or locked side. | A scenario mirrors `tensions.feature` cases 1 to 3 for `excludes`. |
-| FR-V-10 | A conditional relation, preference or impact is evaluated only when E1 makes the condition machine-evaluable. Otherwise it is served with its words and marked "not evaluable". | A scenario with an evaluable and a non-evaluable `when`. |
+| FR-V-10 | A conditional relation, preference or impact is evaluated with E1's condition grammar. An undetermined condition is served with its words and marked undetermined. A facet declared for value scoping never conditions artefact applicability. | Scenarios for pertains, does not pertain and undetermined. A value-scoping facet used in an applicability condition is refused. |
 | FR-V-11 | A decision-support read serves C1 to C8 for an activation or a candidate, with every input and unknown listed. | Each output item links to its inputs. Unknown counts are present. The result carries no order field. |
 | FR-V-12 | A ranking (C9) is served only on an explicit request carrying the actor's weights and formula, is marked as a recommendation and shows ties. | A request without weights is refused. Equal scores are returned as a tie group. |
 | FR-V-13 | A request may carry request-scoped preferences that are not stored. | After the request, the activation's stored creed is unchanged. |
@@ -746,7 +758,7 @@ flowchart LR
       OB[Obligations<br/>floor · locks · guards]
     end
     RQ[Request-scoped<br/>preferences]
-    E1C[E1 conditions<br/>explicit, evaluable or words]
+    E1C[E1 conditions and force<br/>pertains, does not pertain, undetermined]
     PRJ[[Frozen value projection<br/>stamped set id + version]]
     DS[[Decision-support read<br/>C1–C8; C9 on request]]
     VS --> PRJ
@@ -804,8 +816,10 @@ flowchart TB
     E7[E7: generated client<br/>adopts the additive set] --> V5
 ```
 
-- **E1 to E4 is one-way.** E4 uses E1's condition carrier and asks nothing else of it. Until E1 lands, conditions are
-  served as words (FR-V-10), so E4 can proceed without waiting.
+- **E1 to E4 is one-way.** E4 uses E1's condition grammar, its "undetermined" outcome and its per-item force
+  (`claude/e1-applicable-environments` @ `e3e562e`), and asks nothing else of it. Until E1 lands, conditions are served
+  as words (FR-V-10), so E4 can proceed without waiting. Aligned with E1 on 2026-12-12: obligation checks read force,
+  not adoption, and value-scoping facets never condition applicability.
 - **E2.** Adding two non-reach relations is cheap once the "hard relations" set is defined once (transfer D.3,
   ADR-0082).
 - **E3.**
