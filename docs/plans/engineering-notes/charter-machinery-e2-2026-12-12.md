@@ -815,6 +815,77 @@ filter is absent). Treating "unstated" as *undetermined* would change the answer
 no `languages`. That needs a ruling (E1 and the Architect), or a compatibility rule that limits "undetermined" to the
 new facets.
 
+## 14. The machinery side of an rc.4 applicable-environment increment
+
+**Basis.** The Architect's steer of 2026-12-12: applicable environments are "a preferred inclusion for rc.4, not an
+unconditional release blocker", and the increment must be "not … schema additions without meaningful consumption".
+E1 leads the estimate. This section gives only the machinery side. It is an **estimate and a recommendation, not a
+plan.**
+
+**What the language field costs today** [observed]. `applies_to_languages` is a per-kind field on five pack schemas:
+agent profile, procedure, styleguide, tactic and toolguide. It reaches the code through about 35 main classes: per
+kind, a YAML record, a DSO, a binding, a domain type and a DTO. Then it goes through `CompositionFactsBuilder` and
+`PackCompositionFacts` into `MergedClosure`. Directives and paradigms have no such field.
+
+**Where the representation lives drives the cost** [interpretation]:
+
+| Representation option | Touches | Effort |
+| --- | --- | --- |
+| R1. A generic `applicability` field on every kind | About 12 kinds × the 5 layers, plus contract schemas, round-trip fixtures and example packs | Large |
+| R2. The field on the kinds that carry languages today, plus `directive` (needed for obligation scenarios) | 6 kinds × 5 layers, plus schemas and fixtures | Medium |
+| R3. One pack-level applicability document (URN → conditions) or a graph-node attribute | One schema, one reader, one binding into `MergedClosure`; kinds untouched | Small to medium. Authors keep conditions apart from the artifact, which is E1's and E3's trade-off to judge |
+
+**The increment's parts on the machinery side** [interpretation]:
+
+| Part | Change | Effort |
+| --- | --- | --- |
+| M-a. Facts | Parse conditions (R1, R2 or R3); carry the winner's conditions through `LayerMerge` the way languages are carried (C18) | See the table above |
+| M-b. Evaluation (P1) | `InForceRequest` holds a facet map; `admits` becomes three-valued; `candidate()` and `reasonOf` gain rows | Small. It is pure and covered by property tests |
+| M-c. Request facts (P2) | An `env` query parameter on `listEffectiveArtifacts`, `getEffectiveArtifact` and the action context (optionally profile selection); `queryOf(document, env)`; the list tag and cursor include `env` | Small to medium. The contract change is additive |
+| M-d. Answer states | New `reason` value(s); skipped buckets `applicabilityUndetermined` and `applicabilityNotMet` (for binding items) | Small code. **The contract change is breaking** (closed enums), so it needs a `### Breaking` 0.x minor entry (ADR-0022) |
+| M-e. Considerations for actors | Serve the artifact's conditions and its judgment material (circumstances, forces, trade-offs) on effective reads and the context, as additive fields; serve edge words on the context | Small |
+| M-f. Obligations | Floor and locked items through `admits`, unless the facet is fixed (E1's position 1) | Small once ruled. **A behavior change** |
+| M-g. Validation | `pack-validation` rules for the condition grammar and the facet vocabulary, so `pack-doctor` checks open-packs content | Small to medium |
+| M-h. Scenarios and consumer proof | `@contract` scenarios per rule; one consumer scenario (the COBOL-to-Java book) over example packs, runnable as a script beside M2's read script | Medium |
+
+**Smallest coherent increment** [recommendation, for E1 to accept or change]:
+
+- R2 or R3 for the representation;
+- two facets: `language`, which subsumes or maps today's field, and one new facet such as `activity`;
+- M-b, M-c, M-d and M-e;
+- M-f as ruled;
+- M-g;
+- M-h with one consumer scenario.
+
+Making "undetermined" apply only to the new facets keeps today's answers for `language` (section 13), unless the
+Architect rules otherwise.
+
+[interpretation] Rough machinery effort is about one Mission of five to eight agent-days with R2 or R3, plus the
+in-session review. R1 would take roughly half again as long. This excludes the open-packs content (E3) and the
+time rulings take.
+
+**Dependencies:**
+
+- E1's representation choice (R1, R2 or R3) and its facet vocabulary;
+- rulings on obligation scoping (§10.1) and on the meaning of an unstated fact (§13);
+- the canonical-model rule: if `applicability` subsumes `applies_to_languages`, the old field is replaced outright,
+  with no reader for both (`charter.md`, "Designing during the rewrite"). That extends the change to open-packs
+  content and to profile selection;
+- E3's updated artifacts;
+- the rc.4 gate (O2) and the paired open-packs release.
+
+**Qualification implications:**
+
+- `verifyAll` must stay green, including:
+  - the contract's breaking-change check, which will flag the enum additions (expected; it needs the `### Breaking`
+    entry);
+  - the whole-pack round trip over example packs, which must carry the new field (ADR-0070);
+  - the ArchUnit gate.
+- Open-packs must validate with the rc.4 `pack-doctor` at 0 violations, so the M3 pairing.
+- `activationsAffected` changes meaning: it is computed under standing facts only.
+- The new journey scenario is the evidence of independent utility the steer asks for.
+- No mutation testing in the Mission (`charter.md`, "How work lands").
+
 ## Appendix: experiment script
 
 The script below reproduces X0 to X7. Change `S` to a scratch directory and pass the jar path as its argument.
