@@ -270,6 +270,20 @@ public final class ClosureRoleFacts {
                 .orElse(RolePins.NONE);
     }
 
+    /**
+     * A pack of the set and every pack of the set it builds on: its own closure within the set.
+     *
+     * @param pack the pack's configured identifier
+     * @return the pack and its ancestors in the set; the pack alone when it builds on none of them
+     */
+    public Set<PackIdentifier> ownClosureOf(PackIdentifier pack) {
+        Objects.requireNonNull(pack, "pack");
+        Set<PackIdentifier> own = new LinkedHashSet<>();
+        own.add(pack);
+        own.addAll(ancestors.getOrDefault(pack, Set.of()));
+        return Set.copyOf(own);
+    }
+
     /** Whether one of the two packs is derived from the other. */
     private boolean related(PackIdentifier one, PackIdentifier other) {
         return derivedFrom(one, other) || derivedFrom(other, one);

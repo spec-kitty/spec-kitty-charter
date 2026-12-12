@@ -1075,6 +1075,43 @@ public record ClosureView(
     }
 
     /**
+     * The version of an artifact that some of the closure's packs hold among themselves: of the version in force and
+     * the versions the layer merge overrode, the one at the most derived level that one of the given packs holds. It is
+     * how a pack sees an artifact its own closure holds when a pack outside that closure overrides it in this one
+     * (#717: the version a pinning pack pinned).
+     *
+     * @param kind the artifact's kind
+     * @param id the artifact's id
+     * @param packs the packs whose versions count
+     * @return the entity; empty when none of the packs holds a version the merge kept or overrode
+     * @throws CharterRefusal as {@link #merged()} does
+     */
+    public Optional<CharterArtifact> versionWithin(ArtifactKind kind, String id, Set<PackIdentifier> packs) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(packs, "packs");
+        Optional<Urn> urn = urnOf(kind, id);
+        if (urn.isEmpty()) {
+            return Optional.empty();
+        }
+        MergedClosure closure = merged().closure();
+        Map<PackIdentifier, PackLevel> holders = new LinkedHashMap<>();
+        closure.winnerOf(urn.get()).ifPresent(winner -> holders.put(winner.packId(), winner.level()));
+        closure.layerOverrides().stream()
+                .filter(override -> override.urn().equals(urn.get()))
+                .forEach(override -> {
+                    holders.putIfAbsent(
+                            override.winner().packId(), override.winner().level());
+                    holders.putIfAbsent(
+                            override.loser().packId(), override.loser().level());
+                });
+        return holders.entrySet().stream()
+                .filter(holder -> packs.contains(holder.getKey()))
+                .max(Map.Entry.comparingByValue())
+                .flatMap(holder -> mergeInputs().winners().read(holder.getKey(), kind, id));
+    }
+
+    /**
      * The winners of one kind across the closure's levels, read from the merge alone: the version of each artifact of
      * the kind that the layer merge keeps, with the pack and level that hold it and its policy, whatever the kind. It is
      * what the activation reads of a kind the effective set does not resolve (an asset, research R2) list, since the

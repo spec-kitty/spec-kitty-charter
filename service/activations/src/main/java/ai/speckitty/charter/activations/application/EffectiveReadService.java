@@ -876,7 +876,10 @@ public class EffectiveReadService {
         return inForceCatalogs.getFirst();
     }
 
-    /** The conflicts selection cannot read past (ADR-0068 decision 7, ruling D3): the fallback's, then the pin's. */
+    /**
+     * The conflicts selection cannot read past (ADR-0068 decision 7, ruling D3): the fallback's, then the pin's, then a
+     * pin to a human that an override of the pinned profile would hand to an agent (#717).
+     */
     private static void requireNoConflict(ActivationId id, String role, ProfileCandidates candidates) {
         if (candidates.fallback() instanceof ProfileCandidates.Fallback.Conflict conflict) {
             throw new CharterRefusal(
@@ -889,6 +892,15 @@ public class EffectiveReadService {
                     RefusalCode.ROLE_PIN_CONFLICT,
                     "The packs " + String.join(", ", conflict.packs()) + " of the activation " + id.value()
                             + "'s closure pin the role " + role + " to different profiles.");
+        }
+        if (candidates.pin() instanceof ProfileCandidates.Pin.Overridden overridden) {
+            throw new CharterRefusal(
+                    RefusalCode.ROLE_PIN_OVERRIDDEN,
+                    "The pack " + overridden.pinningPack() + " pins the role " + role
+                            + " to the human-performed profile "
+                            + overridden.profileId() + ", and the pack " + overridden.winningPack()
+                            + " of the activation "
+                            + id.value() + "'s closure overrides it with a version that is not human-performed.");
         }
     }
 

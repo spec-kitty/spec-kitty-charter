@@ -28,6 +28,7 @@ import ai.speckitty.charter.kernel.domain.CostTier;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.Relationship;
+import ai.speckitty.charter.kernel.domain.RoleBearer;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.application.ActionContextWalk;
@@ -282,9 +283,7 @@ final class ClosureViewSession implements PacksSession {
         ClosureRoleFacts facts = ClosureRoleFacts.of(view);
         ProfileCandidates.Pin pin = switch (role.map(facts::pinFor).orElseGet(ClosureRoleFacts.PinFact.None::new)) {
             case ClosureRoleFacts.PinFact.None _ -> new ProfileCandidates.Pin.None();
-            case ClosureRoleFacts.PinFact.Pinned pinned ->
-                new ProfileCandidates.Pin.Pinned(
-                        pinned.profileId(), pinned.pack().value(), pinnedProfile(pinned.profileId(), inForce, states));
+            case ClosureRoleFacts.PinFact.Pinned pinned -> pinOf(pinned, facts, inForce, states);
             case ClosureRoleFacts.PinFact.Conflict conflict ->
                 new ProfileCandidates.Pin.Conflict(values(conflict.packs()));
         };
@@ -302,20 +301,47 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The closure's version of the pinned profile, in force or not: selection reads its performer (ADR-0078 decision
-     * 4). An in-force pinned profile is taken from the candidates already resolved; only one out of force is resolved
-     * again. A pin to a profile the closure does not hold is refused at registration ({@code role_pin_unknown}), so
-     * reaching one here is a broken invariant and fails closed.
+     * The pin of a role, judged by the pin author's view (#717, ADR-0078 decision 4 as amended): the pinned profile is
+     * human-performed when the version the pinning pack's own closure holds declares {@code performer: human}, whatever
+     * another pack of this closure overrides it with. When the version that wins this closure is not human-performed,
+     * the pin is {@link ProfileCandidates.Pin.Overridden}, which the selection reads refuse: the override would hand a
+     * role pinned to a human to an agent. The winning version is read from the candidates already resolved when it is
+     * in force, and resolved again only when it is not. A pin to a profile the closure does not hold is refused at
+     * registration ({@code role_pin_unknown}), so reaching one here is a broken invariant and fails closed rather than
+     * reading the pin as agent.
      */
-    private CharterArtifact pinnedProfile(
-            String profileId, List<InForceProfiles.Profile> inForce, InForceStates states) {
-        return inForce.stream()
-                .map(InForceProfiles.Profile::profile)
-                .filter(held -> held.localId().equals(profileId))
+    private ProfileCandidates.Pin pinOf(
+            ClosureRoleFacts.PinFact.Pinned pinned,
+            ClosureRoleFacts facts,
+            List<InForceProfiles.Profile> inForce,
+            InForceStates states) {
+        String profileId = pinned.profileId();
+        InForceProfiles.Profile winner = inForce.stream()
+                .filter(held -> held.profile().localId().equals(profileId))
                 .findFirst()
-                .or(() -> InForceProfiles.held(view, profileId, states).map(InForceProfiles.Profile::profile))
+                .or(() -> InForceProfiles.held(view, profileId, states))
                 .orElseThrow(() -> new IllegalStateException(
                         "The pinned agent profile " + profileId + " is not held by the closure."));
+        boolean winnerHuman = humanPerformed(winner.profile());
+        boolean pinnedHuman = view.versionWithin(
+                        ArtifactKind.AGENT_PROFILE, profileId, facts.ownClosureOf(pinned.pack()))
+                .map(ClosureViewSession::humanPerformed)
+                .orElse(winnerHuman);
+        if (pinnedHuman && !winnerHuman) {
+            return new ProfileCandidates.Pin.Overridden(
+                    profileId, pinned.pack().value(), winner.holder().packId().value());
+        }
+        // Not refused: the pin is to a human exactly when the version in force is, so the pin carries that version.
+        return new ProfileCandidates.Pin.Pinned(profileId, pinned.pack().value(), winner.profile());
+    }
+
+    /** Whether an agent profile declares {@code performer: human}; every profile the closure holds is a role bearer. */
+    private static boolean humanPerformed(CharterArtifact profile) {
+        if (!(profile instanceof RoleBearer bearer)) {
+            throw new IllegalStateException("The agent profile " + profile.localId() + " is held as a "
+                    + profile.getClass() + ", which declares no performer.");
+        }
+        return bearer.humanPerformed();
     }
 
     private static ProfileCandidates.Candidate candidateOf(InForceProfiles.Profile profile) {
