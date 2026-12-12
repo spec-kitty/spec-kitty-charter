@@ -42,7 +42,7 @@ artefacts write the bare names, which are unambiguous in these closures (require
 
 - `activity` (one value);
 - `language` (many);
-- `medium` (one): `human-facing-text`, `source-code`, `machine-output`;
+- `medium` (many): `human-facing-text`, `source-code`, `machine-output`;
 - `regime` (many): `commercial`, `regulated`, `safety-critical`.
 
 The vocabulary has no lifespan facet. A lifespan makes avoid-gold-plating more or less suitable, but never decides

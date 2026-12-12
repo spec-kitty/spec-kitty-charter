@@ -194,7 +194,8 @@ and retrieval alone are insufficient" [approved direction, authorisation §6].
 
 **Packs** (Charter's example packs, ADR-0070):
 
-- a facet pack declaring `activity` and `medium`;
+- a facet pack declaring `activity` (cardinality `one`) and `medium` (cardinality `many`, so that an undertaking can
+  establish several media and a request can refine them);
 - the book-project pack, holding labelled copies of E3's five released artefacts in their final shape, plus one
   language-conditioned styleguide (`applies_to_languages: [java]`) and one overrider conditioned on `activity:
   implementation` that overrides a general styleguide;
