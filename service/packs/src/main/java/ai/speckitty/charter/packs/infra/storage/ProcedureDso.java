@@ -1,5 +1,6 @@
 package ai.speckitty.charter.packs.infra.storage;
 
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,7 +18,7 @@ import java.util.Optional;
  * @param exitCondition the {@code exit_condition}
  * @param steps the {@code steps}, in authored order
  * @param notes the {@code notes}, when stated
- * @param appliesToLanguages the {@code applies_to_languages}, in authored order
+ * @param guidance the {@code applicability} and {@code considerations}
  */
 record ProcedureDso(
         String id,
@@ -28,7 +29,7 @@ record ProcedureDso(
         String exitCondition,
         List<Step> steps,
         Optional<String> notes,
-        List<String> appliesToLanguages) {
+        Guidance guidance) {
 
     /**
      * Checks that the required fields are present and copies the lists.
@@ -41,7 +42,7 @@ record ProcedureDso(
      * @param exitCondition the exit condition
      * @param steps the steps
      * @param notes the notes
-     * @param appliesToLanguages the languages
+     * @param guidance the {@code applicability} and {@code considerations}
      */
     ProcedureDso {
         Objects.requireNonNull(id, "id");
@@ -52,7 +53,7 @@ record ProcedureDso(
         Objects.requireNonNull(exitCondition, "exitCondition");
         Objects.requireNonNull(notes, "notes");
         steps = List.copyOf(steps);
-        appliesToLanguages = List.copyOf(appliesToLanguages);
+        Objects.requireNonNull(guidance, "guidance");
     }
 
     /**

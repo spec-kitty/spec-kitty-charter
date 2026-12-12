@@ -4,9 +4,9 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.ConfigValue;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
-import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -47,7 +47,6 @@ public final class Styleguide implements CharterArtifact {
     private final Optional<Map<String, String>> tooling;
     private final Optional<String> qualityTest;
     private final Optional<ConfigValue> structuralLintConfig;
-    private final List<String> appliesToLanguages;
     private final Guidance guidance;
 
     /**
@@ -63,7 +62,6 @@ public final class Styleguide implements CharterArtifact {
      * @param tooling the tooling map, when stated
      * @param qualityTest the quality test, when stated
      * @param structuralLintConfig the structural lint config tree, when stated
-     * @param appliesToLanguages the applicable languages
      * @param guidance where it pertains and how to weigh it (I-1)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
@@ -78,7 +76,6 @@ public final class Styleguide implements CharterArtifact {
             Optional<Map<String, String>> tooling,
             Optional<String> qualityTest,
             Optional<ConfigValue> structuralLintConfig,
-            List<String> appliesToLanguages,
             Guidance guidance) {
         this.guidance = Objects.requireNonNull(guidance, "guidance");
         this.id = Objects.requireNonNull(id, "id");
@@ -91,7 +88,6 @@ public final class Styleguide implements CharterArtifact {
         this.tooling = tooling.map(map -> Collections.unmodifiableMap(new LinkedHashMap<>(map)));
         this.qualityTest = Objects.requireNonNull(qualityTest, "qualityTest");
         this.structuralLintConfig = Objects.requireNonNull(structuralLintConfig, "structuralLintConfig");
-        this.appliesToLanguages = List.copyOf(appliesToLanguages);
         RULES.guard(this);
     }
 
@@ -208,15 +204,6 @@ public final class Styleguide implements CharterArtifact {
     }
 
     /**
-     * The languages the styleguide applies to.
-     *
-     * @return an immutable list
-     */
-    public List<String> appliesToLanguages() {
-        return appliesToLanguages;
-    }
-
-    /**
      * Where the artifact pertains and how to weigh it (I-1): its applicability conditions and its considerations.
      *
      * @return its guidance; {@link Guidance#NONE} when it writes neither
@@ -254,7 +241,6 @@ public final class Styleguide implements CharterArtifact {
         private Optional<Map<String, String>> tooling = Optional.empty();
         private Optional<String> qualityTest = Optional.empty();
         private Optional<ConfigValue> structuralLintConfig = Optional.empty();
-        private final List<String> appliesToLanguages = new ArrayList<>();
 
         private Builder() {}
 
@@ -394,17 +380,6 @@ public final class Styleguide implements CharterArtifact {
         }
 
         /**
-         * Appends an applicable language.
-         *
-         * @param value the language
-         * @return this builder
-         */
-        public Builder appliesToLanguage(String value) {
-            this.appliesToLanguages.add(value);
-            return this;
-        }
-
-        /**
          * Sets where the artifact pertains and how to weigh it (I-1).
          *
          * @param value the guidance
@@ -434,7 +409,6 @@ public final class Styleguide implements CharterArtifact {
                     tooling,
                     qualityTest,
                     structuralLintConfig,
-                    appliesToLanguages,
                     guidance);
         }
     }

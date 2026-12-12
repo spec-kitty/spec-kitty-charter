@@ -12,7 +12,7 @@ properties:
     enum: [unspecified, none_declared, specified]
     description: Which of the three states the directive's allowances are in.
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Allowances.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
       symbol: Allowances
   allowances:
     type: array
@@ -20,20 +20,20 @@ properties:
     items:
       type: string
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Allowances.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
       symbol: Allowances.Specified.allowances
   note:
     type: ['string', 'null']
     description: When none declared, the author's note; null otherwise or when not written.
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Allowances.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
       symbol: Allowances.NoneDeclared.note
   ref:
     type: ['string', 'null']
     description: When none declared, the source the declaration cites; null otherwise or when not written.
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Allowances.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
       symbol: Allowances.NoneDeclared.ref
 x-source:
-  path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Allowances.java
+  path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
   symbol: Allowances

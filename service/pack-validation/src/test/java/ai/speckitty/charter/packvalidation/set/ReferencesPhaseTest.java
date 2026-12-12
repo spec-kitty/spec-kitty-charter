@@ -85,7 +85,6 @@ class ReferencesPhaseTest {
                         MutabilityPolicySource.empty(),
                         List.of(),
                         edges,
-                        Map.of(),
                         PromptFacts.NONE,
                         List.of(),
                         delegations, FacetsDocument.EMPTY, Map.of()));

@@ -55,7 +55,7 @@ class EffectiveReadServiceMissionWinnerTest {
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
         winners.put(SD, winner("proj", PackLevel.PROJECT));
         winners.put(OTHER, winner("main", PackLevel.ORG));
-        packs.merged(new MergedSnapshot(winners, Map.of(), List.of(), List.of()));
+        packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.winners(ask -> Optional.ofNullable(winners.get(new ArtifactRef(ask.kind(), ask.id())))
                 .map(won -> new EffectiveArtifactRead(
                         entity(won.packId(), ask.kind(), ask.id()), won.packId(), won.level(), Optional.empty())));

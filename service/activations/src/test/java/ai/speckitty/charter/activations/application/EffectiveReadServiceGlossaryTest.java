@@ -76,7 +76,7 @@ class EffectiveReadServiceGlossaryTest {
         winners.put(CORE, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN));
         winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
         winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        packs.merged(new MergedSnapshot(winners, Map.of(), List.of(), List.of()));
+        packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.resolves(query -> new InForceAnswer(
                 Map.of(
                         CORE, state(CORE, State.ACTIVE, Reason.SELECTED),

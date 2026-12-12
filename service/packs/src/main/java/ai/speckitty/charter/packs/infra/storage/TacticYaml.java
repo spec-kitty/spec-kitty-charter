@@ -42,7 +42,6 @@ enum TacticYaml implements YamlFormat<TacticDso> {
                 optional(root, "purpose"),
                 optional(root, "notes"),
                 strings(root, "failure_modes"),
-                strings(root, "applies_to_languages"),
                 GuidanceYaml.read(root));
     }
 
@@ -68,7 +67,6 @@ enum TacticYaml implements YamlFormat<TacticDso> {
         }
         emitter.mappings("steps", steps)
                 .strings("failure_modes", tactic.failureModes())
-                .strings("applies_to_languages", tactic.appliesToLanguages())
                 .scalar("notes", tactic.notes());
         return GuidanceYaml.write(emitter, tactic.guidance()).dump();
     }

@@ -113,8 +113,7 @@ class InForceResolutionTest {
         }
 
         InForceStates resolve(InForceRequest request) {
-            MergedClosure merged =
-                    new MergedClosure(winners, List.of(), languages, Map.of(), new RequiredFloor(required, unheld));
+            MergedClosure merged = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
             return InForceResolution.resolve(merged, new Edges(overrides, enhances, bindings), request);
         }
 
@@ -123,7 +122,7 @@ class InForceResolutionTest {
         }
 
         InForceStates resolve(Set<Urn> selected, Set<Urn> denied) {
-            return resolve(new InForceRequest(selected, denied, Optional.empty(), Map.of()));
+            return resolve(new InForceRequest(selected, denied, Map.of()));
         }
     }
 
@@ -205,8 +204,7 @@ class InForceResolutionTest {
                 .open("tactic:Go", "tactic:Java", "tactic:Any")
                 .languages("tactic:Go", "go")
                 .languages("tactic:Java", "java");
-        InForceRequest request = new InForceRequest(
-                urns("tactic:Go", "tactic:Java", "tactic:Any"), Set.of(), Optional.of(Set.of("go")), Map.of());
+        InForceRequest request = new InForceRequest(urns("tactic:Go", "tactic:Java", "tactic:Any"), Set.of(), Map.of());
 
         InForceStates states = closure.resolve(request);
 
@@ -229,7 +227,7 @@ class InForceResolutionTest {
     @Test
     void aLockedArtifactIsInForceWhateverTheDocumentSays() {
         Closure closure = new Closure().locked("directive:L").languages("directive:L", "java");
-        InForceRequest request = new InForceRequest(Set.of(), urns("directive:L"), Optional.of(Set.of("go")), Map.of());
+        InForceRequest request = new InForceRequest(Set.of(), urns("directive:L"), Map.of());
 
         InForceStates states = closure.resolve(request);
 
@@ -439,7 +437,7 @@ class InForceResolutionTest {
     @Test
     void aRequiredArtifactTheLanguageFilterExcludesIsStillPutInForce() {
         Closure closure = new Closure().open("tactic:T").requires("tactic:T").languages("tactic:T", "java");
-        InForceRequest request = new InForceRequest(urns("tactic:T"), Set.of(), Optional.of(Set.of("go")), Map.of());
+        InForceRequest request = new InForceRequest(urns("tactic:T"), Set.of(), Map.of());
 
         expect(closure.resolve(request), "tactic:T", State.ACTIVE, Reason.REQUIRED);
     }
@@ -823,8 +821,7 @@ class InForceResolutionTest {
                 .open("tactic:X", "tactic:T")
                 .enhances("tactic:X", "tactic:T")
                 .languages("tactic:X", "java");
-        InForceRequest request =
-                new InForceRequest(urns("tactic:X"), Set.of(), Optional.of(Set.of("python")), Map.of());
+        InForceRequest request = new InForceRequest(urns("tactic:X"), Set.of(), Map.of());
 
         InForceStates states = closure.resolve(request);
 
@@ -835,8 +832,7 @@ class InForceResolutionTest {
     @Test
     void aDeniedArtifactWhoseLanguageIsFilteredIsReportedForItsLanguageFirstAndIsNotExcluded() {
         Closure closure = new Closure().open("tactic:X").languages("tactic:X", "java");
-        InForceRequest request =
-                new InForceRequest(urns("tactic:X"), urns("tactic:X"), Optional.of(Set.of("python")), Map.of());
+        InForceRequest request = new InForceRequest(urns("tactic:X"), urns("tactic:X"), Map.of());
 
         InForceStates states = closure.resolve(request);
 

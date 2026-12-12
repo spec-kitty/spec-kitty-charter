@@ -251,13 +251,6 @@
       "default": null,
       "title": "Quality Test"
     },
-    "applies_to_languages": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Applies To Languages",
-      "type": "array"
-    },
     "structural_lint_config": {
       "anyOf": [
         {
@@ -282,7 +275,7 @@
     },
     "considerations": {
       "additionalProperties": false,
-      "description": "Actor-interpretable considerations (I-1, D7), in nine optional sections; a section left out is unspecified. Charter never interprets them and derives no force or suitability from them.",
+      "description": "Actor-interpretable considerations (I-1, D7), in ten optional sections; a section left out is unspecified. Charter never interprets them and derives no force or suitability from them.",
       "properties": {
         "importance": {
           "description": "Why the practice matters.",
@@ -306,6 +299,14 @@
             "$ref": "#/$defs/consideration"
           },
           "title": "Resisting Forces",
+          "type": "array"
+        },
+        "contraindications": {
+          "description": "The author's advice to avoid or adapt the practice in particular circumstances; never an adopter's prohibition.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Contraindications",
           "type": "array"
         },
         "benefits": {

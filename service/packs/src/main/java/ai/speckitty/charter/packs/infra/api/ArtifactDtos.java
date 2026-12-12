@@ -141,7 +141,6 @@ final class ArtifactDtos {
                 tactic.notes().orElse(null),
                 tactic.steps().stream().map(ArtifactDtos::tacticStep).toList(),
                 tactic.failureModes(),
-                tactic.appliesToLanguages(),
                 GuidanceDtos.applicability(tactic.guidance()),
                 GuidanceDtos.considerations(tactic.guidance().considerations()));
     }
@@ -185,7 +184,6 @@ final class ArtifactDtos {
                         .structuralLintConfig()
                         .map(ArtifactDtos::styleguideConfig)
                         .orElse(null),
-                styleguide.appliesToLanguages(),
                 GuidanceDtos.applicability(styleguide.guidance()),
                 GuidanceDtos.considerations(styleguide.guidance().considerations()));
     }
@@ -235,8 +233,8 @@ final class ArtifactDtos {
                 guides.write(toolguide.title(), toolguide.guide()),
                 toolguide.summary(),
                 toolguide.commands(),
-                toolguide.appliesToLanguages(),
-                toolguide.lastUpdated().orElse(null));
+                toolguide.lastUpdated().orElse(null),
+                GuidanceDtos.applicability(toolguide.guidance()));
     }
 
     // ---- procedure ----------------------------------------------------------------------------------------------
@@ -251,7 +249,7 @@ final class ArtifactDtos {
                 procedure.exitCondition(),
                 procedure.steps().stream().map(ArtifactDtos::procedureStep).toList(),
                 procedure.notes().orElse(null),
-                procedure.appliesToLanguages());
+                GuidanceDtos.applicability(procedure.guidance()));
     }
 
     private static ProcedureStep procedureStep(ai.speckitty.charter.packs.domain.ProcedureStep step) {

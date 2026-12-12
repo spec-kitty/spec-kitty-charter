@@ -127,7 +127,7 @@ class EffectivePromptQueryTest {
     }
 
     private MergedClosure merged() {
-        return new MergedClosure(winners, List.of(), Map.of(), Map.of(), new RequiredFloor(Map.of()));
+        return new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(Map.of()));
     }
 
     private EffectivePromptQuery.EffectivePrompt answer() {

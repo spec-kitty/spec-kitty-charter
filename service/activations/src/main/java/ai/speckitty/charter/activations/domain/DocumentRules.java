@@ -132,7 +132,7 @@ public final class DocumentRules {
 
     /**
      * The established facts the closure cannot resolve (I-1 spec §2, §8.1): each at {@code /environment/facts/<facet>},
-     * with its {@code environment_*} or {@code applicability_language_reserved} code. A fact the stored document holds
+     * with its {@code environment_*} code. A fact the stored document holds
      * with the same values is tolerated, so a fact the closure stopped declaring never refuses a write that leaves it
      * as it is; a read reports it as unresolved.
      */

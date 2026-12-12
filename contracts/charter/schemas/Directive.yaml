@@ -43,7 +43,9 @@ properties:
       symbol: Directive.intent
   enforcement:
     type: string
-    description: How strictly the directive binds, as a token (required, lenient-adherence, advisory).
+    description: >-
+      How strictly the directive binds, as a token (required, lenient-adherence, advisory), passed through as authored:
+      Charter does not tell an outcome obligation from a procedural one, and does not interpret it as force.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Enforcement.java
       symbol: Enforcement.token
@@ -80,7 +82,7 @@ properties:
     items:
       $ref: ApplicabilityCondition.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Guidance.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
       symbol: Guidance.applicability
   considerations:
     $ref: Considerations.yaml

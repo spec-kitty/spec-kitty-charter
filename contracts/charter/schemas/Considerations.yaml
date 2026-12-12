@@ -1,6 +1,6 @@
 title: Considerations
 description: >-
-  How to weigh an artifact (I-1, D7): nine optional sections, each a list of entries that Charter never interprets.
+  How to weigh an artifact (I-1, D7): ten optional sections, each a list of entries that Charter never interprets.
   A null section is unspecified; there is no explicit "none" form.
 type: object
 additionalProperties: false
@@ -11,7 +11,7 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.IMPORTANCE
   enablingForces:
     type: ['array', 'null']
@@ -19,7 +19,7 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.ENABLING_FORCES
   resistingForces:
     type: ['array', 'null']
@@ -27,15 +27,25 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.RESISTING_FORCES
+  contraindications:
+    type: ['array', 'null']
+    description: >-
+      The author's advice to avoid or adapt the practice in particular circumstances; never an adopter's prohibition.
+      Null when unspecified.
+    items:
+      $ref: Consideration.yaml
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
+      symbol: Considerations.Section.CONTRAINDICATIONS
   benefits:
     type: ['array', 'null']
     description: What it gains. Null when unspecified.
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.BENEFITS
   disadvantages:
     type: ['array', 'null']
@@ -43,7 +53,7 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.DISADVANTAGES
   mitigations:
     type: ['array', 'null']
@@ -51,7 +61,7 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.MITIGATIONS
   rationale:
     type: ['array', 'null']
@@ -59,7 +69,7 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.RATIONALE
   qualifications:
     type: ['array', 'null']
@@ -67,7 +77,7 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.QUALIFICATIONS
   alternatives:
     type: ['array', 'null']
@@ -75,8 +85,8 @@ properties:
     items:
       $ref: Consideration.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
       symbol: Considerations.Section.ALTERNATIVES
 x-source:
-  path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Considerations.java
+  path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Considerations.java
   symbol: Considerations

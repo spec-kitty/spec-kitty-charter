@@ -7,8 +7,8 @@ description: >-
   against the activation's established facts (supplement, refinement or contradiction) and the in-force items are
   marked in the combined environment; it never changes what is in force (D4), and a list's pageCursor does not bind
   it. An entry that is not of this form is 400; one the closure cannot resolve is 422 validation_failed, with one
-  violation per fact: environment_facet_unknown, environment_value_unknown, environment_facet_ambiguous,
-  environment_value_cardinality (two values for a facet of cardinality one) or applicability_language_reserved.
+  violation per fact: environment_facet_unknown, environment_value_unknown, environment_facet_ambiguous or
+  environment_value_cardinality (two values for a facet of cardinality one).
 style: form
 explode: true
 schema:

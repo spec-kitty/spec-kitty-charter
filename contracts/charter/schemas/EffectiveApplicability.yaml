@@ -2,8 +2,10 @@ title: EffectiveApplicability
 description: >-
   Whether an in-force item that writes conditions applies in the environment of the read (I-1, D1, D3): a mark, never
   a change of what is in force (D4). Every condition is evaluated, by facet: inapplicable when one fails, else
-  undetermined when one is open, else applicable. An item without conditions carries no mark and is applicable. An
-  inapplicable obligation is inapplicable, never exempt: its enforcement and allowances are served as they are.
+  undetermined when one is open, else applicable. An item without conditions carries no mark and is applicable.
+  Applicable means only that the material pertains to the stated circumstances: it is no statement of suitability,
+  permissibility or competence, and no licence to act; Charter emits no permission. An inapplicable obligation is
+  inapplicable, never exempt: its enforcement and allowances are served as they are.
 type: object
 additionalProperties: false
 required: [outcome, failed, open]

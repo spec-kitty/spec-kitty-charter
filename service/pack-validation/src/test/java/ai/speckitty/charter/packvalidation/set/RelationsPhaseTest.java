@@ -70,7 +70,6 @@ class RelationsPhaseTest {
                         MutabilityPolicySource.empty(),
                         List.of(),
                         List.of(edges),
-                        Map.of(),
                         PromptFacts.NONE,
                         List.of(),
                         List.of(), FacetsDocument.EMPTY, Map.of()));

@@ -1,7 +1,6 @@
 description: >-
   The request states a fact the closure cannot resolve (I-1): 422 validation_failed, with one violation per fact
-  (environment_facet_unknown, environment_value_unknown, environment_facet_ambiguous, environment_value_cardinality or
-  applicability_language_reserved), each naming the env entry in its detail.
+  (environment_facet_unknown, environment_value_unknown, environment_facet_ambiguous, environment_value_cardinality), each naming the env entry in its detail.
 headers:
   Charter-Contract-Version:
     $ref: ../headers/CharterContractVersion.yaml

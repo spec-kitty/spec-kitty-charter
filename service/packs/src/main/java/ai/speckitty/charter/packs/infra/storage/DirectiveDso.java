@@ -1,7 +1,7 @@
 package ai.speckitty.charter.packs.infra.storage;
 
-import ai.speckitty.charter.packs.domain.guidance.Allowances;
-import ai.speckitty.charter.packs.domain.guidance.Guidance;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;

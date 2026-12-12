@@ -395,8 +395,7 @@ class InForceResolutionPropertyTest {
         floor(random, urns, required, unheld);
         Map<Urn, Set<String>> languages = new LinkedHashMap<>();
         urns.forEach(urn -> languages(random, urn, languages));
-        MergedClosure closure =
-                new MergedClosure(winners, List.of(), languages, Map.of(), new RequiredFloor(required, unheld));
+        MergedClosure closure = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
         return new Case(closure, new Edges(overrides, enhances, bindings), request(random, urns), cyclic, bound);
     }
 
@@ -502,7 +501,7 @@ class InForceResolutionPropertyTest {
         Optional<Set<String>> languages = random.nextInt(3) == 0
                 ? Optional.of(Set.of(LANGUAGES.get(random.nextInt(LANGUAGES.size()))))
                 : Optional.empty();
-        return new InForceRequest(selected, denied, languages, Map.of());
+        return new InForceRequest(selected, denied, Map.of());
     }
 
     private static Edges shuffled(Edges edges, long seed) {
@@ -528,7 +527,6 @@ class InForceResolutionPropertyTest {
         return new MergedClosure(
                 winners,
                 closure.layerOverrides(),
-                closure.languages(),
                 closure.presets(),
                 new RequiredFloor(requiredBy, closure.floor().unheld()));
     }
@@ -550,7 +548,6 @@ class InForceResolutionPropertyTest {
         return new InForceRequest(
                 shuffledSet(request.selected(), random),
                 shuffledSet(request.deactivated(), random),
-                request.languages(),
                 new TreeMap<>(request.pins()));
     }
 

@@ -522,8 +522,8 @@ public final class FakeAvailablePacks implements AvailablePacks {
         @Override
         public void requireAction(String missionType, String action) {
             nameChecks.add(missionType + "/" + action);
-            java.util.Objects.requireNonNull(contextAnswer.apply(new ContextAsk(
-                    missionType, action, 0, new InForceQuery(Set.of(), Set.of(), Optional.empty(), Map.of()))));
+            java.util.Objects.requireNonNull(contextAnswer.apply(
+                    new ContextAsk(missionType, action, 0, new InForceQuery(Set.of(), Set.of(), Map.of()))));
         }
 
         @Override

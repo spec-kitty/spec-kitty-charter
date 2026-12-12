@@ -183,7 +183,6 @@ public class ProfileDtos {
                 collaboration(profile.collaboration()),
                 profile.modeDefaults().stream().map(ProfileDtos::modeDefault).toList(),
                 specializationContext(profile.specializationContext()),
-                profile.appliesToLanguages(),
                 profile.directiveReferences().stream()
                         .map(ProfileDtos::directiveReference)
                         .toList(),
@@ -191,7 +190,14 @@ public class ProfileDtos {
                 artifactReferences(profile.toolguideReferences()),
                 artifactReferences(profile.styleguideReferences()),
                 selfReviewProtocol(profile.selfReviewSteps()),
-                profile.excluding().map(ProfileDtos::excluding).orElse(null));
+                profile.excluding().map(ProfileDtos::excluding).orElse(null),
+                profile.applicability().stream()
+                        .map(condition -> new ai.speckitty.charter.api.model.ApplicabilityCondition(
+                                condition.facet().written(),
+                                ai.speckitty.charter.api.model.ApplicabilityCondition.ModeEnum.fromValue(
+                                        condition.mode().token()),
+                                condition.values()))
+                        .toList());
         profile.description().ifPresent(wire::setDescription);
         profile.schemaVersion().ifPresent(wire::setSchemaVersion);
         profile.routingPriority().ifPresent(wire::setRoutingPriority);

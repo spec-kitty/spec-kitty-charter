@@ -4,8 +4,8 @@ import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -37,9 +37,6 @@ import java.util.Set;
  *     any {@code <pack>::} qualifier of either endpoint, from its graph documents, its components' derived relationships and its
  *     registered relationship shard, each (from, relation, to, qualifiers) once, in first-seen order; empty when it
  *     writes none
- * @param languages the {@code applies_to_languages} of each held artifact that declares any, by bare URN text, from the
- *     same assembly (a tactic, a styleguide, a toolguide, a procedure or an agent profile); an artifact that declares
- *     none is absent
  * @param prompts the slots each held step prompt declares and the fills each held step enhancement writes, from the
  *     same read (research R9); {@link PromptFacts#NONE} when it holds neither
  * @param terms the terms its glossary contexts hold, as bare URNs ({@code term:<context-id>/<term-id>}), from the same
@@ -58,7 +55,6 @@ public record PackCompositionFacts(
         MutabilityPolicySource policy,
         List<Preset> presets,
         List<Relationship> edges,
-        Map<String, List<String>> languages,
         PromptFacts prompts,
         List<String> terms,
         List<SubstepDelegationRule.QualifiedCandidate> delegations,
@@ -74,7 +70,6 @@ public record PackCompositionFacts(
             MutabilityPolicySource.empty(),
             List.of(),
             List.of(),
-            Map.of(),
             PromptFacts.NONE,
             List.of(),
             List.of(),
@@ -91,7 +86,6 @@ public record PackCompositionFacts(
      * @param policy the mutability policy it declares
      * @param presets the presets it holds
      * @param edges the typed edges it writes
-     * @param languages the languages each held artifact applies to, by bare URN text
      * @param prompts the slots its step prompts declare and its step enhancements fill
      * @param terms the terms its glossary contexts hold, as bare URNs
      * @param delegations the qualified substep delegation candidates it writes
@@ -108,7 +102,6 @@ public record PackCompositionFacts(
         Objects.requireNonNull(policy, "policy");
         Objects.requireNonNull(presets, "presets");
         Objects.requireNonNull(edges, "edges");
-        Objects.requireNonNull(languages, "languages");
         Objects.requireNonNull(prompts, "prompts");
         Objects.requireNonNull(terms, "terms");
         Objects.requireNonNull(delegations, "delegations");
@@ -121,9 +114,6 @@ public record PackCompositionFacts(
         references = List.copyOf(references);
         presets = List.copyOf(presets);
         edges = List.copyOf(edges);
-        Map<String, List<String>> copy = new LinkedHashMap<>();
-        languages.forEach((urn, applies) -> copy.put(urn, List.copyOf(applies)));
-        languages = Collections.unmodifiableMap(copy);
         terms = List.copyOf(terms);
         Map<String, List<ApplicabilityCondition>> written = new LinkedHashMap<>();
         conditions.forEach((urn, list) -> written.put(urn, List.copyOf(list)));
@@ -131,8 +121,8 @@ public record PackCompositionFacts(
     }
 
     /**
-     * The applicability conditions an artifact writes: those of a tactic, directive or styleguide, none for any other
-     * kind (I-1 carries conditions on these three).
+     * The applicability conditions an artifact writes: those of a tactic, directive, styleguide, toolguide or procedure;
+     * an agent profile's are the profiles slice's ({@code AgentProfile}), and every other kind writes none.
      *
      * @param artifact the artifact
      * @return its conditions, in authored order
@@ -142,6 +132,8 @@ public record PackCompositionFacts(
             case Tactic tactic -> tactic.guidance().applicability();
             case Directive directive -> directive.guidance().applicability();
             case Styleguide styleguide -> styleguide.guidance().applicability();
+            case Toolguide toolguide -> toolguide.guidance().applicability();
+            case Procedure procedure -> procedure.guidance().applicability();
             default -> List.of();
         };
     }

@@ -1,4 +1,4 @@
-package ai.speckitty.charter.packs.domain.guidance;
+package ai.speckitty.charter.kernel.domain.guidance;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * An artifact's actor-interpretable considerations (D7, I-1 spec §1.4), in nine optional sections that keep forces,
+ * An artifact's actor-interpretable considerations (D7, I-1 spec §1.4), in ten optional sections that keep forces,
  * benefits, disadvantages, rationale, qualifications and alternatives apart. A section left out is unspecified; there is
  * no explicit "none". Charter never interprets them.
  *
@@ -30,6 +30,11 @@ public record Considerations(Map<Section, List<Consideration>> sections) {
         ENABLING_FORCES("enabling_forces"),
         /** Influences that hinder it or diminish its benefits. */
         RESISTING_FORCES("resisting_forces"),
+        /**
+         * The author's advice to avoid or adapt the practice in particular circumstances; never an adopter's
+         * prohibition.
+         */
+        CONTRAINDICATIONS("contraindications"),
         /** What it is meant to bring. */
         BENEFITS("benefits"),
         /** What it costs or risks. */

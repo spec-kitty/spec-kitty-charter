@@ -96,7 +96,7 @@ class EffectiveReadHttpTest {
         }
         MergedSnapshot.Edge suggests =
                 new MergedSnapshot.Edge(A, B, RelationType.SUGGESTS, Optional.of("when"), Optional.of("why"));
-        return new MergedSnapshot(winners, Map.of(), List.of(suggests), List.of());
+        return new MergedSnapshot(winners, List.of(suggests), List.of());
     }
 
     private static InForceAnswer answer() {

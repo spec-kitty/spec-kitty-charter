@@ -352,7 +352,6 @@ class PresetItemRulesTest {
                     facts.policy(),
                     presets,
                     facts.edges(),
-                    facts.languages(),
                     facts.prompts(),
                     facts.terms(),
                     facts.delegations(),

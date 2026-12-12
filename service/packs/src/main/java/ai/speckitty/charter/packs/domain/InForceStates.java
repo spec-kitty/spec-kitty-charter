@@ -56,8 +56,6 @@ public record InForceStates(
         DEACTIVATED,
         /** Out of force because the document does not select it. */
         NOT_SELECTED,
-        /** Out of force because the language filter excludes it. */
-        LANGUAGE_FILTERED,
         /** Out of force because an artifact in force overrides it. */
         OVERRIDDEN,
         /** Out of force because the mission type it is bound to is not in force. */
@@ -80,8 +78,6 @@ public record InForceStates(
         MISSION_TYPE_NOT_IN_FORCE,
         /** An enhancer without a target in force. */
         ENHANCED_TARGET_NOT_IN_FORCE,
-        /** Excluded by the language filter. */
-        LANGUAGE_FILTERED,
         /** Denied by the document. */
         DEACTIVATED,
         /** Overridden by an artifact in force. */

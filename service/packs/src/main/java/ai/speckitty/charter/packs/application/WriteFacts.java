@@ -4,11 +4,11 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.domain.GlossaryTerm;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.PresetItem;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -67,7 +67,6 @@ public final class WriteFacts {
                 facts.policy(),
                 facts.presets(),
                 facts.edges(),
-                facts.languages(),
                 facts.prompts(),
                 facts.terms(),
                 facts.delegations(),
@@ -122,7 +121,6 @@ public final class WriteFacts {
                         .map(preset -> withoutItems(preset, artifact))
                         .toList(),
                 edgeless.edges(),
-                languagesWithout(edgeless.languages(), artifact),
                 edgeless.prompts().without(artifact),
                 edgeless.terms().stream()
                         .filter(term -> !Urn.parse(term)
@@ -171,16 +169,9 @@ public final class WriteFacts {
                 && item.id().equals(artifact.id());
     }
 
-    /** The languages of the artifacts that remain: a removed artifact declares none. */
     private static Map<String, List<ApplicabilityCondition>> withoutKey(
             Map<String, List<ApplicabilityCondition>> conditions, Urn artifact) {
         Map<String, List<ApplicabilityCondition>> remaining = new LinkedHashMap<>(conditions);
-        remaining.remove(artifact.toString());
-        return remaining;
-    }
-
-    private static Map<String, List<String>> languagesWithout(Map<String, List<String>> languages, Urn artifact) {
-        Map<String, List<String>> remaining = new LinkedHashMap<>(languages);
         remaining.remove(artifact.toString());
         return remaining;
     }
@@ -202,7 +193,6 @@ public final class WriteFacts {
                 facts.policy(),
                 facts.presets(),
                 remaining,
-                facts.languages(),
                 facts.prompts(),
                 facts.terms(),
                 facts.delegations(),

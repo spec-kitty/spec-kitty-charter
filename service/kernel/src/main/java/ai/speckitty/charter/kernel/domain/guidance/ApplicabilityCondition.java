@@ -1,6 +1,5 @@
-package ai.speckitty.charter.packs.domain.guidance;
+package ai.speckitty.charter.kernel.domain.guidance;
 
-import ai.speckitty.charter.packs.domain.facets.FacetReference;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;

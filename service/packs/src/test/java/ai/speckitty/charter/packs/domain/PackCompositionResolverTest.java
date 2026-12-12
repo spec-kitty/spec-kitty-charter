@@ -819,7 +819,6 @@ class PackCompositionResolverTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 List.of(),
-                Map.of(),
                 PromptFacts.NONE,
                 List.of(),
                 delegations,

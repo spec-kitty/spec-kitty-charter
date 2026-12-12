@@ -1,5 +1,6 @@
 package ai.speckitty.charter.packs.domain.facets;
 
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import java.util.List;
 import java.util.Objects;
 
@@ -13,8 +14,6 @@ import java.util.Objects;
  * @param use what it is for
  * @param cardinality how many values one environment can state
  * @param values the values, in authored order
- * @param reservedForLanguages whether the declaration carries {@code reserved_by: applies_to_languages}: while that
- *     field carries language, nothing may name the facet (staging B, #712)
  */
 public record FacetDeclaration(
         String id,
@@ -22,8 +21,7 @@ public record FacetDeclaration(
         String description,
         FacetUse use,
         FacetCardinality cardinality,
-        List<FacetValue> values,
-        boolean reservedForLanguages) {
+        List<FacetValue> values) {
 
     /**
      * Checks the parts.
@@ -34,7 +32,6 @@ public record FacetDeclaration(
      * @param use what it is for
      * @param cardinality how many values one environment can state
      * @param values the values, in authored order
-     * @param reservedForLanguages whether it is reserved for {@code applies_to_languages}
      * @throws IllegalArgumentException when the id is no facet id or the title is blank
      */
     public FacetDeclaration {

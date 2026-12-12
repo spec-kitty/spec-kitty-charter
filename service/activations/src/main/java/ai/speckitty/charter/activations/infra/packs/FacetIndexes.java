@@ -20,7 +20,6 @@ final class FacetIndexes {
                 .map(facet -> new FacetIndex.Facet(
                         facet.id().qualified(),
                         facet.declaration().cardinality() == FacetCardinality.MANY,
-                        facet.declaration().reservedForLanguages(),
                         facet.valueIds(),
                         facet.conflicted()))
                 .toList());

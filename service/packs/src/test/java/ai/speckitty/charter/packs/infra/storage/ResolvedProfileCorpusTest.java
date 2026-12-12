@@ -53,7 +53,7 @@ class ResolvedProfileCorpusTest {
         Set<Urn> selected = Arrays.stream(profiles)
                 .map(id -> new Urn(NodeKind.AGENT_PROFILE, id))
                 .collect(Collectors.toSet());
-        return view.inForce(new InForceRequest(selected, Set.of(), Optional.empty(), Map.of()));
+        return view.inForce(new InForceRequest(selected, Set.of(), Map.of()));
     }
 
     private static List<String> directiveCodes(CharterArtifact profile) {

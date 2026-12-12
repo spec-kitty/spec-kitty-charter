@@ -31,13 +31,6 @@
       "$ref": "#/$defs/DeactivatedArtifacts",
       "description": "The deny lists, per kind. Absent means no exclusion."
     },
-    "languages": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/LanguageToken"
-      },
-      "description": "The project's languages, as authored; languages core derives are not sent. Absent means no language filter; [] means no language."
-    },
     "environment": {
       "type": "object",
       "additionalProperties": false,

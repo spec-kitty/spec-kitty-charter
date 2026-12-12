@@ -156,7 +156,7 @@ class EffectiveSetTest {
             return EffectiveSet.of(
                     document,
                     closure,
-                    new MergedSnapshot(winners, Map.of(), edges, List.of()),
+                    new MergedSnapshot(winners, edges, List.of()),
                     new InForceAnswer(states, stale, denies, overrides, notHeld, notInForce, targets));
         }
 

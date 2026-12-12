@@ -27,15 +27,14 @@ import org.jspecify.annotations.Nullable;
  * active charter, held in its canonical form (FR-005). Immutable; equal by content.
  *
  * <ul>
- *   <li>The document is {@code ⟨packs, selected, deactivated, languages, environment⟩} at {@code schemaVersion} 2 (one kind model,
+ *   <li>The document is {@code ⟨packs, selected, deactivated, environment⟩} at {@code schemaVersion} 2 (one kind model,
  *       IC-20): its kinds are the {@linkplain ArtifactKind#activatable() activatable} ones, {@code mission_type}
  *       included, which is selected and denied like any other kind. There is no kind gate and no separate mission type
  *       set.
  *   <li>An allow list absent and an allow list {@code []} both mean none of the kind (rule W2, ADR-0053 decision 10),
  *       and they are one document: an emptied or empty allow list is left out of the canonical form, so a client that
  *       sends {@code []} for a kind it read as absent keeps the revision (FR-042, decision
- *       {@code DM-01M6RN62PPCMSH6M54D2HXYZEQ}). {@code languages} keeps absent (no filter) and {@code []} (no language)
- *       apart.
+ *       {@code DM-01M6RN62PPCMSH6M54D2HXYZEQ}).
  *   <li>Allow lists and deny lists are sorted by code point and deduplicated; {@code packs} keeps its written (merge)
  *       order, each pack once. Absent {@code packs} means every configured pack.
  *   <li>A deny list is never empty: the builder refuses an empty one with a violation, and {@link #withoutDeny} drops
@@ -55,7 +54,6 @@ public final class ActivationDocument {
 
     private final int schemaVersion;
     private final Optional<List<PackRef>> packs;
-    private final Optional<SortedSet<String>> languages;
     private final Map<ArtifactKind, SortedSet<String>> selected;
     private final Map<ArtifactKind, SortedSet<String>> deactivated;
     private final SortedMap<String, SortedSet<String>> facts;
@@ -63,7 +61,6 @@ public final class ActivationDocument {
     private ActivationDocument(Builder builder) {
         this.schemaVersion = builder.schemaVersion;
         this.packs = builder.packs.map(List::copyOf);
-        this.languages = builder.languages.map(ActivationDocument::frozen);
         this.selected = frozenLists(withoutEmpty(builder.selected));
         this.deactivated = frozenLists(builder.deactivated);
         this.facts = frozenFacts(builder.facts);
@@ -103,15 +100,6 @@ public final class ActivationDocument {
      */
     public Optional<List<PackIdentifier>> packIds() {
         return packs.map(list -> list.stream().map(PackRef::packId).toList());
-    }
-
-    /**
-     * The project's languages.
-     *
-     * @return the tokens; empty when absent, which means no language filter
-     */
-    public Optional<SortedSet<String>> languages() {
-        return languages;
     }
 
     /**
@@ -262,8 +250,8 @@ public final class ActivationDocument {
 
     /**
      * The canonical form as a value tree for {@link Jcs}: members in the schema's order, absent members left out, an
-     * empty allow list and an empty {@code selected} or {@code deactivated} object left out, and {@code []}
-     * {@code languages} kept.
+     * empty allow list and an empty {@code selected} or {@code deactivated} object left out, and an
+     * empty {@code environment} left out.
      *
      * @return the tree, unmodifiable
      */
@@ -274,7 +262,6 @@ public final class ActivationDocument {
                 p -> tree.put("packs", p.stream().map(PackRef::toCanonicalTree).toList()));
         putKindLists(tree, "selected", selected);
         putKindLists(tree, "deactivated", deactivated);
-        languages.ifPresent(l -> tree.put("languages", List.copyOf(l)));
         if (!facts.isEmpty()) {
             Map<String, Object> byFacet = new LinkedHashMap<>();
             facts.forEach((facet, values) -> byFacet.put(facet, List.copyOf(values)));
@@ -311,7 +298,6 @@ public final class ActivationDocument {
     private Builder toBuilder() {
         Builder builder = new Builder();
         builder.packs = packs;
-        builder.languages = languages.map(List::copyOf);
         facts.forEach((facet, values) -> builder.facts.put(facet, List.copyOf(values)));
         selected.forEach((kind, ids) -> builder.selected.put(kind, new TreeSet<>(ids)));
         deactivated.forEach((kind, ids) -> builder.deactivated.put(kind, new TreeSet<>(ids)));
@@ -474,7 +460,6 @@ public final class ActivationDocument {
 
         private int schemaVersion = SCHEMA_VERSION;
         private Optional<List<PackRef>> packs = Optional.empty();
-        private Optional<List<String>> languages = Optional.empty();
         private final Map<String, List<String>> facts = new LinkedHashMap<>();
         private final Map<ArtifactKind, SortedSet<String>> selected = new EnumMap<>(ArtifactKind.class);
         private final Map<ArtifactKind, SortedSet<String>> deactivated = new EnumMap<>(ArtifactKind.class);
@@ -531,17 +516,6 @@ public final class ActivationDocument {
                     "/packs/" + index + "/packId",
                     "duplicate_pack",
                     "The pack '" + pack.packId().value() + "' is named more than once."));
-        }
-
-        /**
-         * The project's languages.
-         *
-         * @param tokens the language tokens as written
-         * @return this builder
-         */
-        public Builder languages(Collection<String> tokens) {
-            this.languages = Optional.of(List.copyOf(tokens));
-            return this;
         }
 
         /**

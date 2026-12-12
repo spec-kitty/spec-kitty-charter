@@ -21,6 +21,7 @@ value:
       importance: null
       enablingForces: null
       resistingForces: null
+      contraindications: null
       benefits: null
       disadvantages: null
       mitigations: null

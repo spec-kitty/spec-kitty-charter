@@ -4,15 +4,15 @@ import ai.speckitty.charter.api.model.ExplicitAllowances;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.Consideration;
+import ai.speckitty.charter.kernel.domain.guidance.Considerations;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.Styleguide;
 import ai.speckitty.charter.packs.domain.Tactic;
-import ai.speckitty.charter.packs.domain.facets.FacetReference;
-import ai.speckitty.charter.packs.domain.guidance.Allowances;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
-import ai.speckitty.charter.packs.domain.guidance.Consideration;
-import ai.speckitty.charter.packs.domain.guidance.Considerations;
-import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -86,6 +86,10 @@ public final class GuidanceDtos {
                     Considerations.Section.RESISTING_FORCES,
                     ai.speckitty.charter.api.model.Considerations::getResistingForces,
                     ai.speckitty.charter.api.model.Considerations::setResistingForces),
+            new Wire(
+                    Considerations.Section.CONTRAINDICATIONS,
+                    ai.speckitty.charter.api.model.Considerations::getContraindications,
+                    ai.speckitty.charter.api.model.Considerations::setContraindications),
             new Wire(
                     Considerations.Section.BENEFITS,
                     ai.speckitty.charter.api.model.Considerations::getBenefits,

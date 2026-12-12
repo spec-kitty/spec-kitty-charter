@@ -5,13 +5,13 @@ import static ai.speckitty.charter.packs.infra.storage.YamlFields.optional;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.Consideration;
+import ai.speckitty.charter.kernel.domain.guidance.Considerations;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.PackContents.SchemaViolation;
-import ai.speckitty.charter.packs.domain.facets.FacetReference;
-import ai.speckitty.charter.packs.domain.guidance.Allowances;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
-import ai.speckitty.charter.packs.domain.guidance.Consideration;
-import ai.speckitty.charter.packs.domain.guidance.Considerations;
-import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -73,6 +73,27 @@ final class GuidanceYaml {
             }
         }
         return new Guidance(conditions, new Considerations(sections));
+    }
+
+    /**
+     * Reads the conditions alone, for a kind that carries applicability and no considerations (agent profile).
+     *
+     * @param root the artifact's mapping
+     * @return its conditions, in authored order
+     */
+    static List<ApplicabilityCondition> applicability(Map<?, ?> root) {
+        return read(root).applicability();
+    }
+
+    /**
+     * Writes the conditions alone.
+     *
+     * @param emitter the artifact's emitter
+     * @param conditions its conditions
+     * @return the emitter
+     */
+    static YamlDumpEmitter writeApplicability(YamlDumpEmitter emitter, List<ApplicabilityCondition> conditions) {
+        return write(emitter, new Guidance(conditions, Considerations.NONE));
     }
 
     private static Consideration consideration(Map<?, ?> entry) {

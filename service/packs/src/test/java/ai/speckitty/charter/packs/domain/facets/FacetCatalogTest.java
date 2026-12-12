@@ -3,6 +3,7 @@ package ai.speckitty.charter.packs.domain.facets;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.packs.domain.facets.FacetCatalog.Fault;
 import ai.speckitty.charter.packs.domain.facets.FacetCatalog.Resolution;
 import java.util.ArrayList;

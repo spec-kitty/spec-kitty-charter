@@ -5,6 +5,7 @@ import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalPack;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.domain.ClosureFault;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
@@ -15,7 +16,6 @@ import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
 import ai.speckitty.charter.packs.domain.facets.FacetId;
 import ai.speckitty.charter.packs.domain.facets.FacetUse;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -113,9 +113,6 @@ public final class FacetRules {
     /** A condition names a {@code value-scoping} facet. */
     public static final String NOT_APPLICABLE_USE = "applicability_facet_not_applicable_use";
 
-    /** A condition names a facet reserved for {@code applies_to_languages} (staging B, #712). */
-    public static final String LANGUAGE_RESERVED = "applicability_language_reserved";
-
     /**
      * One member's applicability faults (I-1 spec §1.2, §1.3, §4): each held artifact's conditions judged against the
      * closure's catalogue, a bare facet name meaning the member's own facet. A name another pack holds bare, or a pack
@@ -193,9 +190,6 @@ public final class FacetRules {
         if (facet.declaration().use() == FacetUse.VALUE_SCOPING) {
             return Optional.of(NOT_APPLICABLE_USE);
         }
-        if (facet.declaration().reservedForLanguages()) {
-            return Optional.of(LANGUAGE_RESERVED);
-        }
         if (!facet.valueIds().containsAll(condition.values())) {
             return Optional.of(VALUE_UNKNOWN);
         }
@@ -205,7 +199,6 @@ public final class FacetRules {
     private static String wording(String code, FacetCatalog.Facet facet, ApplicabilityCondition condition) {
         return switch (code) {
             case NOT_APPLICABLE_USE -> "a value-scoping facet, which no condition may name";
-            case LANGUAGE_RESERVED -> "reserved for applies_to_languages while that field carries language (#712)";
             default ->
                 "whose values do not include "
                         + condition.values().stream()
