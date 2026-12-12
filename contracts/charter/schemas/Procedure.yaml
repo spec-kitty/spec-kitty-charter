@@ -5,7 +5,7 @@ description: >-
   is authored in the pack's graph documents and read through the references read (ADR-0064).
 type: object
 additionalProperties: false
-required: [id, schemaVersion, title, description, entryCondition, exitCondition, steps, notes, applicability]
+required: [id, schemaVersion, title, description, entryCondition, exitCondition, steps, notes, applicability, considerations]
 properties:
   id:
     type: string
@@ -76,6 +76,8 @@ properties:
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
       symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml
 x-source:
   path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Procedure.java
   symbol: Procedure

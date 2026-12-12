@@ -234,7 +234,8 @@ final class ArtifactDtos {
                 toolguide.summary(),
                 toolguide.commands(),
                 toolguide.lastUpdated().orElse(null),
-                GuidanceDtos.applicability(toolguide.guidance()));
+                GuidanceDtos.applicability(toolguide.guidance()),
+                GuidanceDtos.considerations(toolguide.guidance().considerations()));
     }
 
     // ---- procedure ----------------------------------------------------------------------------------------------
@@ -249,7 +250,8 @@ final class ArtifactDtos {
                 procedure.exitCondition(),
                 procedure.steps().stream().map(ArtifactDtos::procedureStep).toList(),
                 procedure.notes().orElse(null),
-                GuidanceDtos.applicability(procedure.guidance()));
+                GuidanceDtos.applicability(procedure.guidance()),
+                GuidanceDtos.considerations(procedure.guidance().considerations()));
     }
 
     private static ProcedureStep procedureStep(ai.speckitty.charter.packs.domain.ProcedureStep step) {

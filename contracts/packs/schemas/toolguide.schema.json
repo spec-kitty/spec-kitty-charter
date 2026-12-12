@@ -56,8 +56,97 @@
       "items": {
         "$ref": "#/$defs/applicability_condition"
       },
+      "maxItems": 64,
       "title": "Applicability",
       "type": "array"
+    },
+    "considerations": {
+      "additionalProperties": false,
+      "description": "Actor-interpretable considerations (I-1, D7), in ten optional sections; a section left out is unspecified. Charter never interprets them and derives no force or suitability from them.",
+      "properties": {
+        "importance": {
+          "description": "Why the practice matters.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Importance",
+          "type": "array"
+        },
+        "enabling_forces": {
+          "description": "Influences that favour or facilitate the practice.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Enabling Forces",
+          "type": "array"
+        },
+        "resisting_forces": {
+          "description": "Influences that hinder it or diminish its benefits.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Resisting Forces",
+          "type": "array"
+        },
+        "contraindications": {
+          "description": "The author's advice to avoid or adapt the practice in particular circumstances; never an adopter's prohibition.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Contraindications",
+          "type": "array"
+        },
+        "benefits": {
+          "description": "What it is meant to bring.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Benefits",
+          "type": "array"
+        },
+        "disadvantages": {
+          "description": "What it costs or risks.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Disadvantages",
+          "type": "array"
+        },
+        "mitigations": {
+          "description": "What reduces a disadvantage or a resisting force.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Mitigations",
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why it is recommended.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Rationale",
+          "type": "array"
+        },
+        "qualifications": {
+          "description": "What it does or does not claim; failure_modes keeps what someone does wrong.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Qualifications",
+          "type": "array"
+        },
+        "alternatives": {
+          "description": "Other approaches to consider.",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        }
+      },
+      "title": "Considerations",
+      "type": "object"
     }
   },
   "required": [
@@ -90,6 +179,7 @@
         "facet": {
           "description": "The facet: bare for the pack's own facet, <pack>::<id> for a facet of a pack in its depends_on closure.",
           "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 194,
           "title": "Facet",
           "type": "string"
         },
@@ -101,6 +191,8 @@
             "type": "string",
             "title": "Value"
           },
+          "minItems": 1,
+          "maxItems": 256,
           "title": "Any Of",
           "type": "array"
         },
@@ -112,6 +204,8 @@
             "type": "string",
             "title": "Value"
           },
+          "minItems": 1,
+          "maxItems": 256,
           "title": "None Of",
           "type": "array"
         }
@@ -120,6 +214,61 @@
         "facet"
       ],
       "title": "Applicability Condition",
+      "type": "object"
+    },
+    "consideration": {
+      "additionalProperties": false,
+      "description": "One actor-interpretable statement (D7). Charter serves it and never interprets it.",
+      "properties": {
+        "text": {
+          "description": "The statement.",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "basis": {
+          "description": "Where it comes from: source-stated, current (the author's current practice) or derived (not confirmed by the author).",
+          "enum": [
+            "source-stated",
+            "current",
+            "derived"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "ref": {
+          "description": "The source it cites.",
+          "title": "Ref",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string",
+          "description": "The id other entries of the block refer to it by.",
+          "title": "Id"
+        },
+        "addresses": {
+          "description": "On a mitigation: the ids of the disadvantages or resisting forces it addresses.",
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string",
+            "title": "Id"
+          },
+          "title": "Addresses",
+          "type": "array"
+        },
+        "artefact": {
+          "description": "On an alternative: the artifact it names.",
+          "title": "Artefact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Consideration",
       "type": "object"
     }
   }

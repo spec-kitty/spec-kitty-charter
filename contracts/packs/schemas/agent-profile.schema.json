@@ -314,6 +314,7 @@
         "facet": {
           "description": "The facet: bare for the pack's own facet, <pack>::<id> for a facet of a pack in its depends_on closure.",
           "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 194,
           "title": "Facet",
           "type": "string"
         },
@@ -325,6 +326,8 @@
             "type": "string",
             "title": "Value"
           },
+          "minItems": 1,
+          "maxItems": 256,
           "title": "Any Of",
           "type": "array"
         },
@@ -336,6 +339,8 @@
             "type": "string",
             "title": "Value"
           },
+          "minItems": 1,
+          "maxItems": 256,
           "title": "None Of",
           "type": "array"
         }
@@ -557,6 +562,7 @@
       "items": {
         "$ref": "#/$defs/applicability_condition"
       },
+      "maxItems": 64,
       "title": "Applicability",
       "type": "array"
     }

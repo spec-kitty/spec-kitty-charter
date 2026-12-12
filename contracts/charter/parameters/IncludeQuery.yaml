@@ -2,8 +2,9 @@ name: include
 in: query
 required: false
 description: >-
-  What the read serves beyond its default body (I-1): considerations serves each tactic, directive and styleguide
-  item's considerations, and a directive item's explicitAllowances. Left out, neither is served.
+  What the read serves beyond its default body (I-1): considerations serves each tactic, directive, styleguide,
+  toolguide and procedure item's considerations, and a directive item's explicitAllowances. Left out, neither is
+  served.
 schema:
   type: string
   enum: [considerations]

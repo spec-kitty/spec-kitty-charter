@@ -123,3 +123,5 @@ properties:
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
       symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml

@@ -6,7 +6,10 @@
   force.
   - **Language is a facet:** `appliesToLanguages` is removed from `Tactic`, `Styleguide`, `Toolguide`, `Procedure`,
     `AgentProfile` and the styleguide and toolguide registrations; each, and `Directive`, carries `applicability`, a
-    list of `{facet, mode, values}` conditions over pack-declared facets (`<pack>::language` among them).
+    list of `{facet, mode, values}` conditions over pack-declared facets (`<pack>::language` among them), each naming
+    one to 256 values. A facet declares a required `use`, `applicability` or `value-scoping`: a registration that
+    writes a condition on a `value-scoping` facet is 422 `validation_failed`, violation
+    `applicability_facet_not_applicable_use`.
     `ActivationConfig.languages` is removed: a write that sends it is 422 `validation_failed`, violation
     `removed_member` naming `environment.facts`, and a stored document that carries it is 422 `activation_invalid`,
     `removed_member` at `/languages`. The language filter goes with it: `languageFiltered` is removed from
@@ -19,7 +22,8 @@
     fact the closure cannot resolve is 422 `validation_failed` (`environment_facet_unknown`,
     `environment_value_unknown`, `environment_facet_ambiguous`, `environment_value_cardinality`).
   - **Guidance:** tactics, directives, styleguides, toolguides and procedures carry `considerations` (ten nullable
-    sections, `contraindications` among them); a directive's `explicitAllowances` is
+    sections, `contraindications` among them), and the directive, styleguide and toolguide registrations take them; a
+    directive's `explicitAllowances` is
     `{state, allowances, note, ref}`, `state` telling declared from none declared.
   - **Tags:** the effective-read tag domain is v5 and digests the `env` and `include` lens, so every cached tag
     changes once.
