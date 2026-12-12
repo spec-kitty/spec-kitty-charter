@@ -98,6 +98,16 @@ public class RefusalHandler {
             "applyActivationPreset");
 
     /**
+     * The activation writes that can propose the packs an activation builds on: the create and the replace (#722). When
+     * the request changes those packs and they do not compose, the refusal is marked as proposed by the request, and
+     * these answer the composition codes, and the two codes of a closure's layer merge, as 422, as a registration does:
+     * the request asked for what does not compose. Unmarked, they keep the codes' own status (500): the configured
+     * packs stopped composing under a document the request did not change. The contract's {@code x-refusal} states it
+     * as the operation's {@code status}, 422, with an {@code otherwise} of 500.
+     */
+    private static final Set<String> PROPOSING_WRITES = Set.of("createActivation", "replaceActivation");
+
+    /**
      * The refusal codes an operation answers with a status other than the code's own, by the operation's
      * {@code operationId} (the name of its controller method): the {@code operations} map of the code's entry in the
      * contract's {@code x-refusal}, which the contract scenarios hold this table to. A refused registration, and each
@@ -120,7 +130,8 @@ public class RefusalHandler {
         relationshipWrite.putAll(impactCheckedStatusCodes());
         relationshipWrite.put(RefusalCode.PROMPT_FRAGMENT_INVALID, HttpStatus.UNPROCESSABLE_CONTENT);
         byOperation.put("putPackRelationship", Map.copyOf(relationshipWrite));
-        // An activation write keeps the composition codes' own status (500): only the slot check judges the document.
+        // An activation write keeps the composition codes' own status (500), but for a create or replace that proposed
+        // the packs (statusOf, PROPOSING_WRITES, #722); the slot check judges the document.
         ACTIVATION_WRITES.forEach(operation ->
                 byOperation.put(operation, Map.of(RefusalCode.PROMPT_SLOT_MISSING, HttpStatus.UNPROCESSABLE_CONTENT)));
         return Map.copyOf(byOperation);
@@ -195,7 +206,7 @@ public class RefusalHandler {
         } else if (refusal.code() == RefusalCode.INTERNAL_ERROR) {
             // A fault of the service itself: the trail keeps the stack trace.
             LOGGER.error("Server refusal " + refusal.code().token(), refusal);
-        } else if (statusOf(refusal.code(), operation).is5xxServerError()) {
+        } else if (statusOf(refusal, operation).is5xxServerError()) {
             // The configured packs are broken, not the service: an unreadable pack, a graph that cannot be read or the
             // pack composition. The code, the detail and the packs say what to fix; a stack trace would say nothing.
             LOGGER.warn("Refusal " + refusal.code().token() + ": " + refusal.getMessage() + packsOf(refusal));
@@ -321,7 +332,7 @@ public class RefusalHandler {
 
     private static ResponseEntity<CharterRefusal> respond(
             ai.speckitty.charter.kernel.domain.CharterRefusal refusal, @Nullable String operation) {
-        HttpStatus status = statusOf(refusal.code(), operation);
+        HttpStatus status = statusOf(refusal, operation);
         CharterRefusal body = new CharterRefusal(
                 title(refusal.code()),
                 status.value(),
@@ -351,7 +362,27 @@ public class RefusalHandler {
      * included: the request is fine and the configured packs are not. An operation that declares
      * another status for a code in the per-operation statuses of the contract's x-refusal ({@link #STATUS_BY_OPERATION})
      * answers that one. The {@code 412}/{@code 428} preconditions are not refusal codes: {@link #precondition} answers
-     * those as plain problem bodies.
+     * those as plain problem bodies. A refusal marked as proposed by the request answers its composition code 422 on the
+     * create and the replace ({@link #PROPOSING_WRITES}, #722).
+     *
+     * @param refusal the refusal
+     * @param operation the id of the operation that raised it, when known
+     * @return its HTTP status
+     */
+    private static HttpStatus statusOf(
+            ai.speckitty.charter.kernel.domain.CharterRefusal refusal, @Nullable String operation) {
+        if (refusal.isProposedByTheRequest()
+                && operation != null
+                && PROPOSING_WRITES.contains(operation)
+                && impactCheckedStatusCodes().containsKey(refusal.code())) {
+            return HttpStatus.UNPROCESSABLE_CONTENT;
+        }
+        return statusOf(refusal.code(), operation);
+    }
+
+    /**
+     * The HTTP status of a code on an operation: the operation's own, when the contract's {@code x-refusal} declares one
+     * ({@link #STATUS_BY_OPERATION}), else the code's.
      *
      * @param code the refusal code
      * @param operation the id of the operation that raised it, when known

@@ -25,6 +25,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -151,7 +152,12 @@ public class ActivationService {
      */
     public StoredActivation create(ActivationDocument.Built built) {
         return coordination.exclusively(() -> {
-            ActivationDocument document = checked(built);
+            ActivationDocument document;
+            try {
+                document = checked(built);
+            } catch (CharterRefusal refusal) {
+                throw attributed(refusal, built.document(), Optional.empty());
+            }
             ActivationId id = mint.mint();
             return repository
                     .create(id, document)
@@ -189,14 +195,34 @@ public class ActivationService {
             ActivationId id, ActivationDocument.Built built, @Nullable String ifMatch, @Nullable String ifNoneMatch) {
         return coordination.exclusively(() -> {
             Expected expected = expectedOf(id, preconditionOf(ifMatch, ifNoneMatch));
-            PacksSession session = packs.session(packIdsOf(built.document()));
-            ActivationDocument.Built normalized = DocumentRules.normalize(built, session.snapshot());
-            return switch (expected) {
-                case Expected.Absent() -> created(id, normalized, session).orElseThrow(() -> stale(id));
-                case Expected.At(StoredActivation matched) ->
-                    replaced(matched, normalized, session).orElseThrow(() -> stale(null));
-                case Expected.Latest() -> latest(id, normalized, session);
-            };
+            try {
+                PacksSession session = packs.session(packIdsOf(built.document()));
+                ActivationDocument.Built normalized = DocumentRules.normalize(built, session.snapshot());
+                return switch (expected) {
+                    case Expected.Absent() -> created(id, normalized, session).orElseThrow(() -> stale(id));
+                    case Expected.At(StoredActivation matched) ->
+                        replaced(matched, normalized, session).orElseThrow(() -> stale(null));
+                    case Expected.Latest() -> latest(id, normalized, session);
+                };
+            } catch (CharterRefusal refusal) {
+                // Judged against the document the write replaces: none for a create, the matched one under If-Match,
+                // and without a validator the one stored now.
+                Optional<ActivationDocument> replaced;
+                switch (expected) {
+                    case Expected.Absent() -> replaced = Optional.empty();
+                    case Expected.At(StoredActivation matched) -> replaced = Optional.of(matched.document());
+                    case Expected.Latest() -> {
+                        try {
+                            replaced = repository.find(id).map(StoredActivation::document);
+                        } catch (RuntimeException unreadable) {
+                            // The refusal stays the packs' fault rather than hidden behind the read's own fault.
+                            refusal.addSuppressed(unreadable);
+                            throw refusal;
+                        }
+                    }
+                }
+                throw attributed(refusal, built.document(), replaced);
+            }
         });
     }
 
@@ -317,6 +343,23 @@ public class ActivationService {
         });
         session.requireComposable(EffectiveSet.queryOf(normalized.document()));
         return normalized.document();
+    }
+
+    /**
+     * A write's refusal, marked as the request's fault when the write names packs other than those the activation builds
+     * on (#722): a create that names packs, or a replace that names packs other than the stored document's. Whatever
+     * those packs then refuse, the request proposed it. A write that names no packs (its closure is every configured
+     * pack, which the request did not choose, until C-1's "nothing named" default is ruled), and a replace that keeps
+     * the stored packs, leave the refusal the configured packs' fault. Only the set of pack ids counts: a change of
+     * version pin alone is deliberately not a proposal of other packs.
+     */
+    static CharterRefusal attributed(
+            CharterRefusal refusal, ActivationDocument requested, Optional<ActivationDocument> replaced) {
+        Optional<Set<PackIdentifier>> asked = requested.packIds().map(Set::copyOf);
+        boolean proposes = asked.isPresent()
+                && (replaced.isEmpty()
+                        || !asked.equals(replaced.orElseThrow().packIds().map(Set::copyOf)));
+        return proposes ? refusal.proposedByTheRequest() : refusal;
     }
 
     private static Optional<List<PackIdentifier>> packIdsOf(ActivationDocument document) {
