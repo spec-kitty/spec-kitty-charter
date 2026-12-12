@@ -53,9 +53,10 @@ session picks them up.
 | `maven-central.storage-download.googleapis.com` | Google's Maven Central mirror, used by the optional mirror below to avoid HTTP 429 |
 | `spec-kitty.github.io` | The Spec Kitty org docsites (this repository's docsite and the others) |
 
-The npm and PyPI registries the docs checks use (`npm ci --prefix tools/docs-lint` for cspell and markdownlint-cli2, `pip`) are
-covered by **Allow package managers**. The docsite build itself (`cd site && npm ci`) also needs a
-token for `npm.pkg.github.com`; it runs in CI, and a cloud session does not need it.
+The npm and PyPI registries the docs checks use (`npm ci --ignore-scripts --prefix tools/docs-lint`
+for cspell and markdownlint-cli2, `pip`) are covered by **Allow package managers**. The docsite build
+itself (`cd site && npm ci`) also needs a token for `npm.pkg.github.com`; it runs in CI, and a cloud
+session does not need it.
 
 The steps for network access are at
 [cloud environments: network access](https://code.claude.com/docs/en/cloud-environments#network-access).

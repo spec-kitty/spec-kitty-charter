@@ -767,8 +767,9 @@ Two more pins keep tools outside the Gradle graph verified
   (`https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256`, also listed on
   `https://gradle.org/release-checksums/`), check that the two agree, and change it with `distributionUrl`.
 - **The docs lint tools.** cspell and markdownlint-cli2 install from `tools/docs-lint/package-lock.json`, which
-  records each package's integrity hash; `npm ci` refuses a mismatch. Bump them with
-  `npm install --package-lock-only --ignore-scripts` in that directory and review the lockfile diff.
+  records each package's integrity hash; `npm ci` refuses a mismatch. Bump one in that directory with
+  `npm install --save-exact --package-lock-only --ignore-scripts cspell@<version>` (or `markdownlint-cli2@<version>`),
+  which updates `package.json` and the lockfile together, and review the lockfile diff.
 
 A module that is not a Spring module may still import the Spring Boot BOM as a platform, to
 pin a transitive dependency to the version the service uses. `packs` does this for
