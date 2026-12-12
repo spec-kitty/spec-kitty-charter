@@ -243,11 +243,12 @@ addresses?, artefact?}`:
 | `importance` | The author's statement of why the item matters and how it was designed to be used, for example "a prompt to pause and reassess, not a gate". It is meaning, not force (DIRECTIVE_056: "Distinguish the importance of an expectation from the appropriate consequence of deviation") |
 | `enabling_forces` | Favourable circumstances |
 | `resisting_forces` | Unfavourable circumstances |
+| `contraindications` | The author's advice to avoid or adapt the practice in a named circumstance: a reason to avoid, not a prohibition (added after the K4 design transfer, wayfinder `2ae3c03`) |
 | `benefits` | What applying it well gains |
 | `disadvantages` | Costs and unintended effects of applying it *well* |
 | `mitigations` | How to reduce disadvantages or work under resisting forces, linked by `addresses` |
 | `rationale` | Why it works, and the trade-off it makes |
-| `qualifications` | Limits and clarifications of the claim itself: where the author says the practice needs adapting or is often misread, for example PPP's "Criticism & Clarifications" |
+| `qualifications` | Corrections of what the practice claims or permits: where it is often misread. PPP's "Criticism & Clarifications" splits four ways (E3): corrections of meaning are qualifications, preconditions are enabling forces, advice to avoid or adapt is a contraindication, and wrong behaviour is a failure mode |
 | `alternatives` | Other approaches and the circumstances that favour each |
 
 `failure_modes` stays a separate field, for applying it *wrongly*. Exceptions stay in the force model
@@ -370,8 +371,9 @@ envelope, the inapplicable listing and the order. It excludes the `ETag` and the
 
 - **AC-2.1** With a stated `activity: exploration` and `regime: [safety-critical]`, `safe-to-fail-experiment` is applicable.
   A resisting force is not a prohibition.
-- **AC-2.2** The answer serves the resisting force "cannot absorb repeated failures" and the mitigation "adapt with
-  simulations or sandboxes". The mitigation's `addresses` names the force's `id`.
+- **AC-2.2** The answer serves the contraindication "cannot absorb repeated failures: adapt the pattern with
+  simulations or sandboxes", as the author's advice to adapt, not as a prohibition. A mitigation elsewhere names
+  what it reduces by `addresses`.
 - **AC-2.3** An org directive, `NO_EXPERIMENTS_ON_CERTIFIED_SYSTEMS`, has force `binding` and `applicability: [{facet:
   regime, any_of: [safety-critical]}]`.
   - With the established fact `regime: [safety-critical]`, it is applicable and binding.

@@ -78,8 +78,8 @@ considerations:
     - { id: rf-long-term, text: "Long-term projects where scalability and extensibility are major concerns", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Deterrents" }
     - { text: "Unclear requirements, likely to change significantly", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Deterrents" }
     - { text: "Changes that calcify quickly (public API, schema, wire format) may justify a small upfront investment", basis: current, ref: "open-packs@4f61fe7 reversibility step" }
-  qualifications:
-    - { id: q-regulated, text: "Safety-critical or highly regulated domains may need more upfront investment; adapt the heuristic to compliance or risk thresholds",
+  contraindications:          # advice to adapt in a named circumstance; not a prohibition
+    - { id: ci-regulated, text: "Teams in safety-critical or highly regulated domains may need more upfront investment: adapt the heuristic to compliance or risk thresholds",
         basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Criticism" }
   disadvantages:
     - { id: dr-debt, text: "Consistent under-design accumulates technical debt when new requirements emerge", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Consequences" }
@@ -87,7 +87,7 @@ considerations:
   mitigations:
     - { text: "Regular reviews and refactoring", basis: source-stated, ref: "PPP@fbffe04", addresses: [dr-debt] }
     - { text: "Future-proofing guidelines for when to anticipate needs; adapt the heuristic to compliance or risk thresholds",
-        basis: source-stated, ref: "PPP@fbffe04", addresses: [rf-long-term, q-regulated] }
+        basis: source-stated, ref: "PPP@fbffe04", addresses: [rf-long-term] }
   rationale:
     - { text: "Present simplicity against future flexibility; reversibility decides it", basis: current }
 failure_modes:
@@ -112,14 +112,12 @@ applicability:
 considerations:
   enabling_forces:
     - { text: "An environment where failure is not punished", basis: source-stated, ref: "PPP@fbffe04 safe_to_fail#Enablers" }
+  contraindications:          # advice to avoid or adapt; not a prohibition
+    - { id: ci-domain, text: "Some domains (safety-critical, regulatory) cannot absorb repeated failures: adapt the pattern with simulations or sandboxes",
+        basis: source-stated, ref: "PPP@fbffe04 safe_to_fail#Criticism; spec-kitty@623057f9 safe-to-fail-experiment.import.yaml" }
   resisting_forces:
-    - { id: rf-domain, text: "Some domains (safety-critical, regulatory) cannot absorb repeated failures", basis: source-stated,
-        ref: "PPP@fbffe04 safe_to_fail#Criticism; spec-kitty@623057f9 safe-to-fail-experiment.import.yaml" }
     - { text: "The environment prioritises optics over results, punishing failure", basis: source-stated, ref: "PPP@fbffe04 safe_to_fail#Deterrents" }
     - { text: "An expert in the subject is present", basis: source-stated, ref: "PPP@fbffe04 safe_to_fail#Deterrents" }
-  mitigations:
-    - { text: "Adapt the experiment with simulations or sandboxes instead of the real system", basis: source-stated,
-        ref: "PPP@fbffe04 safe_to_fail#Criticism", addresses: [rf-domain] }
   disadvantages:
     - { text: "No immediate results; increased resource consumption", basis: source-stated, ref: "PPP@fbffe04 safe_to_fail#Consequences" }
   alternatives:
@@ -139,7 +137,7 @@ applicability:
 
 | Established facts (activation) | Request | `safe-to-fail-experiment` | `NO_EXPERIMENTS_ON_CERTIFIED_SYSTEMS` | Actor |
 | --- | --- | --- | --- | --- |
-| `regime: [safety-critical]` | `activity: exploration` | applicable, advisory; serves `rf-domain` and its sandbox mitigation | **applicable, binding** | How to run the experiment within the obligation, and whether it is worth running |
+| `regime: [safety-critical]` | `activity: exploration` | applicable, advisory; serves the contraindication `ci-domain` (adapt with simulations or sandboxes) | **applicable, binding** | How to run the experiment within the obligation, and whether it is worth running |
 | `regime: [commercial]` | `activity: exploration` | applicable | **inapplicable obligation** (not an exemption): `regime`, stated `commercial`, origin `established` | Weighing the served forces |
 | (none) | `activity: exploration, regime: [commercial]` | applicable | **inapplicable obligation**: `regime`, stated `commercial`, origin `request`, class `supplement`. Auditable if the fact was false | Whether the stated fact is accurate |
 | `regime: [safety-critical]` | `activity: exploration, regime: [commercial]` | applicable | **applicable, binding**; the request's `commercial` is reported as a **contradiction** and not used (recommended default, D2 mechanism open) | Resolving the contradiction |
