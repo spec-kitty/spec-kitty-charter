@@ -98,12 +98,13 @@ public class ArtifactController implements ArtifactsApi {
 
     @Override
     public ResponseEntity<Artifact> getPackArtifact(String packId, String kind, String artifactId) {
-        var verified = reads.item(new PackIdentifier(packId), kind, artifactId);
+        var verified = reads.itemWithNode(new PackIdentifier(packId), kind, artifactId);
         ResponseEntity.BodyBuilder answer =
                 ResponseEntity.ok().headers(CharterHeaders.fingerprint(verified.fingerprint()));
-        answer.eTag(verified.value().revision().token());
+        answer.eTag(verified.value().item().revision().token());
         return answer.body(ArtifactDtos.artifact(
-                verified.value(), guides, ArtifactDtos.itemLinks(kind, packId, artifactId, links)));
+                        verified.value().item(), guides, ArtifactDtos.itemLinks(kind, packId, artifactId, links))
+                .node(ArtifactDtos.node(verified.value().node())));
     }
 
     @Override
@@ -148,6 +149,7 @@ public class ArtifactController implements ArtifactsApi {
                         holder.configured().id().value(),
                         holder.descriptor().packId(),
                         holder.descriptor().name())));
+        wire.setNode(ArtifactDtos.node(reference.node()));
         return wire;
     }
 

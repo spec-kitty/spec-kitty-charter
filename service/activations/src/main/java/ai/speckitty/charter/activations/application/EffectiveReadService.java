@@ -1300,7 +1300,8 @@ public class EffectiveReadService {
                 inSet(byRef, ref),
                 resolution.map(ProfileResolution::profile).orElse(read.artifact()),
                 resolution.flatMap(
-                        resolved -> read.governance().map(governance -> governed(governance, resolved, byRef, set))));
+                        resolved -> read.governance().map(governance -> governed(governance, resolved, byRef, set))),
+                read.node());
     }
 
     /**

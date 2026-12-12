@@ -74,7 +74,7 @@ public final class ActivationsArtifacts implements ActivationArtifacts, Activati
                 effective.artifact(new ActivationId(activationId), ArtifactKind.SKILL, skillId, 0, ifNoneMatch),
                 answer -> new SkillWinner(
                         scope(answer.stored(), answer.governanceFingerprint(), answer.sourceFingerprint()),
-                        facts(answer.winner()),
+                        facts(answer),
                         answer.artifact()));
     }
 
@@ -86,7 +86,7 @@ public final class ActivationsArtifacts implements ActivationArtifacts, Activati
                         new ActivationId(activationId), ArtifactKind.ROUTING_CATALOG, catalogId, 0, ifNoneMatch),
                 answer -> new ActivationRoutingCatalogs.CatalogWinner(
                         scope(answer.stored(), answer.governanceFingerprint(), answer.sourceFingerprint()),
-                        facts(answer.winner()),
+                        facts(answer),
                         answer.artifact()));
     }
 
@@ -142,7 +142,7 @@ public final class ActivationsArtifacts implements ActivationArtifacts, Activati
     private static GlossaryWinner glossaryWinner(EffectiveArtifactAnswer answer) {
         return new GlossaryWinner(
                 scope(answer.stored(), answer.governanceFingerprint(), answer.sourceFingerprint()),
-                facts(answer.winner()),
+                facts(answer),
                 answer.artifact());
     }
 
@@ -162,6 +162,19 @@ public final class ActivationsArtifacts implements ActivationArtifacts, Activati
                 new PackIdentifier(winner.packId()),
                 winner.level(),
                 winner.policy().token());
+    }
+
+    private static Facts facts(EffectiveArtifactAnswer answer) {
+        Facts facts = facts(answer.winner());
+        return new Facts(
+                facts.held(),
+                facts.state(),
+                facts.required(),
+                facts.reason(),
+                facts.satisfiedBy(),
+                facts.suggestion(),
+                answer.node().provenance(),
+                answer.node().tags());
     }
 
     private static Facts facts(EffectiveArtifact artifact) {

@@ -12,6 +12,8 @@ import ai.speckitty.charter.packs.domain.ConfiguredPack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
+import ai.speckitty.charter.packs.domain.PackNode;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PerPackPolicy;
@@ -62,7 +64,10 @@ public final class ClosureQueries {
      * effective agent profile with, when it has one.
      */
     private record Stores(
-            PackRepository packs, PackCompanionFiles companions, Optional<ProfileEnhancementGateway> profiles) {}
+            PackRepository packs,
+            PackCompanionFiles companions,
+            Optional<ProfileEnhancementGateway> profiles,
+            PackNodeRepository nodes) {}
 
     /**
      * Queries over the offering's compose, whose views read no winner entity.
@@ -91,7 +96,7 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions) {
-        this(offering, catalog, read, packs, companions, Optional.empty());
+        this(offering, catalog, read, packs, companions, Optional.empty(), (pack, urn) -> PackNode.NONE);
     }
 
     /**
@@ -103,6 +108,8 @@ public final class ClosureQueries {
      * @param packs the port a view reads the entity of a winning artifact through ({@link ClosureView#effectiveArtifact})
      * @param companions the port a view reads the stored prompt of a step through
      * @param profiles the profile enhancement merge and inheritance (rulings D5 to D7)
+     * @param nodes the port a view reads the provenance and tags of a winner's node through
+     *     ({@link ClosureView#effectiveArtifact})
      */
     @Autowired
     public ClosureQueries(
@@ -111,8 +118,16 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            ProfileEnhancementGateway profiles) {
-        this(offering, catalog, read, packs, companions, Optional.of(Objects.requireNonNull(profiles, "profiles")));
+            ProfileEnhancementGateway profiles,
+            PackNodeRepository nodes) {
+        this(
+                offering,
+                catalog,
+                read,
+                packs,
+                companions,
+                Optional.of(Objects.requireNonNull(profiles, "profiles")),
+                Objects.requireNonNull(nodes, "nodes"));
     }
 
     private ClosureQueries(
@@ -121,7 +136,8 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            Optional<ProfileEnhancementGateway> profiles) {
+            Optional<ProfileEnhancementGateway> profiles,
+            PackNodeRepository nodes) {
         this(
                 offering,
                 catalog,
@@ -129,7 +145,8 @@ public final class ClosureQueries {
                 Optional.of(new Stores(
                         Objects.requireNonNull(packs, "packs"),
                         Objects.requireNonNull(companions, "companions"),
-                        profiles)));
+                        profiles,
+                        nodes)));
     }
 
     private ClosureQueries(
@@ -268,7 +285,15 @@ public final class ClosureQueries {
         PackRepository repository = stores.get().packs();
         PackCompanionFiles companions = stores.get().companions();
         Optional<ProfileEnhancementGateway> profiles = stores.get().profiles();
+        PackNodeRepository nodes = stores.get().nodes();
         return new ClosureView.WinnerSource() {
+            @Override
+            public PackNode node(PackIdentifier pack, Urn urn) {
+                PackNode node = nodes.node(pack, urn);
+                checkUnchanged(closure, closureFingerprint);
+                return node;
+            }
+
             @Override
             public Optional<ProfileEnhancementGateway> profileMerge() {
                 return profiles;

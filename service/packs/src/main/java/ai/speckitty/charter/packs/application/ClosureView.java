@@ -28,6 +28,7 @@ import ai.speckitty.charter.packs.domain.MutabilityLevel;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
+import ai.speckitty.charter.packs.domain.PackNode;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PerPackPolicy;
 import ai.speckitty.charter.packs.domain.Preset;
@@ -299,6 +300,18 @@ public record ClosureView(
         }
 
         /**
+         * Reads the provenance and tags one pack's graph documents declare for a node (ADR-0045 decision 3), served on
+         * the effective read of an artifact from the pack that holds the version in force.
+         *
+         * @param pack the configured pack that holds the version in force
+         * @param urn the node's bare URN
+         * @return the node's provenance and tags; {@link PackNode#NONE} for a source that reads no graph document
+         */
+        default PackNode node(PackIdentifier pack, Urn urn) {
+            return PackNode.NONE;
+        }
+
+        /**
          * A source for a view built without the closure's packs: it has nothing to read from, so a read is a wiring fault
          * ({@link IllegalStateException}), never an unreadable pack.
          *
@@ -342,7 +355,7 @@ public record ClosureView(
      * @param governance the profile's governance under the activation; empty for every kind but {@code agent_profile}
      */
     public record EffectiveArtifactView(
-            CharterArtifact artifact, Holder holder, Optional<ProfileGovernance.Governance> governance) {
+            CharterArtifact artifact, Holder holder, Optional<ProfileGovernance.Governance> governance, PackNode node) {
 
         /**
          * Checks the fields.
@@ -350,11 +363,13 @@ public record ClosureView(
          * @param artifact the winning entity
          * @param holder the holding pack
          * @param governance the profile's governance
+         * @param node the provenance and tags the holding pack's graph documents declare for the winner's node
          */
         public EffectiveArtifactView {
             Objects.requireNonNull(artifact, "artifact");
             Objects.requireNonNull(holder, "holder");
             Objects.requireNonNull(governance, "governance");
+            Objects.requireNonNull(node, "node");
         }
     }
 
@@ -808,7 +823,11 @@ public record ClosureView(
         Optional<ProfileGovernance.Governance> governance = kind == ArtifactKind.AGENT_PROFILE
                 ? Optional.of(governance(won.urn(), depth, states))
                 : Optional.empty();
-        return Optional.of(new EffectiveArtifactView(artifact, new Holder(won.packId(), won.level()), governance));
+        return Optional.of(new EffectiveArtifactView(
+                artifact,
+                new Holder(won.packId(), won.level()),
+                governance,
+                mergeInputs.winners().node(won.packId(), won.urn())));
     }
 
     /**

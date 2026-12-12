@@ -305,6 +305,8 @@ public interface ActivationArtifacts {
      * @param satisfiedBy every override that satisfies its requirement, in the order the resolution gives; empty when
      *     none does
      * @param suggestion the words of the edge that suggests it, when it is a suggestion
+     * @param provenance the provenance the holding pack's graph documents declare for its node; empty when none
+     * @param tags the tags they declare for it, in written order; empty when none
      */
     record Facts(
             Held held,
@@ -312,7 +314,9 @@ public interface ActivationArtifacts {
             boolean required,
             String reason,
             List<Urn> satisfiedBy,
-            Optional<Words> suggestion) {
+            Optional<Words> suggestion,
+            Optional<String> provenance,
+            List<String> tags) {
 
         /**
          * Checks the fields.
@@ -323,6 +327,8 @@ public interface ActivationArtifacts {
          * @param reason the reason
          * @param satisfiedBy the satisfying overrides
          * @param suggestion the suggestion's words
+         * @param provenance the node's provenance
+         * @param tags the node's tags
          */
         public Facts {
             Objects.requireNonNull(held, "held");
@@ -330,6 +336,28 @@ public interface ActivationArtifacts {
             Objects.requireNonNull(reason, "reason");
             satisfiedBy = List.copyOf(Objects.requireNonNull(satisfiedBy, "satisfiedBy"));
             Objects.requireNonNull(suggestion, "suggestion");
+            Objects.requireNonNull(provenance, "provenance");
+            tags = List.copyOf(Objects.requireNonNull(tags, "tags"));
+        }
+
+        /**
+         * The facts of a winner whose node declares nothing.
+         *
+         * @param held the winner
+         * @param state the state
+         * @param required the required flag
+         * @param reason the reason
+         * @param satisfiedBy the satisfying overrides
+         * @param suggestion the suggestion's words
+         */
+        public Facts(
+                Held held,
+                String state,
+                boolean required,
+                String reason,
+                List<Urn> satisfiedBy,
+                Optional<Words> suggestion) {
+            this(held, state, required, reason, satisfiedBy, suggestion, Optional.empty(), List.of());
         }
     }
 

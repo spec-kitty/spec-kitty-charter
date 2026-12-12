@@ -124,6 +124,7 @@ public class EffectiveGlossaryBodies {
                     facts.satisfiedBy().stream().map(EffectiveBodies::reference).toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
+        wire.setNode(EffectiveBodies.node(facts.provenance(), facts.tags()));
         return wire;
     }
 
@@ -162,6 +163,7 @@ public class EffectiveGlossaryBodies {
                     facts.satisfiedBy().stream().map(EffectiveBodies::reference).toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
+        wire.setNode(EffectiveBodies.node(facts.provenance(), facts.tags()));
         return wire;
     }
 

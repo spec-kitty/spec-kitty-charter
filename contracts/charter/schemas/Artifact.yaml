@@ -107,3 +107,5 @@ properties:
       rule: The pack-scoped governance walk of the profile over the pack's composed depends_on closure.
       inputs:
         - schemas/PackGovernanceEntry.yaml
+  node:
+    $ref: ArtifactNode.yaml

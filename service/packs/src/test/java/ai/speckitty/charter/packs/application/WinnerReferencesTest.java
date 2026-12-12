@@ -30,7 +30,8 @@ class WinnerReferencesTest {
             PackQualifiedReference.parse("tactic:T"),
             RelationType.REQUIRES,
             Optional.empty(),
-            new Urn(NodeKind.TACTIC, "T"));
+            new Urn(NodeKind.TACTIC, "T"),
+            ai.speckitty.charter.packs.domain.PackNode.NONE);
 
     private final List<String> asked = new ArrayList<>();
 

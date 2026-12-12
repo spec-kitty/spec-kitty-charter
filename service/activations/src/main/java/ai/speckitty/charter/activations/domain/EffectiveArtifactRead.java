@@ -15,9 +15,14 @@ import java.util.Optional;
  * @param packId the configured identifier of the pack that holds the version in force
  * @param level the level of that pack
  * @param governance the profile's governance under the activation; empty for every kind but {@code agent_profile}
+ * @param node what the holding pack's graph documents declare for the winner's node
  */
 public record EffectiveArtifactRead(
-        CharterArtifact artifact, String packId, PackLevel level, Optional<GovernanceFacts> governance) {
+        CharterArtifact artifact,
+        String packId,
+        PackLevel level,
+        Optional<GovernanceFacts> governance,
+        ArtifactNodeFacts node) {
 
     /**
      * Checks the fields.
@@ -26,11 +31,26 @@ public record EffectiveArtifactRead(
      * @param packId the holding pack
      * @param level its level
      * @param governance the governance
+     * @param node the winner's node
      */
     public EffectiveArtifactRead {
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(packId, "packId");
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(governance, "governance");
+        Objects.requireNonNull(node, "node");
+    }
+
+    /**
+     * A winner whose node declares nothing, or a read that serves no node.
+     *
+     * @param artifact the winning entity
+     * @param packId the holding pack
+     * @param level its level
+     * @param governance the governance
+     */
+    public EffectiveArtifactRead(
+            CharterArtifact artifact, String packId, PackLevel level, Optional<GovernanceFacts> governance) {
+        this(artifact, packId, level, governance, ArtifactNodeFacts.NONE);
     }
 }

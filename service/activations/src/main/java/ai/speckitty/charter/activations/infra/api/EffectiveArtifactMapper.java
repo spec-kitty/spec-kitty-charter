@@ -2,6 +2,7 @@ package ai.speckitty.charter.activations.infra.api;
 
 import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
+import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.Link;
@@ -74,6 +75,14 @@ public class EffectiveArtifactMapper {
             suggestion.reason().ifPresent(carrier::setReason);
             wire.setSuggestion(carrier);
         });
+        if (!answer.node().isEmpty()) {
+            ArtifactNode node = new ArtifactNode();
+            answer.node().provenance().ifPresent(node::setProvenance);
+            if (!answer.node().tags().isEmpty()) {
+                node.setTags(answer.node().tags());
+            }
+            wire.setNode(node);
+        }
         return wire;
     }
 

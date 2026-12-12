@@ -6,6 +6,7 @@ import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RelationType;
+import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import ai.speckitty.charter.missions.domain.MissionStep;
 import ai.speckitty.charter.missions.domain.MissionType;
@@ -27,6 +28,8 @@ import ai.speckitty.charter.packs.domain.PackDocumentRepository;
 import ai.speckitty.charter.packs.domain.PackDocumentText;
 import ai.speckitty.charter.packs.domain.PackEdge;
 import ai.speckitty.charter.packs.domain.PackEdgeRepository;
+import ai.speckitty.charter.packs.domain.PackNode;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
@@ -92,6 +95,7 @@ public final class DomainRepositoryService
                 PackCatalogRepository,
                 PackArtifactRepository,
                 PackEdgeRepository,
+                PackNodeRepository,
                 PackRepository,
                 MutabilityPolicyRepository,
                 PackCompanionFiles,
@@ -414,6 +418,39 @@ public final class DomainRepositoryService
     @Override
     public List<PackEdge> edges(PackIdentifier pack) {
         return reading(pack, resolved -> edges(pack, resolved));
+    }
+
+    /**
+     * The provenance and tags of the first declaration of a node in the pack's graph documents, in
+     * {@link FilesystemPackStore#readGraphs} order, as the composition facts keep the first (ADR-0045 decision 3). A
+     * fragment node declares neither.
+     *
+     * @param pack the pack
+     * @param urn the node's bare URN
+     * @return the node's provenance and tags; {@link PackNode#NONE} when no shard declares the node
+     * @throws CharterRefusal {@code PACK_UNREADABLE} when a graph document cannot be read
+     */
+    @Override
+    public PackNode node(PackIdentifier pack, Urn urn) {
+        Objects.requireNonNull(urn, "urn");
+        return reading(pack, resolved -> node(pack, urn.toString(), resolved));
+    }
+
+    private static PackNode node(PackIdentifier pack, String urn, Resolved resolved) {
+        FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
+        if (!graphs.violations().isEmpty()) {
+            throw graphs.unreadable(pack);
+        }
+        for (GraphDocument document : graphs.documents()) {
+            if (document instanceof GraphDocument.Shard shard) {
+                for (GraphDocument.ShardNode node : shard.nodes()) {
+                    if (node.urn().equals(urn)) {
+                        return new PackNode(node.provenance(), node.tags());
+                    }
+                }
+            }
+        }
+        return PackNode.NONE;
     }
 
     private static List<PackEdge> edges(PackIdentifier pack, Resolved resolved) {

@@ -2,6 +2,7 @@ files:
   - ApiRoot.yaml
   - Artifact.yaml
   - ArtifactKindToken.yaml
+  - ArtifactNode.yaml
   - ArtifactPage.yaml
   - ArtifactReferenceList.yaml
   - ArtifactSummary.yaml

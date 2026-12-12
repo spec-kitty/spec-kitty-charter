@@ -171,7 +171,8 @@ class ArtifactReadServiceTest {
                 new ProcedureReadService(store, read, revisions),
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
-                pack -> edges.getOrDefault(pack, List.of()));
+                pack -> edges.getOrDefault(pack, List.of()),
+                (pack, urn) -> ai.speckitty.charter.packs.domain.PackNode.NONE);
     }
 
     private ArtifactReadService serviceWhoseInputsChange() {
