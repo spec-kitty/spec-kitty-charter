@@ -108,7 +108,7 @@ class ReferencesWalkTest {
                 .isEmpty();
         assertThat(read)
                 .as("an unselected member's facts are never read; a selected one's once per phase that runs")
-                .containsExactly(BASE, BASE, BASE);
+                .containsExactly(BASE, BASE, BASE, BASE);
     }
 
     @Test

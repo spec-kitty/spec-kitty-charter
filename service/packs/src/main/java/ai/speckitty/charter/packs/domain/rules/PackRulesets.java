@@ -230,10 +230,7 @@ public final class PackRulesets {
         phases.add(new ValidationWalker.Phase<PackGraphNode>(
                 FacetRules.RULE,
                 List.of(new ValidationWalker.OnNode<PackGraphNode, PackNode>(
-                        FacetRules.RULE,
-                        PackNode.class,
-                        node -> true,
-                        node -> {
+                        FacetRules.RULE, PackNode.class, node -> true, node -> {
                             // Only a member whose facets.yaml declares or extends can hold a facet fault, so the
                             // closure's catalogue, which reads every member's facts, is built only for such a member.
                             PackUnderResolution member = memberOf.apply(node);
