@@ -224,6 +224,11 @@ public final class Toolguide implements CharterArtifact {
         return guidance;
     }
 
+    @Override
+    public Optional<Guidance> writtenGuidance() {
+        return Optional.of(guidance);
+    }
+
     /**
      * The last-updated text.
      *

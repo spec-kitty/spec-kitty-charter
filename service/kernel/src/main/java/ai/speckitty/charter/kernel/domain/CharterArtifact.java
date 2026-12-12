@@ -1,5 +1,7 @@
 package ai.speckitty.charter.kernel.domain;
 
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import java.util.List;
 import java.util.Optional;
 
@@ -79,6 +81,26 @@ public interface CharterArtifact {
                 .map(Relationship::toReference)
                 .distinct()
                 .toList();
+    }
+
+    /**
+     * The guidance the artefact writes (I-1): where it pertains and how to weigh it. A tactic, directive, styleguide,
+     * toolguide or procedure writes it; every other kind writes none.
+     *
+     * @return its guidance; empty for a kind that writes none
+     */
+    default Optional<Guidance> writtenGuidance() {
+        return Optional.empty();
+    }
+
+    /**
+     * The explicit allowances the artefact states, in their three states (I-1, D10): a directive's; every other kind
+     * states none.
+     *
+     * @return its allowances; empty for every kind but a directive
+     */
+    default Optional<Allowances> writtenAllowances() {
+        return Optional.empty();
     }
 
     /**

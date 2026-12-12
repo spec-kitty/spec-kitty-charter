@@ -190,6 +190,11 @@ public final class Tactic implements CharterArtifact {
         return guidance;
     }
 
+    @Override
+    public Optional<Guidance> writtenGuidance() {
+        return Optional.of(guidance);
+    }
+
     /** Entity identity: equal when the identifier is equal, whatever the other fields hold. */
     @Override
     public boolean equals(@Nullable Object other) {

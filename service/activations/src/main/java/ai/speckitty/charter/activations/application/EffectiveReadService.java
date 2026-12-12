@@ -1467,11 +1467,14 @@ public class EffectiveReadService {
         Predicate<EffectiveArtifact> after = item -> query.after()
                 .map(from -> item.ref().compareTo(from.position()) > 0)
                 .orElse(true);
-        List<EffectiveArtifact> matching = set.artifacts().stream()
-                .filter(kind)
-                .filter(state)
-                .filter(after)
-                .toList();
+        List<EffectiveArtifact> filtered =
+                set.artifacts().stream().filter(kind).filter(state).toList();
+        List<EffectiveArtifact> matching = filtered.stream().filter(after).toList();
+        Set<ArtifactRef> inSet = filtered.stream().map(EffectiveArtifact::ref).collect(Collectors.toSet());
+        EnvironmentMarking indexed = new EnvironmentMarking(
+                marking.environment(),
+                marking.marks(),
+                marking.inapplicable().stream().filter(inSet::contains).toList());
         List<EffectiveArtifact> items =
                 matching.stream().limit(query.pageSize()).toList();
         Optional<After> next = matching.size() > items.size()
@@ -1485,7 +1488,7 @@ public class EffectiveReadService {
                 items,
                 next,
                 query,
-                marking);
+                indexed);
     }
 
     /** The effective set of the stored document: the merge and the in-force resolution, asked once of the session. */

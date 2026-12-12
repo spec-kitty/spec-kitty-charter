@@ -140,14 +140,7 @@ public record PackCompositionFacts(
      * @return its guidance; empty for any other kind
      */
     public static Optional<Guidance> guidanceOf(CharterArtifact artifact) {
-        return switch (artifact) {
-            case Tactic tactic -> Optional.of(tactic.guidance());
-            case Directive directive -> Optional.of(directive.guidance());
-            case Styleguide styleguide -> Optional.of(styleguide.guidance());
-            case Toolguide toolguide -> Optional.of(toolguide.guidance());
-            case Procedure procedure -> Optional.of(procedure.guidance());
-            default -> Optional.empty();
-        };
+        return artifact.writtenGuidance();
     }
 
     /**
