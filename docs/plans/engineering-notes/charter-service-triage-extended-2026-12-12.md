@@ -340,7 +340,60 @@ too. #702 is counted in class C.
 6. **Deployment.** Confirm that the lifecycle is a deployer's choice, which retires ADR-0011's "started by core" as
    a Charter decision.
 
-## 8. Limits
+## 8. Answers to the Wayfarer
+
+### 8.1 Is resolution a pure function of packs, activation document and question?
+
+**At its core, yes** [current]. The functions are:
+
+- `InForceResolution.resolve(MergedClosure, Edges, InForceRequest)` in `packs.domain`. It is static and is documented
+  as reading "only its arguments", changing nothing but a work meter's counts.
+- `LayerMerge.attempt(…)` and `LayerMerge.floorOf(…)`, which compute the layer merge and the required floor.
+- `EffectiveSet.queryOf(ActivationDocument)`, which builds the question from the document alone: selections, deny
+  entries, language filter and pins.
+- `EffectiveSet.of(document, closure, merged, answered)` in `activations.domain`.
+
+No class in `packs.domain` or `activations.domain` imports Spring, `java.nio.file` or a clock.
+
+The register and the store are reached only through two ports of `EffectiveReadService`:
+
+- `ActivationRepository.find(id)`, which reads the stored document;
+- `AvailablePacks.session(packIds)`, which opens one consistent read of the closure through `ClosureQueries` and
+  `ClosureView` over the filesystem store.
+
+So the computation could run without the daemon, for example as a library or a CLI beside `pack-doctor`. No such
+entry point exists today. Four qualifications:
+
+1. **The input is the stored document, after the cascade.** The write services (`ActivationSelectionService`,
+   `ActivationExclusionService`, `ActivationWrites`) write cascaded targets into `selected`. Resolution is pure over
+   *that* document, not over the adopter's intent (A2 D1).
+2. **"Packs" means the versions the store holds.** A pin is passed into the question, but only one version of a pack
+   is held. The answer therefore depends on the register's state, not only on what the document names (ADR-0085 d2).
+3. **The pack session can refuse.** It refuses with `pack_unreadable` when a named pack is no longer configured, and
+   the work meter can stop a resolution at its budget. These are deliberate failure paths, not hidden state.
+4. **The fingerprint is a digest of the closure's files as held.** Optionally it also covers two project files
+   (section 4). So the reference the answer cites is the store's, not a content-addressed name of its inputs.
+
+### 8.2 The Wayfarer's section 7 allocation, against section 3.2
+
+It largely survives. The differences:
+
+- **Force.** The Wayfarer gives force to the adopter. Today force is authored by publishers and by organization
+  packs (`required`, `locked`, `enforcement`, required presets), and Charter applies it. Moving force to the adopter
+  would make a pack's `required` a *recommended* force. That is a model change, and it is question 2 of section 7.
+- **Composition.** "Charter as decision support" conflicts with the cascade. A `suggests` reached by a selection is
+  written as `selected`, which is a selection decision Charter takes for the establisher. This strengthens T7.
+- **Recording the decision and its basis.** This is allocated to Charter, but no actor or reason is recorded today
+  (A1 G7, G11). It is a provider gap, not a disagreement.
+- **"What was in force when".** This is allocated to Charter, but it is not built. There is no activation history,
+  the version history keeps labels only, and the fingerprint cannot be resolved (T17). It is the largest gap the
+  allocation exposes.
+- **"Format meaning: the Charter domain."** This needs one clarification: the *domain*, whose meaning Wayfinder
+  holds (ADR-0006 §1), or the Charter *component*. Section 3.2 assumed the former.
+- **Consumers keep no competing copy.** Core's ledger is such a copy today. That is a consumer adaptation, in line
+  with ADR-0084 and Wayfinder ADR-0006 §3.
+
+## 9. Limits
 
 - The issue classification reads titles for most issues and bodies for about fifteen. A different reader could
   move items between classes B and A.
