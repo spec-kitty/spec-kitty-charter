@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: REST resource conventions
 description: How the charter API names resources and paths, uses methods and parameters, negotiates media types and versions the contract.
 doc_status: draft
-updated: 2026-11-12T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: Reference
 related:
@@ -130,13 +130,15 @@ A path names a resource, never an action. Every resource is one of four archetyp
   - The one exception is the servlet container's own 400s (a bad path encoding, an oversized
     header, a missing `Host`), which answer before the service sees the request and carry no
     `Charter-*` header.
-- **Every operation needs the worktree token** (`Authorization: Bearer …`, ADR-0018). A browser
-  request (an `Origin` or `Sec-Fetch-*` header, or a `Host` other than loopback) is a 403, checked
-  first; then a missing or wrong token is a 401. Both answer before the request is routed.
-- **Proposed hosted-first reshape** (ADR-0020 D12, before 1.0.0): the token becomes an
-  issuer-backed bearer with scopes (`offering:read`, `activation:read`, `activation:write`);
-  the per-worktree token and the browser refusal move to a local deployment profile;
-  `Charter-Worktree` becomes `Charter-Instance`; the fingerprint covers pack files only.
+- **Every operation needs a bearer token and declares its one scope** (`Authorization: Bearer …`, ADR-0087): none
+  for the three operations that say what the service is, otherwise `offering:read`, `offering:publish`,
+  `activation:read`, `activation:compose` or `activation:modify`. A browser request (an `Origin` or `Sec-Fetch-*`
+  header, or a `Host` other than loopback) is a 403, checked first; then a missing or wrong token is a 401; then a
+  token without the operation's scope is a 403 `scope_missing`. All answer before the request is routed. A new
+  operation declares its scope in its `security`, and the guard's `OperationScopes` must agree
+  (`OperationScopesContractTest`).
+- **Still proposed for the hosted-first reshape** (ADR-0020 D12, before 1.0.0): `Charter-Worktree` becomes
+  `Charter-Instance`; the fingerprint covers pack files only.
 
 ## Conditional requests
 
