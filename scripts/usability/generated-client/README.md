@@ -10,7 +10,7 @@ They are manual tools, not tests, and they run in no workflow.
 | File | What it does |
 | --- | --- |
 | `run.sh` | Downloads `contract-charter-v0.2.0-rc.3`, `service-v0.1.0-rc.3` and openapi-generator 7.26.0, and checks each against its published digest. Generates the Python client exactly as [Generate your own client](../../../docs/guides/generate-a-client.md) Step 4 does. Starts the service on loopback, under `env -i`, over the example packs of its own tag. Then runs `exercise.py` |
-| `exercise.py` | 14 probes through the generated Python client: service info and headers, API root, offering, kind taxonomy, activation create (201 and 422), activation read, the action context with its `ETag` and a 304, a 404 refusal, the step prompt, the contract document, and a 401 |
+| `exercise.py` | 17 probes through the generated Python client: service info and headers, API root, offering, kind taxonomy, activation create (201 and 422), activation read, the action context with its `ETag` and a 304, a 404 refusal, the step prompt, the two `application/yaml` answers (the contract document and the Contextive vocabulary), and a 401. Two offline probes decode an unknown enum value and an unknown member, which is what the guide's options and enum template are for |
 | `Probe.java` | The same path through `client-java` (10 probes), for a service built from the same commit |
 
 `exercise.py` exits 0 when every probe answers as expected. Two of those expectations are documented gaps of the

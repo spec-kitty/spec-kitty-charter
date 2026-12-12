@@ -459,7 +459,14 @@ Charter service? **Answer: yes.** [observed, 2026-12-12]
 **Reproduce.** [`scripts/usability/generated-client/`](https://github.com/spec-kitty/spec-kitty-charter/tree/claude/e7-client-integration/scripts/usability/generated-client)
 holds `run.sh`, which runs A end to end, with `exercise.py`, `Probe.java` and a README. The committed probes expect
 the two documented gaps, so they report 14 of 14 (Python) and 10 of 10 (Java) and exit 0 when nothing beyond those
-gaps goes wrong. This session ran `run.sh` from a fresh work directory and it reproduced run A. [observed]
+gaps goes wrong. This session ran `run.sh` from a fresh work directory and it reproduced run A. [observed] Later the
+same day `exercise.py` gained three probes, for 17 in all, shared with the D3 check (section 13):
+
+- the second `application/yaml` answer, `getActivationVocabularyContextive`;
+- an offline decode of an unknown enum value;
+- an offline decode of an unknown member.
+
+`run.sh` against rc.3 reported 17 of 17. [observed]
 
 **Limits.**
 
