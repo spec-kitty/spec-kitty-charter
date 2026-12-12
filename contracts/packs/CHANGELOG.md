@@ -35,6 +35,12 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
     sections, `contraindications` among them); a directive's `explicit_allowances` is a list or
     `{none_declared: {note, ref}}`.
 
+- An agent profile's `specialization-context` loses `languages` and `frameworks` (I-1 A2, #712), in
+  `agent-profile.schema.json`, and a profile that writes either no longer validates: the languages and frameworks a
+  profile pertains to are its `applicability`, on the `language` and `framework` facets, and nothing selected on the
+  rest of the context. The other members (`file-patterns`, `domain-keywords`, `writing-style`,
+  `complexity-preference`) stay.
+
 - An agent profile's references are patterned (#673; operator rulings of 2026-11-26), in `agent-profile.schema.json`.
   - **Directive codes:** a `directive-references` `code` is the directive's id, written
     `^([a-z0-9]+(-[a-z0-9]+)*::)?(directive:)?[A-Z][A-Z0-9_-]*$`. A short code such as `001` no longer validates.

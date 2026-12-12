@@ -92,8 +92,6 @@ enum AgentProfileBinding implements KindBinding<AgentProfileDso, AgentProfile> {
                 .initializationDeclaration(dso.initializationDeclaration())
                 .performer(dso.performer().map(AgentProfileBinding::performer))
                 .specializationContext(new SpecializationContext(
-                        context.languages(),
-                        context.frameworks(),
                         context.filePatterns(),
                         context.domainKeywords(),
                         context.writingStyle(),
@@ -156,8 +154,6 @@ enum AgentProfileBinding implements KindBinding<AgentProfileDso, AgentProfile> {
                 profile.initializationDeclaration(),
                 profile.performer().map(Performer::token),
                 new AgentProfileDso.SpecializationContext(
-                        context.languages(),
-                        context.frameworks(),
                         context.filePatterns(),
                         context.domainKeywords(),
                         context.writingStyle(),

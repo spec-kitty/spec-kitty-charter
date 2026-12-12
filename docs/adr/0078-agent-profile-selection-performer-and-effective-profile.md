@@ -104,6 +104,16 @@ It **amends**, each with a dated note where it stands:
      declared fields, never inherited ones (decision 6).
    - On the example packs: `implementer` answers `implementer-ivan`; with `language=java`, `java-jenny`; with
      `language=kotlin`, `implementer-ivan`; `reviewer` in org-base, a marked tie.
+   - *Note 2026-12-12 (I-1 A2, #712; E1's specification section 3.1 and rulings):* the context step is replaced by
+     applicability, and `language` and `framework` by the request's `env`. Each candidate is marked on its own
+     conditions in the environment the activation establishes and the request states: an inapplicable one is never
+     selected, an applicable one is preferred to an undetermined one, and the order above applies within each group.
+     The pinned profile is answered whatever its mark and never falls through; the fallback carries its own mark and
+     is never answered inapplicable. `specialization-context` loses `languages` and `frameworks`, which a profile
+     states as `applicability`. The answer names the environment and every candidate considered. On the example
+     packs: `implementer` answers `implementer-ivan` (java-jenny and python-pedro are undetermined); with
+     `env=activity:implementation&env=language:java`, `java-jenny`; with `env=language:shell`, `implementer-ivan`. This
+     text is unchanged.
 3. **Role pins are tighten-only, in `policy.yaml` `role_pins`** *(operator, D3)*.
    - The shape is `role_pins: {<role>: <profile-id>}`, in authored order: a role token `^[a-z][a-z0-9-]*$`, never
      `generic`, to a profile id `^[a-z0-9][a-z0-9_-]*$`, each 1 to 64 characters. Role locks stay reserved.

@@ -1370,7 +1370,10 @@ another body for the same inputs: a role pinned to a human keeps human-performed
 The same `v5` carries I-1 (applicable environments): the effective list, the effective item and the action
 context answer each conditioned item's `applicability`, the read's `environment` and the `inapplicable` index, and
 their `query` gains the read's lens, the resolved `env` and the `include` (the empty lens when the read states
-nothing), so one tag never serves two environments. Both changes move the domain once, together.
+nothing), so one tag never serves two environments. The same `v5` carries I-1 A2 (#712): the profile selections, by
+role and by step, mark each candidate in the stated environment and answer its mark, the `environment` and every
+candidate `considered`, and their `query` takes the read's lens in place of the retired `language` and `framework`.
+The three changes move the domain once, together.
 **Built (slice C).** *Pinned by:* `EffectiveTagTest` (`theContextTagOfAFixedInputIsAFixedLiteral`,
 `thePromptHasATagOfItsOwnPerStepThatMovesWithTheClosureAndNotWithAPackOutsideIt`),
 `ClosureQueriesTest.theClosureFingerprintIsTheSameWhateverOrderThePacksAreConfiguredIn`, `EffectivePromptDeterminismTest`

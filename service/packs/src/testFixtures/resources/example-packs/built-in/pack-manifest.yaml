@@ -1,5 +1,5 @@
 schema_version: '1.0'
-manifest_hash: bb188586415fb21dc733cb7c7a840929c41f9227fa521e81b8bf2279dae6c828
+manifest_hash: 6bcd93cb282d9fa4de44384e3cdb83379bdb57e00c02d171ad14381cd7375ba2
 constituents:
 - kind: agent_profile
   id: generic-agent
@@ -8,19 +8,19 @@ constituents:
 - kind: agent_profile
   id: implementer-ivan
   path: agent_profiles/implementer-ivan.agent.yaml
-  content_hash: 34627f8498813c472d7c7efa8563c3d5ab0da1b8f328e1f31ec15511fc8bf631
+  content_hash: 49389942ce1e58f31e706eea8d6f40e285bb756d81d80dbc603752c68dabbbcc
 - kind: agent_profile
   id: java-jenny
   path: agent_profiles/java-jenny.agent.yaml
-  content_hash: a2218e0d0203ca5b28ce91df240ab7fd07db48f5e4ccee05ac7b9e7b2ef4b81d
+  content_hash: 78217fb41f3c169e8f771596a0872a0002abb793652c72695b3fe037d19c87c2
 - kind: agent_profile
   id: python-pedro
   path: agent_profiles/python-pedro.agent.yaml
-  content_hash: bab7bb74efc1339598a01123d4d47e5553384c2c087e3127a08b0d29fcca56ea
+  content_hash: 0536cf28c3936cd265c8a0d675ea2c8f125076467a6cfcddb47dc75a5172f804
 - kind: agent_profile
   id: reviewer-renata
   path: agent_profiles/reviewer-renata.agent.yaml
-  content_hash: 32982b92077e246f467869984c633ebb0eaa935e4758add63fa2c8680dfc6b1b
+  content_hash: c5ca73da0297bc07c95ff9468e9bdd16788ccef65301a7c5d126f2ba9d265154
 - kind: anti_pattern
   id: averaging-divergent-verdicts
   path: anti_patterns/averaging-divergent-verdicts.anti-pattern.yaml

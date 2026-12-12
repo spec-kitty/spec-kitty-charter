@@ -26,7 +26,8 @@
     directive's `explicitAllowances` is
     `{state, allowances, note, ref}`, `state` telling declared from none declared.
   - **Tags:** the effective-read tag domain is v5, shared with the human-pin change
-    (`2026-12-12-human-pin-stays-human.md`): both move every tag once, together. The list, item and context tags also
+    (`2026-12-12-human-pin-stays-human.md`) and with profile selection on applicability
+    (`2026-12-12-profile-selection-applicability.md`): they move every tag once, together. The list, item and context tags also
     digest the `env` and `include` lens, so one tag never serves two environments.
   - **Core's seam:** core regenerates its client; stops sending `languages` and sends `environment.facts`; reads
     `applicability` in place of `appliesToLanguages`; drops `languageFiltered`; and treats every v4 tag as stale

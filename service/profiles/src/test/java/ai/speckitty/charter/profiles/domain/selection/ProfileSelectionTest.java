@@ -2,13 +2,13 @@ package ai.speckitty.charter.profiles.domain.selection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Performer;
 import ai.speckitty.charter.profiles.domain.Specialization;
-import ai.speckitty.charter.profiles.domain.SpecializationContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/** ADR-0069 decision 4 as ADR-0078 rules it (D2 to D4): the selection order, one test per step. */
+/** ADR-0069 decision 4 as ADR-0078 rules it (D2 to D4), with I-1 A2's step 5: the selection order, one test per step. */
 @DisplayName("ProfileSelection (ADR-0069 d4, ADR-0078)")
 class ProfileSelectionTest {
 
@@ -25,36 +25,14 @@ class ProfileSelectionTest {
     private static final String PROJECT = "project";
 
     // The example packs' profiles, as plain builders: built-in at closure position 0, org-base 1, project 2.
-    private static final SelectionCandidate IVAN = candidate(
-            profile("implementer-ivan", "implementer")
-                    .routingPriority(Optional.of(50))
-                    .specializationContext(context(
-                            List.of("python", "typescript", "javascript", "java", "go", "rust"),
-                            List.of("pytest", "junit"))),
-            BUILT_IN,
-            0,
-            0);
-    private static final SelectionCandidate JENNY = candidate(
-            profile("java-jenny", "implementer")
-                    .routingPriority(Optional.of(80))
-                    .specializationContext(context(List.of("java"), List.of("junit5", "assertj", "spring"))),
-            BUILT_IN,
-            0,
-            1);
-    private static final SelectionCandidate PEDRO = candidate(
-            profile("python-pedro", "implementer")
-                    .routingPriority(Optional.of(80))
-                    .specializationContext(context(List.of("python"), List.of("pytest", "pydantic"))),
-            BUILT_IN,
-            0,
-            1);
-    private static final SelectionCandidate RENATA = candidate(
-            profile("reviewer-renata", "reviewer")
-                    .routingPriority(Optional.of(50))
-                    .specializationContext(context(List.of("java", "python"), List.of())),
-            BUILT_IN,
-            0,
-            0);
+    private static final SelectionCandidate IVAN =
+            candidate(profile("implementer-ivan", "implementer").routingPriority(Optional.of(50)), BUILT_IN, 0, 0);
+    private static final SelectionCandidate JENNY =
+            candidate(profile("java-jenny", "implementer").routingPriority(Optional.of(80)), BUILT_IN, 0, 1);
+    private static final SelectionCandidate PEDRO =
+            candidate(profile("python-pedro", "implementer").routingPriority(Optional.of(80)), BUILT_IN, 0, 1);
+    private static final SelectionCandidate RENATA =
+            candidate(profile("reviewer-renata", "reviewer").routingPriority(Optional.of(50)), BUILT_IN, 0, 0);
     private static final SelectionCandidate RITA = candidate(profile("reviewer-rita", "reviewer"), ORG_BASE, 1, 0);
     private static final SelectionCandidate HUMAN_OPERATOR = candidate(
             profile("human-operator", AgentProfile.OPERATOR_ROLE).performer(Optional.of(Performer.HUMAN)),
@@ -64,12 +42,7 @@ class ProfileSelectionTest {
     private static final SelectionCandidate HUMAN_REVIEWER =
             candidate(profile("human-reviewer", "reviewer").performer(Optional.of(Performer.HUMAN)), ORG_BASE, 1, 0);
     private static final SelectionCandidate HUMAN_JAVA_REVIEWER = candidate(
-            profile("human-java-reviewer", "reviewer")
-                    .performer(Optional.of(Performer.HUMAN))
-                    .specializationContext(context(List.of("java"), List.of())),
-            ORG_BASE,
-            1,
-            1);
+            profile("human-java-reviewer", "reviewer").performer(Optional.of(Performer.HUMAN)), ORG_BASE, 1, 1);
     private static final SelectionCandidate PROJECT_REVIEWER =
             candidate(profile("project-reviewer", "reviewer").altRole("implementer"), PROJECT, 2, 0);
     private static final SelectionCandidate GENERIC = candidate(
@@ -88,20 +61,31 @@ class ProfileSelectionTest {
                 .specialization(new Specialization("Focus", Optional.empty(), Optional.empty(), Optional.empty()));
     }
 
-    private static SpecializationContext context(List<String> languages, List<String> frameworks) {
-        return new SpecializationContext(languages, frameworks, List.of(), List.of(), List.of(), List.of());
-    }
-
     private static SelectionCandidate candidate(AgentProfile.Builder profile, String pack, int position, int depth) {
-        return new SelectionCandidate(profile.build(), pack, position, depth);
+        return new SelectionCandidate(profile.build(), pack, position, depth, Applicable.APPLICABLE);
     }
 
-    private static SelectionContext language(String language) {
-        return new SelectionContext(Optional.of(language), Optional.empty());
+    // The candidate as the activation's marking marks it in some environment (I-1 A2): the domain judges the mark, the
+    // activations slice computes it.
+    private static SelectionCandidate marked(SelectionCandidate candidate, Applicable applicable) {
+        return new SelectionCandidate(
+                candidate.profile(), candidate.pack(), candidate.closurePosition(), candidate.depth(), applicable);
     }
 
-    private static SelectionContext framework(String framework) {
-        return new SelectionContext(Optional.empty(), Optional.of(framework));
+    // The candidates as Java work marks them: python-pedro is for Python only.
+    private static List<SelectionCandidate> javaWork(List<SelectionCandidate> candidates) {
+        return candidates.stream()
+                .map(candidate -> candidate.equals(PEDRO) ? marked(candidate, Applicable.INAPPLICABLE) : candidate)
+                .toList();
+    }
+
+    // An answer compared on what it picks: the considered profiles are pinned by the applicability tests.
+    private static SelectionAnswer picked(SelectionAnswer answer) {
+        return switch (answer) {
+            case SelectionAnswer.Matched matched ->
+                new SelectionAnswer.Matched(matched.picks(), matched.tie(), List.of());
+            case SelectionAnswer.NoMatch none -> new SelectionAnswer.NoMatch(none.reason(), List.of());
+        };
     }
 
     private static Candidates unpinned(List<SelectionCandidate> candidates) {
@@ -125,7 +109,7 @@ class ProfileSelectionTest {
     }
 
     private static SelectionAnswer.Matched single(String id, String pack, Fit fit) {
-        return new SelectionAnswer.Matched(List.of(new Pick(id, pack, fit)), false);
+        return new SelectionAnswer.Matched(List.of(new Pick(id, pack, fit, Applicable.APPLICABLE)), false, List.of());
     }
 
     private static final SelectionAnswer.Matched FALLBACK = single("generic-agent", BUILT_IN, Fit.FALLBACK);
@@ -137,8 +121,8 @@ class ProfileSelectionTest {
         @Test
         @DisplayName("generic is refused: it is served only as a fallback")
         void genericRefused() {
-            assertThatThrownBy(() -> ProfileSelection.select(
-                            AgentProfile.GENERIC_ROLE, SelectionContext.NONE, unpinned(EXAMPLE_PACKS)))
+            assertThatThrownBy(
+                            () -> picked(ProfileSelection.select(AgentProfile.GENERIC_ROLE, unpinned(EXAMPLE_PACKS))))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("generic");
         }
@@ -146,8 +130,7 @@ class ProfileSelectionTest {
         @Test
         @DisplayName("operator answers the human operator")
         void operatorAnswersHuman() {
-            assertThat(ProfileSelection.select(
-                            AgentProfile.OPERATOR_ROLE, SelectionContext.NONE, unpinned(EXAMPLE_PACKS)))
+            assertThat(picked(ProfileSelection.select(AgentProfile.OPERATOR_ROLE, unpinned(EXAMPLE_PACKS))))
                     .isEqualTo(single("human-operator", ORG_BASE, Fit.PRIMARY));
         }
 
@@ -163,17 +146,15 @@ class ProfileSelectionTest {
                     1,
                     0);
 
-            assertThat(ProfileSelection.select(
-                            AgentProfile.OPERATOR_ROLE, SelectionContext.NONE, unpinned(List.of(IVAN, humanAlt))))
+            assertThat(picked(ProfileSelection.select(AgentProfile.OPERATOR_ROLE, unpinned(List.of(IVAN, humanAlt)))))
                     .isEqualTo(single("lead", ORG_BASE, Fit.ALT));
         }
 
         @Test
         @DisplayName("operator with no human operator is no match, never the fallback")
         void operatorNeverFallsBack() {
-            assertThat(ProfileSelection.select(
-                            AgentProfile.OPERATOR_ROLE, SelectionContext.NONE, unpinned(List.of(IVAN, RENATA))))
-                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR));
+            assertThat(picked(ProfileSelection.select(AgentProfile.OPERATOR_ROLE, unpinned(List.of(IVAN, RENATA)))))
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR, List.of()));
         }
     }
 
@@ -184,44 +165,80 @@ class ProfileSelectionTest {
         @Test
         @DisplayName("a pin to renata excludes project-reviewer")
         void pinExcludesOthers() {
-            assertThat(ProfileSelection.select(
-                            "reviewer",
-                            SelectionContext.NONE,
-                            pinned(List.of(RENATA, RITA, PROJECT_REVIEWER), "reviewer-renata", Set.of())))
+            assertThat(picked(ProfileSelection.select(
+                            "reviewer", pinned(List.of(RENATA, RITA, PROJECT_REVIEWER), "reviewer-renata", Set.of()))))
                     .isEqualTo(single("reviewer-renata", BUILT_IN, Fit.PRIMARY));
         }
 
         @Test
-        @DisplayName("a pin to a profile with a deeper specialization that fits: the specialization wins")
+        @DisplayName("a pin to a profile with a deeper specialization that applies: the specialization wins")
         void pinNarrowsToDeeperSpecialization() {
-            assertThat(ProfileSelection.select(
+            assertThat(picked(ProfileSelection.select(
                             "implementer",
-                            language("java"),
-                            pinned(EXAMPLE_PACKS, "implementer-ivan", Set.of("java-jenny", "python-pedro"))))
+                            pinned(javaWork(EXAMPLE_PACKS), "implementer-ivan", Set.of("java-jenny", "python-pedro")))))
                     .isEqualTo(single("java-jenny", BUILT_IN, Fit.PRIMARY));
         }
 
         @Test
-        @DisplayName("a pinned specialization fits any context, though it declares languages")
-        void pinnedSpecializationFitsAnyContext() {
-            assertThat(ProfileSelection.select(
-                            "implementer", language("kotlin"), pinned(EXAMPLE_PACKS, "java-jenny", Set.of())))
-                    .isEqualTo(single("java-jenny", BUILT_IN, Fit.PRIMARY));
+        @DisplayName("an inapplicable pinned profile is answered with its mark: a pin never falls through (I-1 A2, E1)")
+        void inapplicablePinnedProfileIsAnsweredMarked() {
+            List<SelectionCandidate> kotlinWork = EXAMPLE_PACKS.stream()
+                    .map(candidate -> candidate.equals(JENNY) ? marked(candidate, Applicable.INAPPLICABLE) : candidate)
+                    .toList();
+
+            SelectionAnswer answer = ProfileSelection.select("implementer", pinned(kotlinWork, "java-jenny", Set.of()));
+
+            assertThat(picked(answer))
+                    .isEqualTo(new SelectionAnswer.Matched(
+                            List.of(new Pick("java-jenny", BUILT_IN, Fit.PRIMARY, Applicable.INAPPLICABLE)),
+                            false,
+                            List.of()));
+            assertThat(answer.considered())
+                    .singleElement()
+                    .isEqualTo(
+                            new Considered("java-jenny", BUILT_IN, Applicable.INAPPLICABLE, Considered.Outcome.PICKED));
+        }
+
+        @Test
+        @DisplayName(
+                "through a pin, an inapplicable specialization is set aside, and the pinned profile is outranked by "
+                        + "an applicable one")
+        void pinnedSpecializationsAreJudged() {
+            List<SelectionCandidate> candidates =
+                    List.of(marked(IVAN, Applicable.INAPPLICABLE), JENNY, marked(PEDRO, Applicable.INAPPLICABLE));
+
+            SelectionAnswer answer = ProfileSelection.select(
+                    "implementer", pinned(candidates, "implementer-ivan", Set.of("java-jenny", "python-pedro")));
+
+            assertThat(picked(answer)).isEqualTo(single("java-jenny", BUILT_IN, Fit.PRIMARY));
+            assertThat(answer.considered())
+                    .extracting(Considered::profileId, Considered::outcome)
+                    .containsExactly(
+                            tuple("implementer-ivan", Considered.Outcome.OUTRANKED),
+                            tuple("java-jenny", Considered.Outcome.PICKED),
+                            tuple("python-pedro", Considered.Outcome.INAPPLICABLE));
+        }
+
+        @Test
+        @DisplayName("a role pinned to an inapplicable human stays with that human (ADR-0078 decision 4)")
+        void inapplicablePinnedHumanStaysWithTheHuman() {
+            SelectionCandidate inapplicableHuman = marked(HUMAN_REVIEWER, Applicable.INAPPLICABLE);
+
+            assertThat(picked(ProfileSelection.select(
+                            "reviewer", pinned(List.of(inapplicableHuman, RENATA), "human-reviewer", Set.of()))))
+                    .isEqualTo(new SelectionAnswer.Matched(
+                            List.of(new Pick("human-reviewer", ORG_BASE, Fit.PRIMARY, Applicable.INAPPLICABLE)),
+                            false,
+                            List.of()));
         }
 
         @Test
         @DisplayName("the pinned profile is never among the tied: a same-tier specialization is deeper (D2)")
         void pinNeverTies() {
-            SelectionCandidate kotlinKim = candidate(
-                    profile("kotlin-kim", "implementer").specializationContext(context(List.of("kotlin"), List.of())),
-                    PROJECT,
-                    2,
-                    1);
+            SelectionCandidate kotlinKim = candidate(profile("kotlin-kim", "implementer"), PROJECT, 2, 1);
 
-            SelectionAnswer answer = ProfileSelection.select(
-                    "implementer",
-                    language("kotlin"),
-                    pinned(List.of(IVAN, kotlinKim), "implementer-ivan", Set.of("kotlin-kim")));
+            SelectionAnswer answer = picked(ProfileSelection.select(
+                    "implementer", pinned(List.of(IVAN, kotlinKim), "implementer-ivan", Set.of("kotlin-kim"))));
 
             assertThat(answer).isEqualTo(single("kotlin-kim", PROJECT, Fit.PRIMARY));
         }
@@ -242,45 +259,42 @@ class ProfileSelectionTest {
         @Test
         @DisplayName("a human reviewer without a pin is excluded")
         void humanUnpinnedExcluded() {
-            assertThat(ProfileSelection.select(
-                            "reviewer", SelectionContext.NONE, unpinned(List.of(HUMAN_REVIEWER, RENATA))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(HUMAN_REVIEWER, RENATA)))))
                     .isEqualTo(single("reviewer-renata", BUILT_IN, Fit.PRIMARY));
         }
 
         @Test
         @DisplayName("a human reviewer pinned is answered")
         void humanPinnedAnswered() {
-            assertThat(ProfileSelection.select(
-                            "reviewer",
-                            SelectionContext.NONE,
-                            pinned(List.of(HUMAN_REVIEWER, RENATA), "human-reviewer", Set.of())))
+            assertThat(picked(ProfileSelection.select(
+                            "reviewer", pinned(List.of(HUMAN_REVIEWER, RENATA), "human-reviewer", Set.of()))))
                     .isEqualTo(single("human-reviewer", ORG_BASE, Fit.PRIMARY));
         }
 
         @Test
-        @DisplayName(
-                "a human specialization of a pinned human, in its context, is answered over the pinned profile (#707)")
+        @DisplayName("a human specialization of a pinned human that applies is answered over the pinned profile (#707)")
         void humanSpecializationOfPinnedHumanAnswered() {
-            assertThat(ProfileSelection.select(
+            assertThat(picked(ProfileSelection.select(
                             "reviewer",
-                            language("java"),
                             pinned(
                                     List.of(HUMAN_REVIEWER, HUMAN_JAVA_REVIEWER, RENATA),
                                     "human-reviewer",
-                                    Set.of("human-java-reviewer"))))
+                                    Set.of("human-java-reviewer")))))
                     .isEqualTo(single("human-java-reviewer", ORG_BASE, Fit.PRIMARY));
         }
 
         @Test
-        @DisplayName("outside its context, the pinned human answers (the control)")
-        void pinnedHumanOutsideSpecializationContext() {
-            assertThat(ProfileSelection.select(
+        @DisplayName("where the specialization is inapplicable, the pinned human answers (the control)")
+        void pinnedHumanWhereTheSpecializationIsInapplicable() {
+            assertThat(picked(ProfileSelection.select(
                             "reviewer",
-                            language("go"),
                             pinned(
-                                    List.of(HUMAN_REVIEWER, HUMAN_JAVA_REVIEWER, RENATA),
+                                    List.of(
+                                            HUMAN_REVIEWER,
+                                            marked(HUMAN_JAVA_REVIEWER, Applicable.INAPPLICABLE),
+                                            RENATA),
                                     "human-reviewer",
-                                    Set.of("human-java-reviewer"))))
+                                    Set.of("human-java-reviewer")))))
                     .isEqualTo(single("human-reviewer", ORG_BASE, Fit.PRIMARY));
         }
 
@@ -291,13 +305,12 @@ class ProfileSelectionTest {
             SelectionCandidate declaredAgent = candidate(
                     profile("review-agent", "reviewer").performer(Optional.of(Performer.AGENT)), PROJECT, 2, 1);
 
-            assertThat(ProfileSelection.select(
+            assertThat(picked(ProfileSelection.select(
                             "reviewer",
-                            SelectionContext.NONE,
                             pinned(
                                     List.of(HUMAN_REVIEWER, agentBot, declaredAgent, RENATA),
                                     "human-reviewer",
-                                    Set.of("review-bot", "review-agent"))))
+                                    Set.of("review-bot", "review-agent")))))
                     .isEqualTo(single("human-reviewer", ORG_BASE, Fit.PRIMARY));
         }
 
@@ -306,15 +319,14 @@ class ProfileSelectionTest {
         void pinnedHumanNeverFallsBack() {
             SelectionCandidate agentBot = candidate(profile("review-bot", "reviewer"), PROJECT, 2, 1);
 
-            assertThat(ProfileSelection.select(
+            assertThat(picked(ProfileSelection.select(
                             "reviewer",
-                            SelectionContext.NONE,
                             pinnedTo(
                                     List.of(agentBot, RENATA),
                                     new Candidates.Pin(HUMAN_REVIEWER.profile()),
-                                    Set.of("review-bot"))))
+                                    Set.of("review-bot")))))
                     .as("the pinned human is out of force, and its agent specialization is no candidate")
-                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.PINNED_TO_HUMAN));
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.PINNED_TO_HUMAN, List.of()));
         }
 
         @Test
@@ -323,20 +335,17 @@ class ProfileSelectionTest {
             SelectionCandidate humanRenata = candidate(
                     profile("human-renata", "reviewer").performer(Optional.of(Performer.HUMAN)), PROJECT, 2, 1);
 
-            assertThat(ProfileSelection.select(
+            assertThat(picked(ProfileSelection.select(
                             "reviewer",
-                            SelectionContext.NONE,
-                            pinned(List.of(RENATA, humanRenata, RITA), "reviewer-renata", Set.of("human-renata"))))
+                            pinned(List.of(RENATA, humanRenata, RITA), "reviewer-renata", Set.of("human-renata")))))
                     .isEqualTo(single("human-renata", PROJECT, Fit.PRIMARY));
         }
 
         @Test
         @DisplayName("a role pinned to an agent with nothing left answers the fallback")
         void pinnedAgentFallsBack() {
-            assertThat(ProfileSelection.select(
-                            "reviewer",
-                            SelectionContext.NONE,
-                            pinnedTo(List.of(RITA), new Candidates.Pin(RENATA.profile()), Set.of())))
+            assertThat(picked(ProfileSelection.select(
+                            "reviewer", pinnedTo(List.of(RITA), new Candidates.Pin(RENATA.profile()), Set.of()))))
                     .isEqualTo(FALLBACK);
         }
 
@@ -346,7 +355,7 @@ class ProfileSelectionTest {
             SelectionCandidate agent = candidate(
                     profile("agent-reviewer", "reviewer").performer(Optional.of(Performer.AGENT)), PROJECT, 2, 0);
 
-            assertThat(ProfileSelection.select("reviewer", SelectionContext.NONE, unpinned(List.of(agent))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(agent)))))
                     .isEqualTo(single("agent-reviewer", PROJECT, Fit.PRIMARY));
         }
     }
@@ -358,108 +367,149 @@ class ProfileSelectionTest {
         @Test
         @DisplayName("implementer answers ivan: the reviewers and the operator do not take it as primary")
         void implementerAnswersIvan() {
-            assertThat(ProfileSelection.select("implementer", SelectionContext.NONE, unpinned(EXAMPLE_PACKS)))
+            assertThat(picked(ProfileSelection.select(
+                            "implementer", unpinned(List.of(IVAN, RENATA, HUMAN_OPERATOR, PROJECT_REVIEWER)))))
                     .isEqualTo(single("implementer-ivan", BUILT_IN, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("with nothing marking them, the specializations are deeper than ivan and tie (I-1 A2)")
+        void unmarkedSpecializationsAreDeeper() {
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(EXAMPLE_PACKS))))
+                    .isEqualTo(new SelectionAnswer.Matched(
+                            List.of(
+                                    new Pick("java-jenny", BUILT_IN, Fit.PRIMARY, Applicable.APPLICABLE),
+                                    new Pick("python-pedro", BUILT_IN, Fit.PRIMARY, Applicable.APPLICABLE)),
+                            true,
+                            List.of()));
         }
 
         @Test
         @DisplayName("facilitator, which no candidate takes, answers the fallback")
         void facilitatorFallsBack() {
-            assertThat(ProfileSelection.select("facilitator", SelectionContext.NONE, unpinned(EXAMPLE_PACKS)))
+            assertThat(picked(ProfileSelection.select("facilitator", unpinned(EXAMPLE_PACKS))))
                     .isEqualTo(FALLBACK);
         }
 
         @Test
         @DisplayName("a step that names no role answers the fallback, whatever the candidates take; none is no match")
         void anyRoleFallsBack() {
-            assertThat(ProfileSelection.selectForAnyRole(unpinned(EXAMPLE_PACKS)))
+            assertThat(picked(ProfileSelection.selectForAnyRole(unpinned(EXAMPLE_PACKS))))
                     .isEqualTo(FALLBACK);
-            assertThat(ProfileSelection.selectForAnyRole(Candidates.unpinned(EXAMPLE_PACKS, Optional.empty())))
-                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK));
+            assertThat(picked(ProfileSelection.selectForAnyRole(Candidates.unpinned(EXAMPLE_PACKS, Optional.empty()))))
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK, List.of()));
         }
     }
 
     @Nested
-    @DisplayName("step 5, context")
-    class ContextStep {
+    @DisplayName("step 5, applicability (I-1 A2)")
+    class ApplicabilityStep {
 
         @Test
-        @DisplayName("implementer with language java answers jenny")
-        void javaAnswersJenny() {
-            assertThat(ProfileSelection.select("implementer", language("java"), unpinned(EXAMPLE_PACKS)))
+        @DisplayName("an inapplicable candidate is never selected: Java work answers jenny, not pedro")
+        void inapplicableNeverSelected() {
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(javaWork(EXAMPLE_PACKS)))))
                     .isEqualTo(single("java-jenny", BUILT_IN, Fit.PRIMARY));
         }
 
         @Test
-        @DisplayName("implementer with language kotlin answers ivan: a root fits any context")
-        void kotlinAnswersIvan() {
-            assertThat(ProfileSelection.select("implementer", language("kotlin"), unpinned(EXAMPLE_PACKS)))
+        @DisplayName("an applicable candidate is preferred to an undetermined one, however deep the undetermined one")
+        void applicableBeforeUndetermined() {
+            List<SelectionCandidate> candidates =
+                    List.of(IVAN, marked(JENNY, Applicable.UNDETERMINED), marked(PEDRO, Applicable.UNDETERMINED));
+
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(candidates))))
                     .isEqualTo(single("implementer-ivan", BUILT_IN, Fit.PRIMARY));
         }
 
         @Test
-        @DisplayName("alt-only: every primary is filtered out by context, so the alt candidate is answered")
-        void altOnly() {
-            assertThat(ProfileSelection.select(
-                            "implementer", language("kotlin"), unpinned(List.of(JENNY, PEDRO, PROJECT_REVIEWER))))
+        @DisplayName("with no applicable candidate, the undetermined ones are ordered as usual, and the pick says so")
+        void undeterminedOrderedAsUsual() {
+            List<SelectionCandidate> candidates = List.of(
+                    marked(IVAN, Applicable.UNDETERMINED),
+                    marked(JENNY, Applicable.UNDETERMINED),
+                    marked(PEDRO, Applicable.INAPPLICABLE));
+
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(candidates))))
+                    .isEqualTo(new SelectionAnswer.Matched(
+                            List.of(new Pick("java-jenny", BUILT_IN, Fit.PRIMARY, Applicable.UNDETERMINED)),
+                            false,
+                            List.of()));
+        }
+
+        @Test
+        @DisplayName("a root is judged on its own conditions: an inapplicable root yields to its applicable refinement")
+        void rootJudgedOnItsOwnConditions() {
+            SelectionCandidate refined = candidate(profile("ivan-refined", "implementer"), PROJECT, 2, 1);
+
+            assertThat(picked(ProfileSelection.select(
+                            "implementer", unpinned(List.of(marked(IVAN, Applicable.INAPPLICABLE), refined)))))
+                    .isEqualTo(single("ivan-refined", PROJECT, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("every primary inapplicable: the alt candidate is answered")
+        void altWhenEveryPrimaryIsInapplicable() {
+            List<SelectionCandidate> candidates = List.of(
+                    marked(IVAN, Applicable.INAPPLICABLE),
+                    marked(JENNY, Applicable.INAPPLICABLE),
+                    marked(PEDRO, Applicable.INAPPLICABLE),
+                    PROJECT_REVIEWER);
+
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(candidates))))
                     .isEqualTo(single("project-reviewer", PROJECT, Fit.ALT));
         }
 
         @Test
-        @DisplayName("a declared framework fits when it holds the asked framework")
-        void frameworkMatches() {
-            assertThat(ProfileSelection.select("implementer", framework("pydantic"), unpinned(EXAMPLE_PACKS)))
-                    .isEqualTo(single("python-pedro", BUILT_IN, Fit.PRIMARY));
+        @DisplayName("every candidate inapplicable: the fallback, with its own mark")
+        void everyCandidateInapplicableFallsBack() {
+            Candidates candidates = Candidates.unpinned(
+                    List.of(marked(IVAN, Applicable.INAPPLICABLE)),
+                    Optional.of(marked(GENERIC, Applicable.UNDETERMINED)));
+
+            assertThat(picked(ProfileSelection.select("implementer", candidates)))
+                    .isEqualTo(new SelectionAnswer.Matched(
+                            List.of(new Pick("generic-agent", BUILT_IN, Fit.FALLBACK, Applicable.UNDETERMINED)),
+                            false,
+                            List.of()));
         }
 
         @Test
-        @DisplayName("every asked dimension it declares must match: java with pytest fits neither specialist")
-        void everyDeclaredDimensionMustMatch() {
-            SelectionContext javaPytest = new SelectionContext(Optional.of("java"), Optional.of("pytest"));
+        @DisplayName("an inapplicable fallback is never answered: no match")
+        void inapplicableFallbackIsNoMatch() {
+            Candidates candidates = Candidates.unpinned(
+                    List.of(marked(IVAN, Applicable.INAPPLICABLE)),
+                    Optional.of(marked(GENERIC, Applicable.INAPPLICABLE)));
 
-            assertThat(ProfileSelection.select("implementer", javaPytest, unpinned(EXAMPLE_PACKS)))
-                    .isEqualTo(single("implementer-ivan", BUILT_IN, Fit.PRIMARY));
+            assertThat(ProfileSelection.select("implementer", candidates))
+                    .isEqualTo(new SelectionAnswer.NoMatch(
+                            SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE,
+                            List.of(new Considered(
+                                    "implementer-ivan",
+                                    BUILT_IN,
+                                    Applicable.INAPPLICABLE,
+                                    Considered.Outcome.INAPPLICABLE))));
+            assertThat(ProfileSelection.selectForAnyRole(candidates))
+                    .isEqualTo(new SelectionAnswer.NoMatch(
+                            SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE, List.of()));
         }
 
         @Test
-        @DisplayName("both dimensions matching fit")
-        void bothDimensionsMatch() {
-            SelectionContext javaSpring = new SelectionContext(Optional.of("java"), Optional.of("spring"));
+        @DisplayName("every candidate that took the role is considered, the inapplicable one shown, in closure order")
+        void everyCandidateConsidered() {
+            List<SelectionCandidate> candidates =
+                    javaWork(List.of(PROJECT_REVIEWER, PEDRO, JENNY, IVAN, RENATA, HUMAN_OPERATOR));
 
-            assertThat(ProfileSelection.select("implementer", javaSpring, unpinned(EXAMPLE_PACKS)))
-                    .isEqualTo(single("java-jenny", BUILT_IN, Fit.PRIMARY));
-        }
-
-        @Test
-        @DisplayName("an undeclared asked dimension is not judged; a declared one still decides")
-        void undeclaredDimensionNotJudged() {
-            SelectionCandidate springSam = candidate(
-                    profile("spring-sam", "implementer").specializationContext(context(List.of(), List.of("spring"))),
-                    PROJECT,
-                    2,
-                    1);
-            SelectionContext javaSpring = new SelectionContext(Optional.of("java"), Optional.of("spring"));
-
-            assertThat(ProfileSelection.select("implementer", javaSpring, unpinned(List.of(IVAN, springSam))))
-                    .isEqualTo(single("spring-sam", PROJECT, Fit.PRIMARY));
-            assertThat(ProfileSelection.select("implementer", language("java"), unpinned(List.of(IVAN, springSam))))
-                    .isEqualTo(single("implementer-ivan", BUILT_IN, Fit.PRIMARY));
-        }
-
-        @Test
-        @DisplayName("no asked context: a specialist that declares one is filtered out")
-        void noContextFiltersSpecialists() {
-            assertThat(ProfileSelection.select("implementer", SelectionContext.NONE, unpinned(List.of(JENNY))))
-                    .isEqualTo(FALLBACK);
-        }
-
-        @Test
-        @DisplayName("a descriptor-free specialization fits any context")
-        void descriptorFreeFitsAnyContext() {
-            SelectionCandidate refined = candidate(profile("ivan-refined", "implementer"), PROJECT, 2, 1);
-
-            assertThat(ProfileSelection.select("implementer", language("kotlin"), unpinned(List.of(IVAN, refined))))
-                    .isEqualTo(single("ivan-refined", PROJECT, Fit.PRIMARY));
+            assertThat(ProfileSelection.select("implementer", unpinned(candidates))
+                            .considered())
+                    .containsExactly(
+                            new Considered(
+                                    "implementer-ivan", BUILT_IN, Applicable.APPLICABLE, Considered.Outcome.OUTRANKED),
+                            new Considered("java-jenny", BUILT_IN, Applicable.APPLICABLE, Considered.Outcome.PICKED),
+                            new Considered(
+                                    "python-pedro", BUILT_IN, Applicable.INAPPLICABLE, Considered.Outcome.INAPPLICABLE),
+                            new Considered(
+                                    "project-reviewer", PROJECT, Applicable.APPLICABLE, Considered.Outcome.OUTRANKED));
         }
     }
 
@@ -476,7 +526,7 @@ class ProfileSelectionTest {
                     2,
                     3);
 
-            assertThat(ProfileSelection.select("implementer", SelectionContext.NONE, unpinned(List.of(deepAlt, IVAN))))
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(List.of(deepAlt, IVAN)))))
                     .isEqualTo(single("implementer-ivan", BUILT_IN, Fit.PRIMARY));
         }
     }
@@ -492,7 +542,7 @@ class ProfileSelectionTest {
                     candidate(profile("shallow", "implementer").routingPriority(Optional.of(100)), PROJECT, 2, 1);
             SelectionCandidate deep = candidate(profile("deep", "implementer"), PROJECT, 2, 2);
 
-            assertThat(ProfileSelection.select("implementer", SelectionContext.NONE, unpinned(List.of(shallow, deep))))
+            assertThat(picked(ProfileSelection.select("implementer", unpinned(List.of(shallow, deep)))))
                     .isEqualTo(single("deep", PROJECT, Fit.PRIMARY));
         }
     }
@@ -507,7 +557,7 @@ class ProfileSelectionTest {
             SelectionCandidate low =
                     candidate(profile("low", "reviewer").routingPriority(Optional.of(49)), PROJECT, 2, 0);
 
-            assertThat(ProfileSelection.select("reviewer", SelectionContext.NONE, unpinned(List.of(low, RITA))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(low, RITA)))))
                     .isEqualTo(single("reviewer-rita", ORG_BASE, Fit.PRIMARY));
         }
 
@@ -517,9 +567,9 @@ class ProfileSelectionTest {
             SelectionCandidate high =
                     candidate(profile("high", "reviewer").routingPriority(Optional.of(51)), PROJECT, 2, 0);
 
-            assertThat(ProfileSelection.select("reviewer", SelectionContext.NONE, unpinned(List.of(RITA, high))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(RITA, high)))))
                     .isEqualTo(single("high", PROJECT, Fit.PRIMARY));
-            assertThat(ProfileSelection.select("reviewer", SelectionContext.NONE, unpinned(List.of(RITA, RENATA))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(RITA, RENATA)))))
                     .isInstanceOfSatisfying(
                             SelectionAnswer.Matched.class,
                             answer -> assertThat(answer.tie()).isTrue());
@@ -536,13 +586,14 @@ class ProfileSelectionTest {
         void renataAndRitaTie() {
             SelectionAnswer.Matched expected = new SelectionAnswer.Matched(
                     List.of(
-                            new Pick("reviewer-renata", BUILT_IN, Fit.PRIMARY),
-                            new Pick("reviewer-rita", ORG_BASE, Fit.PRIMARY)),
-                    true);
+                            new Pick("reviewer-renata", BUILT_IN, Fit.PRIMARY, Applicable.APPLICABLE),
+                            new Pick("reviewer-rita", ORG_BASE, Fit.PRIMARY, Applicable.APPLICABLE)),
+                    true,
+                    List.of());
 
-            assertThat(ProfileSelection.select("reviewer", SelectionContext.NONE, unpinned(List.of(RITA, RENATA))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(RITA, RENATA)))))
                     .isEqualTo(expected);
-            assertThat(ProfileSelection.select("reviewer", SelectionContext.NONE, unpinned(List.of(RENATA, RITA))))
+            assertThat(picked(ProfileSelection.select("reviewer", unpinned(List.of(RENATA, RITA)))))
                     .isEqualTo(expected);
         }
 
@@ -552,10 +603,13 @@ class ProfileSelectionTest {
             SelectionCandidate zed = candidate(profile("zed", "planner"), PROJECT, 2, 0);
             SelectionCandidate abe = candidate(profile("abe", "planner"), PROJECT, 2, 0);
 
-            assertThat(ProfileSelection.select("planner", SelectionContext.NONE, unpinned(List.of(zed, abe))))
+            assertThat(picked(ProfileSelection.select("planner", unpinned(List.of(zed, abe)))))
                     .isEqualTo(new SelectionAnswer.Matched(
-                            List.of(new Pick("abe", PROJECT, Fit.PRIMARY), new Pick("zed", PROJECT, Fit.PRIMARY)),
-                            true));
+                            List.of(
+                                    new Pick("abe", PROJECT, Fit.PRIMARY, Applicable.APPLICABLE),
+                                    new Pick("zed", PROJECT, Fit.PRIMARY, Applicable.APPLICABLE)),
+                            true,
+                            List.of()));
         }
 
         @Test
@@ -564,22 +618,25 @@ class ProfileSelectionTest {
             SelectionCandidate abe = candidate(profile("abe", "planner"), PROJECT, 2, 0);
             SelectionCandidate zed = candidate(profile("zed", "planner"), BUILT_IN, 0, 0);
 
-            assertThat(ProfileSelection.select("planner", SelectionContext.NONE, unpinned(List.of(abe, zed))))
+            assertThat(picked(ProfileSelection.select("planner", unpinned(List.of(abe, zed)))))
                     .isEqualTo(new SelectionAnswer.Matched(
-                            List.of(new Pick("zed", BUILT_IN, Fit.PRIMARY), new Pick("abe", PROJECT, Fit.PRIMARY)),
-                            true));
+                            List.of(
+                                    new Pick("zed", BUILT_IN, Fit.PRIMARY, Applicable.APPLICABLE),
+                                    new Pick("abe", PROJECT, Fit.PRIMARY, Applicable.APPLICABLE)),
+                            true,
+                            List.of()));
         }
 
         @Test
         @DisplayName("a match holds one pick, or a tie of more than one")
         void matchedShape() {
-            Pick pick = new Pick("a", PROJECT, Fit.PRIMARY);
+            Pick pick = new Pick("a", PROJECT, Fit.PRIMARY, Applicable.APPLICABLE);
 
-            assertThatThrownBy(() -> new SelectionAnswer.Matched(List.of(), false))
+            assertThatThrownBy(() -> new SelectionAnswer.Matched(List.of(), false, List.of()))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> new SelectionAnswer.Matched(List.of(pick), true))
+            assertThatThrownBy(() -> new SelectionAnswer.Matched(List.of(pick), true, List.of()))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> new SelectionAnswer.Matched(List.of(pick, pick), false))
+            assertThatThrownBy(() -> new SelectionAnswer.Matched(List.of(pick, pick), false, List.of()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -591,16 +648,16 @@ class ProfileSelectionTest {
         @Test
         @DisplayName("no candidate fits: the fallback, marked fallback")
         void fallback() {
-            assertThat(ProfileSelection.select("facilitator", SelectionContext.NONE, unpinned(List.of())))
+            assertThat(picked(ProfileSelection.select("facilitator", unpinned(List.of()))))
                     .isEqualTo(FALLBACK);
         }
 
         @Test
         @DisplayName("no candidate fits and no fallback: no match")
         void noFallbackNoMatch() {
-            assertThat(ProfileSelection.select(
-                            "facilitator", SelectionContext.NONE, Candidates.unpinned(EXAMPLE_PACKS, Optional.empty())))
-                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK));
+            assertThat(picked(ProfileSelection.select(
+                            "facilitator", Candidates.unpinned(EXAMPLE_PACKS, Optional.empty()))))
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK, List.of()));
         }
     }
 
@@ -613,18 +670,22 @@ class ProfileSelectionTest {
         void candidateBounds() {
             AgentProfile ivan = IVAN.profile();
 
-            assertThatThrownBy(() -> new SelectionCandidate(ivan, BUILT_IN, -1, 0))
+            assertThatThrownBy(() -> new SelectionCandidate(ivan, BUILT_IN, -1, 0, Applicable.APPLICABLE))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> new SelectionCandidate(ivan, BUILT_IN, 0, -1))
+            assertThatThrownBy(() -> new SelectionCandidate(ivan, BUILT_IN, 0, -1, Applicable.APPLICABLE))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThat(new SelectionCandidate(ivan, BUILT_IN, 0, 0).profileId()).isEqualTo("implementer-ivan");
+            assertThat(new SelectionCandidate(ivan, BUILT_IN, 0, 0, Applicable.APPLICABLE).profileId())
+                    .isEqualTo("implementer-ivan");
         }
 
         @Test
-        @DisplayName("a pick and a context need every part")
+        @DisplayName("a pick and a considered profile need every part")
         void partsRequired() {
-            assertThatThrownBy(() -> new Pick("a", PROJECT, null)).isInstanceOf(NullPointerException.class);
-            assertThatThrownBy(() -> new SelectionContext(Optional.empty(), null))
+            assertThatThrownBy(() -> new Pick("a", PROJECT, null, Applicable.APPLICABLE))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new Pick("a", PROJECT, Fit.PRIMARY, null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new Considered("a", PROJECT, Applicable.APPLICABLE, null))
                     .isInstanceOf(NullPointerException.class);
         }
     }
