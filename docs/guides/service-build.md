@@ -762,7 +762,9 @@ Two more pins keep tools outside the Gradle graph verified
 ([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)):
 
 - **The Gradle distribution.** `gradle/wrapper/gradle-wrapper.properties` carries the
-  `distributionSha256Sum` of the binary-only ZIP, and the wrapper refuses a download that differs. When you
+  `distributionSha256Sum` of the binary-only ZIP, and the wrapper refuses a download that differs. The wrapper checks
+  the sum only when it installs a distribution, so an install already unpacked under `GRADLE_USER_HOME` is not
+  checked again. When you
   change the Gradle version, take the new sum from Gradle's own published checksum
   (`https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256`, also listed on
   `https://gradle.org/release-checksums/`), check that the two agree, and change it with `distributionUrl`.
