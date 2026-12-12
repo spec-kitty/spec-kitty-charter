@@ -174,7 +174,7 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | --- | --- |
 | Established facts (the activation) and operational facts (the request) are combined | Approved (D2) |
 | The activation gains an optional `environment: {facts: {<facet>: [values]}}` for any facet, language included. The activation's `languages` member is **removed** | Approved (A1); Specified (the form) |
-| A write that carries `languages` is refused (`422`, `removed_member`, naming `environment.facts`), as the activation document already does for its other retired members. A stored document that carries `languages` is not upgraded automatically: only First Light and test data hold one. It is answered with a clear refusal naming the replacement until it is rewritten | Specified (no migration infrastructure without an identifiable need) |
+| A write that carries `languages` is refused (`422`, `removed_member`, naming `environment.facts`), as the activation document already does for its other retired members. A stored document that carries `languages` is not upgraded automatically: only First Light and test data hold one. Every read and write of such an activation answers `422 activation_invalid`, with the violation `removed_member` at `/languages` naming `environment.facts`, instead of today's storage `500`. A `PUT` rewrites it | Specified (no migration infrastructure without an identifiable need) |
 | Profile selection's `language` and `framework` query parameters are removed. Their facts arrive through `env` like any other | Approved (A1); Specified |
 | The effective list, the effective item and the action context take `env=<facet>:<value>[,<value>]`, repeatable | Specified |
 | Each request fact is classified against the established ones: **supplement** (no established value), **refinement** (a subset of the established set, or equal for `one`) or **contradiction** (otherwise). The answer echoes every fact with its origin and class | Approved (D2: the distinctions); Specified (the classes) |
@@ -221,7 +221,8 @@ read answers one of them:
 | The effective list keeps every adopted profile, applicable or not. An adopted profile may be inapplicable to an activity and remain adopted | Approved (A2, D4) |
 | **Profile selection answers "who should act for this role, in this activity".** So its candidates are the adopted profiles for the role, judged against the stated environment: an **inapplicable** profile is never selected; an **applicable** profile is preferred to an **undetermined** one; within each group, today's order applies (role fit, then specialisation and `routing-priority`, then the declared fallback) | Approved (A2: "Operational candidate selection must respect the meaning of the requested operation"); Specified (the rule) |
 | Applicability is judged for every candidate on its own conditions. It no longer depends on whether a specialisation's parent is in force: the surprise E2 found in X7 goes | Specified |
-| When the selected profile is undetermined, the answer says so and lists its open facets. When none is applicable or undetermined, the declared fallback is returned, marked as a fallback, or the answer is not found, as today | Specified |
+| When the selected profile is undetermined, the answer says so and lists its open facets. When no candidate is applicable or undetermined, the declared fallback is returned, marked as a fallback, carrying its own mark. An inapplicable fallback is never returned, and the answer is then not found | Specified |
+| A `framework` fit works only once a pack declares a framework facet. No pack does today, so I-1 promises no framework routing | Specified |
 | The answer lists every candidate it considered, with its outcome. An inapplicable candidate is shown, not hidden | Specified (D3: nothing dropped silently) |
 | The selection is a deterministic proposal. It carries no suitability judgement and no permission, and the consumer or actor may allocate otherwise within its authority | Approved (K4 design transfer §7; D1) |
 
@@ -235,7 +236,7 @@ the distinction between replacement and conditional applicability [approved dire
 | --- | --- |
 | An overrider **without conditions** is a **replacement**. Its target is hidden at adoption and never pertains, as today | Specified (reconciling L22) |
 | An overrider **with conditions** is a **conditional specialisation**. At adoption, its target stays in force with reason `conditionally_overridden`, naming the overrider. Adoption still never reads the environment (D4) | Specified (reconciling L22) |
-| In the marking step, a conditionally overridden target is judged as follows. Where the overrider is **applicable**, the target is inapplicable, with the failed entry `replaced_by: <overrider>`. Where the overrider is **inapplicable**, the target is judged on its own conditions. Where the overrider is **undetermined**, the target is undetermined, with the open entry `replacement_undetermined`, unless its own conditions make it inapplicable | Specified (reconciling L22) |
+| In the marking step, a conditionally overridden target is judged as follows. Where the overrider is **applicable**, the target is inapplicable, and its mark carries `replacedBy: {kind, artifactId}`. Where the overrider is **inapplicable**, the target is judged on its own conditions. Where the overrider is **undetermined**, the target is undetermined, and its mark carries `replacementUndetermined: {kind, artifactId, open: [...]}`, unless its own conditions make it inapplicable. The facet entries `failed[]` and `open[]` keep their meaning | Specified (reconciling L22; wire by E2) |
 | A floor item satisfied only by a conditional overrider stays in force, under the same marking. An enhancer's conditions do not yet scope its prompt fragments (D9) | Specified |
 | This replaces markers (a) and (c). In the book scenario, the implementation-only overrider replaces the general styleguide during implementation, and leaves it applicable during analysis | Specified |
 | Artefacts that override with a language condition today (`applies_to_languages` on an overrider) become conditional specialisations through the lift. That is the intended behaviour change | Approved (A1, L22) |
@@ -361,65 +362,56 @@ Also:
 
 ### Reconciled estimate
 
-Agreed by E1, E2 and E3 on 2026-12-12, under the breaking posture (wayfinder `c9e2bda`). The units are implementer-days:
-one agent session is about one day of focused work. All figures are [interpretation].
+This is the re-plan agreed by E1 and E2 after the Architect's afternoon rulings (A1, A2, L22), plus the dispatcher's
+J5 item. It is on branch `kitty/mission-i1-applicable-environments-01M9N4TN` at `f84147b`. The units are
+implementer-days, one agent session each, and all figures are [interpretation].
 
-**I-1 as authorised (staging B):**
+**Done, about 4 days** [reported by E2]:
 
-| Part | Owner | Total | Done | Remaining |
-| --- | --- | --- | --- | --- |
-| Specification | E1 | 1 | 1 | 0 |
-| WP01: facets, catalogue, per-compose conflicts, references | E2 | ┐ | ┐ | — |
-| WP02: conditions, considerations, allowances on 3 kinds | E2 | ┘ 2.75 to 3 | ┘ about 2 | 0.75 to 1 |
-| WP03: environment, classification, marking, `env` and `include`, tag v5, the I1-1 property test | E2 | 2.5 to 3.5 | — | 2.5 to 3.5 |
-| WP04: markers (a), (c), (d) and context edges | E2 | 1 to 1.5 | — | 1 to 1.5 |
-| WP05: example packs and the book pack, `@contract` scenarios, journey 13, the demo script, ADR-0087 and ADR-0088, docs | E2 | 2 to 2.5 | — | 2 to 2.5 |
-| Qualification: `verifyAll`, the pre-merge adversarial review, CI rounds | E2 | 0.75 to 1 | — | 0.75 to 1 |
-| Open-Packs: foundation facets, six artefacts (DIRECTIVE_034 added), validation, pin pairing | E3 | 3.5 to 3.75 | staged | about 1.5, after the rc.4 `pack-doctor` |
-| Confirming the derived conditions | Architect | about 1 hour | — | about 1 hour |
-| **Total** | | **about 13.5 to 16.75** | **about 3** | **about 10.5 to 13.75** |
+- WP01: facets, the catalogue, per-compose conflicts and references.
+- WP02: guidance on three kinds, in YAML and on the wire, with its rules.
+- The WP03 core: established facts, classification and evaluation, `env` and `include`, marking, tag v5, the
+  `environment[]` and `inapplicable[]` members, and the I1-1 property test.
 
-**Converging language inside I-1 (staging A, as WP06; referred to the Architect):**
+**Remaining:**
 
-- Charter: +4.5 to 6.5. That covers:
-  - conditions on toolguide, procedure and agent profile;
-  - replacing `applies_to_languages` without a dual reader;
-  - the activation's `languages` becoming established facts, with a stored `languages` refused by a clear code;
-  - language leaving in-force resolution;
-  - profile fit;
-  - the extra markers and the docs.
+| # | Part | Days |
+| --- | --- | --- |
+| 1 | WP02 tail: `contraindications`, and the wording of `outcome` and `enforcement` | 0.25 |
+| 2 | WP03 tail: `include=considerations` on context items; `activationsAffected` for unresolved facts | 0.5 |
+| 3 | WP06, language convergence (A1): conditions on the three remaining kinds; `applies_to_languages` and the activation's `languages` removed; the adoption filter and its bypass removed; fixtures, example packs, goldens | 3 to 4 |
+| 4 | A2, profile selection | 1 to 1.5 |
+| 5 | L22, conditional overrides, with the I1-7 property test; marker (d) | 1.5 to 2.5 |
+| 6 | J5, the context-read request count: an investigation first, then bodies by `include`. The figure is uncertain | 1 to 2 |
+| 7 | WP05: the book and language demonstration, `@contract` scenarios, journey 13, ADR-0087 and ADR-0088, docs | 2 to 2.5 |
+| 8 | Qualification: `verifyAll`, the pre-merge adversarial review, CI | 1 |
+| | **E2 remaining** | **about 11 to 14.5** |
+| | Open-Packs (E3): the language facet and lift (+1.5) and seven artefacts (DIRECTIVE_041 added), after a `pack-doctor` build from the I-1 head | about 3 |
+| | The Architect: confirming the derived conditions | about 1 hour |
 
-  Placing WP06 before WP05 saves 0.5 to 1.
-- Open-Packs: +1.5. That covers the lift of 27 artefacts and 6 fragments, the vocabulary guard, a `language` facet, and
-  7 routine major bumps under DIRECTIVE_018.
-- With compatibility no longer required, three or four days drop out of the earlier staging-A figure: the dual reader,
-  the stored-activation migration, an alias for `language_filtered`, and a breaking-check exemption.
-- One semantic question is open: profile selection. Today a language misfit removes a profile from selection. Under
-  D4, is an inapplicable profile still selectable and only marked, or is it not selected?
+The whole undertaking is about 15 to 18.5 days for E2, plus E3's content.
 
 ### Critical path
 
-- **I-1 (B):** E2 works sequentially through WP02, WP03, WP04, WP05 and qualification. That is about 7 to 9.5 sessions
-  from now. Then a `pack-doctor` build at the release head, then E3's validation and pin pairing (about 1 session).
-  E3's content is staged in parallel and is off the path. The whole is about 8 to 10.5 sessions.
-- **I-1 with convergence (A):** WP06 is placed before WP05, so the example packs, goldens, demo and docs are written
-  once. That is about 11 to 15 sessions, plus about 1 for E3.
+E2 works steps 1 to 8 in sequence. Steps 4 and 5 both touch the marking and selection core, so they stay with one
+implementer. Then comes a `pack-doctor` build from the I-1 head, and then E3's lift, validation and pin pairing, about
+one session. E3's content is staged in parallel. A decision-support pack for B2 and B3 (tokens, identity) runs beside
+it, off the path.
 
 ### Sequence
 
 ```mermaid
 flowchart LR
-  S["I-1 spec (this page)"] --> P["E2 Mission plan<br/>+ plan-point review"]
-  P --> W1["WP: facets.yaml, identity,<br/>references, validation"]
-  W1 --> W2["WP: applicability, considerations,<br/>allowances (3 kinds)"]
-  W2 --> W3["WP: environment, classification,<br/>marking, markers, contract"]
-  W3 --> W4["WP: example packs, scenarios,<br/>demonstration script"]
-  W4 --> R["Pre-merge review,<br/>verifyAll, draft PR"]
-  S -.-> E3a["E3: artefacts staged<br/>against the spec"]
-  R --> PD["pack-doctor at the release head"]
-  PD --> E3b["E3: validate at 0 violations,<br/>pin pairing"]
-  E3a --> E3b
-  X["#704 (E8)"] -. sequence or rebase .-> W1
+  D["Done: WP01, WP02, WP03 core"] --> T["WP02 and WP03 tails"]
+  T --> W6["WP06: language convergence (A1)"]
+  W6 --> A2["A2: profile selection"]
+  A2 --> L22["L22: conditional overrides,<br/>marker (d)"]
+  L22 --> J5["J5: context-read request count"]
+  J5 --> W5["WP05: book and language demo,<br/>scenarios, ADRs, docs"]
+  W5 --> Q["Qualify: verifyAll,<br/>pre-merge review, CI"]
+  Q --> PD["pack-doctor from the I-1 head"]
+  PD --> E3b["E3: language lift, 7 artefacts,<br/>0 violations, pin pairing"]
+  E3a["E3: content staged"] -.-> E3b
 ```
 
 ### Two ADRs
