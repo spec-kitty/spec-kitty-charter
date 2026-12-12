@@ -2,6 +2,7 @@ package ai.speckitty.charter.packs.infra.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import ai.speckitty.charter.kernel.config.StartupRefusal;
 import java.io.BufferedReader;
@@ -10,6 +11,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -84,6 +86,32 @@ class ConfigRootLockTest {
                 var lock = channel.tryLock()) {
             assertThat(lock).as("released once the last context closes").isNotNull();
         }
+    }
+
+    @Test
+    void twoSpellingsOfOneRootShareOneLockAndNeitherReleasesIt(@TempDir Path parent) throws IOException {
+        Path root = Files.createDirectories(parent.resolve("root"));
+        Path link = Files.createSymbolicLink(parent.resolve("link"), root);
+
+        try (ConfigRootLock first = ConfigRootLock.acquire(new ConfigRoot(root))) {
+            try (ConfigRootLock second = ConfigRootLock.acquire(new ConfigRoot(link))) {
+                assertThat(second.held()).as("the link names the same root").isTrue();
+            }
+            assertThat(first.held())
+                    .as("closing the other spelling keeps the lock")
+                    .isTrue();
+        }
+    }
+
+    @Test
+    void aWritableRootWhoseLockFileCannotBeOpenedRefusesTheStart(@TempDir Path root) throws IOException {
+        Path file = Files.createFile(root.resolve(ConfigRootLock.FILE));
+        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("r--r--r--"));
+        assumeFalse(Files.isWritable(file), "the user running the test writes any file");
+
+        assertThatThrownBy(() -> ConfigRootLock.acquire(new ConfigRoot(root)))
+                .isInstanceOf(StartupRefusal.class)
+                .hasMessageContaining("cannot be opened for writing");
     }
 
     @Test

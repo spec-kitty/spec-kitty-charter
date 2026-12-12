@@ -27,6 +27,10 @@ audience:
 - **What it does not do.** It does not support several writers, and it does not detect a hand edit. A root that does
   not exist when the service starts is not created and not locked until the next start; a root the service cannot
   write to takes no lock.
+- **When it refuses besides.** A writable root whose lock file cannot be opened (left by another user), or a file
+  system that refuses the lock, refuses the start rather than running unguarded.
+- **Tests.** The deployable module's tests run with a `user.home` of their own, so a test that boots the service
+  without a root never reads or locks a developer's real `~/.spec-kitty/charter`.
 
 The reassessment of limitation L12 decided "refuse to start" over "refuse writes": a reading service can repair an
 interrupted commit, so it writes too.

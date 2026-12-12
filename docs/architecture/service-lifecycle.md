@@ -135,17 +135,22 @@ lower-impact items.
   - a replica over the same configuration root. A deployment runs one replica until a hosting option is chosen
     ([ADR-0061](/adr/0061-one-replica-per-deployment/));
   - a hand edit to a pack's directory while a commit is copying or swapping that pack. The swap moves the
-    directory that holds the edit aside and deletes it.
+    directory that holds the edit aside and deletes it;
+  - `pack-doctor remediate` run on a pack of a root a service is serving: it rewrites the pack in place and takes
+    no lock.
 - **What enforces it.** A service takes an exclusive lock on `.charter-service.lock` in its configuration root
   when it starts, and holds it until it stops
   ([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)). A second service started on the same
   root refuses to start: "charter.config-root is in use by another charter service". The lock is the operating
   system's advisory file lock, so a service that crashes leaves nothing to clean up. The application contexts of
-  one process share it, as they share the pack write locks. A root that does not exist when the service starts
-  is not created and not locked until the next start, and a root the service cannot write to has no writer to
-  guard: neither takes a lock. The lock does not catch a hand edit, and it does not
-  make several replicas safe ([ADR-0061](/adr/0061-one-replica-per-deployment/)). Whether a shared network volume
-  honors the lock depends on the file system.
+  one process share it, as they share the pack write locks, whichever spelling of the root each names.
+  - A root that does not exist when the service starts is not created, and not locked until the next start.
+  - A root the service cannot write to has no writer to guard: it takes no lock, and logs a warning.
+  - A root it can write to refuses the start when the lock file cannot be opened (another user's file), or when
+    the file system refuses the lock (a network volume without locking).
+
+  The lock does not catch a hand edit or `pack-doctor remediate`, and it does not make several replicas safe
+  ([ADR-0061](/adr/0061-one-replica-per-deployment/)).
 
 ## Who starts it
 

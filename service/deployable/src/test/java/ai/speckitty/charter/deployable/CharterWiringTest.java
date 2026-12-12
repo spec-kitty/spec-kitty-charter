@@ -6,13 +6,17 @@ import ai.speckitty.charter.kernel.config.StartupRefusal;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.packs.application.ServiceInfoQuery;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
+import ai.speckitty.charter.packs.infra.storage.ConfigRootLock;
 import ai.speckitty.charter.packs.infra.storage.Locations;
 import ai.speckitty.charter.packs.infra.storage.PackLocation;
 import ai.speckitty.charter.packs.infra.storage.config.StorageConfiguration;
 import ai.speckitty.charter.packvalidation.PackCheck;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -65,6 +69,25 @@ class CharterWiringTest {
                     .hasSize(before.size() + 1)
                     .isEqualTo(context.getBean(Locations.class).all());
         });
+    }
+
+    @Test
+    void theServiceHoldsItsRootsWriterLockUntilItStops(@TempDir Path root) throws IOException {
+        runner.withPropertyValues("charter.config-root=" + root).run(context -> {
+            assertThat(context.getBean(ConfigRootLock.class).held()).isTrue();
+            runner.withPropertyValues("charter.config-root=" + root)
+                    .run(second -> assertThat(
+                                    second.getBean(ConfigRootLock.class).held())
+                            .as("a second context of one process shares the lock (#349)")
+                            .isTrue());
+            assertThat(context.getBean(ConfigRootLock.class).held())
+                    .as("the second context's close leaves the first holding it")
+                    .isTrue();
+        });
+        try (FileChannel channel = FileChannel.open(root.resolve(ConfigRootLock.FILE), StandardOpenOption.WRITE);
+                FileLock lock = channel.tryLock()) {
+            assertThat(lock).as("released when the service stops").isNotNull();
+        }
     }
 
     @Test
