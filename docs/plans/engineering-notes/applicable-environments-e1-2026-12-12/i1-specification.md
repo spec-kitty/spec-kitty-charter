@@ -211,7 +211,7 @@ the chapter"):
 
 1. The COBOL specialist analyses: `env=activity:analysis`.
 2. The Java specialist implements: `env=activity:implementation`.
-3. The Architect reviews: `env=activity:design-review`.
+3. The Architect reviews: `env=activity:review`. This matches E4's worked example (charter `claude/e4-values-creeds` at `41ed3d2`), so the two demonstrations share one journey.
 4. The editorial specialist drafts the chapter: `env=activity:drafting`.
 5. The editorial specialist revises it: `env=activity:revision`.
 
