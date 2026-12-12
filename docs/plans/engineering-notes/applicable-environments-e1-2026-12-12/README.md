@@ -35,6 +35,7 @@ It is written to stand alone. The four pages are:
 | [Representative artefacts](/plans/engineering-notes/applicable-environments-e1-2026-12-12/artefacts/) | Six scenarios worked in the candidate shape, with the request and the answer Charter would give |
 | [Worked options for D1, D3 and D10](/plans/engineering-notes/applicable-environments-e1-2026-12-12/options/) | The same scenarios under each option, given as decision support before the rulings |
 | [The rc.4 increment estimate](/plans/engineering-notes/applicable-environments-e1-2026-12-12/rc4-increment/) | The smallest coherent increment for Charter rc.4: scope, effort, dependencies, qualification and the decisions it assumes |
+| [The I-1 specification](/plans/engineering-notes/applicable-environments-e1-2026-12-12/i1-specification/) | What E2's Charter Mission and E3's Open-Packs updates build, after the Architect authorised I-1 under staging B: shapes, rules, the demonstration, acceptance criteria and the reconciled plan. Convergence item #712 |
 
 **Authority.** Nothing here is approved. No production code changes, and nothing is released or merged. Before any
 implementation, the consequential schema, authority and compatibility decisions go to the dispatcher (section

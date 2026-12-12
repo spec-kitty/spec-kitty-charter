@@ -1,0 +1,309 @@
+---
+okf_version: "0.2"
+title: "Applicable environments (E1): the I-1 specification"
+description: The specification E2's Charter Mission and E3's Open-Packs updates build I-1 from, with the shapes, rules, acceptance criteria, demonstration and the reconciled plan.
+doc_status: draft
+updated: 2026-12-12T00:00:00Z
+type: Plan
+kind: Planning
+related:
+  - plans/engineering-notes/applicable-environments-e1-2026-12-12
+audience:
+  - profile: charter-service-contributor
+    guidance_text: Build I-1 from this page. Refer any change to its shapes or rules to E1 before coding it.
+  - profile: governance-lead
+    guidance_text: Read the status column and the plan; the rest is the build specification.
+---
+
+<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised -->
+
+# Applicable environments (E1): the I-1 specification
+
+## Authority and status
+
+The Architect authorised construction of I-1 under staging B [approved direction, 2026-12-12; wayfinder
+`claude/confident-sagan-5q30br`, `dispatch/2026-12-12-architect-authorisation-i1.md` at `2bbe557`]. It builds on the
+rulings for D1 to D4 (`e661fe3`) and D5 to D10 (`c1767dd`). Ordinary implementation decisions within those
+semantics are delegated to the specialists. Material deviations, compatibility consequences and changes of authority
+go back to the Architect.
+
+Every rule on this page carries one of three statuses:
+
+| Status | Meaning |
+| --- | --- |
+| **Approved** | The Architect's ruled semantics |
+| **Specified** | E1's specification decision, delegated as an ordinary implementation decision within the approved semantics. A change goes back to E1, not to the Architect, unless it touches the approved semantics |
+| **Release compromise** | Valid for I-1 only, with a tracked successor |
+
+The convergence item for the language staging is **#712**.
+
+## Scope
+
+I-1 delivers:
+
+- pack-declared facets with identity;
+- `applicability` on tactic, directive and styleguide;
+- the request environment and established facts for the new facets;
+- three-valued marking after adoption, with the reporting markers;
+- `considerations` on those three kinds;
+- three-state `explicit_allowances` on directives;
+- edge words on the action context;
+- the validation rules in the service and in `pack-doctor`;
+- Charter's example packs, including a book-project pack;
+- `@contract` scenarios;
+- a runnable consumer demonstration.
+
+Open-Packs (E3) delivers the foundation facets and five artefacts in the new shape.
+
+Out of I-1:
+
+- the language replacement (#712);
+- conditions on other kinds;
+- structured edge conditions;
+- profile fit on facets;
+- a protection mechanism for established facts;
+- force derivation and indicators (D8);
+- conditional steps and forms (D9);
+- D-C and the values work.
+
+## 1. Pack shapes
+
+### 1.1 Facet declarations
+
+| Rule | Status |
+| --- | --- |
+| A pack declares facets in one document, `facets.yaml`, at the pack root | Specified |
+| A facet's identity is `<declaring-pack>::<id>`. Its meaning is its `title` and `description` | Approved (D5: identity); Specified (form) |
+| A facet has a cardinality (`one` or `many`), a use (`applicability` or `value-scoping`) and a closed list of values. Each value has an `id`, a `title` and an optional `description` | Specified |
+| A pack may extend a facet declared in its `depends_on` closure. An extension adds values, and never removes one or changes the cardinality or the use | Approved (D5: composition); Specified (form) |
+| A value id is unique within its facet across the closure. Two packs that add the same id, where neither depends on the other, are refused as a conflict naming both packs | Specified |
+| Charter's code names no facet and no value. A new domain is pack content only | Approved (D5) |
+
+```yaml
+# <pack-root>/facets.yaml
+schema_version: "1.0"
+facets:
+  - id: activity
+    title: Kind of activity
+    description: The kind of work being done at the moment guidance is asked for.
+    use: applicability          # applicability | value-scoping
+    cardinality: one            # one | many
+    values:
+      - { id: analysis,       title: Analysing an existing system or text }
+      - { id: implementation, title: Implementing a change }
+      - { id: drafting,       title: Drafting human-facing text }
+      # …
+extends:                        # optional
+  - facet: foundation::activity
+    values:
+      - { id: porting, title: Porting a system to another language }
+```
+
+### 1.2 References to facets
+
+This matches Charter's existing reference rule (`PackQualifiedReference`; the references phase in `PackRulesets`,
+shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specified**.
+
+| Where | Rule |
+| --- | --- |
+| In pack content | A bare facet name means the pack's own facet. A facet of another pack is written `<pack>::<id>`, and that pack must be in the `depends_on` closure. A bare name that only another pack holds is refused (`pack_reference_unqualified`), and a missing pack is refused (`pack_reference_pack_missing`) |
+| In a request or in established facts | A bare name is accepted when exactly one facet of that name is in the closure, and a qualified name always. An ambiguous bare name is refused with `422 environment_facet_ambiguous`, naming the candidates |
+
+### 1.3 Applicability
+
+| Rule | Status |
+| --- | --- |
+| Conditions may scope any guidance, obligations included | Approved (D1) |
+| `applicability` is an optional list, read as a conjunction. Each entry is `{facet, any_of: [...]}` or `{facet, none_of: [...]}` | Specified |
+| For a `many` facet, `any_of` holds when the stated set intersects the values, and `none_of` holds when it does not | Specified |
+| It is carried on tactic, directive and styleguide in I-1 | Release compromise (more kinds later) |
+| A condition on a facet with `use: value-scoping` is refused | Specified (aligned with E4) |
+| A condition naming `language` is refused while `applies_to_languages` carries language (#712) | Release compromise (staging B) |
+
+### 1.4 Considerations
+
+| Rule | Status |
+| --- | --- |
+| Optional and actor-interpretable. Every category is optional, and Charter never interprets them | Approved (D7) |
+| Sections: `importance`, `enabling_forces`, `resisting_forces`, `benefits`, `disadvantages`, `mitigations`, `rationale`, `qualifications`, `alternatives`. Each is a list | Specified |
+| An entry is `{text, basis?, ref?, id?, addresses?, artefact?}`. `basis` is one of `source-stated`, `current` or `derived` (unconfirmed by the author). `addresses` (on a mitigation) lists the ids of disadvantages or resisting forces. `artefact` (on an alternative) is an artifact reference | Specified |
+| An omitted section means "unspecified". There is no explicit "none" form for considerations | Specified (C-3: smallest shape) |
+| `qualifications` holds what the practice does or does not claim. `failure_modes`, which stays where it is, holds what someone does wrong. A point is not stated twice (E3's authoring rule) | Specified |
+| On tactic, directive and styleguide in I-1 | Release compromise |
+
+### 1.5 Allowances
+
+| Rule | Status |
+| --- | --- |
+| Three states: unspecified, explicitly none declared, and specified. No declaration is required. "None declared" does not establish that no governing authority can authorise an exception, and it attests nothing | Approved (D10) |
+| `explicit_allowances` is either omitted (unspecified), `{none_declared: {note?, ref?}}`, or a list of strings as today | Specified |
+| The round trip keeps "omitted" and `none_declared` apart (ADR-0036) | Specified |
+| The contract's description of `none_declared` says only "the author declared no allowance" | Specified |
+
+## 2. Environment
+
+| Rule | Status |
+| --- | --- |
+| Established facts (the activation) and operational facts (the request) are combined | Approved (D2) |
+| The activation gains an optional `environment: {facts: {<facet>: [values]}}` for the new facets. `languages` is unchanged | Specified; release compromise for `languages` |
+| The effective list, the effective item and the action context take `env=<facet>:<value>[,<value>]`, repeatable | Specified |
+| Each request fact is classified against the established ones: **supplement** (no established value), **refinement** (a subset of the established set, or equal for `one`) or **contradiction** (otherwise). The answer echoes every fact with its origin and class | Approved (D2: the distinctions); Specified (the classes) |
+| A contradiction is reported, with both values. For evaluation, the contradicted facet counts as **undetermined**: neither value is chosen. That leaves resolution to the actor, without inferring intent | Approved (D2, authorisation §5: no intent inferred); Specified (the treatment) |
+| **Unauthorised alteration** is not produced in I-1, because no protection mechanism is approved. **Deliberate circumvention** is never inferred | Approved |
+| No input expresses a preference | Approved (D1) |
+
+## 3. Evaluation and answers
+
+| Rule | Status |
+| --- | --- |
+| Adoption is unchanged: in-force resolution runs as today and never reads the environment | Approved (D4) |
+| A pure step marks each in-force item that has conditions as `applicable`, `inapplicable` or `undetermined`. Every condition is evaluated, and the results are sorted by facet id | Approved (D1, D3, D4); Specified (the algorithm, design §4.3) |
+| An item without conditions carries no mark, and is applicable | Specified |
+| The wire shape is `applicability: {outcome, failed: [{facet, expected, stated, origin}], open: [{facet, reason: unstated \| contradicted, values: [declared values]}]}`. The open entries list the declared values so that an actor can state or refer (D3) | Specified |
+| The answer adds `environment: [{facet, values, origin, class}]` and an `inapplicable: [{kind, artifactId}]` index. The item list keeps every adopted item | Specified |
+| `enforcement` is passed through unchanged on each directive item. Its interpretation as force stays with D-C | Specified |
+| An inapplicable obligation is shown as inapplicable, never as exempt. Its allowances are served, so an authorised exception stays distinct | Approved (D1, D10) |
+| Markers: (a) a target hidden by an overrider that is inapplicable or undetermined; (b) a prompt fragment whose enhancer is inapplicable or undetermined; (c) a floor item satisfied only by such an overrider; (d) an item reached only through an inapplicable root | Approved (authorisation §4: "make the resulting absence of applicable guidance intelligible"); Specified (the markers) |
+| `considerations` and `explicit_allowances` are served on the artifact read, and on the effective item and the context item when `include=considerations` is asked | Specified |
+| Edge `when` and `reason` are served on context items that were reached through an edge | Specified |
+| The `ETag` and the list cursor digest the request environment. The in-force set does not depend on it | Specified; Approved (D4) |
+| The contract change is additive only | Release compromise (staging B) |
+
+## 4. Validation codes
+
+These are new stable codes, the same in the service and in `pack-doctor`. The names are **Specified**, and E2 may
+align them with existing naming:
+
+| Code | When |
+| --- | --- |
+| `applicability_facet_unknown` | A condition names an undeclared facet |
+| `applicability_value_unknown` | A condition names a value the facet does not declare |
+| `applicability_condition_unsatisfiable` | `any_of` and `none_of` overlap on one facet, or the list is empty |
+| `applicability_facet_not_applicable_use` | A condition names a `value-scoping` facet |
+| `applicability_language_reserved` | A condition names `language` under staging B |
+| `facet_extension_invalid` | An extension removes values, or changes the cardinality or the use |
+| `facet_value_conflict` | Two unrelated packs add the same value id |
+| `considerations_reference_unknown` | An `addresses` id does not exist in the same block |
+| `environment_facet_unknown`, `environment_value_unknown`, `environment_facet_ambiguous` (`422`) | Request facts or established facts, at read or at activation write |
+
+## 5. The demonstration
+
+The Architect asked that it show three things with the book-project scenario and real artefacts. "Successful storage
+and retrieval alone are insufficient" [approved direction, authorisation §6].
+
+**Packs** (Charter's example packs, ADR-0070):
+
+- a facet pack declaring `activity` and `medium`;
+- the book-project pack, holding labelled copies of E3's five released artefacts in their final shape, plus one
+  language-conditioned styleguide (`applies_to_languages: [java]`) and one overrider conditioned on `activity:
+  implementation` that overrides a general styleguide;
+- the activation adopts them, with `languages: [cobol, java]` and the established fact `medium: [human-facing-text,
+  source-code]`.
+
+**Reads**, all on the one activation:
+
+1. `env=activity:analysis`
+2. `env=activity:implementation`
+3. `env=activity:drafting`
+4. `env=activity:revision`
+5. no `env` at all
+6. `env=medium:human-facing-text` against an established set, as a refinement
+7. a contradicting `medium` value, as a contradiction
+
+**What each read must show:**
+
+| Claim | Evidence in the script and the scenario |
+| --- | --- |
+| Changing operational information never changes adoption | The in-force set (ids, states, reasons) is identical across reads 1 to 7. The activation's revision is unchanged, and the activation is never written |
+| The language-staging exception is preserved | Across all reads, the Java styleguide follows the `languages` filter as today: a Python-only item stays `language_filtered`. The script's output names this as the staging-B exception (#712) |
+| The actor gets useful intellectual information | In read 3, `DIRECTIVE_047` is applicable. Its forces, disadvantages, mitigations and qualifications are served, so the actor can weigh segmenting the audience |
+| The actor can consider alternatives | In read 2, `easy-to-change` serves its `alternatives`, including the strangler approach, with the circumstances that favour each |
+| The actor keeps legitimate discretion | `DIRECTIVE_050` shows allowances none declared. A directive with specified allowances shows them. Neither says that no exception can be authorised |
+| Undetermined is preserved | In read 5, every activity-conditioned item is undetermined, and its `open` entry lists the declared activities |
+| A contradiction is surfaced, not resolved | In read 7, the facet is undetermined for evaluation, and both values are reported. No intent is stated |
+| The override limitation is intelligible | In read 1, the implementation-only overrider is inapplicable, and the general styleguide it hides carries marker (a), so the actor sees why no styleguide applies |
+
+It is delivered as a read script beside M2's, with readable output, and as an `@contract` journey scenario.
+
+## 6. Acceptance criteria
+
+The requirements page's criteria apply as far as I-1 reaches. The ones I-1 must pass:
+
+- AC-1.1 to AC-1.4;
+- AC-2.1 and AC-2.2;
+- AC-3.2, AC-3.3, AC-3.5 and AC-3.6;
+- AC-4.1 to AC-4.3;
+- AC-5.1, AC-5.3 and AC-5.4;
+- AC-6.1 to AC-6.3;
+- AC-X.1 to AC-X.7;
+- each row of section 5.
+
+They are restated for the activity and medium facets where the original names `language` or `regime`.
+
+Also:
+
+- **I1-1**: a property test shows that, for any activation and any two sets of request facts, the in-force set is
+  identical.
+- **I1-2**: the whole-pack round trip covers every shape in section 1, including both allowance states and an
+  extension.
+- **I1-3**: `pack-doctor` reports every code of section 4 offline, and matches the service.
+- **I1-4**: the contract's breaking-change check reports no break.
+
+## 7. Plan
+
+### Owners
+
+- **E1**: this specification, and the review of each plan and PR against it.
+- **E2**: the Charter Mission, on topic branches with draft PRs. The operator merges.
+- **E3**: Open-Packs, and the labelled copies for the book-project pack.
+- **E8**: #704, which E2 sequences against.
+
+### Reconciled estimate
+
+Effort is in agent-days or implementer-days, and is [interpretation].
+
+| Part | Owner | Days |
+| --- | --- | --- |
+| This specification | E1 | 1 (done) |
+| B core: applicability on 3 kinds, marking evaluation, `env`, considerations, `enforcement` pass-through, example packs, scenarios, demonstration | E2 | 6 to 8 |
+| Markers (a) to (d) | E2 | 0.5 to 1 |
+| D5 identity, references, extension and conflicts, request-side resolution | E2 | 2.5 to 3.5 |
+| D10 three states | E2 | 0.25 (on top of 0.5 in the core) |
+| Established facts for the new facets, and classification and contradiction | E2 | 1 to 1.5, E1's estimate, to be confirmed by E2 |
+| Foundation facets, five artefacts, pairing; labelled copies | E3 | 3.5 |
+| Confirming the derived conditions | Architect | About 1 hour |
+| **Total** | | **About 15 to 19** |
+
+### Sequence
+
+```mermaid
+flowchart LR
+  S["I-1 spec (this page)"] --> P["E2 Mission plan<br/>+ plan-point review"]
+  P --> W1["WP: facets.yaml, identity,<br/>references, validation"]
+  W1 --> W2["WP: applicability, considerations,<br/>allowances (3 kinds)"]
+  W2 --> W3["WP: environment, classification,<br/>marking, markers, contract"]
+  W3 --> W4["WP: example packs, scenarios,<br/>demonstration script"]
+  W4 --> R["Pre-merge review,<br/>verifyAll, draft PR"]
+  S -.-> E3a["E3: artefacts staged<br/>against the spec"]
+  R --> PD["pack-doctor at the release head"]
+  PD --> E3b["E3: validate at 0 violations,<br/>pin pairing"]
+  E3a --> E3b
+  X["#704 (E8)"] -. sequence or rebase .-> W1
+```
+
+### Two ADRs
+
+The Mission writes two ADRs, each numbered against `main` and the open PRs:
+
+- facets and applicability;
+- considerations and allowances.
+
+### Referrals
+
+Referred to the Architect:
+
+- any change to the approved rows;
+- a compatibility consequence beyond the additive contract;
+- a slip that is "disproportionate". Then rc.4 ships without I-1, and I-1 lands in the next 0.x minor.
+
+Referred to E1: a change to a specified row.
