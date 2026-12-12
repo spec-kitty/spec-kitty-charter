@@ -2,7 +2,8 @@
 # Journey: docs/context/user-journeys/07-add-a-mission-type.md
 Feature: Journey 07 — a pack author adds a mission type
   A pack author adds a mission type whose steps ask for roles, plus specialist profiles that perform
-  those roles and a fallback profile. None of these surfaces is in the contract yet.
+  those roles and a fallback profile. Registering the mission type and choosing the specialist are in the
+  contract.
 
   Scenario: A mission type whose steps ask for roles is registered
     The author registers a pack whose mission type security-audit has a step that names the role reviewer and no
@@ -48,7 +49,7 @@ Feature: Journey 07 — a pack author adds a mission type
     And the field at "/role" is "reviewer"
 
   Scenario: A specialist profile is chosen for the role it performs
-    appsec-reviewer specialises built-in's reviewer-renata and takes reviewer as its primary role, so the audit step of
+    appsec-reviewer specializes built-in's reviewer-renata and takes reviewer as its primary role, so the audit step of
     security-audit, which asks for reviewer, answers the specialist: the longer specializes_from chain wins (ADR-0078
     decision 2).
     Given the example pack "built-in" of the charter
@@ -117,6 +118,7 @@ Feature: Journey 07 — a pack author adds a mission type
       appsec-reviewer in appsec as primary
       """
 
+  # Qualified 2026-12-12: (c) a fallback profile is role-neutral, role generic (ADR-0068 decision 4); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: The fallback profile is chosen when no specialist fits
     Given no profile specialised for the mission type "security-audit" performs the role "scribe"

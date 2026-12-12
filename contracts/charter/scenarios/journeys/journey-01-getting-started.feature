@@ -37,6 +37,7 @@ Feature: Journey 01 — an individual developer gets started
     Then the response status is 200
     And the field at "/items/0/id" is "GUARD"
 
+  # Qualified 2026-12-12: (c) the active charter does not record an applied preset (ActivationConfig, ruling 2026-10-31); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: A new project activates the sane-defaults preset of the minimal built-in pack
     Given a project with no active charter
@@ -44,6 +45,7 @@ Feature: Journey 01 — an individual developer gets started
     Then the active charter names the preset "sane-defaults"
     And every artifact the preset selects is in the effective set
 
+  # Qualified 2026-12-12: (c) starting a Mission is core's act, not an operation of the service; correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: The first Mission starts against the active charter
     Given a project whose active charter holds the preset "sane-defaults"

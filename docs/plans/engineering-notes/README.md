@@ -20,6 +20,9 @@ it recommends. Decisions it feeds land in a [decision record](/adr/) or an issue
 measurements are not updated as the code moves on; a later assessment gets its own note. A note may
 carry dated clarifications, marked with their date, that correct a reading of its findings.
 
+- [Journey scenario qualification, 2026-12-12](/plans/engineering-notes/journey-qualification-2026-12-12/) — each
+  `@WIP` user-journey scenario run against the service at `914d0e6`: 12 pass and lose the tag, 6 are real gaps (one
+  defect, #707), and 10 are wrong against an accepted record, with the correction proposed.
 - [Test suite assessment, 2026-11-03](/plans/engineering-notes/test-suite-assessment-2026-11-03/) —
   how good the test suite is against the packs' testing rubric, and the five weaknesses ranked by
   risk. It also gives the SonarCloud recommendation (nightly, report-only) and the operator's rulings.

@@ -4,7 +4,7 @@ Feature: Journey 06 — a pack author publishes a pack
   A pack author registers a paradigm with its principles, the directives that carry its rules, a
   procedure, and a companion asset that supports a rule. Registering paradigms, directives and
   relationships works today; a relationship is registered only through the relationship write (ADR-0064).
-  Companion assets and publishing a pack version are not in the contract yet.
+  Registering a version published at a git tag is in the contract; linking a companion asset to a rule is not.
 
   Background:
     Given the org pack "qa" with the file "pack.yaml":
@@ -78,6 +78,7 @@ Feature: Journey 06 — a pack author publishes a pack
       """
     Then the response status is 200
 
+  # Qualified 2026-12-12: (c) no supports relation exists; an asset implements a guard (ADR-0054 decision 3); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: A companion asset that supports a rule is registered with the pack
     Given the pack "qa" holds the directive "GUARD"

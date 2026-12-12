@@ -3,8 +3,8 @@
 Feature: Journey 04 — a governance lead sets the organisation's house rules
   A governance lead publishes an org pack whose governing activation preset carries must-have items and
   whose policy.yaml locks a directive, so every project of the organisation keeps them. Registering a
-  required directive in an org pack works today; the effect of a governing preset's must-have items and
-  of policy.yaml locks on a project's activations is not covered by a scenario here yet.
+  required directive in an org pack, a governing preset's must-have item and a policy.yaml lock on a
+  project's activations are in the contract.
 
   Background:
     Given the org pack "qa" with the file "pack.yaml":

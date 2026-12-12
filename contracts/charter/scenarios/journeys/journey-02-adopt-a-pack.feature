@@ -2,8 +2,8 @@
 # Journey: docs/context/user-journeys/02-adopt-a-pack.md
 Feature: Journey 02 — an individual developer adopts a pack and deactivates one directive
   A developer adds a pack from open-packs, reads what it offers, and switches one optional directive
-  off. A required directive cannot be switched off. Reading the pack works today; activation and
-  deactivation are not in the contract yet.
+  off. A required directive cannot be switched off. Reading the pack, deactivating an optional
+  directive and the refusal of a required one are in the contract.
 
   Background:
     Given the org pack "qa" with the file "pack.yaml":

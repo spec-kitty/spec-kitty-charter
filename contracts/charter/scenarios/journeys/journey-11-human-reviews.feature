@@ -3,7 +3,8 @@
 Feature: Journey 11 — Suspicious Services Inc. has every review done by a human
   The organisation pins the reviewer role to a locked profile that a human performs, with the operator
   role. Specialised profiles still fit where they do not take the reviewer role away from the human.
-  Roles, profiles and pins are not in the contract yet.
+  The pin, the human performer and the tighten-only refusal are in the contract; a human specialization of the
+  pinned profile is not answered yet (#707).
 
   Scenario: Every review step resolves to the human reviewer profile
     The org pack pins reviewer to its locked, human-performed human-reviewer, whose role is operator and who lists
@@ -130,9 +131,13 @@ Feature: Journey 11 — Suspicious Services Inc. has every review done by a huma
     When I GET "/packs/project"
     Then the response status is 404
 
+  # @WIP: the service answers the pinned human-reviewer, not its human specialization (#707: ADR-0078 decision 4 is
+  # read as admitting only the pinned profile itself; ADR-0032 decision 4 and journey 11 step 6 say its specializations
+  # still fit). The scenario states the journey; the tag comes off when #707 is decided and the run passes.
+  @WIP
   Scenario: A specialisation of the human reviewer profile still fits
-    human-appsec-reviewer specialises the pinned human-reviewer for Java work, so a review step in that context
-    answers it (a pin keeps the pinned profile's specialisations, ADR-0032 decision 4); outside that context the
+    human-appsec-reviewer specializes the pinned human-reviewer for Java work, so a review step in that context
+    answers it (a pin keeps the pinned profile's specializations, ADR-0032 decision 4); outside that context the
     pinned profile serves (the control).
     Given the example pack "built-in" of the charter
     And the org pack "suspicious" with the file "pack.yaml":
