@@ -60,10 +60,11 @@ public final class ClosureQueries {
 
     /**
      * The composes already verified, by roots, verified digest and configured packs (J5), when this instance remembers;
-     * empty when it does not. The verified digest covers every configured pack's files and the project configuration,
-     * and the configured packs carry each pack's level, which the digest does not: a compose is a function of the three,
-     * so a remembered one is answered only while all three are unchanged, and a changed pack composes afresh. A
-     * compose is remembered only after its read is verified, never from inside the read.
+     * empty when it does not. The verified digest covers every configured pack's digested files and the project
+     * configuration, and the configured packs name which packs are configured and at which level, which a pack with no
+     * digested file does not move the digest for: a compose is a function of the three, so a remembered one is answered
+     * only while all three are unchanged, and a changed pack composes afresh. A compose is remembered only after its
+     * read is verified, never from inside the read.
      */
     private final Optional<Map<Remembered, Loaded>> memo;
 
@@ -112,7 +113,10 @@ public final class ClosureQueries {
     }
 
     /**
-     * Queries whose views also compose the effective agent profile ({@link ClosureView#resolvedProfile}).
+     * Queries whose views also compose the effective agent profile ({@link ClosureView#resolvedProfile}). These are the
+     * deployed queries, and they remember a verified compose by its digest ({@link #MEMO_LIMIT} of them): give them a
+     * {@link ConsistentRead} over the content digest of the packs, never a digest that stands still while the packs
+     * change, or build a new instance per read.
      *
      * @param offering the service that composes a closure and maps it to the offering's shape
      * @param catalog the configured packs, the roots are checked against before the compose
@@ -247,10 +251,17 @@ public final class ClosureQueries {
         ConsistentRead.Verified<Attempt> verified = read.readAt(STALE, digest -> {
             List<ConfiguredPack> configured = List.copyOf(catalog.configured());
             Loaded known = remembered.get(new Remembered(key, digest, configured));
-            return new Attempt(known != null ? known : loaded(roots), configured, known == null);
+            if (known != null) {
+                return new Attempt(known, configured, false);
+            }
+            Loaded fresh = loaded(roots);
+            // A pack directory with no digested file (an empty one) can come and go without moving the digest: the
+            // compose is remembered only when the configured packs it ran under are the ones the key names.
+            boolean settled = configured.equals(List.copyOf(catalog.configured()));
+            return new Attempt(fresh, configured, settled);
         });
         Attempt attempt = verified.value();
-        if (attempt.composed()) {
+        if (attempt.remember()) {
             // Remembered only now: the second digest agreed, so the compose read the inputs this digest names.
             remembered.put(new Remembered(key, verified.fingerprint(), attempt.configured()), attempt.loaded());
         }
@@ -260,8 +271,11 @@ public final class ClosureQueries {
                 attempt.loaded().closureFingerprint());
     }
 
-    /** One remembering read: the load, the configured packs it was read with, and whether it composed afresh. */
-    private record Attempt(Loaded loaded, List<ConfiguredPack> configured, boolean composed) {}
+    /**
+     * One remembering read: the load, the configured packs it was read with, and whether to remember it once verified
+     * (it composed afresh, and the configured packs held still while it did).
+     */
+    private record Attempt(Loaded loaded, List<ConfiguredPack> configured, boolean remember) {}
 
     /** What one load reads: the compose, and the digest of the closure's own packs taken inside the same verified read. */
     private record Loaded(OfferingReadService.ComposedClosure composed, String closureFingerprint) {}

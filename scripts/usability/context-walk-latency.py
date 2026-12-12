@@ -69,7 +69,8 @@ class Client:
                 return response.status, (json.loads(raw) if raw and is_json else raw)
         except urllib.error.HTTPError as refused:
             raw = refused.read()
-            return refused.code, (json.loads(raw) if raw else None)
+            is_json = refused.headers.get_content_type().endswith("json")
+            return refused.code, (json.loads(raw) if raw and is_json else raw)
 
 
 def href(links: dict | None, rel: str) -> str | None:
@@ -98,7 +99,9 @@ def main() -> int:
         return 2
     activation_id = activation["activationId"]
     if args.preset:
-        _, preset_id = args.preset.split("/")
+        if args.preset.count("/") != 1:
+            parser.error("--preset takes PACK/ID, e.g. built-in/default")
+        _, preset_id = args.preset.split("/")  # the activation's preset route names the preset id alone
         status, applied = client.call("PUT", f"/activations/{activation_id}/presets/{preset_id}", {}, "setup",
                                       {"If-Match": f'"{activation["revision"]}"'})
         if status >= 300:
@@ -117,7 +120,7 @@ def main() -> int:
     for action in steps:
         calls_at, started = client.calls, time.perf_counter()
         status, context = client.call("GET", f"{prefix}/{action}/context", None, "context")
-        items = context.get("artifacts") or [] if status == 200 else []
+        items = (context.get("artifacts") or []) if status == 200 else []
         for item in items:
             for rel in ("artifact", "references"):
                 link = href(item.get("_links"), rel)
