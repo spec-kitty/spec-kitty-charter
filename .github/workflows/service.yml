@@ -48,6 +48,7 @@ on:
       - "client-java/**"
       # HowToTest reads the how-to's generator version.
       - "docs/guides/generate-a-client.md"
+      - "scripts/ci/generated-client/**"
   workflow_call:
     inputs:
       cache-disabled:
@@ -242,6 +243,24 @@ jobs:
           jar="service/deployable/build/libs/deployable-${service}.jar"
           scripts/release/smoke-service.sh "$jar" "$service" "$contract" 60
           echo "jar=$jar" >> "$GITHUB_OUTPUT"
+
+      # The generate-a-client guide's Python recipe, proven against this jar (#716): the build generates the client
+      # with the guide's generator, options and enum-template change, and exercise.py runs its probes through it.
+      # Release runs (service-release.yml calls this workflow via workflow_call) now also need PyPI for the hashed
+      # install. The step stays on release runs by decision: the release gate should prove the same check as every
+      # other run, and the hashes in requirements.txt guard the integrity of what is installed.
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Check the generated Python client against the jar
+        env:
+          JAR: ${{ steps.smoke.outputs.jar }}
+        run: |
+          set -euo pipefail
+          ./gradlew :client-java:generatePythonClient
+          scripts/ci/generated-client/ci-check.sh "$JAR" client-java/build/generated/client-python
 
       - name: Upload the jar
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
