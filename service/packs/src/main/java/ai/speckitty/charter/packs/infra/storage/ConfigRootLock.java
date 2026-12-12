@@ -100,20 +100,8 @@ public final class ConfigRootLock implements AutoCloseable {
 
     private static ConfigRootLock acquire(ConfigRoot configRoot, boolean createMissing) {
         Path spelled = Objects.requireNonNull(configRoot, "configRoot").root();
-        if (!Files.isDirectory(spelled)) {
-            if (!createMissing) {
-                LOGGER.info("charter.config-root does not exist, so no writer lock is taken");
-                return none();
-            }
-            try {
-                // As the first write creates it: the domain directories inside take the same default permissions.
-                Files.createDirectories(spelled);
-            } catch (IOException | UnsupportedOperationException | SecurityException e) {
-                LOGGER.warn("charter.config-root does not exist and cannot be created, so no writer lock is taken: "
-                        + e.getMessage());
-                return none();
-            }
-            LOGGER.info("charter.config-root did not exist, so it is created to take the writer lock");
+        if (!existsOrIsCreated(spelled, createMissing)) {
+            return none();
         }
         Path directory;
         try {
@@ -161,6 +149,33 @@ public final class ConfigRootLock implements AutoCloseable {
             HELD.put(directory, new Held(channel, lock));
             return new ConfigRootLock(directory);
         }
+    }
+
+    /**
+     * Whether the root is a directory, creating it first when it is missing and may be created (#729).
+     *
+     * @param root the root as configured
+     * @param createMissing whether a missing root is created
+     * @return whether the root is a directory now; false, logged, when it is missing and not created
+     */
+    private static boolean existsOrIsCreated(Path root, boolean createMissing) {
+        if (Files.isDirectory(root)) {
+            return true;
+        }
+        if (!createMissing) {
+            LOGGER.info("charter.config-root does not exist, so no writer lock is taken");
+            return false;
+        }
+        try {
+            // As the first write creates it: the domain directories inside take the same default permissions.
+            Files.createDirectories(root);
+        } catch (IOException | UnsupportedOperationException | SecurityException e) {
+            LOGGER.warn("charter.config-root does not exist and cannot be created, so no writer lock is taken: "
+                    + e.getMessage());
+            return false;
+        }
+        LOGGER.info("charter.config-root did not exist, so it is created to take the writer lock");
+        return true;
     }
 
     /**
