@@ -39,6 +39,7 @@ Feature: Journey 09 — a project upgrades its packs
     When I GET "/info"
     Then the field "sourceFingerprint" of the response body differs from the remembered one
 
+  # Qualified 2026-12-12: (b) a pinned version is not held and the outdated notice is not built (ADR-0085 decisions 2 and 3; triage T6) (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: A new pack version does not change a project that has not opted in
     Given a project whose active charter pins the pack "qa" at version "1.0.0"
@@ -46,6 +47,7 @@ Feature: Journey 09 — a project upgrades its packs
     Then the project's effective set is unchanged
     And the project is told the pack "qa" is outdated
 
+  # Qualified 2026-12-12: (b) depends on the outdated notice, which is not built (ADR-0085 decision 3; triage T6) (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: Opting in updates the active charter to the new version
     Given a project whose active charter pins the pack "qa" at version "1.0.0"
