@@ -219,7 +219,7 @@ class PresetRulesTest {
     void applyingThePresetAgainChangesNothing() {
         ActivationDocument before = document()
                 .selected(ArtifactKind.DIRECTIVE, List.of("A"))
-                .languages(List.of("en"))
+                .fact("foundation::language", List.of("java"))
                 .build()
                 .document();
         PresetView team =
@@ -230,6 +230,7 @@ class PresetRulesTest {
 
         assertThat(twice.after()).isEqualTo(once);
         assertThat(twice.applied()).isEmpty();
-        assertThat(once.languages().orElseThrow()).containsExactly("en");
+        assertThat(once.facts()).containsOnlyKeys("foundation::language");
+        assertThat(once.facts().get("foundation::language")).containsExactly("java");
     }
 }

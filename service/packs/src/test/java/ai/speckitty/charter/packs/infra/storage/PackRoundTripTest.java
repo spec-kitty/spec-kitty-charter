@@ -61,7 +61,6 @@ class PackRoundTripTest {
             Optional.of("Prove that every field survives."),
             Optional.empty(),
             List.of("drifts silently", "drops a field"),
-            List.of(),
             Guidance.NONE);
 
     private static final TacticDso BETA = new TacticDso(
@@ -71,7 +70,6 @@ class PackRoundTripTest {
             List.of(new TacticDso.Step("Only step", Optional.empty(), List.of())),
             Optional.empty(),
             Optional.empty(),
-            List.of(),
             List.of(),
             Guidance.NONE);
 
@@ -142,8 +140,7 @@ class PackRoundTripTest {
                 readAlpha.purpose(),
                 readAlpha.notes(),
                 readAlpha.failureModes(),
-                readAlpha.appliesToLanguages(),
-                Guidance.NONE);
+                readAlpha.guidance());
 
         assertThat(droppedField).isNotEqualTo(readAlpha);
         assertThat(readAlpha).isEqualTo(ALPHA);
@@ -185,8 +182,7 @@ class PackRoundTripTest {
                 alpha.purpose(),
                 alpha.notes(),
                 alpha.failureModes(),
-                alpha.appliesToLanguages(),
-                Guidance.NONE);
+                alpha.guidance());
         FilesystemPackStore.PackRead withMutation = withTactics(
                 original.descriptor(),
                 tactics(original).stream()

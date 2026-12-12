@@ -50,8 +50,8 @@ class EnvironmentMarkingPropertyTest {
     private static final List<String> ACTIVITY = List.of("analysis", "implementation", "review", "drafting");
     private static final List<String> MEDIUM = List.of("human-facing-text", "source-code", "slides");
     private static final FacetIndex FACETS = new FacetIndex(List.of(
-            new FacetIndex.Facet("foundation::activity", false, false, ACTIVITY, Set.of()),
-            new FacetIndex.Facet("foundation::medium", true, false, MEDIUM, Set.of())));
+            new FacetIndex.Facet("foundation::activity", false, ACTIVITY, Set.of()),
+            new FacetIndex.Facet("foundation::medium", true, MEDIUM, Set.of())));
     private static final List<ArtifactRef> ITEMS = List.of(
             new ArtifactRef(ArtifactKind.DIRECTIVE, "D1"),
             new ArtifactRef(ArtifactKind.DIRECTIVE, "D2"),

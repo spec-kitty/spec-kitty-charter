@@ -60,30 +60,6 @@ class FacetsYamlTest {
     }
 
     @Test
-    void theLanguageReservationRoundTrips() {
-        FacetsDocument document = FacetsYaml.read("""
-                schema_version: '1.0'
-                facets:
-                - id: language
-                  title: Programming language
-                  description: The language of the code at hand.
-                  use: applicability
-                  cardinality: many
-                  reserved_by: applies_to_languages
-                  values:
-                  - id: java
-                    title: Java
-                """);
-
-        assertThat(document.facets())
-                .singleElement()
-                .satisfies(facet -> assertThat(facet.reservedForLanguages()).isTrue());
-        assertThat(FacetsYaml.read(FacetsYaml.write(document))).isEqualTo(document);
-        assertThat(FacetsYaml.read(TEXT).facets().getFirst().reservedForLanguages())
-                .isFalse();
-    }
-
-    @Test
     void anEmptyDocumentWritesOnlyItsVersion() {
         assertThat(FacetsYaml.write(FacetsDocument.EMPTY)).isEqualTo("schema_version: '1.0'\n");
     }

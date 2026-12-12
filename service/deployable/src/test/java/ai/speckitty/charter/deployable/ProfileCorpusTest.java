@@ -220,7 +220,20 @@ class ProfileCorpusTest {
                         .toList());
         putIfDeclared(wire, "initializationDeclaration", yaml, "initialization-declaration");
         wire.put("specializationContext", expectedContext(map(yaml, "specialization-context")));
-        wire.put("appliesToLanguages", list(yaml, "applies_to_languages"));
+        wire.put(
+                "applicability",
+                list(yaml, "applicability").stream()
+                        .map(condition -> {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> c = (Map<String, Object>) condition;
+                            String mode = c.containsKey("any_of") ? "any_of" : "none_of";
+                            Map<String, Object> out = new LinkedHashMap<>();
+                            out.put("facet", c.get("facet"));
+                            out.put("mode", mode);
+                            out.put("values", c.get(mode));
+                            return out;
+                        })
+                        .toList());
         wire.put(
                 "directiveReferences",
                 list(yaml, "directive-references").stream()

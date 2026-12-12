@@ -1,0 +1,16 @@
+schema_version: "1.0"
+facets:
+  - id: language
+    title: Language
+    description: The languages of the work at hand; a tactic, styleguide, toolguide, procedure or agent profile names the ones it pertains to.
+    use: applicability
+    cardinality: many
+    values:
+      - id: java
+        title: Java
+      - id: python
+        title: Python
+      - id: shell
+        title: Shell
+      - id: markdown
+        title: Markdown

@@ -30,7 +30,6 @@ class PackWriteSafetyTest {
                 Optional.empty(),
                 Optional.empty(),
                 List.of(),
-                List.of(),
                 Guidance.NONE);
     }
 

@@ -22,7 +22,7 @@ class DocumentRulesFactsTest {
     private static final ClosureSnapshot CLOSURE = snapshot()
             .pack("foundation", "1.0.0")
             .facets(new FacetIndex(List.of(new FacetIndex.Facet(
-                    "foundation::medium", true, false, List.of("human-facing-text", "source-code"), Set.of()))))
+                    "foundation::medium", true, List.of("human-facing-text", "source-code"), Set.of()))))
             .build();
 
     @Test

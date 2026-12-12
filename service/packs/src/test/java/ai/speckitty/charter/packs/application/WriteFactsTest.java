@@ -209,7 +209,6 @@ class WriteFactsTest {
                 facts.policy(),
                 facts.presets(),
                 facts.edges(),
-                facts.languages(),
                 new PromptFacts(
                         Map.of(
                                 Urn.action("software-dev", "plan"),
@@ -274,7 +273,6 @@ class WriteFactsTest {
                 facts.policy(),
                 facts.presets(),
                 facts.edges(),
-                facts.languages(),
                 facts.prompts(),
                 List.of("term:g/lane", "term:h/lane", "term:g/track"));
     }

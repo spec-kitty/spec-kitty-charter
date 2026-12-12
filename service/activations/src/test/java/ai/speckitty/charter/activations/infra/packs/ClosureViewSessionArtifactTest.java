@@ -417,7 +417,7 @@ class ClosureViewSessionArtifactTest {
             facts.put(
                     name,
                     CompositionFacts.of(
-                            List.of(), held, List.of(), List.of(), policy, List.of(), Arrays.asList(edges), Map.of()));
+                            List.of(), held, List.of(), List.of(), policy, List.of(), Arrays.asList(edges)));
             policies.put(new PackUlid(id), policy);
             return this;
         }

@@ -82,7 +82,7 @@ class ProfileDtosTest {
         return JSON.readTree(Files.readString(PACK_SCHEMA));
     }
 
-    /** {@code self-review-protocol} and {@code applies_to_languages} on the wire: camel case of a kebab or snake name. */
+    /** {@code self-review-protocol} and {@code mode_defaults} on the wire: camel case of a kebab or snake name. */
     static String camel(String name) {
         StringBuilder camel = new StringBuilder();
         boolean upper = false;
@@ -233,7 +233,10 @@ class ProfileDtosTest {
         assertThat(wire.get("collaboration").get("canonicalVerbs").get(0).asString())
                 .isEqualTo("verb-1");
         assertThat(wire.get("modeDefaults").get(1).get("useCase").asString()).isEqualTo("used then");
-        assertThat(wire.get("appliesToLanguages").get(1).asString()).isEqualTo("kotlin");
+        assertThat(wire.get("applicability").get(0).get("facet").asString()).isEqualTo("language");
+        assertThat(wire.get("applicability").get(0).get("mode").asString()).isEqualTo("any_of");
+        assertThat(wire.get("applicability").get(0).get("values").get(1).asString())
+                .isEqualTo("kotlin");
         assertThat(wire.get("directiveReferences").get(1).get("code").asString())
                 .isEqualTo("DIRECTIVE_010");
         assertThat(wire.get("tacticReferences").get(0).get("id").asString()).isEqualTo("tactic-1");
@@ -296,7 +299,7 @@ class ProfileDtosTest {
         for (String list : List.of(
                 "capabilities",
                 "modeDefaults",
-                "appliesToLanguages",
+                "applicability",
                 "directiveReferences",
                 "tacticReferences",
                 "toolguideReferences",

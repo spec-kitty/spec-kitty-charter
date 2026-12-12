@@ -60,8 +60,7 @@ class ClosureViewHeldWinnersTest {
     }
 
     private static PackCompositionFacts holding(MutabilityPolicySource policy, String... held) {
-        return CompositionFacts.of(
-                List.of(), List.of(held), List.of(), List.of(), policy, List.of(), List.of(), Map.of());
+        return CompositionFacts.of(List.of(), List.of(held), List.of(), List.of(), policy, List.of(), List.of());
     }
 
     private static PackCompositionFacts holding(String... held) {

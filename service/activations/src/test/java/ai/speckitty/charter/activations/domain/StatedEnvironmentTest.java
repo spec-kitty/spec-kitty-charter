@@ -20,13 +20,13 @@ import org.junit.jupiter.api.Test;
 class StatedEnvironmentTest {
 
     private static final FacetIndex.Facet ACTIVITY = new FacetIndex.Facet(
-            "foundation::activity", false, false, List.of("analysis", "implementation", "review"), Set.of());
+            "foundation::activity", false, List.of("analysis", "implementation", "review"), Set.of());
     private static final FacetIndex.Facet MEDIUM = new FacetIndex.Facet(
-            "foundation::medium", true, false, List.of("human-facing-text", "source-code", "slides"), Set.of("slides"));
+            "foundation::medium", true, List.of("human-facing-text", "source-code", "slides"), Set.of("slides"));
     private static final FacetIndex.Facet BOOK_ACTIVITY =
-            new FacetIndex.Facet("book::activity", false, false, List.of("drafting"), Set.of());
+            new FacetIndex.Facet("book::activity", false, List.of("drafting"), Set.of());
     private static final FacetIndex.Facet LANGUAGE =
-            new FacetIndex.Facet("foundation::language", true, true, List.of("java"), Set.of());
+            new FacetIndex.Facet("foundation::language", true, List.of("java"), Set.of());
     private static final FacetIndex INDEX = new FacetIndex(List.of(ACTIVITY, MEDIUM, LANGUAGE));
 
     @Test
@@ -44,9 +44,10 @@ class StatedEnvironmentTest {
                 .containsExactlyInAnyOrder(
                         StatedEnvironment.FACET_UNKNOWN,
                         StatedEnvironment.VALUE_CARDINALITY,
-                        StatedEnvironment.VALUE_UNKNOWN,
-                        StatedEnvironment.LANGUAGE_RESERVED);
-        assertThat(resolved.facts()).isEmpty();
+                        StatedEnvironment.VALUE_UNKNOWN);
+        assertThat(resolved.facts())
+                .as("a language is an ordinary facet: its statement resolves as any other's")
+                .containsOnlyKeys("foundation::language");
     }
 
     @Test

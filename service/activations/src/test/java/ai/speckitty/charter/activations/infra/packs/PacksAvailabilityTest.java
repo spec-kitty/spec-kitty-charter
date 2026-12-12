@@ -184,13 +184,12 @@ class PacksAvailabilityTest {
     private static ClosureView.MergeInputs mergeInputs(Preset governing) {
         List<String> held = List.of("directive:D1", "directive:D2");
         Merging merging = new Merging(Map.of("beta", BETA, "alpha", ALPHA))
-                .pack("beta", PackLevel.BUILT_IN, List.of(), held, Map.of(), List.of(), MutabilityPolicySource.empty())
+                .pack("beta", PackLevel.BUILT_IN, List.of(), held, List.of(), MutabilityPolicySource.empty())
                 .pack(
                         "alpha",
                         PackLevel.ORG,
                         List.of("beta"),
                         List.of(),
-                        Map.of(),
                         List.of(governing),
                         MutabilityPolicySource.empty());
         return merging.mergeInputs();
@@ -246,7 +245,6 @@ class PacksAvailabilityTest {
                         PackLevel.BUILT_IN,
                         List.of(),
                         List.of("directive:D1", "directive:D2"),
-                        Map.of(),
                         List.of(core),
                         MutabilityPolicySource.empty())
                 .pack(
@@ -254,7 +252,6 @@ class PacksAvailabilityTest {
                         PackLevel.ORG,
                         List.of("core"),
                         List.of(),
-                        Map.of(),
                         List.of(house),
                         MutabilityPolicySource.empty());
     }
@@ -458,7 +455,6 @@ class PacksAvailabilityTest {
                 PackLevel level,
                 List<String> dependsOn,
                 List<String> held,
-                Map<String, List<String>> languages,
                 List<Preset> presets,
                 MutabilityPolicySource policy,
                 Relationship... edges) {
@@ -477,8 +473,7 @@ class PacksAvailabilityTest {
                     new ConfiguredPack(new PackIdentifier(name), level), descriptor, List.of(), held));
             facts.put(
                     name,
-                    CompositionFacts.of(
-                            List.of(), held, List.of(), List.of(), policy, presets, Arrays.asList(edges), languages));
+                    CompositionFacts.of(List.of(), held, List.of(), List.of(), policy, presets, Arrays.asList(edges)));
             policies.put(new PackUlid(descriptorId(name)), policy);
             return this;
         }
@@ -551,7 +546,7 @@ class PacksAvailabilityTest {
 
     /**
      * beta (built-in) holds D1, T, L and a template; alpha (org) holds D1 again and a step of a mission type, and writes
-     * D1 suggests T. T declares two languages.
+     * D1 suggests T.
      */
     private static Merging layered() {
         return new Merging()
@@ -560,7 +555,6 @@ class PacksAvailabilityTest {
                         PackLevel.BUILT_IN,
                         List.of(),
                         List.of("directive:D1", "tactic:T", "tactic:L", "template:tpl"),
-                        Map.of("tactic:T", List.of("python", "java")),
                         List.of(),
                         MutabilityPolicySource.builder()
                                 .entry(urn("tactic:L"), MutabilityLevel.LOCKED)
@@ -570,7 +564,6 @@ class PacksAvailabilityTest {
                         PackLevel.ORG,
                         List.of("beta"),
                         List.of("directive:D1", "mission_type:M", "action:M/step"),
-                        Map.of(),
                         List.of(),
                         MutabilityPolicySource.empty(),
                         Relationship.of(urn("mission_type:M"), urn("action:M/step"), RelationType.REQUIRES),
@@ -592,10 +585,6 @@ class PacksAvailabilityTest {
         assertThat(merged.winners().get(ref("tactic:T")))
                 .isEqualTo(new MergedSnapshot.Winner("beta", PackLevel.BUILT_IN, EffectiveSet.Policy.OPEN));
         assertThat(merged.winners().get(ref("tactic:L")).policy()).isEqualTo(EffectiveSet.Policy.LOCKED);
-        assertThat(merged.languages()).containsOnlyKeys(ref("tactic:T"));
-        assertThat(merged.languages().get(ref("tactic:T")))
-                .as("in declared order")
-                .containsExactly("python", "java");
         assertThat(merged.layerOverrides())
                 .containsExactly(new MergedSnapshot.LayerOverride(
                         NodeRef.of(ref("directive:D1")),
@@ -665,7 +654,6 @@ class PacksAvailabilityTest {
                         PackLevel.ORG,
                         List.of(),
                         List.of("tactic:E", "tactic:T", "tactic:U"),
-                        Map.of(),
                         List.of(governing),
                         MutabilityPolicySource.empty(),
                         edge("tactic:E", RelationType.OVERRIDES, "tactic:U", null, null));
@@ -800,7 +788,6 @@ class PacksAvailabilityTest {
                         PackLevel.BUILT_IN,
                         List.of(),
                         List.of("directive:D1"),
-                        Map.of(),
                         List.of(),
                         MutabilityPolicySource.builder()
                                 .entry(urn("directive:D1"), MutabilityLevel.LOCKED)
@@ -810,7 +797,6 @@ class PacksAvailabilityTest {
                         PackLevel.ORG,
                         List.of("beta"),
                         List.of("directive:D1"),
-                        Map.of(),
                         List.of(),
                         MutabilityPolicySource.empty());
         closures.answers(Optional.empty(), closure.view());

@@ -65,7 +65,6 @@ class SlotComposeTest {
                                 MutabilityPolicySource.empty(),
                                 List.of(),
                                 held.edges(),
-                                Map.of(),
                                 held.prompts()));
             }
             return facts;

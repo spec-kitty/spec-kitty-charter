@@ -41,7 +41,7 @@ abstract class ActivationRepositoryContract {
     private static final ActivationId OTHER = new ActivationId("other-activation");
 
     /** A version 1 document, as the store kept it before version 2. */
-    private static final byte[] VERSION_ONE = ("{\"activatedKinds\":[\"tactic\"],\"languages\":[\"lang-1\"],"
+    private static final byte[] VERSION_ONE = ("{\"activatedKinds\":[\"tactic\"],"
                     + "\"missionTypes\":[\"mission-1\"],\"packs\":[{\"packId\":\"pack-1\",\"version\":\"1.1\"}],"
                     + "\"schemaVersion\":1,\"selected\":{\"tactic\":[\"tactic-1\"]}}")
             .getBytes(StandardCharsets.UTF_8);
@@ -84,7 +84,6 @@ abstract class ActivationRepositoryContract {
                 .packs(List.of(PackRef.pinned(new PackIdentifier("pack-" + n), "1." + n)))
                 .selected(ArtifactKind.TACTIC, List.of("tactic-" + n))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("mission-" + n))
-                .languages(List.of("lang-" + n))
                 .build()
                 .document();
     }
