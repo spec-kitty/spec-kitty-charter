@@ -307,11 +307,11 @@ whatever was reached. That is the path by which a practice brings its procedure.
 
 **Re-check of the E4 referral (V-A to V-D).**
 
-- **V-A (the shape of a creed) is refined.** K4's definition separates the creed from preferences. The recommendation
-  becomes:
-  - a creed is **tenets only**, each with its basis, and it may cite shared principles;
-  - **value preferences are separate statements** by the same holder, signed on [-1, 1], not part of the creed;
-  - profile numbers stay withheld until I8.
+- **V-A (the shape of a creed).** *Superseded:* this note's earlier refinement ("tenets only", preferences "not part
+  of the creed") is corrected by the Architect's clarification of 12 December: tenets complement value preferences
+  and do not replace them. See the
+  [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/), section 3.1 (CR-1 to CR-8).
+  Profile numbers stay withheld until I8.
 - **V-C (where value judgments live) stands and is strengthened.** "Preserve authorial position and adopter decisions
   without silently overwriting either" is what attributed assessment statements do.
 - **V-B and V-D were ruled** on 2026-12-12 (wayfinder `a5a8a42`), pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)); see the revised assessment. V-A and V-C are pending (reframed as invariants in the revised assessment).
