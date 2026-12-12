@@ -77,7 +77,8 @@ Out of I-1:
 | A facet has a cardinality (`one` or `many`), a use (`applicability` or `value-scoping`) and a closed list of values. Each value has an `id`, a `title` and an optional `description` | Specified |
 | A pack may extend a facet declared in its `depends_on` closure. An extension adds values, and never removes one or changes the cardinality or the use | Approved (D5: composition); Specified (form) |
 | The same facet id declared by two different packs gives two distinct facets (`a::activity`, `b::activity`); that is allowed. Only a facet id declared twice within one pack is refused (`facet_extension_invalid`) | Approved (D5); Specified (the code) |
-| A value id is unique within its facet across the closure. Two packs that add the same id, where neither depends on the other, are refused as a conflict naming both packs | Specified |
+| A value id is unique within its facet **per compose**, as for artifacts (ADR-0048 d10). A conflict exists only between two packs in the closure being judged (an activation's closure, or a pack's own closure) that add the same value id to the same facet, where neither depends on the other. It is refused for that closure, naming both packs. A registration is refused only when it would break the closure of a stored activation. An offering-wide or all-packs read never fails because two unrelated packs add the same value id | Approved (C-1, Architect's rc.4 rulings: "Do not prohibit the coexistence of independently valid offerings"); Specified (aligned with E8's #704 analysis) |
+| Settling such a conflict through a distribution pack, the facet equivalent of a sibling contest's `overrides`, is not in I-1 | Release compromise |
 | Charter's code names no facet and no value. A new domain is pack content only | Approved (D5) |
 
 ```yaml
