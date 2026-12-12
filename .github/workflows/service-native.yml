@@ -86,24 +86,32 @@ jobs:
         include:
           - runner: ubuntu-24.04
             target: linux-x64
+            graalvm-archive: graalvm-community-jdk-25.0.2_linux-x64_bin.tar.gz
+            tool-arch: x64
             native-heap: 5g
             gradle-heap: 2g
             exe: ""
             prebuilt-bundle: false
           - runner: ubuntu-24.04-arm
             target: linux-arm64
+            graalvm-archive: graalvm-community-jdk-25.0.2_linux-aarch64_bin.tar.gz
+            tool-arch: arm64
             native-heap: 5g
             gradle-heap: 2g
             exe: ""
             prebuilt-bundle: false
           - runner: macos-15
             target: macos-arm64
+            graalvm-archive: graalvm-community-jdk-25.0.2_macos-aarch64_bin.tar.gz
+            tool-arch: arm64
             native-heap: 4g
             gradle-heap: 1g
             exe: ""
             prebuilt-bundle: false
           - runner: windows-2025
             target: windows-x64
+            graalvm-archive: graalvm-community-jdk-25.0.2_windows-x64_bin.zip
+            tool-arch: x64
             native-heap: 5g
             gradle-heap: 2g
             exe: ".exe"
@@ -130,11 +138,76 @@ jobs:
       # GraalVM Community for Java 25: the JDK Gradle runs on and the native-image the build uses (toolchainDetection
       # is off in charter.native-image). The action and the GraalVM release are pinned as spec-kitty-events pins them, so
       # the four targets of one release are built by one compiler; the version goes to the step summary.
+      # The archive is verified before it is used (#701): its SHA-256 is pinned in scripts/ci/graalvm-ce.sha256, taken
+      # from the publisher's .sha256 file and matched against a fresh download. It comes from the Actions cache or, on a
+      # miss, from the GraalVM release; either way install_graalvm.sh checks it against the pin and fails closed on a
+      # mismatch, so the cache is no way around the check. A release (cache-disabled) skips the cache and fetches fresh.
+      # setup-graalvm then finds the verified install in the tool cache and downloads nothing, and the step after it
+      # proves that.
+      - name: Restore the GraalVM archive
+        id: graalvm-cache
+        if: ${{ !inputs.cache-disabled }}
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ runner.temp }}/graalvm/${{ matrix.graalvm-archive }}
+          key: graalvm-ce-${{ matrix.graalvm-archive }}-${{ hashFiles('scripts/ci/graalvm-ce.sha256') }}
+
+      - name: Download the GraalVM archive
+        if: steps.graalvm-cache.outputs.cache-hit != 'true'
+        env:
+          ARCHIVE: ${{ matrix.graalvm-archive }}
+          ARCHIVE_DIR: ${{ runner.temp }}/graalvm
+        run: |
+          set -euo pipefail
+          dir="$ARCHIVE_DIR"
+          if command -v cygpath >/dev/null 2>&1; then dir="$(cygpath -u "$dir")"; fi
+          mkdir -p "$dir"
+          curl -sSfL --retry 5 --retry-all-errors -o "$dir/$ARCHIVE" \
+            "https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-25.0.2/$ARCHIVE"
+
+      - name: Verify the GraalVM archive against its pin and install it
+        env:
+          ARCHIVE: ${{ matrix.graalvm-archive }}
+          ARCHIVE_DIR: ${{ runner.temp }}/graalvm
+          TOOL_ARCH: ${{ matrix.tool-arch }}
+          SOURCE: ${{ steps.graalvm-cache.outputs.cache-hit == 'true' && 'the Actions cache' || 'a fresh download' }}
+        run: |
+          set -euo pipefail
+          dir="$ARCHIVE_DIR" cache="$RUNNER_TOOL_CACHE"
+          if command -v cygpath >/dev/null 2>&1; then dir="$(cygpath -u "$dir")"; cache="$(cygpath -u "$cache")"; fi
+          scripts/ci/install_graalvm.sh "$dir/$ARCHIVE" scripts/ci/graalvm-ce.sha256 "$cache" "$TOOL_ARCH"
+          echo "- GraalVM archive: \`$ARCHIVE\` from $SOURCE, SHA-256 matched its pin" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the verified GraalVM archive
+        if: ${{ !inputs.cache-disabled && steps.graalvm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ runner.temp }}/graalvm/${{ matrix.graalvm-archive }}
+          key: graalvm-ce-${{ matrix.graalvm-archive }}-${{ hashFiles('scripts/ci/graalvm-ce.sha256') }}
+
       - name: Set up GraalVM 25
         uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173 # v1.6.7
         with:
           java-version: "25.0.2"
           distribution: graalvm-community
+
+      # A download by setup-graalvm would replace the verified install and its marker file, so the marker under
+      # GRAALVM_HOME proves the build uses the verified JDK.
+      - name: Check that setup-graalvm used the verified install
+        env:
+          ARCHIVE: ${{ matrix.graalvm-archive }}
+        run: |
+          set -euo pipefail
+          home="$GRAALVM_HOME"
+          if command -v cygpath >/dev/null 2>&1; then home="$(cygpath -u "$home")"; fi
+          top="${home%/Contents/Home}"
+          expected="$(awk -v n="$ARCHIVE" '$2 == n { print $1 }' scripts/ci/graalvm-ce.sha256)"
+          marker="$top/.charter-verified-sha256"
+          if [ ! -f "$marker" ] || [ "$(cat "$marker")" != "$expected" ]; then
+            echo "::error::GRAALVM_HOME ($home) is not the install verified against the pinned SHA-256 of $ARCHIVE"
+            exit 1
+          fi
+          echo "GRAALVM_HOME is the verified install of $ARCHIVE ($expected)"
 
       - name: Record the compiler
         run: |
