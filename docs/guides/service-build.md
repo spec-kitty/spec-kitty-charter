@@ -2,7 +2,7 @@
 title: Building the service
 description: How to build and test the charter service, what each verification task checks, how to change the contract or a dependency, and how a release is cut.
 doc_status: active
-updated: 2026-11-30T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -700,7 +700,25 @@ nightly on `main` and for each service release, not on a pull request, and it is
 ([ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/)). To build them for a branch whose change
 risks the native build (a new reflective path, a dependency bump, a change to `service-native.yml`,
 `scripts/release/smoke-service.sh` or `charter.native-image.gradle.kts`), run the workflow on that branch with
-`workflow_dispatch`. Locally,
+`workflow_dispatch`.
+
+The GraalVM CE archive each job builds with is verified before use
+([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)). Its SHA-256 per target is pinned in
+`scripts/ci/graalvm-ce.sha256`, and `scripts/ci/install_graalvm.sh` checks the archive against it on every run, whether
+it came from the Actions cache or from a fresh download, and installs nothing on a mismatch. `graalvm/setup-graalvm` then
+finds the verified install and downloads nothing, and the next step checks that it did. A release runs with the cache
+off and downloads the archive fresh. If the check fails, the job log says where the archive came from:
+
+- **From the Actions cache:** the cache entry is bad. Every later run fails on it too, because a hit is never saved
+  again. Delete it (`gh cache delete graalvm-ce-<archive>-<hash>`, the key the restore step logs) and run the job again.
+- **From a fresh download:** the published archive differs from the one that was pinned. Treat it as a supply-chain
+  incident: stop, report it, and do not change the pin until the publisher's checksum and a download are checked again.
+
+To move to another GraalVM release, change the four archive names in the matrix,
+the version in the download URL and in `setup-graalvm`, and the pins: take each sum from the publisher's
+`<archive>.sha256` and check that it matches a download of the archive.
+
+Locally,
 `./gradlew :deployable:nativeCompile -Pcharter.native=true`
 needs a GraalVM 25 with `native-image` on `JAVA_HOME`. `verifyAll` never needs one. On Windows, where the contract
 tools have no pinned binary, pass a bundle built elsewhere with `-PcontractBundle=<file>`, absolute or relative to the
