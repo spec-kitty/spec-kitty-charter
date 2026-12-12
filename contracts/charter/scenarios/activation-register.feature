@@ -53,6 +53,49 @@ Feature: The activation register and the packs an activation builds on
     And the response header "ETag" is the quoted field "/revision"
     And the path of the Location header is the href of the link "self"
 
+  Scenario: The list of activations names every stored one, in id order, with its revision
+    #723: a client that does not know an activation's id finds it in the list. Each entry carries the revision its
+    writes answer as their ETag, and a self link to its read.
+    Given the activation "b-2" holds:
+      """
+      {"schemaVersion": 2}
+      """
+    And the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      """
+    When I GET "/activations"
+    Then the response status is 200
+    And the field at "/items" holds exactly 2 items
+    And the field at "/items/0/activationId" is "a-1"
+    And the field at "/items/1/activationId" is "b-2"
+    And the field at "/unreadable" holds exactly 0 items
+    And following the link "self" of every element of "items" answers 200
+
+  Scenario: A service that holds no activation lists none
+    When I GET "/activations"
+    Then the response status is 200
+    And the field at "/items" holds exactly 0 items
+    And the field at "/unreadable" holds exactly 0 items
+
+  Scenario: A stored document that cannot be read is listed by its id only, and the others stay listed
+    The list composes nothing and reads only the stored documents, so one that does not read is reported in unreadable
+    while its own read answers its fault.
+    Given the activation "a-1" holds:
+      """
+      {"schemaVersion": 2}
+      """
+    And the stored file of the activation "broken" holds:
+      """
+      not an activation
+      """
+    When I GET "/activations"
+    Then the response status is 200
+    And the field at "/items" holds exactly 1 items
+    And the field at "/items/0/activationId" is "a-1"
+    And the field at "/unreadable" holds exactly 1 items
+    And the field at "/unreadable/0" is "broken"
+
   Scenario: POST stores the document under an id the service mints
     ADR-0020 D3: the service mints the id; Location names the new activation and the ETag is its revision.
     When I POST "/activations" as JSON with the body:

@@ -21,10 +21,13 @@ import ai.speckitty.charter.kernel.transport.PreconditionException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -139,6 +142,47 @@ public class ActivationService {
          * @param etag its entity tag, unquoted
          */
         record Found<T>(T value, String etag) implements Read<T> {}
+    }
+
+    /**
+     * The stored activations, as the list of activations answers them (#723).
+     *
+     * @param readable the activations whose document reads, in id order
+     * @param unreadable the ids of the stored activations whose document cannot be read, in id order
+     */
+    public record Listed(List<StoredActivation> readable, List<ActivationId> unreadable) {
+
+        /**
+         * Copies the lists.
+         *
+         * @param readable the readable activations
+         * @param unreadable the unreadable ids
+         */
+        public Listed {
+            readable = List.copyOf(readable);
+            unreadable = List.copyOf(unreadable);
+        }
+    }
+
+    /**
+     * Every stored activation, so a client can find one whose id it does not know (#723). It reads only the stored
+     * documents: it judges no pack and composes nothing. The two lists are read one after the other, not as one
+     * snapshot, so an activation written between them may be in neither or in both; an id that reads is never also
+     * reported unreadable.
+     *
+     * @return the readable activations and the ids of the unreadable ones, each in id order
+     */
+    public Listed list() {
+        List<StoredActivation> readable = repository.list().stream()
+                .sorted(Comparator.comparing(stored -> stored.id().value()))
+                .toList();
+        Set<ActivationId> read = new HashSet<>();
+        readable.forEach(stored -> read.add(stored.id()));
+        List<ActivationId> unreadable = repository.unreadable().stream()
+                .filter(id -> !read.contains(id))
+                .sorted(Comparator.comparing(ActivationId::value))
+                .toList();
+        return new Listed(readable, unreadable);
     }
 
     /**

@@ -6,6 +6,7 @@ import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,6 +40,20 @@ public final class InMemoryActivationRepository implements ActivationRepository 
             }
         });
         return List.copyOf(listed);
+    }
+
+    @Override
+    public List<ActivationId> unreadable() {
+        List<ActivationId> unreadable = new ArrayList<>();
+        stored.forEach((id, bytes) -> {
+            try {
+                read(id, bytes);
+            } catch (ActivationStorageException fault) {
+                unreadable.add(id);
+            }
+        });
+        unreadable.sort(Comparator.comparing(ActivationId::value));
+        return List.copyOf(unreadable);
     }
 
     @Override

@@ -52,7 +52,7 @@ public class CharterSteps {
      * registration jobs, not from a pack file, so it carries none (decision DM-01M6TV6VDNHNCVWRHHC74WATV0).
      */
     private static final Pattern UNFINGERPRINTED =
-            Pattern.compile("/activations/[^/]+(/packs)?|/pack-registrations/[^/]+|/offering/kinds");
+            Pattern.compile("/activations(/[^/]+(/packs)?)?|/pack-registrations/[^/]+|/offering/kinds");
 
     private static final MediaType MARKDOWN = new MediaType("text", "markdown");
     /**
@@ -215,7 +215,8 @@ public class CharterSteps {
      * {@code Charter-Source-Fingerprint}, the digest that read verified: for {@code /info} the {@code sourceFingerprint}
      * of its own body, for another read the one {@code /info} gave right after it (the inputs had not changed). Every
      * other {@code GET} answer carries none: a refusal, the root, which reads no pack file, {@code /openapi.yaml},
-     * whose body is YAML, and the activation document and closure reads and the kind taxonomy, which reads no pack file
+     * whose body is YAML, and the list of activations, the activation document and closure reads and the kind taxonomy,
+     * which read no pack file
      * ({@link #UNFINGERPRINTED}). A write (a POST or PUT) is exempt: it reports the pack's post-write revision as an
      * {@code ETag}, not a read's source fingerprint (ADR-0026), so the fingerprint header is simply not part of a
      * write's answer and is neither required nor forbidden on it.

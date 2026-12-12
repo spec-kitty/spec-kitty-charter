@@ -95,12 +95,15 @@ final class LinkChecks {
             // A 202 answers the status of the work it accepted: its Location is its self, not the path of the request.
             return URI.create(answer.location()).getRawPath();
         }
+        if (answer.status() == CREATED && answer.location() != null) {
+            // A 201 answers the resource it created, which its Location names (Links.yaml: self is the answered
+            // resource), even when the request's path has a read of its own: POST /activations creates one activation,
+            // while GET /activations lists them all (#723).
+            return URI.create(answer.location()).getRawPath();
+        }
         if (contract.operationTemplate("get", answer.path()).isPresent()) {
             boolean withQuery = answer.method().equals("get") && answer.query() != null;
             return BASE + answer.path() + (withQuery ? "?" + answer.query() : "");
-        }
-        if (answer.status() == CREATED && answer.location() != null) {
-            return URI.create(answer.location()).getRawPath();
         }
         return null;
     }

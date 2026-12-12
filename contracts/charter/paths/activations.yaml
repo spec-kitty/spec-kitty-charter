@@ -1,3 +1,38 @@
+get:
+  operationId: listActivations
+  summary: List the activations the service holds.
+  description: >-
+    Every stored activation, in activationId order, each with its revision and a self link to its read (getActivation),
+    so a client that does not know an activation's id can find it (#723). The list is unpaged, deliberately: a service
+    holds the activations of the projects it serves, which are few; paging it later would be an additive change. A
+    service that holds none answers 200 with an empty list. A stored document that cannot be read is not an entry: its
+    id is in unreadable, and its own read (getActivation) answers its fault. The list judges no pack and composes
+    nothing, so a pack that cannot be read or packs that do not compose never refuse it. It reads only the stored
+    documents: it takes no If-None-Match, carries no ETag and never answers 304. Its path is the register's, which the
+    root's activations link names for the create (POST).
+  tags:
+  - Activation
+  responses:
+    '200':
+      description: The stored activations, in activationId order.
+      headers:
+        Charter-Contract-Version:
+          $ref: ../headers/CharterContractVersion.yaml
+        Charter-Worktree:
+          $ref: ../headers/CharterWorktree.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ActivationList.yaml
+          examples:
+            two-activations:
+              $ref: ../examples/ActivationList.two-activations.yaml
+    '401':
+      $ref: ../responses/Unauthorized.yaml
+    '403':
+      $ref: ../responses/Forbidden.yaml
+    default:
+      $ref: ../../_shared/responses/Problem.yaml
 post:
   operationId: createActivation
   summary: Create an activation with an id the service mints.

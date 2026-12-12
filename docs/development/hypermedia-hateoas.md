@@ -144,7 +144,7 @@ of `up`: the vocabulary reads of an activation link `activation`, as
 | `kinds` | `/api/v1/offering/kinds` (`getKindTaxonomy`) | `GET` | Root; the offering | In the contract |
 | `mission-types` | `/api/v1/offering/mission-types` | `GET` | The offering | Proposed |
 | `context` | `/api/v1/offering/mission-types/{missionType}/actions/{action}/context{?depth}` | `GET` | An action | Proposed |
-| `activations` | `/api/v1/activations` | `POST` | Root | In the contract |
+| `activations` | `/api/v1/activations` | `POST` | Root. The same path answers `GET` with the list of activations (`listActivations`), which the root's link does not advertise: its method is the create's | In the contract |
 | `edit` | The activation (`replaceActivation`) | `PUT` | An activation. No other answer carries an `edit` link, so neither an artifact's, a pack's nor a whole-pack registration is advertised by a link | In the contract on an activation |
 | `delete` | The activation (`deleteActivation`) | `DELETE` | An activation | In the contract on an activation |
 | `skipped` | `…/activations/{activationId}/skipped` | `GET` | An activation | In the contract on an activation |

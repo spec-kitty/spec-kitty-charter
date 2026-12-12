@@ -18,7 +18,7 @@ service yet.
 
 | Part | What it is | State |
 |---|---|---|
-| [`contracts/charter/`](contracts/charter/openapi.yaml) | OpenAPI 3.1 contract, the single source of every charter data transfer object (DTO), and its [contract scenarios](contracts/charter/scenarios/), checked by the charter's own [lint ruleset](contracts/lint/README.md), bundle and breaking-change check | `0.2.0-SNAPSHOT` on `main`, 79 operations on 71 paths; pre-release `contract-charter-v0.2.0-rc.3` |
+| [`contracts/charter/`](contracts/charter/openapi.yaml) | OpenAPI 3.1 contract, the single source of every charter data transfer object (DTO), and its [contract scenarios](contracts/charter/scenarios/), checked by the charter's own [lint ruleset](contracts/lint/README.md), bundle and breaking-change check | `0.2.0-SNAPSHOT` on `main`, 80 operations on 71 paths; pre-release `contract-charter-v0.2.0-rc.3` |
 | [`service/`](service/) | Hexagonal Java 25 / Spring Boot 4 service, loopback and a bearer token by default; Gradle convention plugins in [`build-logic/`](build-logic/) | Offering reads, pack registration (off by default), activations, effective reads and mission-type step context are built; pre-release `service-v0.1.0-rc.3` as a jar, native executables and the pack validator jar |
 | [Divergence register](docs/conformance/divergence-register.md) | Where the service answers differently from core's Python charter on purpose | Kept up to date. Until the service is incorporated into core, the service is judged against the charter's own model, contract and packs ([`charter.md`](.kittify/charter/charter.md)) |
 | Python charter | Stays in core behind `charter.offering.api` ([ADR-0008](docs/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts.md)) | not moved here |
