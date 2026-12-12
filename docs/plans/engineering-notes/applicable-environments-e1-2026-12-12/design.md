@@ -61,7 +61,7 @@ change.
   - in allowances;
   - in purpose text: 13 files use "Apply when", "Not applicable" or "Do not use when".
 - 477 edges carry a prose `when`, and 716 carry a `reason`. The `when` conditions the relation, not the artefact.
-- Normative force is concentrated: 47 of 63 directives are `required`, mostly without `explicit_allowances` [observed,
+- Normative force is concentrated: 50 of 63 directives are `required` (32 of 41 in the built-in members), mostly without `explicit_allowances` [observed, corrected by the open-packs review at `f6ed0b7`;
   relayed in triage Part 1].
 - None of the ten PPP-derived artefacts carries PPP's enablers, deterrents or consequences.
 
