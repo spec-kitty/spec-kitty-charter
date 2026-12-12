@@ -2,7 +2,7 @@
 title: "ADR-0041: The containerized service is configured through a container profile, validated properties and mounted secrets"
 description: A container profile that is never the default; validated properties fail the start; secrets only from env or /run/secrets; Spring Cloud Config rejected.
 doc_status: active
-updated: 2026-11-05T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-10-28'
 type: ADR
@@ -214,7 +214,7 @@ it: a developer can run the same container on their own machine.
   coherence, auth and session state, readiness and liveness probes, and draining. Because one
   instance may serve many projects, state the service holds (the activation copy, the ETags) will
   need to be keyed per project; #233 decides how. [ADR-0061](/adr/0061-one-replica-per-deployment/) rules one
-  replica per deployment for now and defers this to [#396](https://github.com/spec-kitty/spec-kitty-charter/issues/396).
+  replica per deployment for now and defers this to [#396](https://github.com/spec-kitty/spec-kitty-charter/issues/396). *(Note 2026-12-12: since [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/), "the write-through activation copy of ADR-0033" is the service's authoritative activation document; a client's local file is the copy This text is unchanged.)*
 - **The container image**, its tags and its version reporting: #234 and its own ADR.
 - Platform-specific manifests (Kubernetes, PaaS).
 

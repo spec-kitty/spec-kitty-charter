@@ -2,7 +2,7 @@
 title: "ADR-0061: A deployment of the charter service runs exactly one replica for now"
 description: "One replica per deployment: pack writes are serialized inside one JVM, so a second replica could lose a write. More replicas wait until a hosting option is chosen."
 doc_status: active
-updated: 2026-11-06T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-05'
 type: ADR
@@ -31,6 +31,8 @@ audience:
 multi-instance state model. The operator answered with a scope cut: one replica now, and the model is decided when a
 hosting option is chosen. The ruling names the activation copy of ADR-0033 and the ETags of ADR-0018. The Context
 below states what in the service, as built, makes a second replica unsafe.
+
+*Note 2026-12-12: since [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/) (2026-12-05), "the activation copy of ADR-0033" is the service's authoritative activation document, and "no change to the state model of ADR-0033" (Consequences) no longer holds as a statement about which store is the record. The one-replica ruling is not affected. This text is unchanged.*
 
 ## Context
 
@@ -86,7 +88,9 @@ is no platform yet.
 
 ### Positive
 
-- No new infrastructure, and no change to the state model of ADR-0033 or ADR-0018.
+- No new infrastructure, and no change to the state model of ADR-0033 or ADR-0018. *(Note 2026-12-12: since
+  [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/), the state model of ADR-0033 no longer holds as to which store is the record; the
+  service's stored document is authoritative. This text is unchanged.)*
 - The health check of ADR-0041 decision 7, once built ([#232](https://github.com/spec-kitty/spec-kitty-charter/issues/232)), is enough for one replica: it will say whether the process is up. It is a
   liveness answer only. There is no readiness gate and no draining, because no second replica takes the traffic.
 
