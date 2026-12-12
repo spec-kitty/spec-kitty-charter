@@ -209,6 +209,7 @@ and retrieval alone are insufficient" [approved direction, authorisation §6].
 2. `env=activity:implementation`
 3. `env=activity:drafting`
 4. `env=activity:revision`
+4b. `env=activity:design`
 5. no `env` at all
 6. `env=medium:human-facing-text` against an established set, as a refinement
 7. a contradicting `medium` value, as a contradiction
@@ -217,10 +218,10 @@ and retrieval alone are insufficient" [approved direction, authorisation §6].
 
 | Claim | Evidence in the script and the scenario |
 | --- | --- |
-| Changing operational information never changes adoption | The in-force set (ids, states, reasons) is identical across reads 1 to 7. The activation's revision is unchanged, and the activation is never written |
+| Changing operational information never changes adoption | The in-force set (ids, states, reasons) is identical across reads 1 to 7, including 4b. The activation's revision is unchanged, and the activation is never written |
 | The language-staging exception is preserved | Across all reads, the Java styleguide follows the `languages` filter as today: a Python-only item stays `language_filtered`. The script's output names this as the staging-B exception (#712) |
 | The actor gets useful intellectual information | In read 3, `DIRECTIVE_047` is applicable. Its forces, disadvantages, mitigations and qualifications are served, so the actor can weigh segmenting the audience |
-| The actor can consider alternatives | In read 2, `easy-to-change` serves its `alternatives`, including the strangler approach, with the circumstances that favour each |
+| The actor can consider alternatives | In read 4b (design), `easy-to-change` is applicable and serves its `alternatives`, including the strangler approach, with the circumstances that favour each |
 | The actor keeps legitimate discretion | `DIRECTIVE_050` shows allowances none declared. A directive with specified allowances shows them. Neither says that no exception can be authorised |
 | Undetermined is preserved | In read 5, every activity-conditioned item is undetermined, and its `open` entry lists the declared activities |
 | A contradiction is surfaced, not resolved | In read 7, the facet is undetermined for evaluation, and both values are reported. No intent is stated |
