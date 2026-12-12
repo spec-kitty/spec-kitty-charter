@@ -1,6 +1,6 @@
 ---
 title: Service lifecycle
-description: How the charter service runs — in the local deployment option, a daemon per worktree, loopback only, a capability credential, source fingerprints for freshness, and failing closed.
+description: How the charter service runs — the deployer picks the arrangement; loopback, a bearer credential, fingerprint freshness and failing closed hold in every one.
 doc_status: draft
 updated: 2026-12-12T00:00:00Z
 type: Architecture
@@ -15,6 +15,7 @@ related:
   - adr/0038-one-configuration-root-a-directory-per-domain
   - adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions
   - adr/0061-one-replica-per-deployment
+  - adr/0086-the-deployer-decides-how-the-charter-service-runs
   - plans/first-light
 audience:
   - profile: charter-service-contributor
@@ -25,9 +26,9 @@ audience:
 
 # Service lifecycle
 
-How the service runs: in the local deployment option, one instance per worktree, bound to loopback, guarded by a capability credential, kept fresh by source fingerprints, and failing closed when it cannot answer.
+How the service runs: the deployer decides who starts it, what it serves and how long it runs; in the local deployment option it is bound to loopback, guarded by a capability credential, kept fresh by source fingerprints, and failing closed when it cannot answer.
 
-> **Status:** design only, from core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) ("Service boundary") and the sibling model in core ADR [`2026-10-01-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md) (the Mission Status Read API). The launcher, failure, handshake and freshness rules below are provisional decisions of 2026-10-19 ([ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/)). [What the labels mean](/#status).
+> **Status:** design only, from core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) ("Service boundary") and the sibling model in core ADR [`2026-10-01-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md) (the Mission Status Read API). The launcher, failure, handshake and freshness rules below are provisional decisions of 2026-10-19 ([ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/)). Since 2026-12-12 [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/) makes the lifecycle the deployer's choice; the per-worktree daemon is one supported arrangement. [What the labels mean](/#status).
 
 This page describes the **local** deployment option. [ADR-0034](/adr/0034-local-and-hosted-deployment-options/)
 adds a **hosted** option: the CLI calls a configured endpoint with a standard login token and fails
@@ -49,18 +50,38 @@ Under the `container` profile, the service reads `application-container.yaml`:
 - **One replica.** A deployment runs one replica ([ADR-0061](/adr/0061-one-replica-per-deployment/)).
 - **How-to.** [Run the service in a container](/guides/run-in-a-container/).
 
-## First Light: one service per person
+## Deployment arrangements
 
-[First Light](/plans/first-light/) is an operational experiment that runs the local option outside
-this design. The operator ruled its scope on 2026-12-01: a per-person standalone service, built from
-charter `main`. It does not change the sections below. It departs from them as follows, for the
-experiment only. The port, token and registration settings are the R6 baseline
-([First Light, Baseline](/plans/first-light/#baseline-r6)); the rest of the start script is planned, not
-ruled:
+The service is deployed independently, and the deployer decides its lifecycle: who starts and stops it,
+what it serves and how long it runs ([ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/)). Supported arrangements include:
 
-- **Scope.** One service per person, kept running across projects and sessions, instead of one per
-  worktree. The answers then come from that person's packs and activations, not a worktree's.
-- **Who starts it.** The person, with a start script, instead of core's launcher. It needs no
+- **per person**: a person starts it and keeps it across projects ([below](#one-service-per-person));
+- **per project or per worktree**: a client starts it for one project or worktree and stops it when done
+  ([below](#one-service-per-worktree));
+- **started by a client tool**, core's launcher among them ([Who starts it](#who-starts-it));
+- **self-hosted or in a container** for a team (the `container` profile above).
+
+No arrangement is a prerequisite of another, or of the service's correctness. These guarantees hold in
+every arrangement: it fails closed ([Failure](#failure-the-seam-fails-closed)); every request carries a
+bearer credential, taken from the environment or a secrets file, never from the command line; a local
+deployment keeps loopback and the browser guard, and a container the `container` profile's rules
+([Binding and access](#binding-and-access)); and one process writes a configuration root
+([One writer per pack](#one-writer-per-pack)). The start interface (configuration root, port, token, and
+where to find the running service) is delivery slice M1.
+
+## One service per person
+
+A person starts the service, by hand or with a script, and keeps it across projects.
+[First Light](/plans/first-light/) runs this arrangement, as the operator ruled on 2026-12-01, and since
+2026-12-12 it is a supported arrangement ([ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/)). The port, token and registration settings are the R6
+baseline ([First Light, Baseline](/plans/first-light/#baseline-r6)); the start interface and script are
+delivery slice M1, not yet fixed:
+
+- **Scope.** One service per person, kept running across projects and sessions. The answers then come
+  from that person's packs and activations, not a worktree's. Each activation is its own document
+  (ADR-0084), but anyone holding the token can read all of them; scoped access is
+  [#127](https://github.com/spec-kitty/spec-kitty-charter/issues/127).
+- **Who starts it.** The person, with a start script. It needs no
   launcher ([#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70)) and no cutover
   ([#69](https://github.com/spec-kitty/spec-kitty-charter/issues/69)).
 - **Port and token.** The service keeps port 0, so it takes a free port at each start; the script
@@ -82,10 +103,10 @@ ruled:
 
 ## One service per worktree
 
-Each worktree can carry different packs and a different active charter, so a shared process
-would answer from the wrong inputs. A service instance, its endpoint, process identity,
-credential, source fingerprints and compiled state belong to one worktree and are never
-shared implicitly.
+In this arrangement each worktree gets its own service. Each worktree can carry different packs and a
+different active charter, so a process shared between worktrees in this arrangement would answer from
+the wrong inputs. A service instance, its endpoint, process identity, credential, source fingerprints
+and compiled state belong to one worktree and are never shared implicitly.
 
 ## One writer per pack
 
@@ -115,23 +136,27 @@ lower-impact items.
     ([ADR-0061](/adr/0061-one-replica-per-deployment/));
   - a hand edit to a pack's directory while a commit is copying or swapping that pack. The swap moves the
     directory that holds the edit aside and deletes it.
-- **What enforces it today.** Nothing.
-  [ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/) decision 2 has core's launcher
-  start one daemon per worktree, but the launcher is not built yet
+- **What enforces it today.** Nothing. The rule holds in every arrangement, but no arrangement enforces it:
+  core's launcher, which would start one daemon per worktree, is not built
   ([#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70)). The service has no cross-process
   lock of its own. A fail-fast guard is [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349).
-  First Light, where the person starts the service, carries this as an operating risk.
+  A deployer who starts the service by hand, as First Light does, carries this as an operating risk.
 
 ## Who starts it
 
-The core's `specify_cli` layer launches, locates and stops the service, and hands the seam
+The deployer decides ([Deployment arrangements](#deployment-arrangements)). Nothing in the service or its
+contract may assume how it was started. Core does not start the service today: its policy for it is
+recorded for shape only, with `launchable=False`, and core plans its integration for its 5.0 line.
+
+When core's launcher is the starter, core's `specify_cli` layer launches, locates and stops the service, and hands the seam
 an endpoint and a credential. The seam never manages the process. Core is the adapting consumer:
 a launcher or lifecycle assumption in core must not change the service's contract, unless the service
 itself violates a guarantee, which core escalates with evidence
 ([Roadmap, Core adapts to the contract](/plans/roadmap/#core-adapts-to-the-contract); operator,
 2026-12-01).
 
-The service always runs as a **daemon**, in CI too: started on first use in a worktree, stopped
+In that arrangement, as [ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/) describes,
+the service runs as a **daemon**, in CI too: started on first use in a worktree, stopped
 after an idle period and when the worktree is removed. Because the seam receives only an
 endpoint and a credential, the launcher can change later without touching the seam. A daemon
 started by the CLI reopens the trust question core settled for the dashboard; the binding
