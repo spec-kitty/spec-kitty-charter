@@ -116,33 +116,34 @@ class ActivationImpactAffectedTest {
                 .view();
     }
 
-    private void activation(String id, Optional<String> pack, String... selected) {
-        ActivationDocument.Builder builder =
-                ActivationDocument.builder().selected(ArtifactKind.DIRECTIVE, List.of(selected));
-        pack.ifPresent(name -> builder.packs(List.of(PackRef.of(new PackIdentifier(name)))));
-        repository.create(new ActivationId(id), builder.build().document());
+    private void activation(String id, String pack, String... selected) {
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier(pack))))
+                .selected(ArtifactKind.DIRECTIVE, List.of(selected))
+                .build()
+                .document();
+        repository.create(new ActivationId(id), document);
     }
 
-    private static ClosureChanges closures(Map<Optional<List<String>>, ClosureChange> byRoots) {
+    private static ClosureChanges closures(Map<List<String>, ClosureChange> byRoots) {
         return roots -> Optional.ofNullable(byRoots.get(roots));
     }
 
     @Test
     void anActivationWhoseSelectedArtifactLeftTheClosureIsAffectedAndAnUnrelatedOneIsNot() {
-        activation("a-1", Optional.of("acme"), "A");
-        activation("a-2", Optional.of("other"), "O");
+        activation("a-1", "acme", "A");
+        activation("a-2", "other", "O");
         ClosureChanges closures = closures(Map.of(
-                Optional.of(List.of("acme")),
-                new ClosureChange(Optional.of(holding("directive:A")), holding("directive:B"))));
+                List.of("acme"), new ClosureChange(Optional.of(holding("directive:A")), holding("directive:B"))));
 
         assertThat(adapter.activationsAffected(closures)).containsExactly("a-1");
     }
 
     @Test
     void anActivationWhoseInForceSetIsTheSameBeforeAndAfterIsNotAffectedWhateverTheWriteChanged() {
-        activation("a-1", Optional.of("acme"), "A");
+        activation("a-1", "acme", "A");
         ClosureChanges closures = closures(Map.of(
-                Optional.of(List.of("acme")),
+                List.of("acme"),
                 new ClosureChange(Optional.of(holding("directive:A")), holding("directive:A", "directive:B"))));
 
         assertThat(adapter.activationsAffected(closures)).isEmpty();
@@ -150,9 +151,9 @@ class ActivationImpactAffectedTest {
 
     @Test
     void anActivationThatSelectsWhatTheWriteAddedIsAffected() {
-        activation("a-1", Optional.of("acme"), "B");
+        activation("a-1", "acme", "B");
         ClosureChanges closures = closures(Map.of(
-                Optional.of(List.of("acme")),
+                List.of("acme"),
                 new ClosureChange(Optional.of(holding("directive:A")), holding("directive:A", "directive:B"))));
 
         assertThat(adapter.activationsAffected(closures)).containsExactly("a-1");
@@ -160,7 +161,7 @@ class ActivationImpactAffectedTest {
 
     @Test
     void anActivationWhoseSelectedArtifactStaysInForceButWhoseWinnerMovedToAnotherPackAndLevelIsAffected() {
-        activation("a-1", Optional.of("acme"), "A");
+        activation("a-1", "acme", "A");
         ClosureView before = new Closure()
                 .pack("base", PackLevel.BUILT_IN, MutabilityPolicySource.empty(), "directive:A")
                 .view();
@@ -168,8 +169,7 @@ class ActivationImpactAffectedTest {
                 .pack("base", PackLevel.BUILT_IN, MutabilityPolicySource.empty(), "directive:A")
                 .pack("acme", PackLevel.ORG, MutabilityPolicySource.empty(), "directive:A")
                 .view();
-        ClosureChanges closures =
-                closures(Map.of(Optional.of(List.of("acme")), new ClosureChange(Optional.of(before), after)));
+        ClosureChanges closures = closures(Map.of(List.of("acme"), new ClosureChange(Optional.of(before), after)));
 
         assertThat(adapter.activationsAffected(closures))
                 .as("A is in force before and after, but the version in force is another pack's, at another level")
@@ -178,7 +178,7 @@ class ActivationImpactAffectedTest {
 
     @Test
     void anActivationWhoseSelectedArtifactStaysInForceFromTheSamePackButUnderAnotherPolicyIsAffected() {
-        activation("a-1", Optional.of("acme"), "A");
+        activation("a-1", "acme", "A");
         ClosureView before = holding("directive:A");
         ClosureView after = new Closure()
                 .pack(
@@ -189,22 +189,20 @@ class ActivationImpactAffectedTest {
                                 .build(),
                         "directive:A")
                 .view();
-        ClosureChanges closures =
-                closures(Map.of(Optional.of(List.of("acme")), new ClosureChange(Optional.of(before), after)));
+        ClosureChanges closures = closures(Map.of(List.of("acme"), new ClosureChange(Optional.of(before), after)));
 
         assertThat(adapter.activationsAffected(closures)).containsExactly("a-1");
     }
 
     @Test
     void anActivationWhoseWinnersAreTheSameBeforeAndAfterIsNotAffectedByAnotherPacksArtifact() {
-        activation("a-1", Optional.of("acme"), "A");
+        activation("a-1", "acme", "A");
         ClosureView before = holding("directive:A");
         ClosureView after = new Closure()
                 .pack("acme", PackLevel.ORG, MutabilityPolicySource.empty(), "directive:A")
                 .pack("other", PackLevel.ORG, MutabilityPolicySource.empty(), "directive:Z")
                 .view();
-        ClosureChanges closures =
-                closures(Map.of(Optional.of(List.of("acme")), new ClosureChange(Optional.of(before), after)));
+        ClosureChanges closures = closures(Map.of(List.of("acme"), new ClosureChange(Optional.of(before), after)));
 
         assertThat(adapter.activationsAffected(closures))
                 .as("the control: A has the same winner, and Z is held but not in force")
@@ -213,10 +211,10 @@ class ActivationImpactAffectedTest {
 
     @Test
     void aClosureThatDidNotExistBeforeHasNothingInForceBefore() {
-        activation("a-1", Optional.of("acme"), "A");
-        activation("a-2", Optional.of("acme"), "Z");
-        ClosureChanges closures = closures(
-                Map.of(Optional.of(List.of("acme")), new ClosureChange(Optional.empty(), holding("directive:A"))));
+        activation("a-1", "acme", "A");
+        activation("a-2", "acme", "Z");
+        ClosureChanges closures =
+                closures(Map.of(List.of("acme"), new ClosureChange(Optional.empty(), holding("directive:A"))));
 
         assertThat(adapter.activationsAffected(closures))
                 .as("a-1 selects A, which the new closure puts in force; a-2 selects Z, which nothing holds")
@@ -225,29 +223,29 @@ class ActivationImpactAffectedTest {
 
     @Test
     void theIdsAreSortedAndEachIsListedOnce() {
-        activation("c-3", Optional.of("acme"), "A");
-        activation("a-1", Optional.of("acme"), "A");
-        activation("b-2", Optional.of("acme"), "A");
-        ClosureChanges closures = closures(Map.of(
-                Optional.of(List.of("acme")), new ClosureChange(Optional.of(holding("directive:A")), holding())));
+        activation("c-3", "acme", "A");
+        activation("a-1", "acme", "A");
+        activation("b-2", "acme", "A");
+        ClosureChanges closures =
+                closures(Map.of(List.of("acme"), new ClosureChange(Optional.of(holding("directive:A")), holding())));
 
         assertThat(adapter.activationsAffected(closures)).containsExactly("a-1", "b-2", "c-3");
     }
 
     @Test
     void aClosureThatCannotBeMergedAfterTheWriteDiffersFromOneThatCouldBeBefore() {
-        activation("a-1", Optional.of("acme"), "A");
-        ClosureChanges closures = closures(Map.of(
-                Optional.of(List.of("acme")), new ClosureChange(Optional.of(holding("directive:A")), unmergeable())));
+        activation("a-1", "acme", "A");
+        ClosureChanges closures = closures(
+                Map.of(List.of("acme"), new ClosureChange(Optional.of(holding("directive:A")), unmergeable())));
 
         assertThat(adapter.activationsAffected(closures)).containsExactly("a-1");
     }
 
     @Test
     void aClosureThatCannotBeMergedBeforeOrAfterIsNoChange() {
-        activation("a-1", Optional.of("acme"), "A");
-        ClosureChanges closures = closures(
-                Map.of(Optional.of(List.of("acme")), new ClosureChange(Optional.of(unmergeable()), unmergeable())));
+        activation("a-1", "acme", "A");
+        ClosureChanges closures =
+                closures(Map.of(List.of("acme"), new ClosureChange(Optional.of(unmergeable()), unmergeable())));
 
         assertThat(adapter.activationsAffected(closures)).isEmpty();
     }

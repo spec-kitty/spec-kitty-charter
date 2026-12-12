@@ -140,7 +140,7 @@ class ClosureViewMergedTest {
                     return facts.get(pack.value());
                 },
                 read);
-        return new ClosureQueries(offering, catalog, read).snapshot(Optional.empty());
+        return new ClosureQueries(offering, catalog, read).snapshot(everyPack());
     }
 
     /** built-in, org and project each hold directive D. */
@@ -573,5 +573,10 @@ class ClosureViewMergedTest {
                 .as("the floor, now that the merge is built")
                 .isEqualTo(unmerged);
         assertThat(unmerged.requiredBy()).containsOnlyKeys(D, new Urn(NodeKind.DIRECTIVE, "E"));
+    }
+
+    /** Every configured pack, as the roots of a closure that holds them all. */
+    private List<PackIdentifier> everyPack() {
+        return configured.stream().map(ConfiguredPack::id).toList();
     }
 }

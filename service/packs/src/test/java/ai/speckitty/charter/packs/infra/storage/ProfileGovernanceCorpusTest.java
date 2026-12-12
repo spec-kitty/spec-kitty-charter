@@ -48,7 +48,7 @@ class ProfileGovernanceCorpusTest {
     @DisplayName("each example profile is walked, pack-scoped, and lists neither itself nor a dangling parent")
     void everyProfileOfTheProjectClosureIsWalked() throws IOException {
         ClosureQueries queries = queries();
-        ClosureView view = queries.snapshotWithin(Optional.of(List.of(new PackIdentifier(ExamplePacks.PROJECT))));
+        ClosureView view = queries.snapshotWithin(List.of(new PackIdentifier(ExamplePacks.PROJECT)));
         List<String> profiles = new ArrayList<>(new TreeSet<>(view.heldIds().get(ArtifactKind.AGENT_PROFILE)));
 
         List<String> onDisk = new ArrayList<>();
@@ -86,8 +86,8 @@ class ProfileGovernanceCorpusTest {
     @DisplayName("the service composes the pack's closure and walks one profile")
     void theServiceWalksOneProfileOfTheProjectPack() {
         ClosureQueries queries = queries();
-        List<String> held = new ArrayList<>(
-                new TreeSet<>(queries.snapshotWithin(Optional.of(List.of(new PackIdentifier(ExamplePacks.PROJECT))))
+        List<String> held =
+                new ArrayList<>(new TreeSet<>(queries.snapshotWithin(List.of(new PackIdentifier(ExamplePacks.PROJECT)))
                         .heldIds()
                         .get(ArtifactKind.AGENT_PROFILE)));
 

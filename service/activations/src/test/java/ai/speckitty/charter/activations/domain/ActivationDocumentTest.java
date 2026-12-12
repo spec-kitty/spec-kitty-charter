@@ -28,8 +28,9 @@ class ActivationDocumentTest {
     }
 
     private static ActivationDocument build(Function<ActivationDocument.Builder, ActivationDocument.Builder> steps) {
-        ActivationDocument.Built built =
-                steps.apply(ActivationDocument.builder()).build();
+        ActivationDocument.Built built = steps.apply(
+                        ActivationDocument.builder().packs(List.of(PackRef.of(new PackIdentifier("main")))))
+                .build();
         assertThat(built.violations()).isEmpty();
         return built.document();
     }
@@ -63,7 +64,9 @@ class ActivationDocumentTest {
         assertThat(empty.selected(MISSION_TYPE)).isEmpty();
         assertThat(empty).isEqualTo(absent);
         assertThat(empty.revision()).isEqualTo(absent.revision());
-        assertThat(canonical(empty)).isEqualTo("{\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"]}}");
+        assertThat(canonical(empty))
+                .isEqualTo(
+                        "{\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"]}}");
     }
 
     @Test
@@ -74,7 +77,8 @@ class ActivationDocumentTest {
         assertThat(absent.languages()).isEmpty();
         assertThat(empty.languages()).hasValueSatisfying(l -> assertThat(l).isEmpty());
         assertThat(empty.revision()).isNotEqualTo(absent.revision());
-        assertThat(canonical(empty)).isEqualTo("{\"languages\":[],\"schemaVersion\":2}");
+        assertThat(canonical(empty))
+                .isEqualTo("{\"languages\":[],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}");
     }
 
     @Test
@@ -100,7 +104,8 @@ class ActivationDocumentTest {
         assertThat(document.withoutDeny(MISSION_TYPE, "documentation").deactivated())
                 .isEmpty();
         assertThat(canonical(document))
-                .isEqualTo("{\"deactivated\":{\"mission_type\":[\"documentation\"]},\"schemaVersion\":2,"
+                .isEqualTo("{\"deactivated\":{\"mission_type\":[\"documentation\"]},\"packs\":[{\"packId\":\"main\"}],"
+                        + "\"schemaVersion\":2,"
                         + "\"selected\":{\"mission_type\":[\"research\",\"software-dev\"]}}");
     }
 
@@ -129,15 +134,17 @@ class ActivationDocumentTest {
     void anEmptySelectedOrDeactivatedObjectIsLeftOut() {
         ActivationDocument document = build(b -> b);
 
-        assertThat(document.toCanonicalTree()).containsOnlyKeys("schemaVersion");
+        assertThat(document.toCanonicalTree()).containsOnlyKeys("schemaVersion", "packs");
         assertThat(document.selected()).isEmpty();
         assertThat(document.deactivated()).isEmpty();
     }
 
     @Test
     void anEmptyDenyListIsAViolationNotAnException() {
-        ActivationDocument.Built built =
-                ActivationDocument.builder().deactivated(DIRECTIVE, List.of()).build();
+        ActivationDocument.Built built = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .deactivated(DIRECTIVE, List.of())
+                .build();
 
         assertThat(built.violations())
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
@@ -148,6 +155,7 @@ class ActivationDocumentTest {
     @Test
     void aKindOutsideTheActivatableKindsIsAViolation() {
         ActivationDocument.Built built = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(ArtifactKind.ASSET, List.of("x"))
                 .deactivated(ArtifactKind.TEMPLATE, List.of("y"))
                 .selected(DIRECTIVE, List.of("D1"))
@@ -163,7 +171,8 @@ class ActivationDocumentTest {
 
     @Test
     void everyActivatableKindIsAcceptedInBothLists() {
-        ActivationDocument.Builder builder = ActivationDocument.builder();
+        ActivationDocument.Builder builder =
+                ActivationDocument.builder().packs(List.of(PackRef.of(new PackIdentifier("main"))));
         List<ArtifactKind> activatable = Arrays.stream(ArtifactKind.values())
                 .filter(ArtifactKind::activatable)
                 .toList();
@@ -189,28 +198,30 @@ class ActivationDocumentTest {
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
                 .containsExactly(tuple("/packs/1/packId", "duplicate_pack"));
         assertThat(built.document().packs())
-                .contains(List.of(PackRef.of(new PackIdentifier("a")), PackRef.of(new PackIdentifier("b"))));
+                .isEqualTo(List.of(PackRef.of(new PackIdentifier("a")), PackRef.of(new PackIdentifier("b"))));
     }
 
     @Test
     void schemaGuaranteedShapesAreRefusedLoudly() {
-        assertThatThrownBy(() -> ActivationDocument.builder().schemaVersion(1))
+        assertThatThrownBy(() -> ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                        .schemaVersion(1))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ActivationDocument.builder().schemaVersion(3))
+        assertThatThrownBy(() -> ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                        .schemaVersion(3))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ActivationDocument.builder().packs(List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ActivationDocument.builder().build())
+                .as("an activation names its root packs (ruling B3-4)")
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void theDocumentIsAtSchemaVersionTwo() {
         assertThat(build(b -> b).schemaVersion()).isEqualTo(2);
         assertThat(build(b -> b.schemaVersion(2)).toCanonicalTree()).containsEntry("schemaVersion", 2);
-    }
-
-    @Test
-    void absentPacksMeansEveryConfiguredPack() {
-        assertThat(build(b -> b).packs()).isEmpty();
     }
 
     @Test

@@ -83,7 +83,7 @@ public class ActivationTestWiring {
         }
 
         @Override
-        public PacksSession session(Optional<List<PackIdentifier>> packIds) {
+        public PacksSession session(List<PackIdentifier> packIds) {
             reads.incrementAndGet();
             ClosureSnapshot snapshot = fixture(fingerprint);
             return new FixtureSession(snapshot);

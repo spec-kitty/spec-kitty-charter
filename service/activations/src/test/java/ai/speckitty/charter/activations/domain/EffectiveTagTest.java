@@ -7,6 +7,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveTag.Query;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CostTier;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
@@ -22,8 +23,11 @@ import org.junit.jupiter.params.provider.EnumSource;
  */
 class EffectiveTagTest {
 
-    private static final Revision REVISION =
-            ActivationDocument.builder().build().document().revision();
+    private static final Revision REVISION = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+            .build()
+            .document()
+            .revision();
     private static final Query FIRST_PAGE = new Query(Optional.empty(), Optional.empty(), Optional.empty(), 100);
 
     private static ClosureSnapshot closure(String closureFingerprint) {

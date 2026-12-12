@@ -309,7 +309,7 @@ class EffectiveReadServiceTest {
         page(everything());
 
         assertThat(packs.calls()).as("E19: one verified read").isEqualTo(1);
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("main")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("main")));
         assertThat(packs.merges()).isEqualTo(1);
         assertThat(packs.queries()).hasSize(1);
         assertThat(packs.queries().getFirst().selected()).containsExactlyInAnyOrder(A, T1);

@@ -65,7 +65,7 @@ final class ClosureRoots {
      * @param holding the roots of the closure an activation's root set composes, when it holds the written pack; empty
      *     for a root set whose closure does not hold it, that names a pack nobody configures or whose root cannot be read
      */
-    record Found(List<Roots> closures, Function<Optional<List<String>>, Optional<Roots>> holding) {
+    record Found(List<Roots> closures, Function<List<String>, Optional<Roots>> holding) {
 
         Found {
             closures = List.copyOf(closures);
@@ -82,11 +82,11 @@ final class ClosureRoots {
      *
      * @param packs the stored packs with the written one in place
      * @param writtenPackId the descriptor {@code pack_id} of the written pack
-     * @param activations the root sets of the stored activations; an empty optional roots at every configured pack
+     * @param activations the root sets of the stored activations, each the packs it names
      * @return the roots of each distinct closure that holds the written pack, packs first and then activations, and the
      *     way to find the one an activation's root set composes
      */
-    static Found of(StagedPackViews.View packs, String writtenPackId, List<Optional<List<String>>> activations) {
+    static Found of(StagedPackViews.View packs, String writtenPackId, List<List<String>> activations) {
         ClosureRoots found = new ClosureRoots(packs, writtenPackId);
         found.readDescriptors();
         found.addHolders();
@@ -126,27 +126,23 @@ final class ClosureRoots {
     }
 
     /**
-     * An activation's root set: all configured packs when it lists none, else the packs it names. A set that names a
-     * pack nobody configures is unresolved already, whatever is registered now, and a root whose descriptor cannot be
-     * read has no closure to walk; both are left out.
+     * An activation's root set: the packs it names. A set that names a pack nobody configures is unresolved already,
+     * whatever is registered now, and a root whose descriptor cannot be read has no closure to walk; both are left out.
      */
-    private void addActivation(Optional<List<String>> listed) {
+    private void addActivation(List<String> listed) {
         List<PackIdentifier> ids = idsOf(listed);
         if (!ids.isEmpty() && readable.keySet().containsAll(ids)) {
             add(new Roots(ids));
         }
     }
 
-    /** The configured packs an activation roots at: the ones it names, or every configured pack when it names none. */
-    private List<PackIdentifier> idsOf(Optional<List<String>> listed) {
-        return listed.map(names -> names.stream().map(PackIdentifier::new).toList())
-                .orElseGet(() -> packs.catalog().configured().stream()
-                        .map(ConfiguredPack::id)
-                        .toList());
+    /** The configured packs an activation roots at: the ones it names. */
+    private static List<PackIdentifier> idsOf(List<String> listed) {
+        return listed.stream().map(PackIdentifier::new).toList();
     }
 
     /** The roots of the closure an activation's root set composes, when that closure holds the written pack. */
-    private Optional<Roots> holding(Optional<List<String>> listed) {
+    private Optional<Roots> holding(List<String> listed) {
         List<PackIdentifier> ids = idsOf(listed);
         if (ids.isEmpty() || !readable.keySet().containsAll(ids)) {
             return Optional.empty();

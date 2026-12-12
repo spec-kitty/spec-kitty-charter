@@ -46,7 +46,7 @@ class ResolvedProfileCorpusTest {
         ConsistentRead read = new ConsistentRead(() -> DIGEST);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
         return new ClosureQueries(offering, store, read, store, store, AgentProfileEnhancements.INSTANCE)
-                .snapshot(Optional.of(List.of(new PackIdentifier(root))));
+                .snapshot(List.of(new PackIdentifier(root)));
     }
 
     private static InForceStates selecting(ClosureView view, String... profiles) {
@@ -156,7 +156,7 @@ class ResolvedProfileCorpusTest {
         ConsistentRead read = new ConsistentRead(() -> DIGEST);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
         ClosureView view = new ClosureQueries(offering, store, read, store, store)
-                .snapshot(Optional.of(List.of(new PackIdentifier(ExamplePacks.BUILT_IN))));
+                .snapshot(List.of(new PackIdentifier(ExamplePacks.BUILT_IN)));
 
         assertThatThrownBy(() -> view.resolvedProfile("java-jenny", selecting(view, "java-jenny")))
                 .isInstanceOf(IllegalStateException.class)

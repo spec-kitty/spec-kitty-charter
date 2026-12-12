@@ -48,7 +48,7 @@ public final class PresetRules {
     public static ActivationChange apply(ActivationDocument before, PresetView preset, boolean force) {
         ActivationDocument base = force ? withoutMemberDenies(before, preset) : before;
         ActivationDocument.Builder after = ActivationDocument.builder();
-        base.packs().ifPresent(after::packs);
+        after.packs(base.packs());
         base.languages().ifPresent(after::languages);
         base.deactivated().forEach(after::deactivated);
         ACTIVATABLE.forEach(kind -> selected(base, preset, kind).ifPresent(ids -> after.selected(kind, ids)));

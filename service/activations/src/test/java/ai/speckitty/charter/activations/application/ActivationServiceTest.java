@@ -84,7 +84,7 @@ class ActivationServiceTest {
         assertThat(created.document().selected(ArtifactKind.DIRECTIVE).orElseThrow())
                 .containsExactly("D1", "D2");
         assertThat(packs.calls()).isEqualTo(1);
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("alpha")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("alpha")));
     }
 
     @Test
@@ -93,7 +93,7 @@ class ActivationServiceTest {
                 .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .build());
 
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("alpha")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("alpha")));
         assertThat(packs.calls()).isEqualTo(1);
     }
 
@@ -504,7 +504,7 @@ class ActivationServiceTest {
 
         assertThat(written.created()).isTrue();
         assertThat(written.droppedPins()).containsExactly(PackRef.pinned(new PackIdentifier("alpha"), "0.9.0"));
-        assertThat(written.stored().document().packs()).contains(List.of(PackRef.of(new PackIdentifier("alpha"))));
+        assertThat(written.stored().document().packs()).isEqualTo(List.of(PackRef.of(new PackIdentifier("alpha"))));
         assertThat(written.stored().document().selected(ArtifactKind.DIRECTIVE).orElseThrow())
                 .containsExactly("D2");
     }
@@ -529,11 +529,12 @@ class ActivationServiceTest {
     }
 
     @Test
-    void aRefusalOfTheComposePropagatesUnchanged() {
+    void aRefusalOfTheComposePropagatesAsTheCreatesProposal() {
         CharterRefusal broken = new CharterRefusal(RefusalCode.PACK_DEPENDENCY_OUT_OF_RANGE, "alpha needs beta 2");
         packs.refuse(broken);
 
-        assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null)).isSameAs(broken);
+        assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null))
+                .isInstanceOfSatisfying(CharterRefusal.class, proposalOf(broken));
         assertThat(repository.find(ID)).isEmpty();
     }
 
@@ -546,6 +547,15 @@ class ActivationServiceTest {
                         .toList())
                 .build()
                 .document();
+    }
+
+    /** The refusal as a write that proposed its packs answers it: the same code and detail, marked as proposed. */
+    private static java.util.function.Consumer<CharterRefusal> proposalOf(CharterRefusal refusal) {
+        return thrown -> {
+            assertThat(thrown.code()).isEqualTo(refusal.code());
+            assertThat(thrown.getMessage()).isEqualTo(refusal.getMessage());
+            assertThat(thrown.isProposedByTheRequest()).isTrue();
+        };
     }
 
     private static boolean proposed(ActivationDocument requested, Optional<ActivationDocument> replaced) {
@@ -563,17 +573,18 @@ class ActivationServiceTest {
                 .isTrue();
         assertThat(proposed(
                         naming("left"),
-                        Optional.of(ActivationDocument.builder().build().document())))
+                        Optional.of(ActivationDocument.builder()
+                                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                                .build()
+                                .document())))
                 .as("a replace naming packs where the stored document named none")
                 .isTrue();
     }
 
     @Test
-    void aWriteThatNamesNoPacksOrKeepsTheStoredOnesProposedNothing() {
-        ActivationDocument none = ActivationDocument.builder().build().document();
-        assertThat(proposed(none, Optional.empty())).as("a create naming none").isFalse();
-        assertThat(proposed(none, Optional.of(naming("left"))))
-                .as("a replace naming none")
+    void aReplaceThatKeepsTheStoredPacksProposedNothing() {
+        assertThat(proposed(naming("left"), Optional.of(naming("left"))))
+                .as("a replace keeping the stored pack")
                 .isFalse();
         assertThat(proposed(naming("right", "left"), Optional.of(naming("left", "right"))))
                 .as("a replace keeping the stored packs, in another order")
@@ -641,7 +652,7 @@ class ActivationServiceTest {
                     .extracting(ClosureSnapshot.PackEntry::packId)
                     .containsExactly("alpha");
         });
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("alpha")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("alpha")));
         assertThat(packs.calls()).isEqualTo(1);
     }
 
@@ -710,8 +721,7 @@ class ActivationServiceTest {
 
         service.packs(ID, null);
 
-        assertThat(packs.lastRoots())
-                .isEqualTo(Optional.of(List.of(new PackIdentifier("beta"), new PackIdentifier("alpha"))));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("beta"), new PackIdentifier("alpha")));
     }
 
     // ---- C38: an activation write that would put an enhancement in force without its slot (squad A3)
@@ -731,7 +741,8 @@ class ActivationServiceTest {
     void createRefusesADocumentThatDoesNotComposeAndStoresNothing() {
         d2DoesNotCompose();
 
-        assertThatThrownBy(() -> service.create(selecting("D2"))).isSameAs(SLOT_MISSING);
+        assertThatThrownBy(() -> service.create(selecting("D2")))
+                .isInstanceOfSatisfying(CharterRefusal.class, proposalOf(SLOT_MISSING));
 
         assertThat(repository.list()).isEmpty();
         assertThat(packs.composabilityChecks())
@@ -761,7 +772,8 @@ class ActivationServiceTest {
         assertThatThrownBy(() -> service.put(ID, selecting("D2"), quoted(before), null))
                 .isSameAs(SLOT_MISSING);
         assertThatThrownBy(() -> service.put(new ActivationId("a-2"), selecting("D2"), null, "*"))
-                .isSameAs(SLOT_MISSING);
+                .as("a create proposes its packs (#722)")
+                .isInstanceOfSatisfying(CharterRefusal.class, proposalOf(SLOT_MISSING));
 
         assertThat(repository.find(ID)).contains(before);
         assertThat(repository.find(new ActivationId("a-2"))).isEmpty();

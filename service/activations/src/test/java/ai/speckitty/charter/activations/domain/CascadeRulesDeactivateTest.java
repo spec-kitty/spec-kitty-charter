@@ -12,6 +12,7 @@ import static ai.speckitty.charter.kernel.domain.RelationType.SPECIALIZES_FROM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -45,7 +46,10 @@ class CascadeRulesDeactivateTest {
             .build();
 
     private static ActivationDocument selecting(String... urns) {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         for (ArtifactRef ref : refs(urns)) {
             document = document.withSelected(ref.kind(), ref.id());
         }
@@ -185,6 +189,7 @@ class CascadeRulesDeactivateTest {
         // A7 Q2: a mission type has a deny list; the floor refusal is DocumentRules', before any plan.
         ArtifactRef missionType = new ArtifactRef(MISSION_TYPE, "software-dev");
         ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(MISSION_TYPE, List.of("software-dev"))
                 .build()
                 .document();
@@ -308,6 +313,7 @@ class CascadeRulesDeactivateTest {
                 .reached("mission_type:m", "directive:D", REQUIRES)
                 .build();
         ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(MISSION_TYPE, List.of("m"))
                 .selected(DIRECTIVE, List.of("D"))
                 .build()
@@ -329,6 +335,7 @@ class CascadeRulesDeactivateTest {
                 .reached("directive:S", "mission_type:m", REQUIRES)
                 .build();
         ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(MISSION_TYPE, List.of("m"))
                 .selected(DIRECTIVE, List.of("S"))
                 .build()

@@ -197,8 +197,9 @@ public final class ClosureImpactCheck implements ImpactCheck {
     /**
      * The impact of removing a pack whole (ADR-0081 D6, P2): its dependents first, each one named, and nothing composed
      * when there is any (409 before 422); then every closure that holds the pack today composed again without it,
-     * every fault collected. The removal names its dependents before it composes, so the closures left are those of an
-     * activation that lists no packs; a closure rooted at the removed pack alone has nothing left to compose.
+     * every fault collected. The removal names its dependents before it composes, and an activation names its root packs
+     * (ruling B3-4, #704), so a closure left holds the pack only through a root the removal leaves; a closure rooted at
+     * the removed pack alone has nothing left to compose.
      */
     private Impact judgeRemoval(StagedPackViews.Session session, Removal removed) {
         RemovalDependents finder = dependents.orElseThrow(() ->
@@ -230,7 +231,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
     }
 
     /** The root sets of the stored activations, as the closure finder takes them. */
-    private static List<Optional<List<String>>> rootSets(List<ActivationImpact.ActivationRoots> activations) {
+    private static List<List<String>> rootSets(List<ActivationImpact.ActivationRoots> activations) {
         return activations.stream().map(ActivationImpact.ActivationRoots::packs).toList();
     }
 
@@ -425,7 +426,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
             OfferingReadService.ComposedClosure composed = composing.offering().composedWithFacts(List.of(pack.id()));
             ProfileReader profiles =
                     (holder, id) -> profileIn(requireStore(packsOfCensus).load(holder), id);
-            Memo<ClosureView> own = new Memo<>(() -> composing.queries().snapshot(Optional.of(List.of(pack.id()))));
+            Memo<ClosureView> own = new Memo<>(() -> composing.queries().snapshot(List.of(pack.id())));
             Ledger ledger = closureLedger(
                     new ClosureRoots.Roots(List.of(pack.id())),
                     composed,
@@ -692,7 +693,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
             Consumer<OfferingReadService.ComposedClosure> passed) {
         Memo<ClosureView> view = new Memo<>(() -> {
             try {
-                return views.queries().snapshot(Optional.of(roots.ids()));
+                return views.queries().snapshot(roots.ids());
             } catch (CharterRefusal refused) {
                 throw new ViewRefused(refused);
             }
@@ -751,7 +752,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
             return Optional.empty();
         }
         try {
-            return Optional.of(views.queries().snapshot(Optional.of(existing)));
+            return Optional.of(views.queries().snapshot(existing));
         } catch (CharterRefusal brokenAlready) {
             return Optional.empty();
         }

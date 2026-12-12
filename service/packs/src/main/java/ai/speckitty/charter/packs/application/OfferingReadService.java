@@ -426,20 +426,6 @@ public final class OfferingReadService {
     }
 
     /**
-     * The compose rooted at every configured pack with its facts, resolved now and not verified: the closure of an
-     * activation document that names no packs. No document the API accepts or the store reads lacks them (ruling
-     * B3-4, #704); only the domain's own type still allows it.
-     *
-     * @return the closure and the facts it was judged on
-     * @throws CharterRefusal as {@link #composed(Collection)} refuses
-     */
-    public ComposedClosure composedWithFacts() {
-        Resolution resolved = resolution.get();
-        return composed(
-                resolved, resolved.configured().stream().map(ConfiguredPack::id).toList());
-    }
-
-    /**
      * The compose rooted at a set of configured packs with its facts, resolved now and not verified, as
      * {@link #composed(Collection)} resolves it: each pack's facts are read once, for the resolve and the caller alike.
      *

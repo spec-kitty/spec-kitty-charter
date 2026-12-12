@@ -520,7 +520,7 @@ class OfferingReadServiceTest {
             List<ConfiguredPack> packs = alphaBetaGamma();
             ConsistentRead read = new ConsistentRead(() -> D1);
             assertThat(new ClosureQueries(service(packs, read), () -> packs, read)
-                            .snapshot(Optional.of(roots("alpha")))
+                            .snapshot(roots("alpha"))
                             .floor()
                             .unheld())
                     .as("the read reports the must_have its closure does not hold (A10, C31)")

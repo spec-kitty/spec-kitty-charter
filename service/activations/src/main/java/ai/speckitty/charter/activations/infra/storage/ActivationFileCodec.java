@@ -62,12 +62,8 @@ final class ActivationFileCodec {
      *
      * @param document the document
      * @return the RFC 8785 serialization of its canonical tree, as UTF-8
-     * @throws IllegalArgumentException when the document names no packs, which no stored document may lack
      */
     static byte[] encode(ActivationDocument document) {
-        if (document.packs().isEmpty()) {
-            throw new IllegalArgumentException(NO_PACKS);
-        }
         return Jcs.canonical(document.toCanonicalTree());
     }
 
@@ -84,6 +80,9 @@ final class ActivationFileCodec {
         ActivationDocument.Built built;
         try {
             Map<String, @Nullable Object> tree = object(MAPPER.readValue(bytes, Object.class), Set.of());
+            if (!tree.containsKey("packs")) {
+                throw new ActivationStorageException(id, NO_PACKS);
+            }
             versionOne = integer(tree.get("schemaVersion")) == VERSION_ONE;
             built = versionOne ? upgrade(tree) : build(tree);
         } catch (JacksonException | IllegalArgumentException | ConstraintBreachException e) {
@@ -91,9 +90,6 @@ final class ActivationFileCodec {
         }
         if (!built.violations().isEmpty()) {
             throw new ActivationStorageException(id, "breaks the document shape: " + built.violations());
-        }
-        if (built.document().packs().isEmpty()) {
-            throw new ActivationStorageException(id, NO_PACKS);
         }
         if (!versionOne && !Arrays.equals(encode(built.document()), bytes)) {
             throw new ActivationStorageException(id, "is not in canonical form");

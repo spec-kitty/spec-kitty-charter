@@ -79,8 +79,8 @@ class ActivationImpactAdapterTest {
 
         assertThat(new ActivationImpactAdapter(repository).activationRoots())
                 .containsExactlyInAnyOrder(
-                        new ActivationImpact.ActivationRoots("one", Optional.of(List.of("beta", "alpha"))),
-                        new ActivationImpact.ActivationRoots("two", Optional.of(List.of("main"))));
+                        new ActivationImpact.ActivationRoots("one", List.of("beta", "alpha")),
+                        new ActivationImpact.ActivationRoots("two", List.of("main")));
     }
 
     @Test
@@ -89,7 +89,7 @@ class ActivationImpactAdapterTest {
         repository.create(new ActivationId("file-one"), listing(PackRef.of(new PackIdentifier("main"))));
 
         assertThat(new ActivationImpactAdapter(repository).activationRoots())
-                .containsExactly(new ActivationImpact.ActivationRoots("file-one", Optional.of(List.of("main"))));
+                .containsExactly(new ActivationImpact.ActivationRoots("file-one", List.of("main")));
     }
 
     @Test

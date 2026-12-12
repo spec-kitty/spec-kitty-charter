@@ -36,6 +36,7 @@ import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.SkippedReport.SkippedDeactivated;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
@@ -54,6 +55,7 @@ import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.NodeReference;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.NodeKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.web.InvalidParameter;
@@ -77,7 +79,11 @@ class EffectiveReadMapperTest {
     private final EffectiveReadMapper mapper = new EffectiveReadMapper(
             activations, () -> List.of(ArtifactKind.DIRECTIVE, ArtifactKind.TACTIC, ArtifactKind.AGENT_PROFILE));
     private final StoredActivation stored = StoredActivation.of(
-            new ActivationId("a-1"), ActivationDocument.builder().build().document());
+            new ActivationId("a-1"),
+            ActivationDocument.builder()
+                    .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                    .build()
+                    .document());
 
     private static EffectiveArtifact item(
             ArtifactRef ref, List<ArtifactRef> satisfiedBy, Optional<Suggestion> suggestion) {

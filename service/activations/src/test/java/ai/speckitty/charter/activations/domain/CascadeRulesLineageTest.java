@@ -10,6 +10,7 @@ import static ai.speckitty.charter.kernel.domain.RelationType.SCOPE;
 import static ai.speckitty.charter.kernel.domain.RelationType.SPECIALIZES_FROM;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -22,8 +23,10 @@ import org.junit.jupiter.api.Test;
 class CascadeRulesLineageTest {
 
     private static final ArtifactRef P = ref("agent_profile:P");
-    private static final ActivationDocument EMPTY =
-            ActivationDocument.builder().build().document();
+    private static final ActivationDocument EMPTY = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+            .build()
+            .document();
 
     private static ActivationChange select(ActivationDocument document, CascadeScope scope, Reach reach) {
         return CascadeRules.applySelect(document, P, scope, false, reach);

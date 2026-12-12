@@ -91,7 +91,7 @@ class ActivationPresetServiceTest {
                         .orElseThrow())
                 .containsExactly("B", "C");
         assertThat(packs.calls()).isEqualTo(1);
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("main")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("main")));
     }
 
     @Test
