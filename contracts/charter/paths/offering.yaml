@@ -1,5 +1,8 @@
 get:
   operationId: getOffering
+  security:
+  - charterToken:
+    - offering:read
   summary: List the configured packs in force.
   description: >-
     The packs the service is configured with (ADR-0020 D1), each with its id, its descriptor pack_id, the
@@ -27,7 +30,7 @@ get:
     distribution packs, is refused and named first, or that hold one preset id with no parent_pack line between them), pack_reference_unqualified, pack_reference_pack_missing and pack_reference_artifact_missing (a
     qualified reference to a pack of the closure that does not hold the artifact, or a preset item or policy lock naming a held artifact only by case). Each names the
     violating pack in detail and in the packs member of the body, with the pack_id and name of every pack it
-    names. Like every operation it needs the worktree token.
+    names. It needs a token that holds offering:read.
   tags:
     - Offering
   responses:

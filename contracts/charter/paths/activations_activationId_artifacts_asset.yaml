@@ -2,6 +2,9 @@ parameters:
 - $ref: ../parameters/ActivationId.yaml
 get:
   operationId: listEffectiveAssets
+  security:
+  - charterToken:
+    - activation:read
   summary: List the assets in force under an activation.
   description: >-
     The assets of the activation's closure (FR-009, research R2 and R3; ADR-0074 decision 9 as amended 2026-11-12): for

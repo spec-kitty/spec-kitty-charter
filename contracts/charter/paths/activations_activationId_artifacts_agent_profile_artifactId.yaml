@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/ArtifactId.yaml
 get:
   operationId: getEffectiveAgentProfile
+  security:
+  - charterToken:
+    - activation:read
   summary: Read the effective agent profile under an activation, with its lineage, its governance and the state of each entry.
   description: >-
     One agent profile under an activation (ADR-0020 D7; operator decisions of 2026-11-09; R8, #102): the winner the layer

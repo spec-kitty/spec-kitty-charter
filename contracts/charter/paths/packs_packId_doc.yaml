@@ -11,6 +11,9 @@ parameters:
     maxLength: 63
 get:
   operationId: getPackDocument
+  security:
+  - charterToken:
+    - offering:read
   summary: Read the document of a Charter Pack, its README.md.
   description: >-
     The pack's document in the form the client accepts (#451). Accept: text/markdown answers the held README.md, byte

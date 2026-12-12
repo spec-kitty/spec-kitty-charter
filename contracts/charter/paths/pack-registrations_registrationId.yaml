@@ -10,6 +10,9 @@ parameters:
     pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
 get:
   operationId: getPackRegistration
+  security:
+  - charterToken:
+    - offering:publish
   summary: Read the status of one pack registration.
   description: >-
     The status resource of a registration (ADR-0065 D8, FR-024): pending, running, succeeded (result holds the

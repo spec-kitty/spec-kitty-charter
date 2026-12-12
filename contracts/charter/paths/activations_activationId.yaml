@@ -1,5 +1,8 @@
 get:
   operationId: getActivation
+  security:
+  - charterToken:
+    - activation:read
   summary: Read an activation.
   description: >-
     The stored document, as stored (ADR-0020 D4, ADR-0059 D4): a document an offering change made stale (an id the
@@ -54,6 +57,9 @@ get:
       $ref: ../../_shared/responses/Problem.yaml
 put:
   operationId: replaceActivation
+  security:
+  - charterToken:
+    - activation:compose
   summary: Register an activation document under a client-chosen id.
   description: >-
     Mode 1, register (ADR-0020 D6): stores the document in canonical form. 201 with Location and ETag when it created
@@ -158,6 +164,9 @@ put:
       $ref: ../../_shared/responses/Problem.yaml
 delete:
   operationId: deleteActivation
+  security:
+  - charterToken:
+    - activation:compose
   summary: Remove an activation.
   description: >-
     Removes the document: 204, honouring If-Match (the quoted revision or the current getActivation tag; a stale closure tag is 412). A second DELETE is 404 activation_not_found (ADR-0020 D6). With

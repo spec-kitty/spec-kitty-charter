@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/RoutingCatalogId.yaml
 get:
   operationId: getEffectiveRoutingCatalog
+  security:
+  - charterToken:
+    - activation:read
   summary: Read a routing catalog under an activation, with its state and the catalog as its winning pack declares it.
   description: >-
     One routing catalog under an activation (ADR-0080 decision 6): the winner the layer merge keeps across the levels of

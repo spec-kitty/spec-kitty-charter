@@ -4,6 +4,9 @@ parameters:
 - $ref: ../parameters/ArtifactIdPath.yaml
 put:
   operationId: selectActivationArtifact
+  security:
+  - charterToken:
+    - activation:modify
   summary: Select an artifact, or a mission type, optionally with a cascade.
   description: >-
     Adds the artifact to selected and clears its own exclusion, as charter activate does (ADR-0013 D3); kind
@@ -87,6 +90,9 @@ put:
       $ref: ../../_shared/responses/Problem.yaml
 delete:
   operationId: unselectActivationArtifact
+  security:
+  - charterToken:
+    - activation:modify
   summary: Unselect an artifact or a mission type.
   description: >-
     Removes the artifact from selected (a mission type from selected.mission_type) and changes nothing else; applied

@@ -1,5 +1,8 @@
 post:
   operationId: createActivation
+  security:
+  - charterToken:
+    - activation:compose
   summary: Create an activation with an id the service mints.
   description: >-
     Stores the document under a ULID the service mints and answers 201 with the Activation, its Location and its ETag

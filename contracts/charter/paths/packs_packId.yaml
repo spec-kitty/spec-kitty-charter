@@ -13,6 +13,9 @@ parameters:
     maxLength: 63
 put:
   operationId: registerPackFromArchive
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register a whole Charter Pack from an archive, replacing the pack the service holds.
   description: >-
     Registers the pack directory the body archives as one unit, and the service then holds that pack, less the files
@@ -140,6 +143,9 @@ put:
       $ref: ../../_shared/responses/Problem.yaml
 delete:
   operationId: deletePack
+  security:
+  - charterToken:
+    - offering:publish
   summary: Remove a registered Charter Pack whole.
   description: >-
     Removes the org or project pack the packId names, by its configured name or its declared pack_id, as one unit, and
@@ -263,6 +269,9 @@ delete:
       $ref: ../../_shared/responses/Problem.yaml
 get:
   operationId: getPack
+  security:
+  - charterToken:
+    - offering:read
   summary: Read the Charter Pack the service holds under an identifier.
   description: >-
     The stored pack as a PackRegistration (FR-039), without an outcome or notices: its identity, version, level and

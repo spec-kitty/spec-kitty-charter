@@ -2,6 +2,9 @@ parameters:
 - $ref: ../parameters/ActivationId.yaml
 get:
   operationId: getActivationTensions
+  security:
+  - charterToken:
+    - activation:read
   summary: Read the tensions of an activation and what to do about the unreconciled ones.
   description: >-
     Every tension the activation puts in force (ADR-0045 decisions 8 to 11): each pair of guidance artifacts in force

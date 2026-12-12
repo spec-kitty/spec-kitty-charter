@@ -1,5 +1,8 @@
 get:
   operationId: getPackMissionType
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one mission type of a Charter Pack, with its steps and skeletons.
   description: >-
     One mission type of one pack in the common Artifact envelope: kind mission_type, id, packId, _links and the

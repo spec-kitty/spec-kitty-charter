@@ -1,5 +1,8 @@
 get:
   operationId: listArtifactReferences
+  security:
+  - charterToken:
+    - offering:read
   summary: List the references one artifact of a Charter Pack writes, each resolved through the compose.
   description: >-
     A composed read (operator ruling of 2026-11-03): it resolves the compose of the configured packs once, inside

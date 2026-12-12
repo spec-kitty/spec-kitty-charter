@@ -1,5 +1,8 @@
 get:
   operationId: getPackRoutingCatalog
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one routing catalog of a Charter Pack.
   description: >-
     One routing catalog of one pack in the Artifact envelope (ADR-0080 decision 6, ADR-0074 decisions 4, 9 and 10):

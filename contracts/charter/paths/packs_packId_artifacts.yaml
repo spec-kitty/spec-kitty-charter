@@ -1,5 +1,8 @@
 get:
   operationId: listPackArtifacts
+  security:
+  - charterToken:
+    - offering:read
   summary: List one page of a Charter Pack's artifacts of the served kinds.
   description: >-
     The artifacts of one pack of the served kinds (tactic, directive, styleguide, paradigm,

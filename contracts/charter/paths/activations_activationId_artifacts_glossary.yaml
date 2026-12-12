@@ -2,6 +2,9 @@ parameters:
 - $ref: ../parameters/ActivationId.yaml
 get:
   operationId: listEffectiveGlossaryContexts
+  security:
+  - charterToken:
+    - activation:read
   summary: List the glossary contexts of an activation's closure.
   description: >-
     The glossary contexts of the activation's closure (#106, FR-011; ADR-0074 decision 12, research R5 and R7): for each

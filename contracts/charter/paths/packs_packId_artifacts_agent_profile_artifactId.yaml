@@ -1,5 +1,8 @@
 get:
   operationId: getPackAgentProfile
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one agent profile of a Charter Pack, with its governance.
   description: >-
     One agent profile of one pack in the Artifact envelope: kind agent_profile, id, packId, _links, the profile as the
