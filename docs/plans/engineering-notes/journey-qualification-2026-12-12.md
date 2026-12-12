@@ -46,6 +46,10 @@ profile, never its human specializations. ADR-0078 decision 3 says a pin narrows
 "and its in-force specializations"; ADR-0032 decision 4 and journey 11 step 6 agree. ADR-0078 decision 4 (a human
 profile serves another role only through a pin) does not exclude them, so this breaks an accepted decision.
 
+*Clarified 2026-12-12, after the fix:* #714 fixes #707, and journey 11's "A specialisation of the human reviewer
+profile still fits" loses its `@WIP` in that pull request, on a passing run of `CharterContractSuite`. The counts
+above are those of the qualification run.
+
 The other (b) items are known gaps or need a ruling first:
 
 - a pinned pack version is not held and the outdated notice is not built: ADR-0085 decisions 2 and 3, triage T6 (the 2026-12-12 triage on branch `claude/charter-service-triage`);

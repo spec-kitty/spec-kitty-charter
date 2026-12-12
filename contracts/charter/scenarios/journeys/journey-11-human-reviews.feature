@@ -3,8 +3,8 @@
 Feature: Journey 11 — Suspicious Services Inc. has every review done by a human
   The organisation pins the reviewer role to a locked profile that a human performs, with the operator
   role. Specialised profiles still fit where they do not take the reviewer role away from the human.
-  The pin, the human performer and the tighten-only refusal are in the contract; a human specialization of the
-  pinned profile is not answered yet (#707).
+  The pin, the human performer, the tighten-only refusal and a human specialization of the pinned profile are in
+  the contract (#707).
 
   Scenario: Every review step resolves to the human reviewer profile
     The org pack pins reviewer to its locked, human-performed human-reviewer, whose role is operator and who lists
@@ -131,10 +131,6 @@ Feature: Journey 11 — Suspicious Services Inc. has every review done by a huma
     When I GET "/packs/project"
     Then the response status is 404
 
-  # Qualified 2026-12-12: (b) defect #707: the service answers the pinned human-reviewer, not its human specialization.
-  # ADR-0078 decision 3 (a pin narrows to the pinned profile and its in-force specializations), ADR-0032 decision 4
-  # and journey 11 step 6 say the specialization fits. The tag comes off when #707 is fixed and the run passes.
-  @WIP
   Scenario: A specialisation of the human reviewer profile still fits
     human-appsec-reviewer specializes the pinned human-reviewer for Java work, so a review step in that context
     answers it (a pin keeps the pinned profile's specializations, ADR-0032 decision 4); outside that context the
