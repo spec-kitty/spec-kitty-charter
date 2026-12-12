@@ -162,6 +162,24 @@ class GuardWiringTest {
     }
 
     @Test
+    void aScopedTokenListGivenAsAListRefusesTheStartInsteadOfBeingIgnored() {
+        String entry = "reader sha256:" + READER_DIGEST + " offering:read";
+        runner.withPropertyValues("charter.token=" + TOKEN, "charter.scoped-tokens[0]=" + entry)
+                .run(context -> assertThat(failureText(context))
+                        .contains("charter.scoped-tokens must be one text, not a list or a map")
+                        .doesNotContain(READER_DIGEST));
+        runner.withPropertyValues("charter.token=" + TOKEN)
+                .withInitializer(context -> {
+                    context.getEnvironment()
+                            .getPropertySources()
+                            .addFirst(new SystemEnvironmentPropertySource(
+                                    "test-environment", Map.of("CHARTER_SCOPEDTOKENS_0", entry)));
+                    ConfigurationPropertySources.attach(context.getEnvironment());
+                })
+                .run(context -> assertThat(failureText(context)).contains("charter.scoped-tokens must be one text"));
+    }
+
+    @Test
     void aScopedTokenListWithoutTheTokenRefusesTheStartEvenUnderTheDevelopmentFlag() {
         runner.withPropertyValues(
                         "charter.insecure-no-token=true",

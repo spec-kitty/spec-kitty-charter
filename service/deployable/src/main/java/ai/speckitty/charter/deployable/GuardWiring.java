@@ -80,6 +80,7 @@ public class GuardWiring {
             Set.of("commandLineArgs", "springApplicationCommandLineArgs", "systemProperties");
 
     private static final String TOKEN_NAME = "chartertoken";
+    private static final String SCOPED_TOKENS_NAME = "charterscopedtokens";
     private static final String APPLICATION_JSON_NAME = "springapplicationjson";
     private static final String UNPACKED_JSON_SOURCE = "spring.application.json";
 
@@ -163,7 +164,29 @@ public class GuardWiring {
     }
 
     private static String scopedTokens(ConfigurableEnvironment environment) {
+        refuseScopedTokensAsAList(environment);
         return environment.getProperty(ScopedTokenList.PROPERTY, "");
+    }
+
+    /**
+     * Refuses {@code charter.scoped-tokens} given as a list or a map, a YAML sequence or {@code charter.scoped-tokens[0]}
+     * among them, under any relaxed spelling: the one format is a single text, and a list would otherwise be ignored
+     * and its clients answered 401.
+     */
+    private static void refuseScopedTokensAsAList(ConfigurableEnvironment environment) {
+        for (PropertySource<?> source : environment.getPropertySources()) {
+            if (source instanceof EnumerablePropertySource<?> enumerable) {
+                for (String name : enumerable.getPropertyNames()) {
+                    String spelled = normalized(name);
+                    if (spelled.startsWith(SCOPED_TOKENS_NAME) && spelled.length() > SCOPED_TOKENS_NAME.length()) {
+                        throw new StartupRefusal(
+                                ScopedTokenList.PROPERTY
+                                        + " must be one text, not a list or a map (such as " + ScopedTokenList.PROPERTY
+                                        + "[0]): one entry per line or per ';', each <name> sha256:<hex> <scope> [<scope> ...]");
+                    }
+                }
+            }
+        }
     }
 
     private static void refuseReadableSources(ConfigurableEnvironment environment) {

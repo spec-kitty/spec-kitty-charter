@@ -129,8 +129,8 @@ public final class OperationScopes {
                 i += Character.charCount(codePoint);
                 continue;
             }
-            int high = i + 2 < segment.length() ? Character.digit(segment.charAt(i + 1), 16) : -1;
-            int low = i + 2 < segment.length() ? Character.digit(segment.charAt(i + 2), 16) : -1;
+            int high = i + 2 < segment.length() ? hexDigit(segment.charAt(i + 1)) : -1;
+            int low = i + 2 < segment.length() ? hexDigit(segment.charAt(i + 2)) : -1;
             if (high < 0 || low < 0) {
                 return Optional.empty();
             }
@@ -138,5 +138,16 @@ public final class OperationScopes {
             i += 3;
         }
         return Optional.of(bytes.toString(StandardCharsets.UTF_8));
+    }
+
+    /** The value of an ASCII hex digit, {@code [0-9A-Fa-f]}; -1 for any other character, a non-ASCII digit included. */
+    private static int hexDigit(char c) {
+        if (c >= '0' && c <= '9') {
+            return c - '0';
+        }
+        if (c >= 'a' && c <= 'f') {
+            return c - 'a' + 10;
+        }
+        return c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
     }
 }

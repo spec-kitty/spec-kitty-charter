@@ -69,6 +69,7 @@ class OperationScopesTest {
                 "/api/v1//packs",
                 "/api/v1/packs/",
                 "/api/v1/%zzpacks",
+                "/api/v1/%\u06670acks/qa",
                 "/api/v1/PACKS/qa",
                 "/actuator/health",
                 "/error",
