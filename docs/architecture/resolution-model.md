@@ -174,8 +174,10 @@ held by a pack that defines its mission type and declares it, and by the closure
 a held step is its merged winner, so a layer override of a held step counts (OD-9, DIV-243).
 
 The write cascade walks the merged edges, so it never follows an edge a losing version declared (rule E20, DIV-230).
-An activation write over a closure whose merge refuses therefore answers `500` as a read does: `override_not_permitted`
-for a forbidden layer override, `self_override` for an `overrides` edge the merge re-points to its own source (#639). The compose facts of each pack are
+Unless the write proposed the packs, an activation write over a closure whose merge refuses therefore answers `500`
+as a read does: `override_not_permitted` for a forbidden layer override, `self_override` for an `overrides` edge the merge re-points to its own source (#639).
+A create or replace that changes the packs the activation builds on answers those codes `422`: the request proposed the
+closure that does not merge (#722). The compose facts of each pack are
 kept between reads by `CompositionFactsCache`, which follows the invariants of #416, keys each pack on a digest of its files that includes their paths (so an
 out-of-band rename misses, as an edit does) and still reads that digest on every call (DIV-236).
 

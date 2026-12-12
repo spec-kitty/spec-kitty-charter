@@ -290,7 +290,8 @@ Only an `open` artifact may be replaced by a later level; `extendable` and `lock
 > ⚠ **Unclear:** ADR-0012 d9 names the refusal `governance_policy_violation`; the layer-merge plan surfaced it as
 > `500 pack_unreadable`, and operator ruling Q-B (2026-11-25) gives it `override_not_permitted`, the code of the other
 > path to the same gate (C25). The judging set without the winning pack is a planning decision, not a ruling. An
-> activation write over a closure that does not merge answers the same `500` (E20).
+> activation write over a closure that does not merge answers the same `500` (E20), unless the write changed the packs
+> it builds on: then it is `422` (#722).
 
 **C22 Mutability along the closure.** `μ_C(u) = max_{p ∈ C} μ_p(u)`; `setBy(u)` is the first `p` in closure order with
 `μ_p(u) = μ_C(u) > open`.
@@ -305,7 +306,8 @@ type's. For a step enhancement `u` held by `p` whose sole `enhances` target is `
 judged. `locked` refuses the enhancement: `422 override_not_permitted` at registration and on the impact-checked writes,
 naming the enhancing pack and then the locking pack (C25), and `500 override_not_permitted` on the reads and the
 activation writes, every such enhancement named, whatever the activation selects, as C21 refuses a forbidden layer
-override (#639, operator ruling D2). `extendable` and `open` take it.
+override (#639, operator ruling D2); an activation create or replace that changes the packs it builds on answers
+`422`, as the request proposed them (#722). `extendable` and `open` take it.
 **Built (slice C).** *Pinned by:* `EnhancementComposeTest` (`anEnhancementOfAStepWhoseMissionTypeIsLockedIsNamedWithTheLockingPack`,
 `theTwinAnExtendableMissionTypeTakesTheEnhancement`, `theEnhancingPacksOwnLockIsLeftOut`,
 `aLevelOnTheStepItselfIsNotTheSubject`), `ClosureViewTest`
@@ -485,7 +487,7 @@ A step enhancement lands only on a step that the pack it names holds, inside its
 for step enhancements, the gap C12 leaves: an `action:` reference names no artifact kind, so C12 never finds one
 missing. An enhancer of another shape (two targets, an action and an artifact, another kind whose target is an action)
 is not judged here and keeps E6. Moments: every composing read (`getOffering` included) and the activation writes
-answer `500`; a registration and the impact-checked writes (the per-artifact registrations, `putPackRelationship`)
+answer `500`, except an activation create or replace that changes the packs it builds on, which answers `422` (#722); a registration and the impact-checked writes (the per-artifact registrations, `putPackRelationship`)
 answer `422`, as for every composition code (G8).
 *Source:* ADR-0066 d7 and d8 (the target step resolves in the `depends_on` closure); OD-9, decision
 `01M7037V93Y077H8M4W9V8Y6B3`; slice C spec FR-002, plan-point squad A5. **Built (slice C).** *Pinned by:*
@@ -1402,7 +1404,8 @@ so a cascade never follows an edge a losing version declared; W26 and W33 read `
 *Source:* research R2 (open point), open review item 3; plan IC-07, IC-13; decision `DM-01M6R4W1H9P3451V89KHP97XKM`
 (merged edges). **Built (PR B)** (DIV-230): the cascade walks the merged edges, builds the merge, and so a write over a closure that
 does not merge answers `500` with the merge's code: `override_not_permitted` or `self_override` for an edge-index fault
-(#639), `pack_unreadable` or `pack_sibling_conflict`.
+(#639), `pack_unreadable` or `pack_sibling_conflict`. A create or replace that changes the packs the activation builds
+on answers the composition and layer-merge codes `422` instead: the request proposed the closure (#722).
 > ⚠ **Unclear:** W23–W24 treat every `Fl(C)` item as active, while at read a required item may be hidden by an override
 > and a floor enhancer may be ungrounded (E6). Whether the keep set should use `Eff` is not ruled.
 
