@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Engineering notes
 description: Point-in-time engineering assessments and findings, dated, that feed decisions and issues rather than state conventions in force.
 doc_status: draft
-updated: 2026-12-07T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Hub
 audience:
@@ -82,3 +82,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
   the V-B and V-D rulings recorded; creeds and value assessments reassessed with Principle, Paradigm and K4's design
   transfer as invariants rather than representations; and the incremental interview recovered and run through the
   book project. Pending with the Architect: V-A, V-C (as invariants), I-A and P-1 to P-3.
+- [Reviewable governance, revisions, and governance mechanisms, 2026-12-12](/plans/engineering-notes/n1-n3-j4-findings-2026-12-12/) —
+  findings on N1 (no activation history, attribution or proposals), N3 (one version per pack, so pins silently stop
+  holding; publication is adoption by default) and J4 (a lock implies an obligation; governing presets bind by
+  inclusion; requirement kinds are declared but not consumed in Core), with the decisions each needs.
