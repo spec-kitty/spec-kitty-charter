@@ -20,7 +20,7 @@ import ai.speckitty.charter.kernel.domain.ConfigValue;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.packs.application.ArtifactReadService;
 import ai.speckitty.charter.packs.application.GuideFormat;
-import ai.speckitty.charter.packs.domain.PackNode;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import java.net.URI;
 import java.util.EnumMap;
 import java.util.List;
@@ -75,7 +75,7 @@ final class ArtifactDtos {
      * @param node what the node declares
      * @return the wire member; {@code null} when there is nothing to serve, which leaves it out of the JSON
      */
-    static @org.jspecify.annotations.Nullable ArtifactNode node(PackNode node) {
+    static @org.jspecify.annotations.Nullable ArtifactNode node(NodeAttribution node) {
         if (node.isEmpty()) {
             return null;
         }

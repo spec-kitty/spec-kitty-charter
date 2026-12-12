@@ -14,12 +14,12 @@ import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
 import ai.speckitty.charter.packs.domain.PackEdge;
 import ai.speckitty.charter.packs.domain.PackEdgeRepository;
-import ai.speckitty.charter.packs.domain.PackNode;
 import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
@@ -33,6 +33,7 @@ import ai.speckitty.charter.packs.domain.TacticIdentifier;
 import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.ToolguideIdentifier;
 import ai.speckitty.charter.packs.domain.rules.GraphBinding;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -435,9 +436,9 @@ public final class ArtifactReadService {
      * read inside the same verified read as the artifact, so both come from one state of the pack.
      *
      * @param item the artifact read, typed by its kind
-     * @param node what its node declares; {@link PackNode#NONE} when nothing
+     * @param node what its node declares; {@link NodeAttribution#NONE} when nothing
      */
-    public record Served(Item item, PackNode node) {
+    public record Served(Item item, NodeAttribution node) {
 
         /**
          * Requires both.
@@ -462,17 +463,7 @@ public final class ArtifactReadService {
      *     read
      */
     public ConsistentRead.Verified<Served> itemWithNode(PackIdentifier pack, String kindToken, String id) {
-        String stale = "The inputs changed while the " + kindToken + " was read; read it again.";
-        ConsistentRead.Verified<ConsistentRead.Verified<Served>> judged = read.read(stale, () -> {
-            ConsistentRead.Verified<Item> item = item(pack, kindToken, id);
-            CharterArtifact artifact = item.value().artifact();
-            return new ConsistentRead.Verified<>(
-                    new Served(item.value(), nodes.node(artifact.packId(), artifact.urn())), item.fingerprint());
-        });
-        if (!judged.fingerprint().equals(judged.value().fingerprint())) {
-            throw new CharterRefusal(RefusalCode.STALE_INPUT, stale);
-        }
-        return judged.value();
+        return served(pack, kindToken, id, true);
     }
 
     /**
@@ -492,6 +483,15 @@ public final class ArtifactReadService {
      *     {@link RefusalCode#STALE_INPUT} as every verified read refuses
      */
     public ConsistentRead.Verified<Item> item(PackIdentifier pack, String kindToken, String id) {
+        ConsistentRead.Verified<Served> served = served(pack, kindToken, id, false);
+        return new ConsistentRead.Verified<>(served.value().item(), served.fingerprint());
+    }
+
+    /**
+     * The one verified read of an item, with its node when asked: the node is read inside the same read as the artifact,
+     * so both come from one state of the pack, and the inputs are digested once.
+     */
+    private ConsistentRead.Verified<Served> served(PackIdentifier pack, String kindToken, String id, boolean withNode) {
         Objects.requireNonNull(pack, "pack");
         Objects.requireNonNull(kindToken, "kindToken");
         Objects.requireNonNull(id, "id");
@@ -513,9 +513,12 @@ public final class ArtifactReadService {
         }
         ArtifactKind served = kind.get();
         String stale = "The inputs changed while the " + served.token() + " was read; read it again.";
-        ConsistentRead.Verified<ConsistentRead.Verified<Item>> judged = read.read(stale, () -> {
+        ConsistentRead.Verified<ConsistentRead.Verified<Served>> judged = read.read(stale, () -> {
             judgeDescriptor(pack);
-            return servedItem(pack, served, id);
+            ConsistentRead.Verified<Item> item = servedItem(pack, served, id);
+            CharterArtifact artifact = item.value().artifact();
+            NodeAttribution node = withNode ? nodes.node(artifact.packId(), artifact.urn()) : NodeAttribution.NONE;
+            return new ConsistentRead.Verified<>(new Served(item.value(), node), item.fingerprint());
         });
         if (!judged.fingerprint().equals(judged.value().fingerprint())) {
             throw new CharterRefusal(RefusalCode.STALE_INPUT, stale);
@@ -531,14 +534,14 @@ public final class ArtifactReadService {
      * @param holder the pack of the compose that holds what it names; empty when no pack holds it
      * @param urn the bare URN it resolves to
      * @param node the provenance and tags the holding pack's graph documents declare for that URN;
-     *     {@link PackNode#NONE} when no pack holds it, or the node declares neither
+     *     {@link NodeAttribution#NONE} when no pack holds it, or the node declares neither
      */
     public record Reference(
             PackQualifiedReference written,
             RelationType relation,
             Optional<PackCompositionResolver.PackUnderResolution> holder,
             Urn urn,
-            PackNode node) {}
+            NodeAttribution node) {}
 
     /**
      * The references one artifact writes, each resolved through the compose, in the order it writes them and without
@@ -598,19 +601,22 @@ public final class ArtifactReadService {
         PackQualifiedReference self =
                 new PackQualifiedReference(Optional.empty(), referrer.urn().toString());
         Map<String, Reference> references = new LinkedHashMap<>();
+        // The nodes of each holding pack, read once per read rather than once per reference.
+        Map<PackIdentifier, Map<Urn, NodeAttribution>> declared = new HashMap<>();
         for (PackEdge edge : edges) {
             if (GraphBinding.joinsItself(packName, self, PackQualifiedReference.parse(edge.source()))) {
-                add(references, composed, pack, PackQualifiedReference.parse(edge.target()), edge.relation());
+                add(references, declared, composed, pack, PackQualifiedReference.parse(edge.target()), edge.relation());
             }
         }
         for (Relationship derived : referrer.derivedRelationships()) {
-            add(references, composed, pack, derived.toReference(), derived.type());
+            add(references, declared, composed, pack, derived.toReference(), derived.type());
         }
         return List.copyOf(references.values());
     }
 
     private void add(
             Map<String, Reference> references,
+            Map<PackIdentifier, Map<Urn, NodeAttribution>> declared,
             CompositeComponentResolver.Composed composed,
             PackIdentifier pack,
             PackQualifiedReference written,
@@ -620,8 +626,10 @@ public final class ArtifactReadService {
             String held = holder.map(h -> h.configured().id().value()).orElse("");
             String key = held + " " + urn + " " + relation.name();
             if (!references.containsKey(key)) {
-                PackNode node =
-                        holder.map(h -> nodes.node(h.configured().id(), urn)).orElse(PackNode.NONE);
+                NodeAttribution node = holder.map(
+                                h -> declared.computeIfAbsent(h.configured().id(), nodes::nodes)
+                                        .getOrDefault(urn, NodeAttribution.NONE))
+                        .orElse(NodeAttribution.NONE);
                 references.put(key, new Reference(written, relation, holder, urn, node));
             }
         });

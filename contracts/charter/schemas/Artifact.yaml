@@ -10,6 +10,8 @@ description: >-
   write, so it is a concurrency token for a DELETE, not a cache validator. An asset is answered in member asset, a
   skill in member skill, a glossary context in member glossary and a routing catalog in member routingCatalog, each by
   its own literal read; the templated item read never answers any of them.
+  The node member, the provenance and tags its pack's graph shard declares for its node, is served by getPackArtifact only;
+  the literal reads of a kind and the write answers do not carry it.
 type: object
 additionalProperties: false
 required:

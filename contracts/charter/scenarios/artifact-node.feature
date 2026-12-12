@@ -81,7 +81,7 @@ Feature: The item and references reads serve the provenance and tags a node decl
     And the field at "/items/0/urn" is "directive:SOURCED"
     And the field at "/items/0/node/provenance" is "interview/2026-12-12#statement-3"
 
-  Scenario: Under an activation, the item and references reads serve the winner's node
+  Scenario: Under an activation, the item read serves the winner's node and the references read the holding pack's
     Given the activation "a-1" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "qa"}], "selected": {"directive": ["SOURCED", "PLAIN"]}}

@@ -31,7 +31,7 @@ class WinnerReferencesTest {
             RelationType.REQUIRES,
             Optional.empty(),
             new Urn(NodeKind.TACTIC, "T"),
-            ai.speckitty.charter.packs.domain.PackNode.NONE);
+            ai.speckitty.charter.packs.domain.NodeAttribution.NONE);
 
     private final List<String> asked = new ArrayList<>();
 

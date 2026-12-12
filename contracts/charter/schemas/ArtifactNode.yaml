@@ -1,7 +1,9 @@
 title: ArtifactNode
 description: >-
   What the graph documents of the pack that holds an artifact declare about its node besides its identity (ADR-0045
-  decision 3): where it came from (provenance) and its tags. A client attributes the artifact from these without
+  decision 3): where it came from (provenance) and its tags. On an item read it is the node of the pack the read is
+  of, or under an activation of the winning pack; on a references read it is the node of the holding pack, the pack
+  holdingPack names, which under an activation may differ from the winner its effective-artifact link reads. A client attributes the artifact from these without
   reading the pack's files. The member is absent when the node declares neither field, or no graph document of the
   pack declares the node; an absent tags and an empty one mean the same, so tags is never sent empty. Not the
   provenance of an effective read, which names the pack and level the artifact won from.

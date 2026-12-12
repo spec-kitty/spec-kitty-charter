@@ -1,5 +1,6 @@
 package ai.speckitty.charter.profiles.infra.api;
 
+import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.EffectiveAgentProfileRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
@@ -88,6 +89,14 @@ public class EffectiveProfileDtos {
                 links(read, depth));
         references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         winner.suggestion().map(EffectiveProfileDtos::suggestion).ifPresent(wire::setSuggestion);
+        if (read.provenance().isPresent() || !read.tags().isEmpty()) {
+            ArtifactNode node = new ArtifactNode();
+            read.provenance().ifPresent(node::setProvenance);
+            if (!read.tags().isEmpty()) {
+                node.setTags(read.tags());
+            }
+            wire.setNode(node);
+        }
         return wire;
     }
 

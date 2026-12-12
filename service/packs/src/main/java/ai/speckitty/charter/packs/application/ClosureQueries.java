@@ -9,10 +9,10 @@ import ai.speckitty.charter.kernel.domain.PackUlid;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
-import ai.speckitty.charter.packs.domain.PackNode;
 import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Payload;
@@ -96,7 +96,7 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions) {
-        this(offering, catalog, read, packs, companions, Optional.empty(), (pack, urn) -> PackNode.NONE);
+        this(offering, catalog, read, packs, companions, Optional.empty(), pack -> Map.of());
     }
 
     /**
@@ -288,10 +288,9 @@ public final class ClosureQueries {
         PackNodeRepository nodes = stores.get().nodes();
         return new ClosureView.WinnerSource() {
             @Override
-            public PackNode node(PackIdentifier pack, Urn urn) {
-                PackNode node = nodes.node(pack, urn);
-                checkUnchanged(closure, closureFingerprint);
-                return node;
+            public NodeAttribution node(PackIdentifier pack, Urn urn) {
+                // Unchecked: the view reads the node before the winner's entity, whose check covers both.
+                return nodes.node(pack, urn);
             }
 
             @Override

@@ -12,10 +12,10 @@ import java.util.Optional;
  * @param provenance where the node came from, as written; empty when the node declares none
  * @param tags the node's tags in written order, duplicates kept; empty when it declares none
  */
-public record PackNode(Optional<String> provenance, List<String> tags) {
+public record NodeAttribution(Optional<String> provenance, List<String> tags) {
 
     /** A node that declares neither, or no node at all. */
-    public static final PackNode NONE = new PackNode(Optional.empty(), List.of());
+    public static final NodeAttribution NONE = new NodeAttribution(Optional.empty(), List.of());
 
     /**
      * Checks the fields and copies the tags.
@@ -23,7 +23,7 @@ public record PackNode(Optional<String> provenance, List<String> tags) {
      * @param provenance the provenance, possibly empty
      * @param tags the tags, possibly empty
      */
-    public PackNode {
+    public NodeAttribution {
         Objects.requireNonNull(provenance, "provenance");
         tags = List.copyOf(Objects.requireNonNull(tags, "tags"));
     }

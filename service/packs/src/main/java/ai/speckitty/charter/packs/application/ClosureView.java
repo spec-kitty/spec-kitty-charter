@@ -25,10 +25,10 @@ import ai.speckitty.charter.packs.domain.LayerMerge;
 import ai.speckitty.charter.packs.domain.MergedClosure;
 import ai.speckitty.charter.packs.domain.MergedRelations;
 import ai.speckitty.charter.packs.domain.MutabilityLevel;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
-import ai.speckitty.charter.packs.domain.PackNode;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PerPackPolicy;
 import ai.speckitty.charter.packs.domain.Preset;
@@ -301,14 +301,15 @@ public record ClosureView(
 
         /**
          * Reads the provenance and tags one pack's graph documents declare for a node (ADR-0045 decision 3), served on
-         * the effective read of an artifact from the pack that holds the version in force.
+         * the effective read of an artifact from the pack that holds the version in force. A view reads it before the
+         * winner's entity ({@link #read}), whose check of the closure covers both.
          *
          * @param pack the configured pack that holds the version in force
          * @param urn the node's bare URN
-         * @return the node's provenance and tags; {@link PackNode#NONE} for a source that reads no graph document
+         * @return the node's provenance and tags; {@link NodeAttribution#NONE} for a source that reads no graph document
          */
-        default PackNode node(PackIdentifier pack, Urn urn) {
-            return PackNode.NONE;
+        default NodeAttribution node(PackIdentifier pack, Urn urn) {
+            return NodeAttribution.NONE;
         }
 
         /**
@@ -355,7 +356,10 @@ public record ClosureView(
      * @param governance the profile's governance under the activation; empty for every kind but {@code agent_profile}
      */
     public record EffectiveArtifactView(
-            CharterArtifact artifact, Holder holder, Optional<ProfileGovernance.Governance> governance, PackNode node) {
+            CharterArtifact artifact,
+            Holder holder,
+            Optional<ProfileGovernance.Governance> governance,
+            NodeAttribution node) {
 
         /**
          * Checks the fields.
@@ -814,6 +818,8 @@ public record ClosureView(
             return Optional.empty();
         }
         MergedClosure.Winner won = winner.get();
+        // The node first: the entity's read checks the closure unchanged after it, so the check covers both.
+        NodeAttribution node = mergeInputs.winners().node(won.packId(), won.urn());
         CharterArtifact artifact = mergeInputs
                 .winners()
                 .read(won.packId(), kind, id)
@@ -823,11 +829,8 @@ public record ClosureView(
         Optional<ProfileGovernance.Governance> governance = kind == ArtifactKind.AGENT_PROFILE
                 ? Optional.of(governance(won.urn(), depth, states))
                 : Optional.empty();
-        return Optional.of(new EffectiveArtifactView(
-                artifact,
-                new Holder(won.packId(), won.level()),
-                governance,
-                mergeInputs.winners().node(won.packId(), won.urn())));
+        return Optional.of(
+                new EffectiveArtifactView(artifact, new Holder(won.packId(), won.level()), governance, node));
     }
 
     /**

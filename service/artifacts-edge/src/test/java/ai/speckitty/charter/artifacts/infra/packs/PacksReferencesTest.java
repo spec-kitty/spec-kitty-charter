@@ -14,8 +14,8 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.application.ArtifactReadService;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
-import ai.speckitty.charter.packs.domain.PackNode;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class PacksReferencesTest {
                 RelationType.REQUIRES,
                 Optional.of(CORE),
                 tactic,
-                new PackNode(Optional.of("tactics/T.tactic.yaml"), List.of("review"))));
+                new NodeAttribution(Optional.of("tactics/T.tactic.yaml"), List.of("review"))));
 
         assertThat(mapped)
                 .isEqualTo(new ReferenceReads.Reference(
@@ -71,7 +71,7 @@ class PacksReferencesTest {
                 RelationType.SUGGESTS,
                 Optional.empty(),
                 template,
-                PackNode.NONE));
+                NodeAttribution.NONE));
 
         assertThat(mapped.listed()).isEmpty();
         assertThat(mapped.holder()).isEmpty();
@@ -97,7 +97,7 @@ class PacksReferencesTest {
                         RelationType.REQUIRES,
                         Optional.empty(),
                         urn,
-                        PackNode.NONE))
+                        NodeAttribution.NONE))
                 .listed();
     }
 }

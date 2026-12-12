@@ -164,7 +164,7 @@ class ArtifactControllerTest {
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
                 pack -> List.of(),
-                (pack, urn) -> ai.speckitty.charter.packs.domain.PackNode.NONE);
+                pack -> java.util.Map.of());
         return new ArtifactController(reads, new Hypermedia("/api/v1"), new MarkdownGuideFormat());
     }
 

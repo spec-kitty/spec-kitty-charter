@@ -59,7 +59,9 @@ public record EffectiveTag(String token) {
      * 0.2.0-rc.3), and the profile selections now answer another body for the same inputs: a role pinned to a human
      * keeps human-performed candidates only and never falls back, and a human specialization of a pinned profile
      * serves through the pin. A tag a client kept from {@code v4}, such as one for an agent that filled a role pinned
-     * to a human, never matches again.
+     * to a human, never matches again. The node member (a node's provenance and tags, ADR-0045 decision 3) joins
+     * {@code v5} unreleased: {@code getEffectiveArtifact}, the effective agent profile, skill and glossary reads and the
+     * effective references read now answer it for the same inputs.
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";
 

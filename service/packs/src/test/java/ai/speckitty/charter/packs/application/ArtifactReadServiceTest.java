@@ -172,7 +172,7 @@ class ArtifactReadServiceTest {
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
                 pack -> edges.getOrDefault(pack, List.of()),
-                (pack, urn) -> ai.speckitty.charter.packs.domain.PackNode.NONE);
+                pack -> java.util.Map.of());
     }
 
     private ArtifactReadService serviceWhoseInputsChange() {

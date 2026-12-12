@@ -34,6 +34,8 @@ import java.util.Optional;
  * @param linkableKinds the kinds that have a pack-scoped read, so that an entry is linked only when it can be followed
  * @param lineage the in-force {@code specializes_from} ancestors, nearest first; empty for a root
  * @param enhances the ids of the agent profiles the profile enhances, in id order; empty when it enhances none
+ * @param provenance the provenance the winning pack's graph documents declare for the profile's node; empty when none
+ * @param tags the tags they declare for it, in written order; empty when none
  */
 public record EffectiveProfileRead(
         AgentProfile profile,
@@ -45,7 +47,9 @@ public record EffectiveProfileRead(
         List<Entry> governance,
         List<ArtifactKind> linkableKinds,
         List<Lineage> lineage,
-        List<String> enhances) {
+        List<String> enhances,
+        Optional<String> provenance,
+        List<String> tags) {
 
     /**
      * Checks and copies the fields.
@@ -60,6 +64,8 @@ public record EffectiveProfileRead(
      * @param linkableKinds the linkable kinds
      * @param lineage the ancestors
      * @param enhances the enhanced profiles
+     * @param provenance the node's provenance
+     * @param tags the node's tags
      */
     public EffectiveProfileRead {
         Objects.requireNonNull(profile, "profile");
@@ -72,6 +78,48 @@ public record EffectiveProfileRead(
         linkableKinds = List.copyOf(Objects.requireNonNull(linkableKinds, "linkableKinds"));
         lineage = List.copyOf(Objects.requireNonNull(lineage, "lineage"));
         enhances = List.copyOf(Objects.requireNonNull(enhances, "enhances"));
+        Objects.requireNonNull(provenance, "provenance");
+        tags = List.copyOf(Objects.requireNonNull(tags, "tags"));
+    }
+
+    /**
+     * A read of a profile whose node declares nothing.
+     *
+     * @param profile the profile
+     * @param activationId the activation
+     * @param revision the activation's revision
+     * @param governanceFingerprint the closure's digest
+     * @param sourceFingerprint the verified source digest
+     * @param winner the profile's facts
+     * @param governance the entries
+     * @param linkableKinds the linkable kinds
+     * @param lineage the ancestors
+     * @param enhances the enhanced profiles
+     */
+    public EffectiveProfileRead(
+            AgentProfile profile,
+            String activationId,
+            String revision,
+            String governanceFingerprint,
+            String sourceFingerprint,
+            Facts winner,
+            List<Entry> governance,
+            List<ArtifactKind> linkableKinds,
+            List<Lineage> lineage,
+            List<String> enhances) {
+        this(
+                profile,
+                activationId,
+                revision,
+                governanceFingerprint,
+                sourceFingerprint,
+                winner,
+                governance,
+                linkableKinds,
+                lineage,
+                enhances,
+                Optional.empty(),
+                List.of());
     }
 
     /**

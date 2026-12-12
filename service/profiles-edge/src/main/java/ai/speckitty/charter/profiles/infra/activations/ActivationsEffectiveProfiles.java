@@ -85,7 +85,9 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
                 governance.lineage().stream()
                         .map(link -> new EffectiveProfileRead.Lineage(link.id(), link.pack(), link.depth()))
                         .toList(),
-                governance.enhances());
+                governance.enhances(),
+                answer.node().provenance(),
+                answer.node().tags());
     }
 
     private static List<EffectiveProfileRead.Entry> entries(EffectiveArtifactAnswer.Governance governance) {
