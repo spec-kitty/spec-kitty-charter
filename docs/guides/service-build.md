@@ -758,6 +758,21 @@ Review the diff of `gradle/verification-metadata.xml`; never edit it by hand, ex
 oasdiff binaries are not Gradle dependencies: their versions and SHA-256 checksums are pinned
 in `contracts/build.gradle.kts`.
 
+Two more pins keep tools outside the Gradle graph verified
+([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)):
+
+- **The Gradle distribution.** `gradle/wrapper/gradle-wrapper.properties` carries the
+  `distributionSha256Sum` of the binary-only ZIP, and the wrapper refuses a download that differs. The wrapper checks
+  the sum only when it installs a distribution, so an install already unpacked under `GRADLE_USER_HOME` is not
+  checked again. When you
+  change the Gradle version, take the new sum from Gradle's own published checksum
+  (`https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256`, also listed on
+  `https://gradle.org/release-checksums/`), check that the two agree, and change it with `distributionUrl`.
+- **The docs lint tools.** cspell and markdownlint-cli2 install from `tools/docs-lint/package-lock.json`, which
+  records each package's integrity hash; `npm ci` refuses a mismatch. Bump one in that directory with
+  `npm install --save-exact --package-lock-only --ignore-scripts cspell@<version>` (or `markdownlint-cli2@<version>`),
+  which updates `package.json` and the lockfile together, and review the lockfile diff.
+
 A module that is not a Spring module may still import the Spring Boot BOM as a platform, to
 pin a transitive dependency to the version the service uses. `packs` does this for
 the Jackson and slf4j versions that networknt's JSON Schema validator brings in.
