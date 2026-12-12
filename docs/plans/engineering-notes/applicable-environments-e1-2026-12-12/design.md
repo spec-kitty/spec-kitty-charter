@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the candidate comparison for why one design is recommended over the others.
 ---
 
-<!-- cspell:ignore COBOL PPP Kleene Behaviour artefacts serialised specialisation -->
+<!-- cspell:ignore COBOL PPP Kleene Behaviour artefacts serialised specialisation Authorised unfavourable -->
 
 # Applicable environments (E1): capability and design
 
@@ -86,15 +86,15 @@ was lost, and obligation was added".
 
 | Requirement | Today | Gap |
 | --- | --- | --- |
-| FR-1, FR-2, FR-3 Stated environment | Activation `languages`; profile `language` and `framework` per request | No request statement on artefact reads; no fixed or reserved facets |
-| FR-4 Declared vocabulary | Language values are free strings | No declaration and no validation |
-| FR-5, FR-6 Conditions | Language only, on five kinds; none on the adopter's selection | Most facets, and directives and paradigms, have nothing |
-| FR-7 Three outcomes | Two-valued; absent admits | Undetermined is missing |
-| FR-8 Explanation | `skipped` with `language_filtered` on the effective list | No deciding fact; nothing on the context read |
-| FR-9 Adoption separate from applicability | Merged | The language filter sits in in-force resolution |
-| FR-10 Binding items | Bypass the filter | No explicit rule |
-| FR-11 to FR-14 Judgement support | Scattered prose; `failure_modes` | No carrier for forces, consequences, alternatives or discretion; no considered-absent state |
-| FR-15, FR-16 Edges | Prose `when`, not served on the context | Not served; not structured |
+| FR-1 to FR-3 Stated environment | Activation `languages`; profile `language` and `framework` per request | No request statement on artefact reads; no protected or releasable facets; no fact origin |
+| FR-4, FR-5 Declared vocabulary; pertinence only | Language values are free strings | No declaration, no extension, no validation; no authoring rule |
+| FR-6, FR-7 Conditions | Language only, on five kinds; none on the adopter's selection | Most facets, and directives and paradigms, have nothing |
+| FR-8 Three outcomes | Two-valued; absent admits | Undetermined is missing. No third state is representable: the reason enum and the 14 skipped buckets are closed [observed, E2 probe P-c, `ec7394e`] |
+| FR-9 Explanation | `skipped.languageFiltered` on the effective list and the context read | No deciding fact; the item's declared languages are shown nowhere [observed, E2 P-a] |
+| FR-10 Adoption separate from applicability | Merged | The language filter sits in in-force resolution |
+| FR-11, FR-12 Binding items; coverage | Locked and floor items bypass the filter, silently: no flag or bucket says they fail it [observed, E2 P-b] | No explicit rule; no protection against misstatement |
+| FR-13 to FR-16 Judgement support | Scattered prose; `failure_modes` | No carrier for importance, forces, consequences, mitigations or alternatives; no considered-absent state |
+| FR-17, FR-18 Edges | Prose `when` and `reason`, served on suggestion candidates, governance entries and tensions only | Not on the context, references or graph edges; not structured |
 
 ## 3. Candidate representations
 
@@ -104,7 +104,7 @@ was lost, and obligation was added".
 | --- | --- | --- | --- |
 | **R1. A condition block on the artefact**, over declared facets (recommended) | `applicability: [{facet, any_of / none_of}]` on each guidance kind; the adopter's conditions on a selection; facets declared by packs | One grammar for author and adopter. The existing `applies_to_languages` maps onto it mechanically. Evaluation is a sibling of today's filter (E2 P1). Readable YAML | A schema change on every guidance kind |
 | R2. Applicability as graph edges to facet-value nodes (`applies_in`) | `tactic:x applies_in env:activity/analysis` in graph documents | Fits ADR-0064, under which relations are authored only in graph documents | Conjunction and `none_of` are awkward as edges. It mixes "pertains to" with the relation semantics matrix, which already has 14 relations and known losses. Authors must edit two files |
-| R3. Tags plus prose (status quo, extended) | Node `tags`, prose scope | No schema change | Not evaluable. It cannot meet FR-7 to FR-10 |
+| R3. Tags plus prose (status quo, extended) | Node `tags`, prose scope | No schema change | Not evaluable. It cannot meet FR-8 to FR-12 |
 
 [recommendation] R1. R2 confuses a property of the artefact with a relation between artefacts. ADR-0064 governs
 relations, not properties.
@@ -113,8 +113,8 @@ relations, not properties.
 
 | Option | Shape | For | Against |
 | --- | --- | --- | --- |
-| **J1. An optional `considerations` block** of lists of statements (recommended) | Sections as in FR-11; each item `{text, source?, indicators?}`; a section may be `{absent: <reason>}` | Matches PPP's form and E3's drafts. Lets Charter serve it on any read. Supports the three states of FR-13 | A new schema surface. Risk of form-filling, mitigated by making everything optional |
-| J2. A companion pack document | A Markdown pack document with fixed headings, referenced from the artefact | Good for long PPP articles; no new structured fields | Not addressable section by section; the three states of FR-13 are only conventions |
+| **J1. An optional `considerations` block** of lists of statements (recommended) | Sections as in FR-13; each item `{text, basis, ref?, id?, addresses?, artefact?}`; a section may be `{absent: {text, basis, ref?}}` | Matches PPP's form and E3's drafts. Lets Charter serve it on any read. Supports the three states of FR-15 | A new schema surface. Risk of form-filling, mitigated by making everything optional |
+| J2. A companion pack document | A Markdown pack document with fixed headings, referenced from the artefact | Good for long PPP articles; no new structured fields | Not addressable section by section; the three states of FR-15 are only conventions |
 | J3. Prose in existing fields (`purpose`, `notes`, `failure_modes`) | E3's "today-schema variant" | Works now (E3 tier 1) | Mixes misapplication with consequences, and forces with method. Nothing to serve selectively |
 
 [recommendation] J1, with J2 allowed for long-form sources, linked from the block. J3 stays the interim form, and it
@@ -125,10 +125,10 @@ lifts mechanically into J1 [interpretation, E3 index].
 | Option | Where | Consequence |
 | --- | --- | --- |
 | Q1. Inside in-force resolution (today's language filter, extended) | `InForceRequest.admits` | The in-force set depends on the environment. Binding bypasses stay implicit. The request cannot take part without changing what "in force" means |
-| **Q2. After in-force, as a separate evaluation over the in-force set** (recommended) | A pure `Applicability.evaluate(item conditions, adopter conditions, stated facts)` in the domain, called by the effective, context and profile reads | Adoption is stable. Applicability is per read. Binding is explicit. The `ETag` digests the statement |
+| **Q2. After in-force, as a separate evaluation over the in-force set** (recommended) | A pure `Applicability.evaluate(item, stated facts)` in the domain, called by the effective, context and profile reads | Adoption is stable. Applicability is per read. Binding is explicit. The `ETag` digests the statement |
 | Q3. In the walkers only | Context walk and cascade | Misses the effective list. Duplicates logic across two walk engines (E2 §3.3) |
 
-[recommendation] Q2. In-force resolution loses the language input and gains nothing (D4).
+[recommendation] Q2. In-force resolution loses the language input and its rule E2 (the `InForceRequest.admits` Javadoc names it so), and it gains nothing (D4).
 
 ## 4. The recommended design
 
@@ -163,8 +163,24 @@ cardinality: many
 values: [ {id: java}, {id: python}, {id: cobol}, {id: go}, {id: rust}, {id: typescript} ]
 ```
 
-A pack may add values to a facet declared by a pack it `depends_on`. It never removes them. This follows ADR-0048,
-under which specialist packs only add.
+A pack may **extend** a facet declared by a pack it `depends_on`:
+
+```yaml
+# charter-cobol-migrations, a specialist pack that depends on foundation
+schema_version: "1.0"
+extends: language
+values: [ {id: pl1}, {id: jcl} ]
+```
+
+An extension adds values. It never removes one or changes the cardinality. This follows ADR-0048, under which
+specialist packs only add. A second declaration of the same facet, made without `extends`, is refused (FR-19).
+
+A pack that conditions on a facet must declare the facet or `depends_on` a pack that does. That includes Charter's
+example packs: they need a small facet pack of their own (ADR-0070), because they cannot depend on Open-Packs.
+
+Profile selection's `language` and `framework` become facts in the statement (FR-1). When no pack in the closure
+declares them, a request stating them is refused like any undeclared facet. A profile that wants to match on them
+needs the declaration [recommendation].
 
 ### 4.2 Conditions
 
@@ -177,9 +193,9 @@ applicability:                       # a conjunction; omitted = no condition
 ```
 
 For a `many` facet, `any_of` holds when the stated set intersects the values, and `none_of` holds when it does not
-intersect them.
+intersect them. A condition states pertinence only, never a force (FR-5).
 
-The adopter's scope sits on a selection in the activation document:
+The adopter's scope sits on a selection in the activation document, and standing facts replace `languages`:
 
 ```yaml
 selected:
@@ -187,27 +203,35 @@ selected:
     id: java-naming
     applicability:
       - { facet: language, any_of: [java] }
-environment:                         # standing facts (replaces `languages`)
-  facts:  { regime: [regulated] }
-  fixed:  [regime]
-  reserved: [regime]
+environment:
+  facts:      { regime: [regulated] }   # standing facts
+  protected:  [regime]                  # a request may not state a different value
+  releasable: [activity]                # an asker-stated value may release a binding item
 ```
 
 ### 4.3 Evaluation
 
-The evaluation is a three-valued conjunction, in the strong Kleene sense:
+The evaluation is a three-valued conjunction, in the strong Kleene sense. It looks at every condition, so the
+explanation is complete and does not depend on the order:
 
 ```text
-evaluate(conditions, stated):
-  if conditions is empty: return PERTAINS
-  result = PERTAINS
+evaluate(item, stated):                     # stated: facet -> (values, origin)
+  conditions = item.author_conditions ++ item.adopter_conditions
+  failed, open, unreleased = [], [], []
   for c in conditions:
-    if c.facet not in stated: result = UNDETERMINED (remember c); continue
-    if not holds(c, stated[c.facet]): return DOES_NOT_PERTAIN (with c and stated[c.facet])
-  return result
+    if c.facet not in stated: open += c; continue
+    if holds(c, stated[c.facet].values): continue
+    if item.force is binding and stated[c.facet].origin == request and c.facet not in releasable:
+      unreleased += c                       # an asker cannot release an obligation (FR-11)
+    else:
+      failed += c
+  sort failed, open, unreleased by (facet id, condition origin)
+  if failed:               return DOES_NOT_PERTAIN(failed, open)
+  if open or unreleased:   return UNDETERMINED(open, unreleased)
+  return PERTAINS
 ```
 
-The author's and the adopter's conditions are concatenated. Evaluation reads only its arguments.
+Evaluation reads only its arguments.
 
 ```mermaid
 sequenceDiagram
@@ -215,14 +239,19 @@ sequenceDiagram
   participant R as Read (effective / context / profile)
   participant D as Domain
   A->>R: GET ...?env=activity:analysis&env=language:cobol
-  R->>D: stated = merge(activation.environment, request) (refuse 422 if a fixed or reserved fact is contradicted)
-  R->>D: inForce = InForceResolution.resolve(...) (no language input)
+  R->>D: stated = merge(activation.environment, request) (422 if a protected fact is stated differently)
+  R->>D: inForce = InForceResolution.resolve(...) (no language input, no bypass)
   loop each in-force item
-    R->>D: Applicability.evaluate(author + adopter conditions, stated)
+    R->>D: Applicability.evaluate(item, stated)
   end
-  D-->>R: items with applicability {outcome, open, failed}
+  D-->>R: items with applicability {outcome, failed, open, unreleased}
   R-->>A: 200 items[] (pertains, undetermined), notPertaining[], ETag(digest incl. stated)
 ```
+
+**A difference from E2's sketch** [interpretation]. E2 threads the conditions *inside* `InForceRequest.admits`, as a
+three-valued filter (E2 §13, `ec7394e`). Its variant lets floor and locked items pass unless the facet is fixed. This
+design evaluates *after* in-force resolution instead, so that "in force" keeps meaning "adopted" (D4). E2's floor
+variant is listed as an alternative under D1.
 
 ### 4.4 The answer envelope
 
@@ -230,68 +259,102 @@ sequenceDiagram
 kind: styleguide
 artifactId: java-naming
 state: active              # adoption, unchanged
-required: false
-policy: open
+required: false            # adoption floor, unchanged
+policy: open               # mutability, unchanged
 reason: selected
+force: advisory            # binding | binding_with_allowances | advisory (new; see "Force" in the requirements)
 applicability:
   outcome: does_not_pertain          # pertains | does_not_pertain | undetermined
   failed:
-    - { facet: language, expected: { any_of: [java] }, stated: [cobol], source: author }
+    - { facet: activity, expected: { any_of: [implementation, review] }, stated: [analysis], factOrigin: request, conditionOrigin: author }
+    - { facet: language, expected: { any_of: [java] }, stated: [cobol], factOrigin: request, conditionOrigin: author }
   open: []
+  unreleased: []
 ```
 
-A binding item that is undetermined carries `required: true` and `applicability.outcome: undetermined`, with `open`
-naming the facets. The contract text defines that combination as "binding if it pertains".
+An item with `force: binding` and `applicability.outcome: undetermined` reads "binding if it pertains". The contract
+text defines that combination. `required` and `locked` stay adoption fields, and they say nothing about force.
 
 ### 4.5 The considerations block
 
 ```yaml
 considerations:
+  importance:
+    - { text: "A prompt to pause and reassess the problem framing, not a permission gate", basis: source-stated,
+        ref: "quickstart_agent-augmented-development@141d273 doctrine/approaches/locality-of-change.md" }
   enabling_forces:
-    - text: "Limited lifespan: expected to be decommissioned in the short to mid term"
-      source: "PPP@fbffe04 avoid_gold_plating, Enablers"
-      indicators: [ "undertaking.lifespan:short-lived" ]   # a cross-reference only; never evaluated (D8)
+    - { id: ef-lifespan, text: "Limited lifespan: expected to be decommissioned in the short to mid term",
+        basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Enablers" }
   resisting_forces:
-    - text: "Long-term projects, where scalability and extensibility are major concerns"
-      source: "PPP@fbffe04 avoid_gold_plating, Deterrents"
-  discretion:
-    absent: "Not considered by the source"   # considered absence carries a reason; omit the section if not recorded
+    - { id: rf-long-term, text: "Long-term projects, where scalability and extensibility are major concerns",
+        basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Deterrents" }
+  mitigations:
+    - { text: "Future-proofing guidelines for when to anticipate needs", basis: source-stated,
+        ref: "PPP@fbffe04 avoid_gold_plating", addresses: [rf-long-term] }
+  alternatives:
+    absent: { text: "The source names no alternative", basis: derived }
 ```
 
-[recommendation] `indicators` is allowed in the schema from S3, so authors can record the link. Charter does not act
-on it until D8 is ruled.
+The block has no `indicators` and no field that links a force to a facet. Charter has nothing to act on, and the
+author has nothing to fill for the machine's sake (D8, C-3).
+
+Authorised exceptions stay in the force model. For a directive:
+
+```yaml
+explicit_allowances:
+  absent: { text: "Never write a working credential into a durable artifact … even temporarily 'to debug and remove later'",
+            basis: current, ref: "DIRECTIVE_050 integrity_rules" }
+```
 
 ## 5. Compatibility and migration
 
 Charter's model is canonical, and core is not a consumer until incorporation [approved direction, charter.md,
 "Designing during the rewrite"]. So compatibility is judged against Charter's own contract and packs.
 
-| Change | Kind | Who is affected | Migration |
+| Change | Kind | Surfaces affected [observed at `914d0e6`] | Migration |
 | --- | --- | --- | --- |
-| `applies_to_languages` → `applicability` (language facet), on 5 kinds | Breaking pack-schema change | Charter example packs; Open-Packs (9 styleguides and any tactics, toolguides, procedures and profiles that carry it [observed, open-packs review §CA.2]) | Mechanical: `applies_to_languages: [a, b]` → `applicability: [{facet: language, any_of: [a, b]}]`; the foundation pack declares `language` with the values in use. E3 or open-packs maintainers apply it with a pin bump |
-| Activation `languages` → `environment.facts.language` | Breaking contract change (0.x minor, `### Breaking`) | Stored activation documents in a service's configuration root | Rewritten once at startup by a versioned migration of the stored document, or refused until re-registered. **D-level:** the service has no stored-document migration today [interpretation]; rc.3 users are First Light runs only |
-| `language_filtered` reason retired; `notPertaining` and the `applicability` record added | Breaking for clients that read the reason enum; additive otherwise | Contract clients (no released consumer in core [observed, triage D.11]) | Release note |
-| In-force set no longer depends on language | Behaviour change | Anyone comparing in-force counts: E2's X4 shows 17 vs 18 by language [observed] | Counts become stable. Applicability carries the difference |
+| `applies_to_languages` → `applicability` (language facet), on 5 kinds | Breaking pack-schema and contract change | Pack schemas `tactic`, `styleguide`, `toolguide`, `procedure`, `agent-profile`. HTTP schemas `Tactic.yaml`, `Styleguide.yaml`, `StyleguideRegistration.yaml`, `Toolguide.yaml`, `ToolguideRegistration.yaml`, `Procedure.yaml`, `AgentProfile.yaml`. Charter example packs. Open-Packs: 9 styleguides and any other carriers [observed, open-packs review §CA.2] | Mechanical: `applies_to_languages: [a, b]` → `applicability: [{facet: language, any_of: [a, b]}]`. The foundation pack declares `language` with the values in use. Open-Packs applies it with a pin bump |
+| Activation `languages` → `environment` (facts, protected, releasable) | Breaking contract change (0.x minor, `### Breaking`) | `ActivationConfig.yaml`; the offering contract `contracts/offering/schemas/ActivationConfig.schema.json` and its corpus (`valid/09-languages-empty.json`, `10-languages-symbols.json`, `02-every-member.json`); stored activation documents | Absent `languages` → no `language` fact (unstated). `languages: []` → the stated fact `language: []`, so `any_of` fails and the item does not pertain, preserving today's "no language". `[a, b]` → `language: [a, b]`. See the note on on-read upgrades below |
+| `language_filtered` and `skipped.languageFiltered` retired; `force`, the `applicability` record and `notPertaining` added | Breaking for clients that read the closed enums (#133 is open); additive otherwise | `EffectiveArtifactReason.yaml`, `SkippedReport.yaml`, the effective and context item schemas | Release note. No released consumer exists in core [observed, triage D.11] |
+| Profile selection `language`, `framework` parameters → statement facts | Breaking contract change | `ProfileSelectionContext.yaml`; the profile-selection operations | `?language=java` → `?env=language:java` |
+| In-force set no longer depends on language; locked and floor items lose the bypass | Behaviour change (D1, D4) | Anyone comparing in-force counts (E2 X4: 17 against 18 by language [observed]) | Counts become stable, and applicability carries the difference. Before S2 lands, audit Open-Packs for binding items with language conditions. E2's probe P-b shows today's bypass is silent [observed, E2 `ec7394e`] |
 | Language-conditioned items with no language stated: silently in → listed as undetermined | Behaviour change (D3) | Agents that read only the item list | Contract text and an example |
-| Locked and floor items subject to applicability conditions | Behaviour change (D1) | Org packs with locked or required items that carry `applies_to_languages` | An audit of Open-Packs for binding items with language conditions before S2 lands (expected few [interpretation]) |
-| `considerations`, `environment_facet`, edge `condition` | Additive | — | — |
-| Round trip and `pack-doctor` | Extended | Charter example packs, Open-Packs CI | New rules and codes (FR-17) |
+| `considerations`, `environment_facet` (with `extends`), `force`, edge `condition` | Additive | — | — |
+| `explicit_allowances` gains the considered-absent form | Breaking pack-schema change (D10) | `directive.schema.json`, `Directive.yaml` | Existing lists unchanged |
+| Round trip and `pack-doctor` | Extended | Charter example packs, Open-Packs CI | New rules and codes (FR-19, FR-20) |
 | Core | None now | — | Core aligns through the generated client at incorporation [approved direction] |
+
+**On-read upgrades and C-4** [observed; interpretation]. The service already upgrades a stored activation document on
+read: `ActivationConfig.yaml` answers a `schemaVersion: 1` document as its version 2 upgrade, and stores the upgrade
+on the next write (tested by `ActivationDocumentUpgradeTest`). Adding a `schemaVersion: 3` upgrade follows that
+precedent. It is, however, a reader of the old shape, which C-4 forbids for pack and contract shapes. Whether stored
+documents may be upgraded on read, or must be refused until rewritten, is part of D6.
 
 Ordering [approved direction, charter.md]: Charter's model changes first. Open-Packs follows to stay valid against a
 pinned Charter, and no "core first" ordering applies.
 
-[interpretation] The cost is concentrated in S2's activation-document change. Everything else is mechanical or
-additive.
+[interpretation] The cost is concentrated in S2's activation-document and reason-enum changes. Everything else is
+mechanical or additive.
 
 ## 6. Risks
 
+All entries are [interpretation].
+
 - **Form-filling.** Authors fill `considerations` to complete a template. Mitigation: no section is required, and the
   not-recorded state is legitimate (C-5).
-- **Facet sprawl.** Mitigation: facets are declared and reviewed as content, and a condition on an undeclared value
-  is refused.
-- **Escape by omission.** An asker leaves a fact unstated to dodge an obligation. Mitigation: undetermined binding
-  items stay "binding if it pertains". Adopters fix or reserve the facets they rely on. Authors leave scope as prose
-  where a condition could be dodged (scenario 5, AC-5.1).
-- **Reading indicators as verdicts.** Mitigation: D8 is deferred, and the contract lint forbids suitability fields
-  (AC-X.3).
+- **Facet sprawl.** Mitigation: facets are declared and reviewed as content, a condition on an undeclared value is
+  refused, and the foundation declares only facets that some condition needs.
+- **Suitability smuggled into conditions.** An author writes a resisting force as a condition, for example `none_of:
+  [long-lived]`, and Charter then reports an unfavourable circumstance as non-pertinence. Machines cannot detect
+  this. Mitigations: the authoring rule FR-5, content review in Open-Packs, and a vocabulary without force-shaped
+  facets.
+- **Escape by omission.** An asker leaves a fact unstated. Mitigation: undetermined binding items stay "binding if
+  it pertains".
+- **Escape by misstatement.** An asker states a false fact to release an obligation. Mitigations:
+  - an asker-stated fact cannot release a binding item unless the adopter made the facet releasable (FR-11);
+  - protected facets cannot be restated;
+  - the obligation-coverage notice (FR-12) tells the adopter which binding items rest on facts it has not stated.
+- **Misstatement for advisory items.** An asker who states a false fact loses advisory guidance. That is the asker's
+  own loss, and it does not affect obligations. Accepted [recommendation].
+- **Highlighting as nudging.** Any mechanism that singles out forces against stated facts would steer suitability. For
+  that reason the design carries no indicators (D8).
