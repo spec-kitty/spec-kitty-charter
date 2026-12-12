@@ -128,6 +128,7 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | Sections: `importance`, `enabling_forces`, `resisting_forces`, `benefits`, `disadvantages`, `mitigations`, `rationale`, `qualifications`, `alternatives`. Each is a list | Specified |
 | An entry is `{text, basis?, ref?, id?, addresses?, artefact?}`. `basis` is one of `source-stated`, `current` or `derived` (unconfirmed by the author). `addresses` (on a mitigation) lists the ids of disadvantages or resisting forces. `artefact` (on an alternative) is an artifact reference | Specified |
 | An omitted section means "unspecified". There is no explicit "none" form for considerations | Specified (C-3: smallest shape) |
+| `applicability` conditions carry no `basis`. A condition derived by a curator ships only after its author confirms it, and its derivation is recorded in the pull request, not in the schema | Specified |
 | `qualifications` holds what the practice does or does not claim. `failure_modes`, which stays where it is, holds what someone does wrong. A point is not stated twice (E3's authoring rule) | Specified |
 | On tactic, directive and styleguide in I-1 | Release compromise |
 

@@ -68,7 +68,7 @@ purpose: >-
 applicability:
   - { facet: activity, any_of: [design, implementation, review] }      # derived
 considerations:
-  importance:
+  importance:                # illustrative only: depends on E3 referral R-E3-1 (the released gate step still reads "Proceed … only if 5+ of these 7 apply"); not in the rc.4 artefact
     - { text: "The evidence checklist is a prompt to pause and reassess the problem framing, not a permission gate",
         basis: source-stated, ref: "quickstart_agent-augmented-development@141d273 doctrine/approaches/locality-of-change.md" }
   enabling_forces:

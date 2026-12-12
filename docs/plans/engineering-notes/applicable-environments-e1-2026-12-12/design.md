@@ -306,7 +306,7 @@ text defines that combination. `required` and `locked` stay adoption fields, and
 
 ```yaml
 considerations:
-  importance:
+  importance:                # illustrative; depends on E3 referral R-E3-1, not in the rc.4 artefact
     - { text: "A prompt to pause and reassess the problem framing, not a permission gate", basis: source-stated,
         ref: "quickstart_agent-augmented-development@141d273 doctrine/approaches/locality-of-change.md" }
   enabling_forces:
