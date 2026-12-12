@@ -140,8 +140,10 @@ lower-impact items.
   when it starts, and holds it until it stops
   ([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)). A second service started on the same
   root refuses to start: "charter.config-root is in use by another charter service". The lock is the operating
-  system's advisory file lock, so a service that crashes leaves nothing to clean up. A root the service cannot
-  write to has no writer to guard, and no lock is taken. The lock does not catch a hand edit, and it does not
+  system's advisory file lock, so a service that crashes leaves nothing to clean up. The application contexts of
+  one process share it, as they share the pack write locks. A root that does not exist when the service starts
+  is not created and not locked until the next start, and a root the service cannot write to has no writer to
+  guard: neither takes a lock. The lock does not catch a hand edit, and it does not
   make several replicas safe ([ADR-0061](/adr/0061-one-replica-per-deployment/)). Whether a shared network volume
   honors the lock depends on the file system.
 
