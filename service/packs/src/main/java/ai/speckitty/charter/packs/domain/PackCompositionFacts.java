@@ -48,6 +48,8 @@ import java.util.Set;
  *     compose resolves in the closure (FR-005, {@link SubstepDelegationRule#qualifiedCandidates}); empty when none is
  * @param facets the facets its {@code facets.yaml} declares and extends (I-1, D5); {@link FacetsDocument#EMPTY} when it
  *     holds no such file
+ * @param conditions the applicability conditions each artifact it holds writes, by bare URN, in authored order (I-1);
+ *     an artifact that writes none has no entry
  */
 public record PackCompositionFacts(
         List<String> changed,

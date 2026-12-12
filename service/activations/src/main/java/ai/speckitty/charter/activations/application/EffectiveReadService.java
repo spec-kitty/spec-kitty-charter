@@ -128,6 +128,7 @@ public class EffectiveReadService {
      * @param state the state filter
      * @param pageSize the page size
      * @param after where the page continues
+     * @param lens the read's {@code env} and {@code include} (I-1)
      */
     public record PageQuery(
             Optional<ArtifactKind> kind,
@@ -154,6 +155,7 @@ public class EffectiveReadService {
      * @param items the page
      * @param next where the next page continues; empty on the last
      * @param query what was asked
+     * @param marking the marking of the in-force items in the read's environment, its index over the filtered set (I-1)
      */
     public record Page(
             StoredActivation stored,
@@ -628,6 +630,7 @@ public class EffectiveReadService {
      *
      * @param id the activation's id
      * @param query the mission type, the action and the depth
+     * @param lens the read's {@code env} and {@code include} (I-1)
      * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
      * @return the context, or {@code NotModified} when the header matches its tag
      * @throws CharterRefusal with {@code mission_type_not_found} or {@code action_not_found} when the merged closure
@@ -898,6 +901,7 @@ public class EffectiveReadService {
      * @param kindToken the kind's token, as the request names it
      * @param artifactId the artifact's id, exactly as declared
      * @param depth the number of {@code suggests} hops of a profile's governance, at least 0
+     * @param lens the read's {@code env} and {@code include} (I-1)
      * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
      * @return the winner, or {@code NotModified} when the header matches the tag of this representation
      * @throws CharterRefusal with {@code activation_not_found}, then {@code kind_not_found} when the token names a kind

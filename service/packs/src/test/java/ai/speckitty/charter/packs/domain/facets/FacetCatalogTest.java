@@ -91,7 +91,7 @@ class FacetCatalogTest {
                         FOUNDATION,
                         declares("activity", "analysis"),
                         COBOL,
-                        extends_("foundation::activity", "porting")),
+                        extension("foundation::activity", "porting")),
                 closure(Map.of(COBOL, Set.of(FOUNDATION))));
 
         assertThat(catalog.faults()).isEmpty();
@@ -105,9 +105,9 @@ class FacetCatalogTest {
     void anExtensionWrittenBareOrOutsideTheClosureOrOfAnUndeclaredFacetIsRefusedWithTheReferenceCodes() {
         Map<PackIdentifier, FacetsDocument> documents = Map.of(
                 FOUNDATION, declares("activity", "analysis"),
-                BOOK, extends_("activity", "drafting"),
-                COBOL, extends_("foundation::medium", "copybook"),
-                OTHER, extends_("foundation::activity", "rehearsal"));
+                BOOK, extension("activity", "drafting"),
+                COBOL, extension("foundation::medium", "copybook"),
+                OTHER, extension("foundation::activity", "rehearsal"));
         FacetCatalog catalog =
                 FacetCatalog.compose(documents, closure(Map.of(BOOK, Set.of(FOUNDATION), COBOL, Set.of(FOUNDATION))));
 
@@ -156,7 +156,7 @@ class FacetCatalogTest {
                         FOUNDATION,
                         declares("activity", "analysis"),
                         COBOL,
-                        extends_("foundation::activity", "analysis")),
+                        extension("foundation::activity", "analysis")),
                 closure(Map.of(COBOL, Set.of(FOUNDATION))));
 
         assertThat(catalog.faults())
@@ -169,8 +169,8 @@ class FacetCatalogTest {
         FacetCatalog catalog = FacetCatalog.compose(
                 Map.of(
                         FOUNDATION, declares("activity", "analysis"),
-                        BOOK, extends_("foundation::activity", "porting"),
-                        COBOL, extends_("foundation::activity", "porting")),
+                        BOOK, extension("foundation::activity", "porting"),
+                        COBOL, extension("foundation::activity", "porting")),
                 closure(Map.of(BOOK, Set.of(FOUNDATION), COBOL, Set.of(FOUNDATION))));
 
         assertThat(catalog.faults()).singleElement().satisfies(fault -> {
@@ -184,8 +184,8 @@ class FacetCatalogTest {
         FacetCatalog catalog = FacetCatalog.compose(
                 Map.of(
                         FOUNDATION, declares("activity", "analysis"),
-                        BOOK, extends_("foundation::activity", "porting"),
-                        COBOL, extends_("foundation::activity", "porting")),
+                        BOOK, extension("foundation::activity", "porting"),
+                        COBOL, extension("foundation::activity", "porting")),
                 closure(Map.of(BOOK, Set.of(FOUNDATION), COBOL, Set.of(FOUNDATION, BOOK))));
 
         assertThat(catalog.faults())
@@ -197,9 +197,9 @@ class FacetCatalogTest {
     void compositionDoesNotDependOnTheOrderThePacksAreGivenIn() {
         Map<PackIdentifier, FacetsDocument> documents = new HashMap<>();
         documents.put(FOUNDATION, declares("activity", "analysis", "drafting"));
-        documents.put(BOOK, extends_("foundation::activity", "revision"));
-        documents.put(COBOL, extends_("foundation::activity", "porting"));
-        documents.put(OTHER, extends_("foundation::activity", "porting"));
+        documents.put(BOOK, extension("foundation::activity", "revision"));
+        documents.put(COBOL, extension("foundation::activity", "porting"));
+        documents.put(OTHER, extension("foundation::activity", "porting"));
         Function<PackIdentifier, Set<PackIdentifier>> closure =
                 closure(Map.of(BOOK, Set.of(FOUNDATION), COBOL, Set.of(FOUNDATION), OTHER, Set.of(FOUNDATION)));
         FacetCatalog reference = FacetCatalog.compose(documents, closure);
@@ -235,7 +235,7 @@ class FacetCatalogTest {
         return new FacetsDocument(List.of(declaration(facet, values)), List.of());
     }
 
-    private static FacetsDocument extends_(String facet, String... values) {
+    private static FacetsDocument extension(String facet, String... values) {
         return new FacetsDocument(
                 List.of(),
                 List.of(new FacetExtension(
