@@ -117,6 +117,23 @@ public class ReadConsistencySteps {
                 .containsEntry(operation, status);
     }
 
+    @Then(
+            "the contract says exactly these refusal codes are answered with 422, otherwise 500, by the operation {string}:")
+    public void theContractSaysTheConditionalCodes(String operation, DataTable table) {
+        assertThat(codes().stream()
+                        .filter(code ->
+                                declaredStatuses(refusal(code), operation).equals(List.of(422, 500)))
+                        .toList())
+                .as("the codes whose %s entry carries otherwise", operation)
+                .containsExactlyInAnyOrderElementsOf(table.asList());
+        assertThat(codes().stream()
+                        .filter(code ->
+                                declaredStatuses(refusal(code), operation).size() > 1)
+                        .toList())
+                .as("no other %s entry carries otherwise", operation)
+                .containsExactlyInAnyOrderElementsOf(table.asList());
+    }
+
     @Then("the contract says {string} may not be retried")
     public void theContractSaysNotRetryable(String code) {
         assertThat(refusal(code)).containsEntry("retryable", false);
@@ -160,9 +177,11 @@ public class ReadConsistencySteps {
             String operation = exchange.result().getHandler() instanceof HandlerMethod handler
                     ? handler.getMethod().getName()
                     : "";
-            assertThat(operationStatuses(declared).getOrDefault(operation, declared.get("status")))
-                    .as("the status the contract declares for %s by %s", body.path("code"), operation)
-                    .isEqualTo(exchange.result().getResponse().getStatus());
+            // An operation's entry with an otherwise answers one of two statuses, by a condition of the request the
+            // hook cannot see (#722); the scenarios assert which one each request gets.
+            assertThat(declaredStatuses(declared, operation))
+                    .as("the statuses the contract declares for %s by %s", body.path("code"), operation)
+                    .contains(exchange.result().getResponse().getStatus());
             assertThat(declared)
                     .as("the contract declares %s", body.path("code"))
                     .containsEntry("raised", true);
@@ -245,6 +264,20 @@ public class ReadConsistencySteps {
             });
         }
         return statuses;
+    }
+
+    /**
+     * The statuses an operation may answer a code with: its own entry's {@code status}, and its {@code otherwise} when
+     * it has one; else the code's {@code status}.
+     */
+    private static List<Object> declaredStatuses(Map<String, Object> entry, String operation) {
+        if (entry.get("operations") instanceof Map<?, ?> operations
+                && operations.get(operation) instanceof Map<?, ?> own) {
+            return own.containsKey("otherwise")
+                    ? List.of(own.get("status"), own.get("otherwise"))
+                    : List.of(own.get("status"));
+        }
+        return List.of(entry.get("status"));
     }
 
     /** The {@code x-refusal} entry of one code; empty when the contract has none. */
