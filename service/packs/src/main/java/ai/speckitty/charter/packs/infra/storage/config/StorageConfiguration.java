@@ -36,8 +36,7 @@ import org.springframework.core.env.Environment;
  * database-backed sibling would swap the {@link SerializationStrategy} bean, not the service.
  *
  * <p>A test replaces the root with a {@code @Primary} {@link ConfigRoot} of its own (the deployable's
- * {@code ConfigRootTestConfiguration}); the pack locations follow it. No bean here creates a directory, except that the
- * writer lock creates a configuration root that does not exist yet, to hold its lock file (#349).
+ * {@code ConfigRootTestConfiguration}); the pack locations follow it. No bean here creates a directory.
  */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("ai.speckitty.charter.packs.infra.storage")
@@ -120,10 +119,12 @@ public class StorageConfiguration {
 
     /**
      * The one writer of the configuration root (#349): held from startup until the context closes, so a second service
-     * started on the same root refuses to start. Without a configured root there is nothing to guard.
+     * process started on the same root refuses to start; the contexts of one process share it. Without a configured
+     * root, or with one that does not exist yet, there is nothing to guard.
      *
      * @param root the configuration root, the {@code @Primary} one when a test supplies its own
-     * @return the held lock; a lock that holds nothing when no root is configured or the root cannot be written
+     * @return the lock; one that holds nothing when no root is configured, or the root does not exist or cannot be
+     *     written
      * @throws StartupRefusal when another charter service holds the root
      */
     @Bean(destroyMethod = "close")

@@ -23,9 +23,10 @@ audience:
   discarded the earlier commit, which had already been acknowledged. Only the documentation said not to do it.
 - **Now.** A service takes an exclusive lock on `.charter-service.lock` in its configuration root and holds it until
   it stops. A second service on the same root stops at startup with "charter.config-root is in use by another charter
-  service". A root that does not exist yet is created to hold the lock file; nothing else is created.
-- **What it does not do.** It does not support several writers, and it does not detect a hand edit. A root the service
-  cannot write to takes no lock.
+  service". The application contexts of one process share the lock.
+- **What it does not do.** It does not support several writers, and it does not detect a hand edit. A root that does
+  not exist when the service starts is not created and not locked until the next start; a root the service cannot
+  write to takes no lock.
 
 The reassessment of limitation L12 decided "refuse to start" over "refuse writes": a reading service can repair an
 interrupted commit, so it writes too.

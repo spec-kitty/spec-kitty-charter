@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.config.StartupRefusal;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,60 +16,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * One writer per configuration root (#349): a second service on a root another one holds refuses to start, in this
- * process and in another, and the root is free again once the holder stops.
+ * One writer process per configuration root (#349): a service in another process on a root this one holds refuses to
+ * start, the contexts of one process share the lock, and the root is free again once its last holder stops.
  */
 class ConfigRootLockTest {
 
     @Test
-    void aSecondLockOnTheSameRootIsRefusedNamingTheSetting(@TempDir Path root) {
-        try (ConfigRootLock first = ConfigRootLock.acquire(new ConfigRoot(root))) {
-            assertThat(first.held()).isTrue();
-            assertThatThrownBy(() -> ConfigRootLock.acquire(new ConfigRoot(root)))
-                    .isInstanceOf(StartupRefusal.class)
-                    .hasMessageContaining("charter.config-root is in use by another charter service");
-        }
-    }
-
-    @Test
-    void theRootIsFreeAgainOnceTheHolderCloses(@TempDir Path root) {
-        ConfigRootLock.acquire(new ConfigRoot(root)).close();
-
-        try (ConfigRootLock again = ConfigRootLock.acquire(new ConfigRoot(root))) {
-            assertThat(again.held()).isTrue();
-        }
-    }
-
-    @Test
-    void aRootThatDoesNotExistYetIsCreatedToHoldTheLock(@TempDir Path parent) {
-        Path root = parent.resolve("not-yet");
-
-        try (ConfigRootLock lock = ConfigRootLock.acquire(new ConfigRoot(root))) {
-            assertThat(lock.held()).isTrue();
-            assertThat(root.resolve(ConfigRootLock.FILE)).exists();
-            assertThat(root.resolve(ConfigRoot.PACKS)).as("only the root is created").doesNotExist();
-        }
-    }
-
-    @Test
-    void differentRootsDoNotContend(@TempDir Path parent) {
-        try (ConfigRootLock a = ConfigRootLock.acquire(new ConfigRoot(parent.resolve("a")));
-                ConfigRootLock b = ConfigRootLock.acquire(new ConfigRoot(parent.resolve("b")))) {
-            assertThat(a.held()).isTrue();
-            assertThat(b.held()).isTrue();
-        }
-    }
-
-    @Test
-    void noRootHoldsNothing() {
-        try (ConfigRootLock none = ConfigRootLock.none()) {
-            assertThat(none.held()).isFalse();
-        }
-    }
-
-    @Test
-    void aLockHeldByAnotherProcessRefusesTheStart(@TempDir Path root) throws IOException, InterruptedException {
-        Path file = Files.createDirectories(root).resolve(ConfigRootLock.FILE);
+    void aLockHeldByAnotherProcessRefusesTheStartNamingTheSetting(@TempDir Path root)
+            throws IOException, InterruptedException {
+        Path file = root.resolve(ConfigRootLock.FILE);
         Path holder = Files.writeString(root.resolve("Holder.java"), """
                 import java.nio.channels.FileChannel;
                 import java.nio.file.*;
@@ -83,14 +40,22 @@ class ConfigRootLockTest {
                 }
                 """);
         Path java = Path.of(System.getProperty("java.home"), "bin", "java");
-        Process process = new ProcessBuilder(List.of(java.toString(), holder.toString(), file.toString()))
-                .redirectErrorStream(true)
-                .start();
+        ProcessBuilder builder = new ProcessBuilder(List.of(java.toString(), holder.toString(), file.toString()))
+                .redirectErrorStream(true);
+        builder.environment().remove("JAVA_TOOL_OPTIONS");
+        Process process = builder.start();
         try {
-            assertThat(new String(process.getInputStream().readNBytes(4), StandardCharsets.UTF_8)).isEqualTo("held");
+            BufferedReader out =
+                    new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+            String line;
+            do {
+                line = out.readLine();
+            } while (line != null && !line.equals("held"));
+            assertThat(line).as("the other process holds the lock").isEqualTo("held");
 
             assertThatThrownBy(() -> ConfigRootLock.acquire(new ConfigRoot(root)))
-                    .isInstanceOf(StartupRefusal.class);
+                    .isInstanceOf(StartupRefusal.class)
+                    .hasMessageContaining("charter.config-root is in use by another charter service");
         } finally {
             process.getOutputStream().close();
             process.waitFor(30, TimeUnit.SECONDS);
@@ -98,6 +63,54 @@ class ConfigRootLockTest {
         }
         try (ConfigRootLock after = ConfigRootLock.acquire(new ConfigRoot(root))) {
             assertThat(after.held()).as("free once the other process ends").isTrue();
+        }
+    }
+
+    @Test
+    void theContextsOfOneProcessShareTheLockUntilTheLastCloses(@TempDir Path root) throws IOException {
+        ConfigRootLock first = ConfigRootLock.acquire(new ConfigRoot(root));
+        ConfigRootLock second = ConfigRootLock.acquire(new ConfigRoot(root));
+        assertThat(first.held()).isTrue();
+        assertThat(second.held()).isTrue();
+
+        first.close();
+        first.close();
+        assertThat(first.held()).isFalse();
+        assertThat(second.held()).as("still held by the other context").isTrue();
+
+        second.close();
+        try (var channel = java.nio.channels.FileChannel.open(
+                        root.resolve(ConfigRootLock.FILE), java.nio.file.StandardOpenOption.WRITE);
+                var lock = channel.tryLock()) {
+            assertThat(lock).as("released once the last context closes").isNotNull();
+        }
+    }
+
+    @Test
+    void aRootThatDoesNotExistYetIsNotCreatedAndNotLocked(@TempDir Path parent) {
+        Path root = parent.resolve("not-yet");
+
+        try (ConfigRootLock lock = ConfigRootLock.acquire(new ConfigRoot(root))) {
+            assertThat(lock.held()).isFalse();
+            assertThat(root).doesNotExist();
+        }
+    }
+
+    @Test
+    void differentRootsDoNotContend(@TempDir Path parent) throws IOException {
+        Path a = Files.createDirectories(parent.resolve("a"));
+        Path b = Files.createDirectories(parent.resolve("b"));
+        try (ConfigRootLock lockA = ConfigRootLock.acquire(new ConfigRoot(a));
+                ConfigRootLock lockB = ConfigRootLock.acquire(new ConfigRoot(b))) {
+            assertThat(lockA.held()).isTrue();
+            assertThat(lockB.held()).isTrue();
+        }
+    }
+
+    @Test
+    void noRootHoldsNothing() {
+        try (ConfigRootLock none = ConfigRootLock.none()) {
+            assertThat(none.held()).isFalse();
         }
     }
 }
