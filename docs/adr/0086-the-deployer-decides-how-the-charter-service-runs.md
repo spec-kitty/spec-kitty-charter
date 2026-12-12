@@ -1,9 +1,9 @@
 ---
 title: "ADR-0086: The deployer decides how the charter service runs; a CLI-started service is one supported arrangement"
-description: "Proposed. Independent deployment, the deployer decides the lifecycle; core-managed start-up stays supported, not a prerequisite. Amends ADR-0011 d2 and ADR-0034 d1."
-doc_status: draft
+description: "Accepted, 2026-12-12, by the operator. Independent deployment: the deployer decides the lifecycle; core-managed start-up is supported, not a prerequisite."
+doc_status: active
 updated: 2026-12-12T00:00:00Z
-decision_status: Proposed
+decision_status: Accepted
 decision_date: '2026-12-12'
 type: ADR
 kind: ADR
@@ -35,7 +35,7 @@ audience:
 
 ## Status
 
-**Proposed**, 2026-12-12. It records a direction already given, and the operator accepts or amends the record. The
+**Accepted**, 2026-12-12, by the operator. It records a direction already given. The
 direction applies from the day it was given (the Architect, 2026-12-12, below). Decision O6 of the
 [delivery plan](/plans/charter-delivery-2026-12-01/) asked for this record.
 
@@ -59,7 +59,7 @@ Part 3 section 2), verbatim:
 The Architect's rulings of the same day on the release runway repeat it: "Record independent deployment as the
 established architectural direction."
 
-**On acceptance this record amends:**
+**This record amends:**
 
 - [ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/) **decision 2**: "One daemon per worktree serves
   every read, CI included. The launcher in core starts it on first use and stops it after an idle period or when the
@@ -71,6 +71,8 @@ established architectural direction."
   whoever the deployer chooses" (decision 1 below). The hosted bullet and decisions 2 to 5 stand.
 - [Open question 34](/plans/open-questions/) ("Can the service run outside core's launcher, one per person?"), decided
   for First Light only on 2026-12-01: it is decided in general.
+
+The notes these amendments call for landed with the acceptance ([Landing](#landing-done-on-acceptance)).
 
 ## Context
 
@@ -153,12 +155,13 @@ direction resolves that in favor of the deployer.
 - The start interface and script: delivery slice M1.
 - Which consumer integrates first: decision A1, Wayfinder D-14.
 
-## Landing, on acceptance
+## Landing, done on acceptance
 
-The pull request that accepts this record also:
+The pull request that accepted this record also:
 
-- adds a dated note pointing here to ADR-0011 decision 2 and ADR-0034 decision 1, and to their status lines, leaving
+- added a dated note pointing here to ADR-0011 decision 2 and ADR-0034 decision 1, and to their status lines, leaving
   their text unchanged;
-- marks open question 34 decided;
-- rewrites the [service lifecycle](/architecture/service-lifecycle/) page: "First Light: one service per person"
-  becomes a supported arrangement, and "One service per worktree" becomes one arrangement among those of decision 1.
+- marked open question 34 decided;
+- rewrote the [service lifecycle](/architecture/service-lifecycle/) page: "First Light: one service per person"
+  became the supported arrangement "One service per person", and "One service per worktree" became one arrangement
+  among those of decision 1, under a new "Deployment arrangements" section.

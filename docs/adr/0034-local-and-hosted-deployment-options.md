@@ -2,8 +2,8 @@
 title: "ADR-0034: The charter service has a local and a hosted deployment option"
 description: Local is spawned by the CLI and works offline; hosted uses a configured endpoint and a standard login token and fails closed; records the open-core boundary.
 doc_status: active
-updated: 2026-10-28T00:00:00Z
-decision_status: Accepted, with Clarification 2026-10-28 (decision 5 resolved in part by ADR-0041)
+updated: 2026-12-12T00:00:00Z
+decision_status: Accepted, with Clarification 2026-10-28 (decision 5 resolved in part by ADR-0041); decision 1 amended by ADR-0086 (2026-12-12)
 decision_date: '2026-10-26'
 type: ADR
 kind: ADR
@@ -38,6 +38,8 @@ core.
 
 Clarification 2026-10-28: decision 5 is resolved in part by [ADR-0041](/adr/0041-containerized-configuration-model/) (2026-10-29) for the configuration keys of the containerized service. The login flow and the token format stay open.
 
+Amended 2026-12-12 by [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/): decision 1's local option is a service on the user's machine, started by whoever the deployer chooses; a CLI-spawned service is one supported arrangement.
+
 ## Context
 
 ADR-0011 bound the service to one CLI-started daemon per worktree, on loopback only. ADR-0020 D12
@@ -51,6 +53,7 @@ A team lead wants to host the charter service centrally instead of each member r
 
 1. **One service, two deployment options.**
    - **Local**: the CLI spawns a local service and connects to it. It keeps working offline.
+     *Amended 2026-12-12 by [ADR-0086](/adr/0086-the-deployer-decides-how-the-charter-service-runs/): the local service is started by whoever the deployer chooses; the CLI spawning it is one supported arrangement.*
    - **Hosted**: the CLI is configured with a remote endpoint and a standard login token. When the
      host is unreachable, it fails closed with a clear error (ADR-0011 decision 1 still holds).
 2. **A core client calling a self-hosted charter service is allowed.** It is a generic client for
