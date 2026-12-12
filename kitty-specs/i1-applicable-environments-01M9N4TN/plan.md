@@ -203,3 +203,57 @@ branch rebases. E8 has been asked.
 - Wire field names in camelCase (`any_of` becomes `anyOf` on the wire, as for other fields). The YAML keeps
   snake_case.
 - `env` syntax: repeatable `facet:value[,value]`, as the I-1 spec gives it.
+
+## Plan-point adversarial review (in-session subagents)
+
+**How it was run.** Three subagents read the plan, the spec, the I-1 spec and the code:
+
+- contract and compatibility;
+- domain semantics;
+- tests and assurance.
+
+They ran in this session, on this session's model, from briefs this session wrote. They are independent of the
+session's context, but not of its framing.
+
+**Findings:** 6 HIGH, 17 MEDIUM, 8 LOW or NIT.
+
+**Dispositions:**
+
+| Finding | Severity | Disposition |
+| --- | --- | --- |
+| The contract cannot be additive. `response-optional-property-added` is ERR (`contracts/compat/severity-levels.txt`, operator ruling DM 01M5986E711JT296MA6NDN91MG). New refusal codes also break. I1-4 passes today only because no final baseline exists | HIGH | **Referred to the Architect** through the dispatcher. Recommendation: a 0.x minor with `### Breaking` entries (the rc.3 precedent). I1-4 is not used as evidence |
+| `explicitAllowances` as a `oneOf` breaks, and so does the sibling fallback | HIGH | Part of the referral above. The shape follows the answer |
+| Effective-read tag: domain `v4` → `v5`; `include` must be digested too | HIGH | Adopted: domain `v5`, digesting the resolved `env` and `include`; the paths' ETag prose is updated. The rewording of NFR-003 is with E1 |
+| Stale established facts would make every read `422` | HIGH | Default sent to E1: store them qualified; at read, report as `unresolved` and treat as unstated; never refuse |
+| Marker (d) cannot be computed from the walk's single parent | HIGH | Default sent to E1: compute it in the marking step over the listed entries' edges, from hop-1 roots per pass |
+| I1-1 premise wrong: jqwik is excluded (C-008); a test of the resolver alone proves nothing | HIGH | Adopted: a seeded-`Random` property at the read seam, reusing `InForceResolutionPropertyTest.generate()`, with non-vacuity counters, plus an ArchUnit guard that no in-force or `LayerMerge` class depends on the environment types |
+| `pack-doctor` parity not placed; the `fullReports=false` gap | HIGH | Adopted: every new code is judged on `PackCompositionFacts` in the references phase, before the merge. One `FullPassParityTest` row per code with `fullReports=true`, and planted packs. No new `fullReports=false` row |
+| Marker (b) cannot fire in I-1 | MEDIUM | Default sent to E1: drop it from I-1 and record why |
+| Markers (a) and (c): aggregation, chains, the target's own conditions | MEDIUM | Default sent to E1 |
+| Cardinality of request facts | MEDIUM | Default sent to E1 (a new `422` code for several values on a `one` facet) |
+| Scope of the facet catalogue; `facets.yaml` never layer-merged | MEDIUM | Adopted, per E1's §1.1 rule (`451b05c`) |
+| `applicability_language_reserved` names a facet in code (NFR-004) | MEDIUM | Default sent to E1: a `reserved_by` attribute on the declaration |
+| Conditions stored qualified before the merge | MEDIUM | Adopted: resolve to `<pack>::<id>` at registration; test winner and loser conditioned both ways |
+| Example-pack tests that break: `ExamplePacks.names()`, the goldens, coverage counts | MEDIUM | Adopted: listed in WP05, and the goldens are reviewed diff by diff |
+| Whole-pack round trip: `file-kinds.yaml`, `classifier-cases.yaml`, `ExamplePackCoverageTest` per property | MEDIUM | Adopted, in each WP that adds a shape, not only WP05 |
+| The demonstration script would not run in CI | MEDIUM | Adopted: journey-13 `@contract` is the evidence; the script reads the same fixture and is marked manual |
+| Acceptance criteria not visibly covered | MEDIUM | Adopted:
+- AC-X.7 gets a scan test on the model of `RetiredNamesScanTest`;
+- AC-X.3 gets a lint, or a contract test, that no guidance read carries suitability or score fields;
+- AC-3.6 gets a permutation property;
+- AC-X.5 gets a second declaring fixture;
+- AC-X.6 gets a planted conflicting extension;
+- the restatements are recorded in `research.md` |
+| NFR-003 has no test | MEDIUM | Adopted: existing examples and answers are pinned for packs and reads without the new inputs (meaning unchanged; the members are listed) |
+| Activation `environment` | MEDIUM | Adopted: no version bump; the canonical form uses qualified keys and sorted values, and leaves out empties; the twin schema `contracts/charter/schemas/ActivationConfig.yaml`; a codec test that a v2 file without the member keeps its revision |
+| The packs contract has its own changelog, plus `file-kinds.yaml` and classifier cases | MEDIUM | Adopted: a packs `### Breaking` line for the closed schemas gaining members |
+| Paging: what `inapplicable[]` and `environment[]` cover; the cursor and `env` | MEDIUM | Default sent to E1: the whole set; the cursor does not bind `env` |
+| `enum-snake-case` lint: `source-stated`, `value-scoping` | MEDIUM | Adopted on the wire (`source_stated`, `value_scoping`); YAML keeps hyphens. With E1 for the record |
+| Marker (b) and `env` on the prompt read | MEDIUM | Covered by dropping (b) |
+| `facets.yaml` placed before the retired files in the digest tail; an ADR-0042 amendment | LOW | Adopted |
+| `env` grammar (`::` against `:`) | LOW | Default sent to E1 |
+| Missing contract artifacts: `x-source`, `422` responses on the GET reads, examples, scenario README | LOW | Adopted |
+| `ApplicabilityTest` enumerated exhaustively against an oracle | LOW | Adopted |
+| `ActivationConfigSchemaParityTest` and `ConformanceTest` listed in WP03 | LOW | Adopted |
+| The `established` class; a canonical value order; vary established facts in I1-1 | LOW | Adopted; the class goes to E1 for the record |
+| `class` collides with `getClass` in Java clients | NIT | Default sent to E1: `classification` |
