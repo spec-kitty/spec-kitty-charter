@@ -45,7 +45,7 @@ Feature: Journey 01 — an individual developer gets started
     Then the active charter names the preset "sane-defaults"
     And every artifact the preset selects is in the effective set
 
-  # Qualified 2026-12-12: (c) starting a Mission is core's act, not an operation of the service; correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
+  # Qualified 2026-12-12: (c) out of the service's scope: starting a Mission is core's act (journey 01, step 6); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: The first Mission starts against the active charter
     Given a project whose active charter holds the preset "sane-defaults"

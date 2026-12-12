@@ -30,8 +30,9 @@ Feature: Journey 04 — a governance lead sets the organisation's house rules
     And the field at "/directive/title" is "Guard the gate"
 
   Scenario: A project of the organisation gets the required preset
-    house-rules carries GUARD as a must-have item, so it governs (ADR-0031, ADR-0042): a project whose activation names
-    qa and applies the preset holds GUARD as a required item, in force with the reason required.
+    house-rules carries GUARD as a must-have item, so it governs (ADR-0031, ADR-0042). A governing preset's must-have
+    items are required in every activation whose closure holds the pack, whether or not the project applied the preset
+    (operator ruling 2026-11-06), so GUARD is required before the apply and stays required after it.
     Given the org pack "qa" with the file "directives/GUARD.directive.yaml":
       """
       schema_version: '1.0'
@@ -53,6 +54,9 @@ Feature: Journey 04 — a governance lead sets the organisation's house rules
       """
       {"schemaVersion": 2, "packs": [{"packId": "qa"}]}
       """
+    When I GET "/activations/project/artifacts/directive/GUARD"
+    Then the response status is 200
+    And the field at "/required" is true
     When I PUT "/activations/project/presets/house-rules" with the stored ETag and the body:
       """
       {}
@@ -102,6 +106,8 @@ Feature: Journey 04 — a governance lead sets the organisation's house rules
     Then the response status is 409
     And the problem code is "artifact_locked"
     And the field at "/requiredBy/0/packId" is "qa"
+    When I GET "/activations/project"
+    Then the response body has no field at "/config/deactivated"
     When I GET "/activations/project/artifacts/directive/GUARD"
     Then the response status is 200
     And the field at "/state" is "active"

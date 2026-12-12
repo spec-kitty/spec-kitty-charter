@@ -78,7 +78,7 @@ Feature: Journey 06 — a pack author publishes a pack
       """
     Then the response status is 200
 
-  # Qualified 2026-12-12: (c) no supports relation exists; an asset implements a guard (ADR-0054 decision 3); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
+  # Qualified 2026-12-12: (b) no supports relation exists (journey 06 lists it as missing); only a guard links to an asset, by implemented_by (ADR-0054 decision 3); needs a ruling (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: A companion asset that supports a rule is registered with the pack
     Given the pack "qa" holds the directive "GUARD"
@@ -87,7 +87,9 @@ Feature: Journey 06 — a pack author publishes a pack
 
   Scenario: A published pack version can be registered by others
     The author publishes version 1.0.0 as a git tag, a versioned source (ADR-0005); the service registers it from that
-    tag, pins it to the tag's commit, and another project's active charter can then name the pack at that version.
+    tag, pins it to the tag's commit, and another project's active charter can then name the pack at that version and
+    is governed by it: the pin is held and GUARD is in force. The pack is named rules, since the Background's qa is a
+    configured pack, not a registered one.
     Given registration is switched on
     And the archive "rules" holds the file "pack.yaml":
       """
@@ -123,3 +125,11 @@ Feature: Journey 06 — a pack author publishes a pack
       """
     Then the response status is 201
     And the field at "/config/packs/0/version" is "1.0.0"
+    Given the activation "other-project" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "rules", "version": "1.0.0"}], "selected": {"directive": ["GUARD"]}}
+      """
+    When I GET "/activations/other-project/skipped"
+    Then the field at "/report/pinNotHeld" holds exactly 0 items
+    When I GET "/activations/other-project/artifacts/directive/GUARD"
+    Then the field at "/state" is "active"

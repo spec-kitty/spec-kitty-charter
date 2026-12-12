@@ -96,6 +96,8 @@ Feature: Journey 02 — an individual developer adopts a pack and deactivates on
     Then the response status is 409
     And the problem code is "artifact_required"
     And the field at "/requiredBy/0/packId" is "qa"
+    When I GET "/activations/dev"
+    Then the response body has no field at "/config/deactivated"
     When I GET "/activations/dev/artifacts/directive/GUARD"
     Then the response status is 200
     And the field at "/state" is "active"

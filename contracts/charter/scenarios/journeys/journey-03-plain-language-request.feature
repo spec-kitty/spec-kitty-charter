@@ -29,7 +29,7 @@ Feature: Journey 03 — a non-engineer makes a plain-language request
     Then the response status is 200
     And the field "id" of the response body is "rehearse"
 
-  # Qualified 2026-12-12: (c) choosing the mission type is the client's job (journey 03, step 2); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
+  # Qualified 2026-12-12: (c) out of the service's scope: choosing the mission type is the client's job (journey 03, step 2); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: A plain-language request is matched to a mission type
     Given an active charter with the mission type "small-change"

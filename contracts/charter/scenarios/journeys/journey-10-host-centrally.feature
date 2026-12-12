@@ -3,8 +3,8 @@
 Feature: Journey 10 — a team lead hosts the charter service centrally
   A team lead runs the service for the whole team instead of one per worktree. Callers present a token,
   the service fails closed, and the active charter is written through; on a cold start the local copy
-  wins and says so. The worktree token guard and the service half of the write-through are
-  in the contract; a login token is not.
+  wins and says so. The worktree token guard is in the contract; the
+  service half of the write-through is bound and passes in-process, and hosting and a login token are not run.
 
   Scenario: A request without the token is refused
     When I GET "/info" without the worktree token
@@ -23,6 +23,9 @@ Feature: Journey 10 — a team lead hosts the charter service centrally
     When a caller without a login token reads the active charter
     Then the request is refused and nothing is answered from the packs
 
+  # Qualified 2026-12-12: (d) the service half passes in-process, but no hosted deployment can be run here, and how a
+  # hosted caller signs in is not decided (ADR-0034 decision 5) (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
+  @WIP
   Scenario: A change to the active charter is written through to the hosted service
     The service half of the write-through (ADR-0033 decision 1, ADR-0084 decision 1): the client replaces the stored
     activation with its updated document, and every later read answers the update. Hosting is a deployment option of
@@ -62,7 +65,7 @@ Feature: Journey 10 — a team lead hosts the charter service centrally
     Then the field at "/state" is "active"
     And the field at "/reason" is "selected"
 
-  # Qualified 2026-12-12: (c) the service's document is the record and a local copy never competes (ADR-0084 decision 2); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
+  # Qualified 2026-12-12: (c) the service's document is the record and a local copy never competes, and ADR-0033's "local wins" is superseded (ADR-0084 decisions 2 and 3); correction proposed (docs/plans/engineering-notes/journey-qualification-2026-12-12.md).
   @WIP
   Scenario: On a cold start the local active charter wins visibly
     Given a project whose local active charter differs from the hosted one
