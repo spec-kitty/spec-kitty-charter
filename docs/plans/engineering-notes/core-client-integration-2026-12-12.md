@@ -248,8 +248,9 @@ ADR-0011 already gave its seam ("the seam receives only an endpoint and a creden
 - **Content type.** **The Python client cannot decode an `application/yaml` answer.** Two operations answer only in
   it: `getOpenApiDocument` and `getActivationVocabularyContextive`. The client raises status `0`, "Unsupported
   content type". The generator's `*_without_preload_content` variants return the raw response instead. This is
-  generator behavior too: the contract declares the type. Both gaps are now caveats in
-  [the guide](/guides/generate-a-client/#caveats-for-any-language).
+  generator behavior too: the contract declares the type. Both gaps are documented in
+  the guide by [#710](https://github.com/spec-kitty/spec-kitty-charter/pull/710) (E8), which this note defers to. The
+  second `application/yaml` operation was reported to it.
 - **Client-side validation.** The Python client validates a request before sending it. `create_activation({})` fails
   locally on the missing `schemaVersion`, so the service's `422` for that case is reachable only by a hand-written
   request.
@@ -744,9 +745,16 @@ incorporation".
 
 - this note, revised the same day for the Architect's clarification (sections 11 and 12);
 - `scripts/usability/generated-client/`: `run.sh`, `exercise.py`, `Probe.java` and a README;
-- two caveats added to [Generate your own client](/guides/generate-a-client/), for the 304 and for `application/yaml`
-  in Python;
 - the engineering-notes index.
+
+**Later the same day:**
+
+- The guide caveats this branch first added, for the 304 and for `application/yaml` in Python, were withdrawn in
+  favor of [#710](https://github.com/spec-kitty/spec-kitty-charter/pull/710) (E8), which documents both more fully.
+- D3 is built on branch `claude/e7-python-client-gate`. It is a CI check of the guide's Python recipe against the
+  built jar, using `exercise.py`.
+- #70 has a comment flagging its re-scope under ADR-0086
+  ([#711](https://github.com/spec-kitty/spec-kitty-charter/pull/711)).
 
 **Not done:**
 

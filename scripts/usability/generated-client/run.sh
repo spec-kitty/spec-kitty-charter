@@ -7,7 +7,7 @@
 #
 # Exit 0 when every probe of exercise.py holds. Two probes expect a documented gap of the generated client: the 304 is raised as an
 # ApiException, and the Python client cannot decode getOpenApiDocument (both documented in
-# docs/guides/generate-a-client.md, "Caveats for any language").
+# docs/guides/generate-a-client.md by PR #710).
 set -euo pipefail
 
 contract_version=0.2.0-rc.3

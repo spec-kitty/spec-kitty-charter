@@ -19,7 +19,7 @@ generated clients, not of the service:
 - a 304 is raised as an `ApiException`;
 - the Python client does not decode `application/yaml`.
 
-Both are listed under "Caveats for any language" in the guide.
+Both are documented in the guide by PR #710 ("Caveats for any language" and Step 4).
 
 ## Run
 
