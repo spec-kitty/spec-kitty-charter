@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the requirements marked with a decision number; they depend on a ruling.
 ---
 
-<!-- cspell:ignore COBOL PPP Authorised Favourable Unfavourable artefacts organisational unfavourable validatable releasable -->
+<!-- cspell:ignore COBOL PPP Authorised Favourable Unfavourable artefacts organisational unfavourable validatable releasable Unauthorised unauthorised -->
 
 # Applicable environments (E1): requirements
 
@@ -39,6 +39,22 @@ These are given, not proposed:
   old one outright, and tests and examples carry only the canonical shape.
 - **C-5** [approved direction, commission guiding principle]: make intellectual knowledge more actionable without
   making its interpretation unnecessarily rigid.
+- **C-6** [approved direction, Architect's rulings on applicable-environment semantics, 2026-12-12; wayfinder
+  `claude/confident-sagan-5q30br` at `e661fe3`]:
+  - **D1**: "Applicability conditions may define the scope of binding obligations". The ruling distinguishes "an
+    applicable obligation", "an inapplicable obligation", "an obligation whose applicability remains undetermined",
+    "an authorised exception to an applicable obligation" and "unauthorised circumvention". "Inapplicability is not an
+    exemption."
+  - **D2**: "Combine established and operational environmental information". It distinguishes "refinement of
+    established information", "contradiction" and "unauthorised alteration of established facts or constraints". "Do
+    not impose a universal rule that requester-supplied information may only tighten applicability." Protected and
+    releasable facets "are candidate mechanisms, not approved architectural requirements".
+  - **D3**: "Preserve uncertainty explicitly", "do not silently discard potentially applicable obligations", and "do
+    not automatically treat undetermined applicability as established applicability".
+  - **D4**: "Separate established adoption from operational applicability … Changing activities need not change the
+    activation."
+  - No schema, facet grammar, migration mechanism or API change is approved. The requirements below that name one are
+    still **[recommendation]**.
 
 ## Terms used in the requirements
 
@@ -47,7 +63,10 @@ These are given, not proposed:
 | **Adoption** | Whether the activation put an item in force: `selected`, the `required` floor or `locked`. It is today's in-force set. It says nothing about adherence |
 | **Force** | The expectation governing adherence to an item *in this activation*: `binding`, `binding with allowances` or `advisory`. These requirements take force as an **input** and do not fix its source. Where force comes from is the open matter "D-C: normative force, contextual preferences and requester discretion" (Architect, batch 2). The candidates are the author's `enforcement`, or the adopter stating force with the author stating importance and designed adherence. Today `enforcement` is a pack default that the charter may override (open-packs ADR 2026-11-18-1), so an implementation before D-C is ruled would read that [documented]. 50 of 63 directives are `required` [observed, open-packs review at `f6ed0b7`], so reading `enforcement` as force makes most directives binding for FR-11 |
 | **Binding item** | An item whose force is `binding` or `binding with allowances`. Not an item that is merely `required` or `locked` by adoption |
-| **Stated environment** | The facts that the activation (standing facts) and the request (facts of the moment) state |
+| **Stated environment** | The facts that the activation (established, standing facts) and the request (operational facts of the moment) state |
+| **Applicable, inapplicable, undetermined** | The three outcomes of evaluating an item's conditions against the stated environment (FR-8). "Pertains" is used as the verb |
+| **Authorised exception** | A departure from an *applicable* obligation that the obligation itself allows (`explicit_allowances`), invoked by an actor. Charter serves the allowances. It never records an invocation |
+| **Unauthorised circumvention** | A departure from an applicable obligation that no allowance covers, including a misstated fact. Detecting it is enforcement, outside Charter. Charter makes it detectable by recording, on every inapplicable outcome, the deciding facts and who stated them |
 
 ## Functional requirements
 
@@ -61,23 +80,30 @@ context read if one is added.
 - An empty statement is valid.
 - Profile selection's `language` and `framework` query parameters become facts in this statement.
 
-**FR-2. Standing facts on the activation.** An activation holds standing facts, which apply to every read under it.
-For each facet, the adopter may also mark it:
+**FR-2. Established facts on the activation.** An activation holds standing facts, which apply to every read under it
+(D2: "established … information"). They replace the activation's `languages` (D6).
 
-- **protected**: a request may not state a value different from the standing value. For a `many` facet, a different
-  value means a different set. Restating the same value is allowed. A protected facet with no standing value means
-  the facet may not be stated by a request at all;
-- **releasable**: an asker-stated value of this facet may make a binding item not pertain (FR-10).
+**FR-3. Combining established and operational facts** (D2). The stated environment of a read is built from both
+sources, and Charter classifies every request fact against the established ones:
 
-Standing facts replace the activation's `languages` (D2, D6).
+| Class | When | What Charter does |
+| --- | --- | --- |
+| **Supplement** | The facet has no established value | The request fact is used |
+| **Refinement** | It is consistent with the established value: for a `many` facet, a non-empty subset; for a `one` facet, equal | The request fact is used, and reported as a refinement |
+| **Contradiction** | It is inconsistent with the established value | Reported, with both values. Never silently replaced. How it is evaluated is a mechanism decision (below) |
+| **Unauthorised alteration** | A contradiction of an established fact or constraint that the adopter has not allowed a request to change | Reported, with both values. Never evaluated on the request's value |
 
-**FR-3. Combining the two.** The stated environment of a read is built from both sources:
-
-- For a facet that is not protected, a request value replaces the standing value. Sets are not merged.
-- A request that states a protected facet differently is refused with `422 environment_fact_protected`, which names
-  the facet and both values.
 - Charter never infers or reads a fact that nobody stated (C-1).
-- Each fact carries its origin, `standing` or `request`, so the answer can say who stated what.
+- Each fact carries its origin, `established` or `request`, and its class, so the answer says who stated what.
+- **Open mechanism** (D2 leaves it open). The mechanism decides two things: how the adopter marks which established
+  facts a request may change, and how a contradiction that is not an alteration is evaluated. The candidates are:
+  - protected and releasable facets;
+  - refusing contradictions (`422`);
+  - evaluating on the established value and reporting the request's;
+  - evaluating on both, and taking the less determinate outcome.
+
+  [recommendation] Evaluate on the established value and report the contradiction. That never silently relaxes or
+  tightens, and it needs no new adopter concept. Refusal stays available for facets the adopter marks.
 
 **FR-4. A declared vocabulary.** Facets and their values are declared by packs in the closure (D5).
 
@@ -117,47 +143,55 @@ conditions, and each condition keeps its origin (`author` or `adopter`).
 
 **FR-8. Three outcomes.** Against the stated environment, an item's applicability is one of these:
 
-- **pertains**: every condition holds, or there are none;
-- **does not pertain**: at least one condition fails on a stated fact;
+- **applicable**: every condition holds, or there are none;
+- **inapplicable**: at least one condition fails on a stated fact;
 - **undetermined**: no condition fails, and at least one names a facet nobody stated.
 
-"Not stated" never reads as "pertains" or as "does not pertain" (D3). Every condition is evaluated, and evaluation
+"Not stated" never reads as applicable or as inapplicable (D3, approved). Every condition is evaluated, and evaluation
 does not stop at the first failure.
 
 **FR-9. Explanation, not silence.**
 
 - Every item in an answer carries its outcome.
-- Every item that does not pertain, or is undetermined, carries **all** its failed and open conditions. Each names
+- Every inapplicable or undetermined item carries **all** its failed and open conditions. Each names
   the facet, the expected values, the stated values, the fact's origin and the condition's origin. They are sorted by
   facet id and then by condition origin, so the authored order of conditions never changes the explanation.
-- Items that do not pertain are listed in a `notPertaining` part of the answer. They are never dropped without trace.
+- Inapplicable items are listed in their own part of the answer. They are never dropped without trace.
+- For every open condition, the answer names the facet and its declared values, so that an actor can state the fact
+  or refer the decision (D3: "Provide sufficient information for actors to resolve uncertainty or refer decisions").
 
-**FR-10. Adoption is separate from applicability.**
+**FR-10. Adoption is separate from applicability** (D4, approved).
 
-- The in-force set (adoption) does not depend on the stated environment (D4).
-- Applicability is evaluated over the in-force set, per item, on that item's own conditions.
-- An item reached in a walk through a not-pertaining item is still evaluated only on its own conditions. The walk
-  itself runs over the in-force set as today [recommendation; this answers E5's question about walking through such
-  items].
-- The language filter moves out of in-force resolution. So does its bypass for locked and floor items, which then
-  has no reason to exist.
+- The in-force set (adoption) does not depend on the stated environment. An adopted item that is inapplicable to the
+  current activity stays adopted.
+- Applicability is a marking step over the in-force set, per item, on that item's own conditions. It never adds an
+  item to, or removes one from, the in-force set. Overrides, enhancers and the required floor keep today's
+  semantics, because they are computed before applicability and without the environment.
+- An item reached in a walk through an inapplicable item is still judged only on its own conditions. The walk itself
+  runs over the in-force set as today. This answers E5's question about walking through such items.
+- Changing the activity changes the stated environment, never the activation (demonstrated in scenario 3).
+- The language filter leaves in-force resolution, and so does its bypass for locked and floor items. Under the rc.4
+  staging B, this part waits for the language field's replacement.
 
-**FR-11. Binding items** (D1).
+**FR-11. Obligations under conditions** (D1, approved). Conditions scope binding obligations like any other item. The
+answer keeps five states apart:
 
-- A binding item is subject to the same conditions as any other item.
-- For a binding item, a failed condition counts only if its deciding fact is a standing fact, or a request fact on a
-  **releasable** facet. A condition that fails only on an asker-stated fact of a facet that is not releasable makes
-  the outcome **undetermined**, not "does not pertain". The answer marks that "an asker's statement does not release
-  an obligation". This is the "tighten, never loosen" rule of ADR-0012 d3, applied to the environment: an asker can
-  make an obligation pertain, but cannot release it.
-- A binding item that does not pertain is listed in `notPertaining` with its force and its deciding fact.
-- A binding item that is undetermined is presented as **binding if it pertains**, with its open conditions.
+| State | How the answer shows it |
+| --- | --- |
+| An applicable obligation | Outcome `applicable`, force binding. Its `explicit_allowances` are served |
+| An inapplicable obligation | Outcome `inapplicable`, force binding, listed with the inapplicable items. It shows the deciding facts, their origin and their class (FR-3). It is never labelled exempt: inapplicability is not an exemption |
+| An undetermined obligation | Outcome `undetermined`, force binding. It is presented as "binding if applicable", with the open facets and their declared values |
+| An authorised exception to an applicable obligation | Not an outcome. The obligation stays applicable, and the answer serves its allowances, so an actor can invoke one. Charter has no field for an exemption |
+| Unauthorised circumvention | Not an outcome, and outside Charter. The deciding facts and their origin, recorded on every inapplicable outcome, make it auditable by enforcement |
+
 - No request input other than a stated fact can change any item's outcome. The contract defines no preference input.
+- Stating accurate facts is not, in itself, an attempt to relax governance (D1). So a request fact that refines or
+  supplements the established ones may make an obligation inapplicable. A contradiction or an unauthorised alteration
+  is handled by FR-3.
 
-**FR-12. Obligation coverage is visible.** At activation write and on the activation read, Charter lists every in-force
-binding item that is conditioned on a facet that is neither a standing fact nor releasable. Such an item can never
-resolve beyond "binding if it pertains" without the adopter stating the fact. This is a deterministic notice, not a
-refusal.
+**FR-12. Undetermined obligations are visible to the adopter.** At activation write and on the activation read,
+Charter lists every in-force binding item that is conditioned on a facet with no established value. This is a
+deterministic notice, not a refusal. It helps the adopter resolve uncertainty before it reaches an actor (D3).
 
 ### Judgement support
 
@@ -216,7 +250,7 @@ E2 §3.3 and X5].
 **FR-18. Structured edge conditions.**
 
 - A graph edge may carry a structured `condition` in the FR-6 grammar, beside its prose `when`.
-- A walk crosses a conditioned edge only when the condition pertains.
+- A walk crosses a conditioned edge only when the condition is applicable.
 - When the condition is undetermined, the walk reports the reached item as reached under an undetermined condition.
 - This is S5, after the single walk policy (E2-b).
 
@@ -273,12 +307,12 @@ A standing fact whose value becomes undeclared after a pack update is handled li
 The criteria are written against the artefacts on the
 [artefacts page](/plans/engineering-notes/applicable-environments-e1-2026-12-12/artefacts/). "The answer" means the
 effective-list or context read with the stated environment. "The resolved items" means the item list, every
-envelope, `notPertaining` and the order. It excludes the `ETag` and the echoed statement.
+envelope, the inapplicable listing and the order. It excludes the `ETag` and the echoed statement.
 
 ### Scenario 1: avoid-gold-plating, short-lived and long-lived undertakings
 
 - **AC-1.1** Given `avoid-gold-plating` with `applicability: [{facet: activity, any_of: [design, implementation,
-  review]}]`, and a stated `activity: implementation` with nothing else, the item **pertains** with force `advisory`.
+  review]}]`, and a stated `activity: implementation` with nothing else, the item is **applicable** with force `advisory`.
 - **AC-1.2** The foundation vocabulary declares no facet for an undertaking's lifespan. A request stating
   `undertaking.lifespan` is refused with `422 environment_facet_unknown`.
 - **AC-1.3** The artefact read returns:
@@ -290,37 +324,42 @@ envelope, `notPertaining` and the order. It excludes the `ETag` and the echoed s
 
 ### Scenario 2: safe-to-fail under safety-critical or regulatory constraints
 
-- **AC-2.1** With a stated `activity: exploration` and `regime: [safety-critical]`, `safe-to-fail-experiment` pertains.
+- **AC-2.1** With a stated `activity: exploration` and `regime: [safety-critical]`, `safe-to-fail-experiment` is applicable.
   A resisting force is not a prohibition.
 - **AC-2.2** The answer serves the resisting force "cannot absorb repeated failures" and the mitigation "adapt with
   simulations or sandboxes". The mitigation's `addresses` names the force's `id`.
 - **AC-2.3** An org directive, `NO_EXPERIMENTS_ON_CERTIFIED_SYSTEMS`, has force `binding` and `applicability: [{facet:
-  regime, any_of: [safety-critical]}]`. `regime` is not releasable.
-  - With the standing fact `regime: [safety-critical]`, it pertains and binds.
-  - With the standing fact `regime: [commercial]`, it is in `notPertaining`, naming `regime`, the value `commercial`
-    and the origin `standing`.
-- **AC-2.4** With no standing `regime`, and the request stating `regime: [commercial]`, the directive is
-  **undetermined**: binding if it pertains, marked "an asker's statement does not release an obligation". With
-  `regime` unstated, it is undetermined with `regime` open. In both cases it is neither dropped nor presented as an
-  unconditional obligation.
-- **AC-2.5** In the AC-2.4 activation, the activation read's notice lists the directive as conditioned on an
-  unprotected facet (FR-12).
+  regime, any_of: [safety-critical]}]`.
+  - With the established fact `regime: [safety-critical]`, it is applicable and binding.
+  - With the established fact `regime: [commercial]`, it is **inapplicable**. It is listed with the inapplicable items,
+    naming `regime`, the value `commercial` and the origin `established`. No field of the answer calls it exempt.
+- **AC-2.4** With no established `regime`:
+  - a request stating `regime: [commercial]` (a supplement) makes the directive inapplicable, with origin `request`
+    and class `supplement` recorded;
+  - with `regime` unstated, it is **undetermined**: binding if applicable, with `regime` and its declared values open.
+  It is never dropped, and never presented as applicable.
+- **AC-2.5** In the AC-2.4 activation, the activation read's notice lists the directive as an obligation conditioned
+  on a facet with no established value (FR-12).
+- **AC-2.6** With the established fact `regime: [safety-critical]` and a request stating `regime: [commercial]`, the
+  answer reports a **contradiction** with both values. The directive is not inapplicable on the strength of the
+  request's value.
 
 ### Scenario 3: language guidance during COBOL analysis and Java implementation
 
-- **AC-3.1** One activation, unchanged between reads, with no standing `language`. Take a Java styleguide with
+- **AC-3.1** One activation, unchanged between reads, with no established `language`. Take a Java styleguide with
   `language any_of [java]` and `activity any_of [implementation, review]`:
-  - with `activity: analysis, language: [cobol]`, the styleguide does not pertain. Its `failed` lists `activity`
+  - with `activity: analysis, language: [cobol]`, the styleguide is inapplicable. Its `failed` lists `activity`
     and `language`;
-  - with `activity: implementation, language: [cobol, java]`, it pertains.
+  - with `activity: implementation, language: [cobol, java]`, it is applicable.
 - **AC-3.2** In both reads, `golden-master-characterization` (`language any_of [cobol]`, `activity any_of [analysis,
-  implementation]`) pertains.
+  implementation]`) is applicable.
 - **AC-3.3** With only `activity: implementation` stated, the Java styleguide is **undetermined**, with `language`
   open.
-- **AC-3.4** An activation with the standing, protected fact `language: [java]` refuses a request stating
-  `language: [cobol]` with `422 environment_fact_protected`. It accepts a request restating `language: [java]`.
+- **AC-3.4** An activation with the established fact `language: [cobol, java]` takes a request stating `language:
+  [java]` as a **refinement**. It reports a request stating `language: [python]` as a **contradiction**, with both
+  values, and evaluates per the mechanism D2 leaves open.
 - **AC-3.5** The in-force set underlying the reads of AC-3.1 to AC-3.3 is identical: the same items with the same
-  states and reasons. Only applicability differs (FR-10).
+  states and reasons. Only applicability differs. The activation is not written between the reads (FR-10, D4).
 - **AC-3.6** Reversing the order of the styleguide's two conditions in the pack gives the same answer for AC-3.1
   (FR-9).
 
@@ -328,22 +367,22 @@ envelope, `notPertaining` and the order. It excludes the `ETag` and the echoed s
 
 - **AC-4.1** `DIRECTIVE_047` has `applicability: [{facet: medium, any_of: [human-facing-text]}, {facet: activity,
   any_of: [drafting, revision]}]`.
-  - It pertains with `medium: human-facing-text` and `activity: drafting`, and with `activity: revision`.
-  - It does not pertain for `activity: implementation, medium: source-code` in the same undertaking.
-- **AC-4.2** A copy-edit styleguide with `activity any_of [revision]` pertains for `revision` and does not pertain for
-  `drafting`. Between those two reads, the resolved items differ only for artefacts whose conditions are satisfied by
+  - It is applicable with `medium: human-facing-text` and `activity: drafting`, and with `activity: revision`.
+  - It is inapplicable for `activity: implementation, medium: source-code` in the same undertaking.
+- **AC-4.2** A copy-edit styleguide with `activity any_of [revision]` is applicable for `revision` and inapplicable
+  for `drafting`. Between those two reads, the resolved items differ only for artefacts whose conditions are satisfied by
   exactly one of the two activities.
 - **AC-4.3** The resisting force "audience homogeneity" is served. No outcome depends on it.
 
 ### Scenario 5: an organisational obligation binding despite an actor's preference
 
-- **AC-5.1** `DIRECTIVE_050` (force `binding`, no `applicability`) **pertains and binds** for every statement,
+- **AC-5.1** `DIRECTIVE_050` (force `binding`, no `applicability`) is **applicable and binding** for every statement,
   including the empty one. Its scope ("any action that authenticates to an external system") stays prose for the
   actor. It is deliberately not a condition, because an unstated fact would make it undetermined.
 - **AC-5.2** An org directive, `SECOND_REVIEWER_BEFORE_MERGE` (force `binding`, `applicability: [{facet: regime,
-  any_of: [regulated, safety-critical]}]`), is in force under an org activation with the standing, protected fact
-  `regime: [regulated]`. It pertains and binds on every read. A request stating `regime: [commercial]` is refused with
-  `422 environment_fact_protected`.
+  any_of: [regulated, safety-critical]}]`), is in force under an org activation with the established fact `regime:
+  [regulated]`. It is applicable and binding on every read. A request stating `regime: [commercial]` is reported as a
+  contradiction, and the directive does not become inapplicable on the strength of it.
 - **AC-5.3** The request schema of every guidance read accepts only the environment statement and the parameters that
   exist today (paging, depth). No parameter expresses a preference.
 - **AC-5.4** `DIRECTIVE_050`'s `explicit_allowances` is **considered absent**, and its statement quotes the integrity
@@ -352,7 +391,7 @@ envelope, `notPertaining` and the order. It excludes the `ETag` and the echoed s
 
 ### Scenario 6: suitability Charter cannot determine
 
-- **AC-6.1** For `easy-to-change`, with `activity: design-review` stated, the outcome is **pertains** and the force is
+- **AC-6.1** For `easy-to-change`, with `activity: design-review` stated, the outcome is **applicable** and the force is
   `advisory`. The answer carries its `considerations`, including the resisting force about how teams are measured.
 - **AC-6.2** The answer contains no suitability value. The contract text for the read says that suitability is the
   actor's and that Charter does not assess it.

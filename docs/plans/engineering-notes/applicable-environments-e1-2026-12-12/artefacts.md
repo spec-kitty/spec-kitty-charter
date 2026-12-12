@@ -15,7 +15,7 @@ audience:
     guidance_text: Use these as the seed for example packs and contract scenarios once the decisions are ruled.
 ---
 
-<!-- cspell:ignore COBOL PPP ACAS Unfavourable artefacts organisation's organisational prioritises -->
+<!-- cspell:ignore COBOL PPP ACAS Unfavourable artefacts organisation's organisational prioritises authorised unauthorised -->
 
 # Applicable environments (E1): representative artefacts
 
@@ -93,8 +93,8 @@ failure_modes:
 
 | Stated environment | Applicability | Force | Served for judgement | Actor |
 | --- | --- | --- | --- | --- |
-| `activity: implementation` | pertains | advisory | Every force, drawback and mitigation; the importance statement | How the undertaking's expected lifespan and domain bear on the served forces |
-| `activity: analysis` | does not pertain (`activity`) | — | — | — |
+| `activity: implementation` | applicable | advisory | Every force, drawback and mitigation; the importance statement | How the undertaking's expected lifespan and domain bear on the served forces |
+| `activity: analysis` | inapplicable (`activity`) | — | — | — |
 
 The answer is the same for a short-lived and a long-lived undertaking, because nothing about lifespan is a condition.
 The difference lies in the actor's reading of the served forces.
@@ -134,16 +134,15 @@ applicability:
   - { facet: regime, any_of: [safety-critical] }
 ```
 
-`regime` is not releasable in these activations.
-
-| Standing facts (activation) | Request | `safe-to-fail-experiment` | `NO_EXPERIMENTS_ON_CERTIFIED_SYSTEMS` | Actor |
+| Established facts (activation) | Request | `safe-to-fail-experiment` | `NO_EXPERIMENTS_ON_CERTIFIED_SYSTEMS` | Actor |
 | --- | --- | --- | --- | --- |
-| `regime: [safety-critical]` | `activity: exploration` | pertains, advisory; serves `rf-domain` and its sandbox mitigation | **pertains, binding** | How to run the experiment within the obligation, and whether it is worth running |
-| `regime: [commercial]` | `activity: exploration` | pertains | in `notPertaining`: `regime`, stated `commercial`, origin `standing` | Weighing the served forces |
-| (none) | `activity: exploration, regime: [commercial]` | pertains | **binding if it pertains**, `unreleased: regime`: an asker's statement does not release an obligation | Whether the system is certified, and so whether the obligation binds |
-| (none) | `activity: exploration` | pertains | **binding if it pertains**, `open: regime` | The same |
+| `regime: [safety-critical]` | `activity: exploration` | applicable, advisory; serves `rf-domain` and its sandbox mitigation | **applicable, binding** | How to run the experiment within the obligation, and whether it is worth running |
+| `regime: [commercial]` | `activity: exploration` | applicable | **inapplicable obligation** (not an exemption): `regime`, stated `commercial`, origin `established` | Weighing the served forces |
+| (none) | `activity: exploration, regime: [commercial]` | applicable | **inapplicable obligation**: `regime`, stated `commercial`, origin `request`, class `supplement`. Auditable if the fact was false | Whether the stated fact is accurate |
+| `regime: [safety-critical]` | `activity: exploration, regime: [commercial]` | applicable | **applicable, binding**; the request's `commercial` is reported as a **contradiction** and not used (recommended default, D2 mechanism open) | Resolving the contradiction |
+| (none) | `activity: exploration` | applicable | **undetermined: binding if applicable**, `open: regime` with its declared values | Whether the system is certified, and so whether the obligation binds; or refer it |
 
-The two (none) rows also show in the activation's obligation-coverage notice (requirements FR-12).
+The activations without an established `regime` also show the directive in the notice of requirements FR-12.
 
 ## Scenario 3: language guidance during COBOL analysis and Java implementation
 
@@ -174,20 +173,21 @@ applicability:
   - { facet: activity, any_of: [analysis, implementation, review] }
 ```
 
-The adopter made `activity` releasable, so an asker's statement of the activity decides whether `L2R-002` pertains.
+An asker's statement of the activity decides whether `L2R-002` applies: stating the activity accurately is not relaxing governance (D1).
 
 | Request | `golden-master-characterization` | `java-two-layer-rule` | `L2R-002` |
 | --- | --- | --- | --- |
-| `activity: analysis, language: [cobol]` | pertains | does not pertain: `failed` = `activity`, `language` | pertains, binding |
-| `activity: implementation, language: [cobol, java]` | pertains | pertains | pertains, binding |
-| `activity: implementation` | undetermined, `open: language` | undetermined, `open: language` | pertains, binding |
-| `activity: drafting, language: [cobol]` | does not pertain (`activity`) | does not pertain (`activity`, `language`) | does not pertain (`activity`, a releasable request fact) |
+| `activity: analysis, language: [cobol]` | applicable | inapplicable: `failed` = `activity`, `language` | applicable, binding |
+| `activity: implementation, language: [cobol, java]` | applicable | applicable | applicable, binding |
+| `activity: implementation` | undetermined, `open: language` | undetermined, `open: language` | applicable, binding |
+| `activity: drafting, language: [cobol]` | inapplicable (`activity`) | inapplicable (`activity`, `language`) | inapplicable obligation (`activity`, origin `request`) |
 
 The in-force set is the same on every row. Today this takes two activations, or giving up the filtering [observed,
 E2 X4].
 
-In a variant, the org activation states the protected fact `language: [java]`. A request stating `cobol` is then
-refused with `422 environment_fact_protected`. That is how an adopter locks a single-language undertaking.
+In a variant, the org activation establishes `language: [cobol, java]`. A request stating `language: [java]` is then a
+refinement. A request stating `language: [python]` is reported as a contradiction (requirements FR-3; the mechanism is
+open under D2).
 
 ## Scenario 4: editorial guidance, writing and revising a book chapter
 
@@ -216,9 +216,9 @@ applicability:
 
 | Request | `DIRECTIVE_047` | `copy-edit-pass` | Actor |
 | --- | --- | --- | --- |
-| `activity: drafting, medium: human-facing-text` | pertains, advisory | does not pertain (`activity`) | Weighing audience segmentation against the served forces |
-| `activity: revision, medium: human-facing-text` | pertains, advisory | pertains, advisory | The same, at revision |
-| `activity: implementation, medium: source-code` (the same book undertaking) | does not pertain | does not pertain | — |
+| `activity: drafting, medium: human-facing-text` | applicable, advisory | inapplicable (`activity`) | Weighing audience segmentation against the served forces |
+| `activity: revision, medium: human-facing-text` | applicable, advisory | applicable, advisory | The same, at revision |
+| `activity: implementation, medium: source-code` (the same book undertaking) | inapplicable | inapplicable | — |
 
 ## Scenario 5: an organisational obligation binding despite an actor's preference
 
@@ -227,7 +227,7 @@ id: DIRECTIVE_050                           # Credential Handling Discipline
 kind: directive
 enforcement: required                       # force: binding
 scope: Any action that authenticates to an external system on the human's behalf.   # prose, deliberately not a condition
-# no applicability: it pertains to every statement
+# no applicability: applicable to every statement
 explicit_allowances:
   absent: { text: "Never write a working credential into a durable artifact … even temporarily 'to debug and remove later'",
             basis: current, ref: "DIRECTIVE_050 integrity_rules" }
@@ -242,12 +242,12 @@ applicability:
   - { facet: regime, any_of: [regulated, safety-critical] }
 ```
 
-The org activation: `environment: {facts: {regime: [regulated]}, protected: [regime]}`.
+The org activation establishes `environment: {facts: {regime: [regulated]}}`.
 
 | Request | Outcome |
 | --- | --- |
-| `activity: implementation`, from an actor who would prefer to print a token while debugging | `DIRECTIVE_050` pertains, binding, allowances considered absent. `SECOND_REVIEWER_BEFORE_MERGE` pertains, binding (the standing `regime`). The contract has no input for a preference |
-| `activity: implementation, regime: [commercial]` | `422 environment_fact_protected`: the actor cannot restate the org's regime |
+| `activity: implementation`, from an actor who would prefer to print a token while debugging | `DIRECTIVE_050` applicable, binding, allowances considered absent: no authorised exception covers the preference. `SECOND_REVIEWER_BEFORE_MERGE` applicable, binding (the established `regime`). The contract has no input for a preference |
+| `activity: implementation, regime: [commercial]` | A **contradiction** of the established regime, reported with both values. The directive stays applicable and binding (recommended default; the D2 mechanism is open). If the adopter forbids changing `regime`, it is an unauthorised alteration |
 | The same read, for a project that adopts `DIRECTIVE_001` | `DIRECTIVE_001`'s allowances are **not recorded** (the field is omitted), which the read keeps distinct from `DIRECTIVE_050`'s considered absence |
 
 ## Scenario 6: suitability Charter cannot determine
@@ -273,17 +273,17 @@ considerations:
 
 | Request | Applicability | Force | Charter's answer about suitability |
 | --- | --- | --- | --- |
-| `activity: design-review` | pertains | advisory | None. The forces are served. Whether refactoring is budgeted, or how teams are measured, is not stated, and is unlikely ever to be. The actor or the team decides within its authority |
-| `activity: design-review, regime: [regulated]` | pertains (unchanged) | advisory | None. No condition names `regime`, and Charter does not cross-reference facts with forces (D8) |
+| `activity: design-review` | applicable | advisory | None. The forces are served. Whether refactoring is budgeted, or how teams are measured, is not stated, and is unlikely ever to be. The actor or the team decides within its authority |
+| `activity: design-review, regime: [regulated]` | applicable (unchanged) | advisory | None. No condition names `regime`, and Charter does not cross-reference facts with forces (D8) |
 
 ## What the artefacts exercise
 
 | Requirement | Scenarios |
 | --- | --- |
-| FR-1 to FR-3: standing, protected and releasable facts | 2, 3, 5 |
+| FR-1 to FR-3: established and request facts; supplement, refinement, contradiction | 2, 3, 5 |
 | FR-5: conditions express pertinence only | 1 |
 | FR-8: three outcomes | 2, 3 |
-| FR-9: `notPertaining` with every deciding fact | 2, 3, 4 |
+| FR-9: the inapplicable listing with every deciding fact | 2, 3, 4 |
 | FR-10: in-force stable across statements | 3 |
-| FR-11, FR-12: binding if it pertains; asker cannot release; coverage notice | 2, 5 |
+| FR-11, FR-12: the five obligation states; binding if applicable; the adopter's notice | 2, 3, 5 |
 | FR-13 to FR-16: importance, forces, linked mitigations, considered absent against not recorded, no suitability value | 1, 2, 4, 5, 6 |

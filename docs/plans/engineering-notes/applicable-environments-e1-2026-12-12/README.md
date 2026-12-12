@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the design page for the representation, the resolution change and the migration, then the requirements page for the acceptance criteria.
 ---
 
-<!-- cspell:ignore Kira COBOL wayfinder Wayfinder's PPP Wayfarer artefacts behaviour organisational reorganisation Authorised generalised -->
+<!-- cspell:ignore Kira COBOL wayfinder Wayfinder's PPP Wayfarer artefacts behaviour organisational reorganisation Authorised generalised unauthorised -->
 
 # Applicable environments (E1), 2026-12-12
 
@@ -68,17 +68,18 @@ implementation, the consequential schema, authority and compatibility decisions 
    - `applies_to_languages` is a language filter inside in-force resolution.
    - The languages come from the activation, not from the request.
    - Locked and floor items bypass the filter.
-   - An absent filter admits everything, so "not stated" reads as "pertains".
+   - An absent filter admits everything, so "not stated" reads as applicable.
    - An edge's `when` is prose that nothing evaluates.
 2. **The material that supports judgement was mostly lost when it was adopted, not by later reorganisation**
    [observed, open-packs review §CA.3; historical, ledgers at `623057f9`].
    - None of the ten artefacts derived from PPP carries PPP's enablers, deterrents or consequences.
    - The ledgers had asked for some of them. For example: "Include the deterrents (long-term projects,
      safety-critical contexts) as step guards".
-3. **Recommended model** [recommendation]. It keeps four things apart:
+3. **The model.** Its semantics are approved by the Architect's rulings on D1 to D4 [approved direction, 2026-12-12,
+   wayfinder `e661fe3`]; its mechanisms are [recommendation]. It keeps four things apart:
    - **adoption**: what the activation established, which is today's in-force set;
    - **applicability**: whether an item pertains to the circumstances that were *stated*, evaluated deterministically
-     with three outcomes: pertains, does not pertain, undetermined;
+     with three outcomes: applicable, inapplicable, undetermined;
    - **normative force**: whether an applicable item binds, set by the authority that adopts it;
    - **suitability**: the actor's judgement. Charter supplies the author's account for it (forces, consequences,
      rationale, alternatives) and never evaluates it.
@@ -91,16 +92,17 @@ implementation, the consequential schema, authority and compatibility decisions 
    - **Force** is shown per item as `force`, and applicability takes it as an input. Where it comes from (the author's
      `enforcement` or the adopter) is the open matter D-C. `required` and `locked` stay adoption fields.
    - Not every concern gets a field. Most stays prose, inside sections the author fills.
-5. **Resolution** [recommendation]. Applicability moves out of in-force resolution into a separate evaluation step
-   over the in-force set. The environment comes from two places:
-   - the activation's standing facts, with the facets the adopter protects;
-   - the request, for the facts of the moment.
-
-   An asker's statement can make an obligation pertain, but can never release one unless the adopter made that facet
-   releasable ("tighten, never loosen").
-
-   Items that do not pertain are listed with the condition and the fact that decided them. They are never silently
-   dropped.
+5. **Resolution.**
+   - Applicability is a marking step over the in-force set. It never changes adoption, so changing the activity never
+     changes the activation (D4, approved).
+   - Conditions scope obligations too. An inapplicable obligation is listed as such, with its deciding facts, and it is
+     never an exemption. Authorised exceptions are the obligation's own allowances (D1, approved).
+   - Established facts (activation) and operational facts (request) are combined. Each request fact is classified as a
+     supplement, refinement, contradiction or unauthorised alteration. An established fact is never silently replaced.
+     There is no tighten-only rule. The protection mechanism is open (D2, approved).
+   - Unstated facts make an item undetermined, never applicable or inapplicable. An undetermined obligation is "binding
+     if applicable", with what an actor needs to resolve or refer it (D3, approved).
+   - Nothing is dropped silently.
 
 ## Concept model
 
@@ -112,7 +114,7 @@ flowchart LR
   end
   subgraph Charter["Charter: deterministic"]
     AD["Adoption<br/>(in force: selected, required, locked)"]
-    AP["Applicability<br/>conditions x stated facts<br/>-> pertains / does not pertain / undetermined"]
+    AP["Applicability<br/>conditions x stated facts<br/>-> applicable / inapplicable / undetermined"]
     NF["Normative force<br/>(as assigned by the adopting authority)"]
     SV["Serve the author's account<br/>(importance, forces, consequences,<br/>rationale, alternatives)"]
   end
@@ -150,7 +152,7 @@ Each step is small enough to land alone, and each leaves the model canonical [re
 flowchart TD
   D0["S0. Architect decisions D1 to D10"] --> S1
   S1["S1. Facet vocabulary and condition grammar<br/>kernel + pack schemas + pack-doctor;<br/>replace applies_to_languages; example packs"] --> S2
-  S2["S2. Applicability evaluation on reads<br/>three outcomes; standing and request facts;<br/>notPertaining listing; language filter leaves in-force"] --> S4
+  S2["S2. Applicability evaluation on reads<br/>three outcomes, marking only;<br/>established and request facts classified;<br/>inapplicable listing"] --> S4
   S3["S3. considerations block<br/>schema, round trip, served on artefact reads;<br/>edge words on the context read"] --> S4
   S4["S4. Open-Packs migration and recovery<br/>(E3): lift languages, recover forces; pin bump"]
   S2 --> S5["S5. Structured edge conditions in walks<br/>(after E2-b's single walk)"]
@@ -160,7 +162,7 @@ flowchart TD
 | Step | Delivers | Depends on | Contract effect |
 | --- | --- | --- | --- |
 | **S1** | A pack-declared facet vocabulary; the `applicability` condition grammar on the guidance kinds; registration and `pack-doctor` validation; `applies_to_languages` replaced; example packs updated; the round trip covers the new fields | D5, D6 | Pack schemas change (breaking for `applies_to_languages`) |
-| **S2** | An environment statement on the effective, context and profile-selection reads; standing facts on the activation (replacing `languages`); three-valued evaluation with the asker-cannot-release rule; `force` and an `applicability` record on each envelope; a `notPertaining` listing; the obligation-coverage notice; `language_filtered` retired | S1, D1 to D4 | A 0.x minor with a `### Breaking` entry (ADR-0022) |
+| **S2** | An environment statement on the effective, context and profile-selection reads; established facts on the activation; request facts classified against them (D2); three-valued marking over the in-force set; `force` and an `applicability` record on each envelope; an inapplicable listing; the adopter's notice of undetermined obligations | S1, D1 to D4 | A 0.x minor with a `### Breaking` entry (ADR-0022) |
 | **S3** | The optional `considerations` block (importance, forces, benefits, drawbacks, linked mitigations, rationale, alternatives) with the present, considered-absent and not-recorded convention and a `basis` per item; the same convention on `explicit_allowances`; served on artefact reads; edge `when` and `reason` served on the action context, references and graph edges | D7, D10. Independent of S1 and S2, and can be batched with S1 in one schema change | Additive |
 | **S4** | E3's recovery content in the new shape; `applies_to_languages` lifted mechanically; a pin bump | S1 to S3 released or pinned | None in Charter |
 | **S5** | A structured `condition` on graph edges, beside the prose `when`, evaluated by the walks | S2 and E2-b (one relation and applicability policy) | Additive |
@@ -176,10 +178,10 @@ implementation. Each states the recommendation and what it costs.
 
 | # | Decision | Recommendation | Why it needs the Architect |
 | --- | --- | --- | --- |
-| **D1** | **Can an explicit applicability condition scope a binding obligation?** | **Yes, on facts only, and an asker can only tighten.**<br>- A binding item is one whose *force* is binding, not one that is `required` or `locked` by adoption.<br>- A binding item whose condition fails on a **standing** fact does not pertain. It is listed in `notPertaining` with its force and the deciding fact.<br>- A condition that fails only on an **asker-stated** fact leaves the item "binding if it pertains", unless the adopter made that facet *releasable* (ADR-0012 d3, "tighten, never loosen").<br>- A preference is never a fact. The contract defines no preference input.<br>- An obligation-coverage notice lists binding items that rest on facts the adopter has not stated.<br>- Today's silent bypass for locked and floor items disappears with D4.<br>**Alternatives:** (a) obligations ignore conditions entirely (today's behaviour, generalised); (b) E2's variant: binding items are narrowed only by protected facets (E2 §13, `ec7394e`) | Authority over obligations. It changes today's behaviour (E2 §10.1; E2 probe P-b shows the mismatch is silent today) |
-| **D2** | **Where environment facts come from** | **Both places.** The activation holds standing facts and marks facets *protected* (a request may not state a different value) or *releasable* (an asker's value may release an obligation). The request states the facts of the moment and replaces unprotected standing values. A differing statement of a protected facet is refused with `422`, never silently overridden | Authority: who may state circumstances. It replaces the activation's `languages` |
-| **D3** | **Meaning of "undetermined", and the compatibility change** | **Three outcomes.**<br>- An item with no condition pertains.<br>- An item whose condition names an unstated facet is *undetermined*: listed, marked, and never silently in or out.<br>- An undetermined binding item reads "binding if it pertains", and the actor determines whether it does.<br>- Today a language-conditioned item with no language stated is silently in. After this it is listed as undetermined. `languages: []` keeps its meaning, "no language" | A visible behaviour change for every activation without `languages` (E5's compatibility note) |
-| **D4** | **Adoption and applicability separated** | **Move the language filter out of in-force resolution.** In force means *adopted*, and applicability is evaluated per stated environment on reads. The in-force fixed point loses one input and its rule E2 (the language filter), and with them the bypass for locked and floor items | The meaning of "in force" in the contract and ADR-0059 |
+| **D1** | **Can an explicit applicability condition scope a binding obligation?** | **Ruled: approved** [approved direction, 2026-12-12]. Conditions may scope binding obligations. The answer keeps apart an applicable obligation, an inapplicable one, an undetermined one, an authorised exception (the obligation's own allowances) and unauthorised circumvention (enforcement, outside Charter). "Inapplicability is not an exemption." A binding item is one whose *force* is binding, not one that is `required` or `locked` by adoption | — |
+| **D2** | **Where environment facts come from** | **Ruled: approved** [approved direction]. Established (activation) and operational (request) facts are combined, and refinement, contradiction and unauthorised alteration are kept apart. **No universal tighten-only rule.** The protection mechanism stays open; protected and releasable facets are candidates only. [recommendation] For the mechanism: a contradiction leaves the established value standing and is reported | **Open:** the protection mechanism |
+| **D3** | **Meaning of "undetermined"** | **Ruled: approved** [approved direction]. Uncertainty is preserved explicitly. Potentially applicable obligations are never silently discarded, and undetermined is never treated as applicable. The actor gets enough to resolve or refer. The compatibility change for unstated languages comes with the language field's replacement (staging A) | — |
+| **D4** | **Adoption and applicability separated** | **Ruled: approved** [approved direction]. An adopted artefact may stay adopted without pertaining to every activity, and changing activity need not change the activation. To be demonstrated with the COBOL, Java and book scenario. [recommendation] Applicability is a marking step that never changes the in-force set (E2 §14 shows why) | — |
 | **D5** | **Who owns the facet vocabulary** | **Packs declare the facets, and Charter owns the grammar.** The foundation pack in Open-Packs declares the common facets (`language`, `activity`, `medium`, `regime`, and `framework` for profiles). Specialist packs may only extend them. Charter validates every reference across the closure and builds in no facet. Charter's example packs carry their own small facet pack. A facet is declared only when a pertinence condition needs it: no force-shaped facets such as lifespan | The boundary between model and content (Charter owns the model; Open-Packs owns the content) |
 | **D6** | **Replace `applies_to_languages` and the activation's `languages` outright** | **Yes**, under the canonical-model rule. The packs need no old-field reader. For **stored** activation documents there is a choice: follow the existing `schemaVersion` on-read upgrade precedent (`ActivationConfig.yaml`, v1 to v2), or refuse old documents until they are rewritten. Recommendation: the upgrade, because it is a storage migration rather than a supported input shape; but the Architect should confirm that reading under C-4 | A schema replacement across five kinds and the activation, an Open-Packs migration, and the C-4 reading |
 | **D7** | **How judgement support is represented** | **An optional `considerations` block on every guidance kind.** Sections: importance, enabling and resisting forces, benefits, drawbacks, mitigations (linked to what they address), rationale, alternatives. Each item carries a `basis` (source-stated, current, or derived and unconfirmed) and a source reference. A section is present, considered absent with its evidence, or omitted (not recorded). Long-form sources may stay in pack documents that the block references. No field is mandatory, and none is evaluated. `failure_modes` stays separate, for misapplication | A new schema surface on every guidance kind. It sets the line between structure and prose |
@@ -212,7 +214,7 @@ binding constraints, and the pages but not the reasoning behind them.
 It found 4 HIGH, 11 MEDIUM, 7 LOW and 3 NIT findings. All were folded in. The HIGH findings were:
 
 - `required` and `locked` used as force (now: a separate `force` field);
-- escape by misstatement (now: an asker can only tighten, plus the coverage notice);
+- escape by misstatement (first answered with a tighten-only rule, which the Architect's D2 ruling then excluded; now: established facts are never silently replaced, and the deciding facts are recorded for audit);
 - exceptions placed in judgement support (now: in `explicit_allowances`);
 - a force-shaped facet, lifespan (now removed, with the authoring rule FR-5).
 

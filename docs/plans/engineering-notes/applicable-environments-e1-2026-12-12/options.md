@@ -13,7 +13,7 @@ audience:
     guidance_text: Compare the rows under each option; the recommendation is marked but each option is worked on equal terms.
 ---
 
-<!-- cspell:ignore COBOL Kira analysing artefacts behaviour generalises organisation's -->
+<!-- cspell:ignore COBOL Kira analysing artefacts behaviour generalises organisation's unauthorised -->
 
 # Applicable environments (E1): worked options for D1, D3 and D10
 
@@ -38,6 +38,20 @@ and its source stays with the open matter D-C. Only the behaviour of applicabili
 **Keeping the options open.** The evaluation is one pure function. D1 and D3 enter it as a policy parameter, not as
 code paths spread across the reads. Whichever option is ruled is a change of default, not a redesign
 [recommendation, design §4.3].
+
+## Rulings received after this page was written
+
+The Architect ruled on D1 to D4 on 2026-12-12 [approved direction; wayfinder `claude/confident-sagan-5q30br` at
+`e661fe3`]. The tables below are kept as the decision support that was given:
+
+- **D1, approved.** Conditions may scope binding obligations, and "inapplicability is not an exemption". In the terms
+  of this page, that is closest to **D1-d**, combined with the D2 ruling: an accurate fact may make an obligation
+  inapplicable, whoever states it. Contradicting or altering an established fact is handled as a contradiction or an
+  unauthorised alteration, not as a release. The tighten-only rule of D1-c is excluded ("Do not impose a universal
+  rule that requester-supplied information may only tighten applicability"). D1-a and D1-b are not the ruled
+  semantics.
+- **D3, approved**, as **D3-a**.
+- **D10** is not yet ruled.
 
 ## D1: can an explicit condition scope a binding obligation?
 
@@ -144,6 +158,6 @@ The increment proposed for rc.4 keeps the semantic options open:
 
 | Decision | rc.4 default [recommendation] | Why it is the least committal choice |
 | --- | --- | --- |
-| D1 | D1-a with marks: binding items stay in, and failed conditions are shown as `unmet` | No obligation changes force or presence before the ruling. D1-b, D1-c and D1-d are policy changes over the same marks |
+| D1 | Superseded by the ruling: an inapplicable obligation is marked inapplicable, and stays adopted (D4) | — |
 | D3 | D3-a marks, with items kept in the list | It matches D3-b for consumers that ignore the mark |
 | D10 | D10-a, if E3 needs it for the representative artefacts; otherwise deferred | It is additive, and the omitted form keeps today's meaning |

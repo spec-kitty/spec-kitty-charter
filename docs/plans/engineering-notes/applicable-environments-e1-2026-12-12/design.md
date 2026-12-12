@@ -86,7 +86,7 @@ was lost, and obligation was added".
 
 | Requirement | Today | Gap |
 | --- | --- | --- |
-| FR-1 to FR-3 Stated environment | Activation `languages`; profile `language` and `framework` per request | No request statement on artefact reads; no protected or releasable facets; no fact origin |
+| FR-1 to FR-3 Stated environment | Activation `languages`; profile `language` and `framework` per request | No request statement on artefact reads; no classification of request facts against established ones; no fact origin |
 | FR-4, FR-5 Declared vocabulary; pertinence only | Language values are free strings | No declaration, no extension, no validation; no authoring rule |
 | FR-6, FR-7 Conditions | Language only, on five kinds; none on the adopter's selection | Most facets, and directives and paradigms, have nothing |
 | FR-8 Three outcomes | Two-valued; absent admits | Undetermined is missing. No third state is representable: the reason enum and the 14 skipped buckets are closed [observed, E2 probe P-c, `ec7394e`] |
@@ -204,9 +204,9 @@ selected:
     applicability:
       - { facet: language, any_of: [java] }
 environment:
-  facts:      { regime: [regulated] }   # standing facts
-  protected:  [regime]                  # a request may not state a different value
-  releasable: [activity]                # an asker-stated value may release a binding item
+  facts: { regime: [regulated] }        # established facts
+  # How the adopter marks which established facts a request may change is the open D2 mechanism.
+  # Protected and releasable facets are one candidate (requirements FR-3).
 ```
 
 ### 4.3 Evaluation
@@ -215,21 +215,30 @@ The evaluation is a three-valued conjunction, in the strong Kleene sense. It loo
 explanation is complete and does not depend on the order:
 
 ```text
-evaluate(item, stated):                     # stated: facet -> (values, origin)
+classify(request, established):             # D2: per request fact
+  for f in request:
+    if f.facet not in established:          class = SUPPLEMENT
+    elif consistent(f, established[f.facet]): class = REFINEMENT       # subset (many) or equal (one)
+    elif alteration_forbidden(f.facet):     class = UNAUTHORISED_ALTERATION
+    else:                                   class = CONTRADICTION
+  stated = established, overlaid by SUPPLEMENT and REFINEMENT facts
+  contradictions and alterations are reported, and evaluated per the open mechanism
+  (recommended default: the established value stands)
+
+evaluate(item, stated):                     # stated: facet -> (values, origin, class)
   conditions = item.author_conditions ++ item.adopter_conditions
-  failed, open, unreleased = [], [], []
+  failed, open = [], []
   for c in conditions:
     if c.facet not in stated: open += c; continue
-    if holds(c, stated[c.facet].values): continue
-    if item.force is binding and stated[c.facet].origin == request and c.facet not in releasable:
-      unreleased += c                       # an asker cannot release an obligation (FR-11)
-    else:
-      failed += c
-  sort failed, open, unreleased by (facet id, condition origin)
-  if failed:               return DOES_NOT_PERTAIN(failed, open)
-  if open or unreleased:   return UNDETERMINED(open, unreleased)
-  return PERTAINS
+    if not holds(c, stated[c.facet].values): failed += c
+  sort failed, open by (facet id, condition origin)
+  if failed: return INAPPLICABLE(failed, open)
+  if open:   return UNDETERMINED(open)
+  return APPLICABLE
 ```
+
+Force plays no part in evaluation. Binding and advisory items follow the same rule (D1, approved), and force is
+reported beside the outcome.
 
 Evaluation reads only its arguments.
 
@@ -239,19 +248,20 @@ sequenceDiagram
   participant R as Read (effective / context / profile)
   participant D as Domain
   A->>R: GET ...?env=activity:analysis&env=language:cobol
-  R->>D: stated = merge(activation.environment, request) (422 if a protected fact is stated differently)
-  R->>D: inForce = InForceResolution.resolve(...) (no language input, no bypass)
+  R->>D: stated = classify(request, activation.environment) (contradictions reported)
+  R->>D: inForce = InForceResolution.resolve(...) (adoption, without the environment)
   loop each in-force item
     R->>D: Applicability.evaluate(item, stated)
   end
-  D-->>R: items with applicability {outcome, failed, open, unreleased}
-  R-->>A: 200 items[] (pertains, undetermined), notPertaining[], ETag(digest incl. stated)
+  D-->>R: items with applicability {outcome, failed, open}
+  R-->>A: 200 items grouped applicable / undetermined / inapplicable, facts with origin and class, ETag (digests the statement)
 ```
 
-**A difference from E2's sketch** [interpretation]. E2 threads the conditions *inside* `InForceRequest.admits`, as a
-three-valued filter (E2 §13, `ec7394e`). Its variant lets floor and locked items pass unless the facet is fixed. This
-design evaluates *after* in-force resolution instead, so that "in force" keeps meaning "adopted" (D4). E2's floor
-variant is listed as an alternative under D1.
+**Placement** [approved direction for the principle, D4; recommendation for the mechanism]. E2 first threaded the
+conditions *inside* `InForceRequest.admits` (E2 §13, `ec7394e`). It then showed that moving a filter out of
+`candidate()` would change three things: an overrider's hiding, an enhancer's grounding and floor satisfaction (E2
+§14). A marking step that never changes the in-force set avoids all three, and it is what D4 asks for. Today's
+language filter stays inside `admits` until the language field is replaced (staging B).
 
 ### 4.4 The answer envelope
 
@@ -264,15 +274,16 @@ policy: open               # mutability, unchanged
 reason: selected
 force: advisory            # binding | binding_with_allowances | advisory (new); its source is D-C, an input here
 applicability:
-  outcome: does_not_pertain          # pertains | does_not_pertain | undetermined
+  outcome: inapplicable              # applicable | inapplicable | undetermined
   failed:
     - { facet: activity, expected: { any_of: [implementation, review] }, stated: [analysis], factOrigin: request, conditionOrigin: author }
     - { facet: language, expected: { any_of: [java] }, stated: [cobol], factOrigin: request, conditionOrigin: author }
   open: []
-  unreleased: []
 ```
 
-An item with `force: binding` and `applicability.outcome: undetermined` reads "binding if it pertains". The contract
+An item with `force: binding` and `applicability.outcome: undetermined` reads "binding if applicable".
+`inapplicable` with `force: binding` is an inapplicable obligation, never an exemption (D1). An item without
+conditions carries no `applicability` record: it is applicable. The contract
 text defines that combination. `required` and `locked` stay adoption fields, and they say nothing about force.
 
 ### 4.5 The considerations block
@@ -314,8 +325,8 @@ Charter's model is canonical, and core is not a consumer until incorporation [ap
 | Change | Kind | Surfaces affected [observed at `914d0e6`] | Migration |
 | --- | --- | --- | --- |
 | `applies_to_languages` → `applicability` (language facet), on 5 kinds | Breaking pack-schema and contract change | Pack schemas `tactic`, `styleguide`, `toolguide`, `procedure`, `agent-profile`. HTTP schemas `Tactic.yaml`, `Styleguide.yaml`, `StyleguideRegistration.yaml`, `Toolguide.yaml`, `ToolguideRegistration.yaml`, `Procedure.yaml`, `AgentProfile.yaml`. Charter example packs. Open-Packs: 9 styleguides and any other carriers [observed, open-packs review §CA.2] | Mechanical: `applies_to_languages: [a, b]` → `applicability: [{facet: language, any_of: [a, b]}]`. The foundation pack declares `language` with the values in use. Open-Packs applies it with a pin bump |
-| Activation `languages` → `environment` (facts, protected, releasable) | Breaking contract change (0.x minor, `### Breaking`) | `ActivationConfig.yaml`; the offering contract `contracts/offering/schemas/ActivationConfig.schema.json` and its corpus (`valid/09-languages-empty.json`, `10-languages-symbols.json`, `02-every-member.json`); stored activation documents | Absent `languages` → no `language` fact (unstated). `languages: []` → the stated fact `language: []`, so `any_of` fails and the item does not pertain, preserving today's "no language". `[a, b]` → `language: [a, b]`. See the note on on-read upgrades below |
-| `language_filtered` and `skipped.languageFiltered` retired; `force`, the `applicability` record and `notPertaining` added | Breaking for clients that read the closed enums (#133 is open); additive otherwise | `EffectiveArtifactReason.yaml`, `SkippedReport.yaml`, the effective and context item schemas | Release note. No released consumer exists in core [observed, triage D.11] |
+| Activation `languages` → `environment` (established facts; the protection mechanism is open, D2) | Breaking contract change (0.x minor, `### Breaking`) | `ActivationConfig.yaml`; the offering contract `contracts/offering/schemas/ActivationConfig.schema.json` and its corpus (`valid/09-languages-empty.json`, `10-languages-symbols.json`, `02-every-member.json`); stored activation documents | Absent `languages` → no `language` fact (unstated). `languages: []` → the stated fact `language: []`, so `any_of` fails and the item is inapplicable, preserving today's "no language". `[a, b]` → `language: [a, b]`. See the note on on-read upgrades below |
+| `language_filtered` and `skipped.languageFiltered` retired; `force`, the `applicability` record and the inapplicable listing added | Breaking for clients that read the closed enums (#133 is open); additive otherwise | `EffectiveArtifactReason.yaml`, `SkippedReport.yaml`, the effective and context item schemas | Release note. No released consumer exists in core [observed, triage D.11] |
 | Profile selection `language`, `framework` parameters → statement facts | Breaking contract change | `ProfileSelectionContext.yaml`; the profile-selection operations | `?language=java` → `?env=language:java` |
 | In-force set no longer depends on language; locked and floor items lose the bypass | Behaviour change (D1, D4) | Anyone comparing in-force counts (E2 X4: 17 against 18 by language [observed]) | Counts become stable, and applicability carries the difference. Before S2 lands, audit Open-Packs for binding items with language conditions. E2's probe P-b shows today's bypass is silent [observed, E2 `ec7394e`] |
 | Language-conditioned items with no language stated: silently in → listed as undetermined | Behaviour change (D3) | Agents that read only the item list | Contract text and an example |
@@ -348,12 +359,15 @@ All entries are [interpretation].
   [long-lived]`, and Charter then reports an unfavourable circumstance as non-pertinence. Machines cannot detect
   this. Mitigations: the authoring rule FR-5, content review in Open-Packs, and a vocabulary without force-shaped
   facets.
-- **Escape by omission.** An asker leaves a fact unstated. Mitigation: undetermined binding items stay "binding if
-  it pertains".
-- **Escape by misstatement.** An asker states a false fact to release an obligation. Mitigations:
-  - an asker-stated fact cannot release a binding item unless the adopter made the facet releasable (FR-11);
-  - protected facets cannot be restated;
-  - the obligation-coverage notice (FR-12) tells the adopter which binding items rest on facts it has not stated.
+- **Escape by omission.** An asker leaves a fact unstated. Mitigation: an undetermined obligation stays "binding if
+  applicable", and is never dropped (D3).
+- **Escape by misstatement.** An asker states a false fact so that an obligation becomes inapplicable. The Architect
+  ruled that stating accurate facts is not in itself relaxing governance, and imposed no tighten-only rule (D1, D2).
+  Mitigations:
+  - a request can never silently replace an established fact; a contradiction is reported (FR-3);
+  - every inapplicable outcome records the deciding facts and who stated them, so circumvention is auditable by
+    enforcement, outside Charter;
+  - the notice of FR-12 tells the adopter which obligations rest on facts it has not established.
 - **Misstatement for advisory items.** An asker who states a false fact loses advisory guidance. That is the asker's
   own loss, and it does not affect obligations. Accepted [recommendation].
 - **Highlighting as nudging.** Any mechanism that singles out forces against stated facts would steer suitability. For
