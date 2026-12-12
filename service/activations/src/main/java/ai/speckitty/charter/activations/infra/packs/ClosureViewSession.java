@@ -21,6 +21,7 @@ import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.CostTier;
 import ai.speckitty.charter.kernel.domain.NodeKind;
@@ -272,15 +273,15 @@ final class ClosureViewSession implements PacksSession {
     public ProfileCandidates profileCandidates(Optional<String> role, InForceQuery query) {
         Objects.requireNonNull(role, "role");
         InForceStates states = statesOf(query);
-        List<ProfileCandidates.Candidate> candidates = InForceProfiles.candidates(view, states).stream()
-                .map(ClosureViewSession::candidateOf)
-                .toList();
+        List<InForceProfiles.Profile> inForce = InForceProfiles.candidates(view, states);
+        List<ProfileCandidates.Candidate> candidates =
+                inForce.stream().map(ClosureViewSession::candidateOf).toList();
         ClosureRoleFacts facts = ClosureRoleFacts.of(view);
         ProfileCandidates.Pin pin = switch (role.map(facts::pinFor).orElseGet(ClosureRoleFacts.PinFact.None::new)) {
             case ClosureRoleFacts.PinFact.None _ -> new ProfileCandidates.Pin.None();
             case ClosureRoleFacts.PinFact.Pinned pinned ->
                 new ProfileCandidates.Pin.Pinned(
-                        pinned.profileId(), pinned.pack().value());
+                        pinned.profileId(), pinned.pack().value(), pinnedProfile(pinned.profileId(), inForce, states));
             case ClosureRoleFacts.PinFact.Conflict conflict ->
                 new ProfileCandidates.Pin.Conflict(values(conflict.packs()));
         };
@@ -295,6 +296,23 @@ final class ClosureViewSession implements PacksSession {
                 new ProfileCandidates.Fallback.Conflict(values(conflict.packs()));
         };
         return new ProfileCandidates(candidates, pin, fallback);
+    }
+
+    /**
+     * The closure's version of the pinned profile, in force or not: selection reads its performer (ADR-0078 decision
+     * 4). An in-force pinned profile is taken from the candidates already resolved; only one out of force is resolved
+     * again. A pin to a profile the closure does not hold is refused at registration ({@code role_pin_unknown}), so
+     * reaching one here is a broken invariant and fails closed.
+     */
+    private CharterArtifact pinnedProfile(
+            String profileId, List<InForceProfiles.Profile> inForce, InForceStates states) {
+        return inForce.stream()
+                .map(InForceProfiles.Profile::profile)
+                .filter(held -> held.localId().equals(profileId))
+                .findFirst()
+                .or(() -> InForceProfiles.held(view, profileId, states).map(InForceProfiles.Profile::profile))
+                .orElseThrow(() -> new IllegalStateException(
+                        "The pinned agent profile " + profileId + " is not held by the closure."));
     }
 
     private static ProfileCandidates.Candidate candidateOf(InForceProfiles.Profile profile) {

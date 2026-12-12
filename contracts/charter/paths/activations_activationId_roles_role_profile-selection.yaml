@@ -26,7 +26,9 @@ get:
     profile (performer human) and never falls back.
     2. Pin. When a pack of the closure pins the role in its policy.yaml role_pins, only the pinned profile and its
     in-force specializations (specializes_from, directly or through a chain) remain.
-    3. Performer. A human-performed profile remains only for operator, or when the role is pinned to it.
+    3. Performer. A human-performed profile remains only for operator, or through a pin: as the pinned profile or one
+    of its in-force specializations. When the role is pinned to a human-performed profile (the pinned profile's own
+    declared performer, in force or not), only human-performed profiles remain: the role stays with a human.
     4. Role fit. A profile remains when the role is its role (fit primary) or one of its alt-roles (fit alt).
     5. Context. A specialization (a profile with an in-force specializes_from ancestor) that declares languages or
     frameworks in its specialization-context remains only when every asked dimension it declares holds the asked
@@ -39,16 +41,16 @@ get:
     9. Tie. Every profile left is answered, in the order of its pack in the closure, then by id; tie is true when more
     than one is.
     10. None. With no profile left, the fallback in force (the fallback_profile of the most derived declaring pack of
-    the closure) is answered with fit fallback; for operator, or with no fallback in force, the read is refused 404
-    no_profile_matched.
+    the closure) is answered with fit fallback; for operator, for a role pinned to a human-performed profile (the
+    fallback is agent-performed), or with no fallback in force, the read is refused 404 no_profile_matched.
 
     The refusals come in this order. An activationId or role outside its pattern, or a language or framework outside
     its pattern, is a 400 Problem without a code. An unknown activation is 404 activation_not_found. A closure that
     cannot compose or merge answers its 500. Then two packs of the closure, neither derived from the other, that
     declare different fallback profiles are 422 fallback_profile_conflict, and two packs of the closure that pin the
-    role to different profiles are 422 role_pin_conflict, whether or not a profile would match. Then no matching
-    profile and no fallback is 404 no_profile_matched. Every refusal comes before the ETag is compared, so none is a
-    304. stale_input and internal_error may be retried; the answer is never partial.
+    role to different profiles are 422 role_pin_conflict, whether or not a profile would match. Then a role no profile
+    fills, with no fallback or for a role that never falls back, is 404 no_profile_matched. Every refusal comes before
+    the ETag is compared, so none is a 304. stale_input and internal_error may be retried; the answer is never partial.
 
     Each candidate links effective-artifact, its read under this activation (getEffectiveAgentProfile). The ETag
     follows the rule of the effective reads: it names the role and the asked context, and changes with the
@@ -105,8 +107,8 @@ get:
     '404':
       description: >-
         Refused with 404, in this order: the activation (activation_not_found, also for an activation this client may
-        not see, so ids do not leak), then a role no profile in force fills, with no fallback in force or for the role
-        operator (no_profile_matched).
+        not see, so ids do not leak), then a role no profile in force fills, with no fallback in force, for the role
+        operator, or for a role pinned to a human-performed profile (no_profile_matched).
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml

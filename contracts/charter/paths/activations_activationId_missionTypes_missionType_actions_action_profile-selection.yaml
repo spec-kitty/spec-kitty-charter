@@ -82,7 +82,8 @@ get:
         Refused with 404, in this order: the activation (activation_not_found, also for an activation this client may
         not see, so ids do not leak), then the mission type (mission_type_not_found) or the step (action_not_found) the
         merged closure does not hold, then a step whose role no profile in force fills, or that names no role, with no
-        fallback in force or for the role operator (no_profile_matched).
+        fallback in force, for the role operator, or for a role pinned to a human-performed profile
+        (no_profile_matched).
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml

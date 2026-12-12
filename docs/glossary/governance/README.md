@@ -159,7 +159,7 @@ The tier a Charter Pack occupies, declared by the `pack_level` field in the pack
 
 ## Performer
 
-Who carries out an agent profile: `agent` or `human`, declared as `performer` on the profile. It is optional, and selection reads an absent performer as `agent`. Only a human-performed profile may take the operator role; a human-performed profile serves another role only through a role pin, and a fallback profile is always agent-performed. It replaces core's `sentinel` flag (ADR-0078).
+Who carries out an agent profile: `agent` or `human`, declared as `performer` on the profile. It is optional, and selection reads an absent performer as `agent`. Only a human-performed profile may take the operator role; a human-performed profile serves another role only through a role pin, as the pinned profile or a specialization of it; a role pinned to a human-performed profile is served only by human-performed profiles; and a fallback profile is always agent-performed. It replaces core's `sentinel` flag (ADR-0078).
 
 **Meta:**
 
@@ -195,7 +195,7 @@ An agent profile: a named specialist who fills one primary role and optionally a
 
 ## Profile selection
 
-How the service picks the profile in force for a role, or for the role a step names, under an activation (ADR-0032, ADR-0069, ADR-0078). Filters run first: a role pin narrows the candidates to the pinned profile and its specializations, a human-performed profile serves only the operator role or a role pinned to it, the profile must fit the role (primary role or alt-role), and a specialization that declares a language or framework must fit the asked context. Then the best role fit wins (primary before alt-role), then the longest `specializes_from` chain, then the highest `routing-priority`. A tie returns every equal candidate; with no candidate, the declared fallback profile, never for the operator role; else a not-found refusal. Each answer is marked primary, alt or fallback.
+How the service picks the profile in force for a role, or for the role a step names, under an activation (ADR-0032, ADR-0069, ADR-0078). Filters run first: a role pin narrows the candidates to the pinned profile and its specializations, a human-performed profile serves only the operator role or a role through a pin (as the pinned profile or a specialization of it), a role pinned to a human-performed profile keeps human-performed profiles only, the profile must fit the role (primary role or alt-role), and a specialization that declares a language or framework must fit the asked context. Then the best role fit wins (primary before alt-role), then the longest `specializes_from` chain, then the highest `routing-priority`. A tie returns every equal candidate; with no candidate, the declared fallback profile, never for the operator role or a role pinned to a human; else a not-found refusal. Each answer is marked primary, alt or fallback.
 
 **Meta:**
 

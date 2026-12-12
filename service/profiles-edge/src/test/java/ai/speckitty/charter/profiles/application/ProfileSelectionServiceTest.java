@@ -9,6 +9,7 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
+import ai.speckitty.charter.profiles.domain.Performer;
 import ai.speckitty.charter.profiles.domain.Specialization;
 import ai.speckitty.charter.profiles.domain.selection.Candidates;
 import ai.speckitty.charter.profiles.domain.selection.Fit;
@@ -18,6 +19,7 @@ import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -131,6 +133,35 @@ class ProfileSelectionServiceTest {
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
                     assertThat(refused.getMessage()).contains("no fallback profile is in force");
+                });
+    }
+
+    @Test
+    void aRolePinnedToAHumanWithNoHumanLeftNamesThePinNotAMissingFallback() {
+        Candidates pinnedToHuman = new Candidates(
+                tie().candidates(),
+                Optional.of(new Candidates.Pin(AgentProfile.builder()
+                        .id(new AgentProfileIdentifier("human-reviewer"))
+                        .packId(new PackIdentifier("org-base"))
+                        .name("Name of human-reviewer")
+                        .purpose("Purpose of human-reviewer")
+                        .role("reviewer")
+                        .specialization(
+                                new Specialization("Focus", Optional.empty(), Optional.empty(), Optional.empty()))
+                        .performer(Optional.of(Performer.HUMAN))
+                        .build())),
+                Set.of(),
+                tie().fallback());
+        ProfileSelectionService service = new ProfileSelectionService(port(pinnedToHuman));
+
+        assertThatThrownBy(() -> service.select("a-1", "reviewer", SelectionContext.NONE, "*"))
+                .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
+                    assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
+                    assertThat(refused.getMessage())
+                            .as("the fallback is in force, so the detail names the pin, not a missing fallback")
+                            .contains("pinned to the human-performed profile human-reviewer")
+                            .contains("never falls back")
+                            .doesNotContain("no fallback profile is in force");
                 });
     }
 
