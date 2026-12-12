@@ -87,18 +87,22 @@ public record ProfileCandidates(List<Candidate> candidates, Pin pin, Fallback fa
          *
          * @param profileId the pinned profile
          * @param pack the configured id of the most derived pack that pins it
+         * @param profile the pinned profile as the closure holds it, in force or not; selection reads its performer
+         *     (ADR-0078 decision 4, #707, #713)
          */
-        record Pinned(String profileId, String pack) implements Pin {
+        record Pinned(String profileId, String pack, CharterArtifact profile) implements Pin {
 
             /**
              * Checks the fields.
              *
              * @param profileId the pinned profile
              * @param pack the pinning pack
+             * @param profile the pinned profile
              */
             public Pinned {
                 Objects.requireNonNull(profileId, "profileId");
                 Objects.requireNonNull(pack, "pack");
+                Objects.requireNonNull(profile, "profile");
             }
         }
 

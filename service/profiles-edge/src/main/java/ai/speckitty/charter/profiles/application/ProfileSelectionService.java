@@ -3,7 +3,7 @@ package ai.speckitty.charter.profiles.application;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.EntityTags;
-import ai.speckitty.charter.profiles.domain.AgentProfile;
+import ai.speckitty.charter.profiles.domain.selection.Candidates;
 import ai.speckitty.charter.profiles.domain.selection.ProfileSelection;
 import ai.speckitty.charter.profiles.domain.selection.SelectionAnswer;
 import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
@@ -92,8 +92,10 @@ public final class ProfileSelectionService {
                 .orElseGet(() -> ProfileSelection.selectForAnyRole(read.candidates()));
         SelectionAnswer.Matched matched = switch (answer) {
             case SelectionAnswer.Matched found -> found;
-            case SelectionAnswer.NoMatch _ ->
-                throw new CharterRefusal(RefusalCode.NO_PROFILE_MATCHED, noMatch(read.activationId(), subject));
+            case SelectionAnswer.NoMatch none ->
+                throw new CharterRefusal(
+                        RefusalCode.NO_PROFILE_MATCHED,
+                        noMatch(read.activationId(), subject, why(none.reason(), read.candidates())));
         };
         if (EntityTags.noneMatch(ifNoneMatch, read.etag())) {
             return new Outcome.NotModified(read.etag());
@@ -102,23 +104,30 @@ public final class ProfileSelectionService {
                 new Selection(read.activationId(), subject, context, matched), read.sourceFingerprint(), read.etag());
     }
 
-    private static String noMatch(String activationId, Subject subject) {
+    private static String noMatch(String activationId, Subject subject, String why) {
         String under = "No agent profile in force under the activation " + activationId;
         return switch (subject) {
-            case Subject.Role role -> under + " fills the role " + role.name() + ", and " + why(role.name());
+            case Subject.Role role -> under + " fills the role " + role.name() + ", and " + why;
             case Subject.Step step ->
                 step.role()
                         .map(role -> under + " fills the role " + role + " of the step " + step.missionType() + "/"
-                                + step.action() + ", and " + why(role))
+                                + step.action() + ", and " + why)
                         .orElseGet(() -> under + " answers the step " + step.missionType() + "/" + step.action()
                                 + ", which names no role, and no fallback profile is in force.");
         };
     }
 
-    private static String why(String role) {
-        return AgentProfile.OPERATOR_ROLE.equals(role)
-                ? "the role operator never falls back."
-                : "no fallback profile is in force.";
+    // Words the domain's reason: naming a missing fallback for a role that never falls back would send the operator
+    // to a fix that cannot help (ADR-0078 decision 4).
+    private static String why(SelectionAnswer.NoMatch.Reason reason, Candidates candidates) {
+        return switch (reason) {
+            case OPERATOR -> "the role operator never falls back.";
+            case PINNED_TO_HUMAN ->
+                "the role is pinned to the human-performed profile "
+                        + candidates.pin().map(Candidates.Pin::profileId).orElseThrow()
+                        + ", so it is served only by a human-performed profile and never falls back.";
+            case NO_FALLBACK -> "no fallback profile is in force.";
+        };
     }
 
     /** What a selection was asked for: a role, or a step and the role it names. */

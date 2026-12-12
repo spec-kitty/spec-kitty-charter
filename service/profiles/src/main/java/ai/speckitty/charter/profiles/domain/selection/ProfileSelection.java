@@ -18,14 +18,15 @@ import java.util.function.Predicate;
  *       candidates only: the entity already refuses an agent-performed profile that takes {@code operator}
  *       ({@link AgentProfile#OPERATOR_ROLE_HUMAN_ONLY}), so role fit alone leaves only humans and no filter repeats it;
  *   <li>pin: only the pinned profile and its in-force specializations;
- *   <li>performer: a human-performed candidate only for {@code operator} or when pinned;
+ *   <li>performer: a human-performed candidate only for {@code operator}, or as the pinned profile or one of its
+ *       specializations; when the pinned profile is human-performed, only human-performed candidates (#707, #713);
  *   <li>role fit: a candidate that takes the role, as primary or alt-role;
  *   <li>context: a specialization that declares {@code languages} or {@code frameworks} must fit the asked context;
  *   <li>tier: the best role fit;
  *   <li>depth: the longest in-force chain;
  *   <li>priority: the highest {@code routing-priority}, absent counting as {@value #DEFAULT_ROUTING_PRIORITY};
  *   <li>tie: every candidate left, sorted by closure position then id;
- *   <li>none: the fallback, or no match.
+ *   <li>none: the fallback, or no match; never the fallback for {@code operator} or for a role pinned to a human.
  * </ol>
  *
  * <p>The pinned profile is never among the tied: a surviving specialization of it is deeper, so ADR-0032 decision 9's
@@ -72,7 +73,13 @@ public final class ProfileSelection {
         if (!left.isEmpty()) {
             return matched(left);
         }
-        return fallback(operator, candidates);
+        if (operator) {
+            return new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR);
+        }
+        if (candidates.pinnedToHuman()) {
+            return new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.PINNED_TO_HUMAN);
+        }
+        return fallback(candidates);
     }
 
     /**
@@ -85,19 +92,28 @@ public final class ProfileSelection {
      */
     public static SelectionAnswer selectForAnyRole(Candidates candidates) {
         Objects.requireNonNull(candidates, "candidates");
-        return fallback(false, candidates);
+        return fallback(candidates);
     }
 
     // Step 2: a pin keeps the pinned profile and its in-force specializations.
     private static Predicate<SelectionCandidate> pinned(Candidates candidates) {
-        return candidate -> candidates.pinnedProfileId().isEmpty()
+        return candidate -> candidates.pin().isEmpty()
                 || candidates.isPinned(candidate)
-                || candidates.pinnedSpecializationIds().contains(candidate.profileId());
+                || candidates.isPinnedSpecialization(candidate);
     }
 
-    // Step 3: a human performs only the operator role, or a role pinned to it.
+    // Step 3: a role pinned to a human stays with a human, so only a human-performed candidate is kept: the pinned
+    // profile, or a human specialization of it (ADR-0078 decisions 3 and 4, ADR-0032 decision 4; #707, #713).
+    // Otherwise a human performs only the operator role, or a role through a pin: as the pinned profile or one of its
+    // specializations.
     private static Predicate<SelectionCandidate> performer(boolean operator, Candidates candidates) {
-        return candidate -> operator || !candidate.profile().humanPerformed() || candidates.isPinned(candidate);
+        if (candidates.pinnedToHuman()) {
+            return candidate -> candidate.profile().humanPerformed();
+        }
+        return candidate -> operator
+                || !candidate.profile().humanPerformed()
+                || candidates.isPinned(candidate)
+                || candidates.isPinnedSpecialization(candidate);
     }
 
     // Step 5: only a specialization that declares languages or frameworks, and is not pinned, is judged.
@@ -167,14 +183,14 @@ public final class ProfileSelection {
         return new SelectionAnswer.Matched(picks, picks.size() > 1);
     }
 
-    // Step 10: the fallback, never for operator.
-    private static SelectionAnswer fallback(boolean operator, Candidates candidates) {
+    // Step 10: the fallback in force. Operator and a role pinned to a human never reach it (see select): the fallback
+    // is agent-performed.
+    private static SelectionAnswer fallback(Candidates candidates) {
         return candidates
                 .fallback()
-                .filter(fallback -> !operator)
                 .<SelectionAnswer>map(fallback -> new SelectionAnswer.Matched(
                         List.of(new Pick(fallback.profileId(), fallback.pack(), Fit.FALLBACK)), false))
-                .orElseGet(SelectionAnswer.NoMatch::new);
+                .orElseGet(() -> new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK));
     }
 
     private record Scored(SelectionCandidate candidate, RoleFit fit) {}

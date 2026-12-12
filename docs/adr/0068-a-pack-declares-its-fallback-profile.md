@@ -47,6 +47,8 @@ annotated:
 - decision 4 (ruling D4): the fallback profile is agent-performed. A `fallback_profile` that names a
   `performer: human` profile is refused at registration with `422 fallback_profile_not_agent`, since a fallback serves
   every role but `operator`, which never falls back.
+  *Amended 2026-12-12 (#707, #713; ADR-0078 decision 4 as amended):* nor does a role pinned to a human-performed
+  profile fall back: it stays with a human.
 - decision 7: the selection reads are built (`selectAgentProfile`, `selectAgentProfileForStep`), so
   `fallback_profile_conflict` (`422`) and `no_profile_matched` (`404`) are raised.
 

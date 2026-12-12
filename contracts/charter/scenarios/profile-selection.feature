@@ -17,10 +17,12 @@
 @contract @activations @agent-profiles
 Feature: The profile that fills a role is selected under an activation
   GET /activations/{activationId}/roles/{role}/profile-selection answers which agent profile in force fills the role:
-  the pin narrows the candidates first, then a human-performed profile serves only operator or a role pinned to it,
+  the pin narrows the candidates first, then a human-performed profile serves only operator or a role through a pin,
+  as the pinned profile or a specialization of it, and a role pinned to a human keeps human-performed profiles only;
   then role fit, the context of a specialization, the tier, the longest specializes_from chain and routing-priority;
   every candidate left is answered, marked a tie when there is more than one; with none left, the fallback in force,
-  never for operator. An enhancer is never a candidate. The refusals come in one order: the activation, the conflicts
+  never for operator or a role pinned to a human.
+  An enhancer is never a candidate. The refusals come in one order: the activation, the conflicts
   of the closure (the fallback's, then the pin's), then no_profile_matched, each before any If-None-Match.
 
   Scenario: Built-in - implementer is implementer-ivan, a primary fit; his language specializations do not fit an unasked context
@@ -404,4 +406,267 @@ Feature: The profile that fills a role is selected under an activation
     And the selection answers exactly:
       """
       implementer-ida in team-a as primary
+      """
+
+  Scenario: A role pinned to a human stays with a human: a human specialization answers in its context, the pin elsewhere
+    #707, ADR-0078 decisions 3 and 4, ADR-0032 decision 4: the pin keeps the pinned profile and its specializations,
+    and a human-performed specialization serves through the pin. human-java-reviewer specializes the pinned
+    human-reviewer for Java work, so it answers for Java; for Go its context does not fit, and the pinned profile serves.
+    Given the example pack "built-in" of the charter
+    And the org pack "suspicious" with the file "pack.yaml":
+      """
+      pack_id: 01M7SVSP000000000000000RG1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: suspicious
+      pack_level: org
+      mutability_policy: policy.yaml
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "suspicious" with the file "policy.yaml":
+      """
+      schema_version: 1
+      role_pins:
+        reviewer: human-reviewer
+      """
+    And the org pack "suspicious" with the file "agent_profiles/human-reviewer.agent.yaml":
+      """
+      profile-id: human-reviewer
+      name: Human Reviewer
+      role: operator
+      alt-roles:
+        - reviewer
+      performer: human
+      purpose: A human reviews every change.
+      specialization:
+        primary-focus: Review by a human.
+      """
+    And the org pack "suspicious" with the file "agent_profiles/human-java-reviewer.agent.yaml":
+      """
+      profile-id: human-java-reviewer
+      name: Human Java Reviewer
+      role: operator
+      alt-roles:
+        - reviewer
+      performer: human
+      purpose: A human reviews Java changes.
+      specialization:
+        primary-focus: Review of Java by a human.
+      specialization-context:
+        languages:
+          - java
+      """
+    And the org pack "suspicious" with the file "lineage.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes: []
+      edges:
+      - source: agent_profile:human-java-reviewer
+        target: agent_profile:human-reviewer
+        relation: specializes_from
+      """
+    And the activation "s" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "suspicious"}], "selected": {"agent_profile": ["human-reviewer", "human-java-reviewer", "reviewer-renata"]}}
+      """
+    When I GET "/activations/s/roles/reviewer/profile-selection?language=java"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      human-java-reviewer in suspicious as alt
+      """
+    When I GET "/activations/s/roles/reviewer/profile-selection?language=go"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      human-reviewer in suspicious as alt
+      """
+
+  Scenario: An agent specialization of a profile pinned to a human is no candidate, also from a project pack
+    #713, ADR-0078 decision 3: an org that pins reviewer to a human means it, and a project cannot re-pin the role. A
+    project pack built on the org pack adds project-bot, an agent that specializes the pinned human-reviewer and takes
+    reviewer as its primary role; it is no candidate, so the pinned human answers.
+    Given the example pack "built-in" of the charter
+    And the org pack "suspicious" with the file "pack.yaml":
+      """
+      pack_id: 01M7SVSP000000000000000RG1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: suspicious
+      pack_level: org
+      mutability_policy: policy.yaml
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "suspicious" with the file "policy.yaml":
+      """
+      schema_version: 1
+      role_pins:
+        reviewer: human-reviewer
+      """
+    And the org pack "suspicious" with the file "agent_profiles/human-reviewer.agent.yaml":
+      """
+      profile-id: human-reviewer
+      name: Human Reviewer
+      role: operator
+      alt-roles:
+        - reviewer
+      performer: human
+      purpose: A human reviews every change.
+      specialization:
+        primary-focus: Review by a human.
+      """
+    And the project pack "proj" with the file "pack.yaml":
+      """
+      pack_id: 01M7SVSP00000000000000PRJ1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: proj
+      pack_level: project
+      depends_on:
+        - pack_id: 01M7SVSP000000000000000RG1
+          range: '>=1.0,<2'
+      """
+    And the project pack "proj" with the file "agent_profiles/project-bot.agent.yaml":
+      """
+      profile-id: project-bot
+      name: Project Bot
+      role: reviewer
+      purpose: An agent reviews the project's changes.
+      specialization:
+        primary-focus: Review.
+      """
+    And the project pack "proj" with the file "lineage.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes: []
+      edges:
+      - source: agent_profile:project-bot
+        target: suspicious::agent_profile:human-reviewer
+        relation: specializes_from
+      """
+    And the activation "p" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "proj"}], "selected": {"agent_profile": ["human-reviewer", "project-bot"]}}
+      """
+    When I GET "/activations/p/roles/reviewer/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      human-reviewer in suspicious as alt
+      """
+    When I GET "/activations/p/mission-types/software-dev/actions/review/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      human-reviewer in suspicious as alt
+      """
+
+  Scenario: A role pinned to a human never falls back to the agent fallback
+    #713: the fallback is agent-performed (ADR-0078 decision 4), so a role pinned to a human, with no human candidate
+    in force, is no_profile_matched, as operator is. The activation deactivates the pinned human-reviewer, and built-in's
+    generic-agent is the fallback in force; the same activation answers facilitator with it (the control).
+    Given the example pack "built-in" of the charter
+    And the org pack "suspicious" with the file "pack.yaml":
+      """
+      pack_id: 01M7SVSP000000000000000RG1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: suspicious
+      pack_level: org
+      mutability_policy: policy.yaml
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "suspicious" with the file "policy.yaml":
+      """
+      schema_version: 1
+      role_pins:
+        reviewer: human-reviewer
+      """
+    And the org pack "suspicious" with the file "agent_profiles/human-reviewer.agent.yaml":
+      """
+      profile-id: human-reviewer
+      name: Human Reviewer
+      role: operator
+      alt-roles:
+        - reviewer
+      performer: human
+      purpose: A human reviews every change.
+      specialization:
+        primary-focus: Review by a human.
+      """
+    And the activation "d" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "suspicious"}], "selected": {"agent_profile": ["reviewer-renata"]}, "deactivated": {"agent_profile": ["human-reviewer"]}}
+      """
+    When I GET "/activations/d/roles/reviewer/profile-selection"
+    Then the response status is 404
+    And the problem code is "no_profile_matched"
+    And the field at "/detail" contains "pinned to the human-performed profile human-reviewer"
+    When I GET "/activations/d/roles/facilitator/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      generic-agent in built-in as fallback
+      """
+
+  Scenario: Through a pin to an agent, a human specialization of the pinned profile serves
+    ADR-0078 decision 4 as amended: a human-performed profile serves a role through a pin, as the pinned profile or a
+    specialization of it. The org pins reviewer to built-in's reviewer-renata, an agent; human-renata, a human who
+    specializes her and takes reviewer as her primary role, is deeper, so she answers.
+    Given the example pack "built-in" of the charter
+    And the org pack "pinned" with the file "pack.yaml":
+      """
+      pack_id: 01M7PNNED00000000000000RG1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: pinned
+      pack_level: org
+      mutability_policy: policy.yaml
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "pinned" with the file "policy.yaml":
+      """
+      schema_version: 1
+      role_pins:
+        reviewer: reviewer-renata
+      """
+    And the org pack "pinned" with the file "agent_profiles/human-renata.agent.yaml":
+      """
+      profile-id: human-renata
+      name: Human Renata
+      role: reviewer
+      performer: human
+      purpose: A human reviews the change as Renata would.
+      specialization:
+        primary-focus: Review by a human.
+      """
+    And the org pack "pinned" with the file "lineage.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes: []
+      edges:
+      - source: agent_profile:human-renata
+        target: built-in::agent_profile:reviewer-renata
+        relation: specializes_from
+      """
+    And the activation "a" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "pinned"}], "selected": {"agent_profile": ["reviewer-renata", "human-renata"]}}
+      """
+    When I GET "/activations/a/roles/reviewer/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      human-renata in pinned as primary
       """

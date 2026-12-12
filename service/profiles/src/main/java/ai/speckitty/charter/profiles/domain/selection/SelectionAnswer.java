@@ -28,6 +28,30 @@ public sealed interface SelectionAnswer permits SelectionAnswer.Matched, Selecti
         }
     }
 
-    /** No profile fills the role and no fallback is answered. */
-    record NoMatch() implements SelectionAnswer {}
+    /**
+     * No profile fills the role and no fallback is answered.
+     *
+     * @param reason why no fallback is answered
+     */
+    record NoMatch(Reason reason) implements SelectionAnswer {
+
+        /**
+         * Checks the reason.
+         *
+         * @param reason why no fallback is answered
+         */
+        public NoMatch {
+            java.util.Objects.requireNonNull(reason, "reason");
+        }
+
+        /** Why no fallback is answered (ADR-0068, ADR-0078 decision 4). */
+        public enum Reason {
+            /** No fallback profile is in force. */
+            NO_FALLBACK,
+            /** The role is operator, which never falls back: the fallback is agent-performed. */
+            OPERATOR,
+            /** The role is pinned to a human-performed profile, which never falls back. */
+            PINNED_TO_HUMAN
+        }
+    }
 }
