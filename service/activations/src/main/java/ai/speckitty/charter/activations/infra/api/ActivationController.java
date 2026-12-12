@@ -205,14 +205,15 @@ public class ActivationController implements ActivationApi {
             @Nullable String include,
             Integer depth) {
         boolean depthGiven = queryParamGiven("depth");
+        EnvironmentLens lens = lens(env, include);
         return verified(
                 effective.actionContext(
                         new ActivationId(activationId),
                         new EffectiveTag.ContextQuery(missionType, action, depth),
-                        lens(env, include),
+                        lens,
                         ifNoneMatch),
                 EffectiveReadService.ContextRead::sourceFingerprint,
-                read -> reads.toContext(read, depthGiven));
+                read -> reads.toContext(read, depthGiven, lens));
     }
 
     @Override
@@ -225,11 +226,11 @@ public class ActivationController implements ActivationApi {
             @Nullable String include,
             Integer depth) {
         OptionalInt given = queryParamGiven("depth") ? OptionalInt.of(depth) : OptionalInt.empty();
+        EnvironmentLens lens = lens(env, include);
         return verified(
-                effective.artifact(
-                        new ActivationId(activationId), kind, artifactId, depth, lens(env, include), ifNoneMatch),
+                effective.artifact(new ActivationId(activationId), kind, artifactId, depth, lens, ifNoneMatch),
                 EffectiveArtifactAnswer::sourceFingerprint,
-                answer -> artifacts.toRead(answer, given));
+                answer -> artifacts.toRead(answer, given, lens));
     }
 
     @Override

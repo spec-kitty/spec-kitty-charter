@@ -32,7 +32,7 @@ class ActivationJsonTest {
     @ValueSource(
             strings = {
                 "{\"schemaVersion\":2}",
-                "{\"schemaVersion\":2,\"environment\":{\"facts\":{\"language\":[\"java\"]}}}",
+                "{\"schemaVersion\":2,\"environment\":{\"facts\":[{\"facet\":\"language\",\"values\":[\"java\"]}]}}",
                 "{\"schemaVersion\":2,\"selected\":{\"directive\":[]}}",
                 "{\"schemaVersion\":2,\"selected\":{\"skill\":[]},\"deactivated\":{\"tactic\":[\"T1\"]}}",
                 "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}]}",
