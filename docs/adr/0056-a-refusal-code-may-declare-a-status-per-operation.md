@@ -70,6 +70,13 @@ x-refusal:
 - Only `putPackRelationship` declares one, for the three reference codes above: 422, with the same code, the same
   `packs` member (the pack registered into first) and no file written. Every read keeps 500.
 
+*Note 2026-12-12: an operation's entry may also carry `otherwise`, a second status. The operation answers `status`
+under the condition its own description states, and `otherwise` when it does not hold. `createActivation` and
+`replaceActivation` use it for the composition and layer-merge codes: 422 when the write names packs other than those
+the activation builds on, 500 otherwise ([#722](https://github.com/spec-kitty/spec-kitty-charter/issues/722)). Since
+this record, the registration status and the impact-checked writes declare per-operation statuses too. This text is
+unchanged.*
+
 The service reads its status table for the override from the same map, and the contract scenarios hold the two to
 each other.
 
