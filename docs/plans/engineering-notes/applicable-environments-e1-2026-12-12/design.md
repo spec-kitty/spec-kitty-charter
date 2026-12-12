@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the candidate comparison for why one design is recommended over the others.
 ---
 
-<!-- cspell:ignore COBOL PPP Kleene Behaviour artefacts serialised specialisation Authorised unfavourable -->
+<!-- cspell:ignore COBOL PPP Kleene Behaviour artefacts serialised specialisation Authorised unfavourable authorise behavioural -->
 
 # Applicable environments (E1): capability and design
 
@@ -93,7 +93,7 @@ was lost, and obligation was added".
 | FR-9 Explanation | `skipped.languageFiltered` on the effective list and the context read | No deciding fact; the item's declared languages are shown nowhere [observed, E2 P-a] |
 | FR-10 Adoption separate from applicability | Merged | The language filter sits in in-force resolution |
 | FR-11, FR-12 Binding items; coverage | Locked and floor items bypass the filter, silently: no flag or bucket says they fail it [observed, E2 P-b] | No explicit rule; no protection against misstatement |
-| FR-13 to FR-16 Judgement support | Scattered prose; `failure_modes` | No carrier for importance, forces, consequences, mitigations or alternatives; no considered-absent state |
+| FR-13 to FR-16 Judgement support | Scattered prose; `failure_modes` | No carrier for importance, forces, benefits, disadvantages, mitigations, qualifications or alternatives; no way to tell unspecified from none declared |
 | FR-17, FR-18 Edges | Prose `when` and `reason`, served on suggestion candidates, governance entries and tensions only | Not on the context, references or graph edges; not structured |
 
 ## 3. Candidate representations
@@ -113,7 +113,7 @@ relations, not properties.
 
 | Option | Shape | For | Against |
 | --- | --- | --- | --- |
-| **J1. An optional `considerations` block** of lists of statements (recommended) | Sections as in FR-13; each item `{text, basis, ref?, id?, addresses?, artefact?}`; a section may be `{absent: {text, basis, ref?}}` | Matches PPP's form and E3's drafts. Lets Charter serve it on any read. Supports the three states of FR-15 | A new schema surface. Risk of form-filling, mitigated by making everything optional |
+| **J1. An optional `considerations` block** of lists of statements (recommended) | Sections as in FR-13; each item `{text, basis, ref?, id?, addresses?, artefact?}`; a section may be `{none_stated: {note?}}` | Matches PPP's form and E3's drafts. Lets Charter serve it on any read. Supports the three states of FR-15 | A new schema surface. Risk of form-filling, mitigated by making everything optional |
 | J2. A companion pack document | A Markdown pack document with fixed headings, referenced from the artefact | Good for long PPP articles; no new structured fields | Not addressable section by section; the three states of FR-15 are only conventions |
 | J3. Prose in existing fields (`purpose`, `notes`, `failure_modes`) | E3's "today-schema variant" | Works now (E3 tier 1) | Mixes misapplication with consequences, and forces with method. Nothing to serve selectively |
 
@@ -132,48 +132,64 @@ lifts mechanically into J1 [interpretation, E3 index].
 
 ## 4. The recommended design
 
-### 4.1 Facet declaration (in a pack)
+### 4.1 Facet declaration, identity and composition
 
-A new small artefact kind, `environment_facet`, or one pack document with a list. Either is pack content (D5).
-[recommendation] A kind, so that facets compose, merge and appear on the offering like any artefact.
+D5 approves pack-declared facets with "intelligible facet identity, reuse and composition semantics" [approved
+direction]. The mechanism below is a **candidate**.
 
-```yaml
-# packs/foundation/facets/activity.environment-facet.yaml
-schema_version: "1.0"
-id: activity
-title: Kind of activity
-cardinality: one           # one | many
-values:
-  - { id: analysis,       title: Analysing an existing system or text }
-  - { id: design,         title: Designing a change }
-  - { id: design-review,  title: Reviewing a design }
-  - { id: implementation, title: Implementing a change }
-  - { id: review,         title: Reviewing a change }
-  - { id: exploration,    title: Exploring options or learning }
-  - { id: drafting,       title: Drafting human-facing text }
-  - { id: revision,       title: Revising human-facing text }
-```
+**Carrier.** One pack-level declaration document, not a new artefact kind. E2 sized a new kind at 3 to 4 days and an
+amendment to the kind taxonomy. A document is one schema and one reader into `MergedClosure` [E2 sizing].
+
+**Identity.** A facet is `<declaring-pack>::<name>`, the qualified form Charter already uses for artifact references
+(graph-shard endpoint pattern `([a-z0-9-]+::)?kind:id`). Its meaning is its title and description. So:
+
+- two independent packs that each declare `activity` declare `foundation::activity` and `acme::activity`, two facets;
+- a bare name is accepted only where it is unambiguous in the closure;
+- no name ever silently means two things.
 
 ```yaml
-# packs/foundation/facets/language.environment-facet.yaml
+# packs/foundation/environment-facets.yaml  (declaring pack: foundation)
 schema_version: "1.0"
-id: language
-title: Languages in play
-cardinality: many
-values: [ {id: java}, {id: python}, {id: cobol}, {id: go}, {id: rust}, {id: typescript} ]
+facets:
+  - id: activity                       # identity: foundation::activity
+    title: Kind of activity
+    description: The kind of work being done at the moment guidance is asked for.
+    use: applicability                 # applicability | value-scoping
+    cardinality: one                   # one | many
+    values:
+      - { id: analysis,       title: Analysing an existing system or text }
+      - { id: design,         title: Designing a change }
+      - { id: design-review,  title: Reviewing a design }
+      - { id: implementation, title: Implementing a change }
+      - { id: review,         title: Reviewing a change }
+      - { id: exploration,    title: Exploring options or learning }
+      - { id: drafting,       title: Drafting human-facing text }
+      - { id: revision,       title: Revising human-facing text }
 ```
 
-A pack may **extend** a facet declared by a pack it `depends_on`:
+**Reuse.** A pack refers to `foundation::activity` (or the bare `activity`, if unambiguous) only when `foundation`
+is in its `depends_on` closure. That is the same closure check every other reference gets.
+
+**Composition.** A dependent pack may extend a facet:
 
 ```yaml
-# charter-cobol-migrations, a specialist pack that depends on foundation
+# a specialist pack that depends on foundation
 schema_version: "1.0"
-extends: language
-values: [ {id: pl1}, {id: jcl} ]
+extends:
+  - facet: foundation::activity
+    values: [ { id: porting, title: Porting a system to another language } ]
 ```
 
-An extension adds values. It never removes one or changes the cardinality. This follows ADR-0048, under which
-specialist packs only add. A second declaration of the same facet, made without `extends`, is refused (FR-19).
+- An extension adds values. It never removes one, or changes the cardinality or the use. This follows ADR-0048,
+  under which specialist packs only add.
+- A value id is unique within its facet across the closure. Two unrelated packs that add the same value id produce a
+  composition conflict, refused with both packs named (FR-4).
+
+**Domain independence.** Evaluation is generic over facet ids and value ids. No facet, value or domain appears in
+Charter's code, and an architecture test pins this (AC-X.7).
+
+**Reuse later** (D9). The condition grammar and the evaluation take no artefact-specific input. They can later be
+attached to a step or a form without change.
 
 A pack that conditions on a facet must declare the facet or `depends_on` a pack that does. That includes Charter's
 example packs: they need a small facet pack of their own (ADR-0070), because they cannot depend on Open-Packs.
@@ -302,20 +318,30 @@ considerations:
   mitigations:
     - { text: "Future-proofing guidelines for when to anticipate needs", basis: source-stated,
         ref: "PPP@fbffe04 avoid_gold_plating", addresses: [rf-long-term] }
+  qualifications:
+    - { text: "Teams in safety-critical or highly regulated domains may need more upfront investment", basis: source-stated,
+        ref: "PPP@fbffe04 avoid_gold_plating#Criticism" }
   alternatives:
-    absent: { text: "The source names no alternative", basis: derived }
+    none_stated: { note: "The source names no alternative" }
 ```
 
 The block has no `indicators` and no field that links a force to a facet. Charter has nothing to act on, and the
 author has nothing to fill for the machine's sake (D8, C-3).
 
-Authorised exceptions stay in the force model. For a directive:
+Allowances stay in the force model, in three states (D10, approved direction; the shape is a candidate):
 
 ```yaml
+# unspecified: the field is omitted
+# explicitly none declared:
 explicit_allowances:
-  absent: { text: "Never write a working credential into a durable artifact … even temporarily 'to debug and remove later'",
-            basis: current, ref: "DIRECTIVE_050 integrity_rules" }
+  none_declared:
+    note: "Never write a working credential into a durable artifact … even temporarily 'to debug and remove later'"
+    ref: "DIRECTIVE_050 integrity_rules"
+# specified: a list, as today
 ```
+
+`none_declared` states what the author declared. It does not establish that no governing authority can authorise an
+exception, and it attests nothing about the author's diligence (D10). Charter serves it unchanged.
 
 ## 5. Compatibility and migration
 
@@ -330,8 +356,8 @@ Charter's model is canonical, and core is not a consumer until incorporation [ap
 | Profile selection `language`, `framework` parameters → statement facts | Breaking contract change | `ProfileSelectionContext.yaml`; the profile-selection operations | `?language=java` → `?env=language:java` |
 | In-force set no longer depends on language; locked and floor items lose the bypass | Behaviour change (D1, D4) | Anyone comparing in-force counts (E2 X4: 17 against 18 by language [observed]) | Counts become stable, and applicability carries the difference. Before S2 lands, audit Open-Packs for binding items with language conditions. E2's probe P-b shows today's bypass is silent [observed, E2 `ec7394e`] |
 | Language-conditioned items with no language stated: silently in → listed as undetermined | Behaviour change (D3) | Agents that read only the item list | Contract text and an example |
-| `considerations`, `environment_facet` (with `extends`), `force`, edge `condition` | Additive | — | — |
-| `explicit_allowances` gains the considered-absent form | Breaking pack-schema change (D10) | `directive.schema.json`, `Directive.yaml` | Existing lists unchanged |
+| `considerations`, the facet declaration document (with `extends`), `force`, edge `condition` | Additive | — | — |
+| `explicit_allowances` gains the `none_declared` form (D10) | Additive: the list form keeps its meaning | `directive.schema.json`, `Directive.yaml` | Existing lists unchanged |
 | Round trip and `pack-doctor` | Extended | Charter example packs, Open-Packs CI | New rules and codes (FR-19, FR-20) |
 | Core | None now | — | Core aligns through the generated client at incorporation [approved direction] |
 
@@ -341,11 +367,43 @@ on the next write (tested by `ActivationDocumentUpgradeTest`). Adding a `schemaV
 precedent. It is, however, a reader of the old shape, which C-4 forbids for pack and contract shapes. Whether stored
 documents may be upgraded on read, or must be refused until rewritten, is part of D6.
 
+### 5.1 D6 evidence: behaviour changes kept apart from representation migration
+
+D6 approves replacing the language mechanism as direction, and asks for compatibility and migration evidence that
+"distinguish[es] intentional behavioural changes from representation migration" [approved direction]. The evidence
+below is from E2's code reading and probes, and from E3's content census.
+
+**Representation migration**: the same meaning in a new shape.
+
+| Change | Evidence | Who must act |
+| --- | --- | --- |
+| `applies_to_languages: [a, b]` → `applicability: [{facet: language, any_of: [a, b]}]` | 5 pack kinds; about 35 main classes [E2]; 27 Open-Packs artefacts and 6 graph fragments [E3] | Charter (schemas, bindings); Open-Packs (a scripted lift; 7 stack packs bump major under DIRECTIVE_018) |
+| Activation `languages` → established facts `language` | `ActivationConfig.yaml`, the offering contract and its corpus [observed] | Stored activations (on-read upgrade or rewrite, see below) |
+| `language` values declared in a facet declaration | E3's census: java, python, javascript, typescript, kotlin, go, rust, php, twig, css, html (and cobol). css, html and twig may need a separate facet (open-packs #202 keeps runtime families out) | Open-Packs |
+
+**Intentional behaviour changes**: different answers. Each follows from an approved ruling:
+
+| Change | Today [observed] | After | Ruling |
+| --- | --- | --- | --- |
+| A language-mismatched advisory item | Not adopted (`language_filtered`) | Adopted, marked inapplicable | D4 |
+| A locked or floor item that fails a language condition | Silently in force (E2 P-b) | Adopted, marked inapplicable, as an inapplicable obligation | D1, D4 |
+| A language-conditioned item when no language is stated | Silently in (an absent filter admits) | Marked undetermined | D3 |
+| A Java-only overrider in a COBOL activity | Not adopted, so it hides nothing | Adopted, so it hides its target. Reported with a marker | D4 (E2 §15) |
+| In-force counts across languages | 18 against 17 on the example packs (E2 X4) | Equal; applicability carries the difference | D4 |
+| Language as a request fact | Not possible | Possible; contradiction with the activation's fact is reported | D2 (the mechanism is open) |
+
+The two tables can ship separately: first the representation, with today's behaviour, then the behaviour. Or they
+can ship together. That is the staging decision (A or B), which the
+[rc.4 estimate](/plans/engineering-notes/applicable-environments-e1-2026-12-12/rc4-increment/) works out.
+
+**On-read upgrades and C-4** [observed; interpretation]. The service already upgrades a stored activation document on
+read: `ActivationConfig.yaml` answers a `schemaVersion: 1` document as its version 2 upgrade, and stores the upgrade on
+the next write (tested by `ActivationDocumentUpgradeTest`). A `schemaVersion: 3` upgrade would follow that precedent.
+It is, however, a reader of the old shape, which C-4 forbids for pack and contract shapes. Whether stored documents
+may be upgraded on read, or must be refused until rewritten, belongs with the staging decision.
+
 Ordering [approved direction, charter.md]: Charter's model changes first. Open-Packs follows to stay valid against a
 pinned Charter, and no "core first" ordering applies.
-
-[interpretation] The cost is concentrated in S2's activation-document and reason-enum changes. Everything else is
-mechanical or additive.
 
 ## 6. Risks
 

@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the requirements marked with a decision number; they depend on a ruling.
 ---
 
-<!-- cspell:ignore COBOL PPP Authorised Favourable Unfavourable artefacts organisational unfavourable validatable releasable Unauthorised unauthorised -->
+<!-- cspell:ignore COBOL PPP Authorised Favourable Unfavourable artefacts organisational unfavourable validatable releasable Unauthorised unauthorised authorise behavioural -->
 
 # Applicable environments (E1): requirements
 
@@ -55,6 +55,27 @@ These are given, not proposed:
     activation."
   - No schema, facet grammar, migration mechanism or API change is approved. The requirements below that name one are
     still **[recommendation]**.
+- **C-7** [approved direction, Architect's rulings on intellectual representation, 2026-12-12; wayfinder `c1767dd`]:
+  - **D5**: "pack-declared facets and a domain-independent Charter grammar", with "intelligible facet identity, reuse
+    and composition semantics". Independently authored packs must be able to refer to shared facets "without
+    inadvertently assigning incompatible meanings to identical names". No domain-specific Charter change per domain.
+  - **D6**: language applicability is "a particular application of the broader applicability capability". The
+    replacement needs "compatibility and migration evidence", distinguishing "intentional behavioural changes from
+    representation migration". Its staging is a separate decision.
+  - **D7**: optional considerations, preserving "enabling and resisting environmental forces, benefits,
+    disadvantages, rationale, qualifications and alternatives". Not every category is required, and Charter does not
+    interpret them. To be exercised "through actual Open-Packs material".
+  - **D8, D9**: deferred. No force derivation, inference or suitability judgement, and no conditional steps or forms.
+    Nothing may needlessly restrict later reuse of the applicability mechanism.
+  - **D10**: distinguish "unspecified allowances", "explicitly no declared allowances" and "specified allowances".
+    No declaration is required. Absence of author-declared allowances does not establish "that no governing authority
+    can authorise an exception", and the representation must not become "an unverifiable attestation of intellectual
+    diligence".
+
+Each requirement below is one of three things: **approved direction**, the semantics ruled in C-6 and C-7; a
+**candidate mechanism**, a [recommendation] awaiting approval as schema or API; or a **release-specific compromise**,
+marked as such where it applies to rc.4 only (see the
+[rc.4 estimate](/plans/engineering-notes/applicable-environments-e1-2026-12-12/rc4-increment/)).
 
 ## Terms used in the requirements
 
@@ -105,13 +126,25 @@ sources, and Charter classifies every request fact against the established ones:
   [recommendation] Evaluate on the established value and report the contradiction. That never silently relaxes or
   tightens, and it needs no new adopter concept. Refusal stays available for facets the adopter marks.
 
-**FR-4. A declared vocabulary.** Facets and their values are declared by packs in the closure (D5).
+**FR-4. Facet identity, reuse and composition** (D5: approved direction; the mechanism below is a candidate).
 
-- A facet declaration states its cardinality (`one` or `many`) and its closed list of values.
-- A pack may **extend** a facet declared by a pack it `depends_on` with more values. It may never remove a value or
-  change the cardinality.
-- A condition or a statement that names an undeclared facet or value is refused. A condition is refused at
-  registration. A statement is refused at activation write (standing facts) or at read (request facts).
+- **Identity.** A facet's identity is its declaring pack plus its name, written `<pack>::<facet>`, for example
+  `foundation::activity`. This is the qualified form Charter already uses for artifact references. Its meaning is
+  the declaration's title and description. Two packs that each declare `activity` declare two different facets.
+- **Declaration.** It states the cardinality (`one` or `many`), its use (`applicability` or `value-scoping`) and a
+  closed list of values, each with an id and a title.
+- **Reference.** A condition or a fact may use the bare name only when exactly one facet of that name is in the
+  closure. Otherwise it must qualify it. An ambiguous bare name is refused: at registration for a condition, and
+  with `422` naming the candidates for a request fact.
+- **Reuse.** A pack may reference a facet only if the declaring pack is in its `depends_on` closure. A reference to a
+  facet whose declaring pack is missing is refused, like any unresolved reference.
+- **Composition.** A pack may **extend** a facet declared by a pack it depends on, adding values. It never removes a
+  value or changes the cardinality. A value id is unique within a facet across the closure. The same value id added
+  by two packs, neither of which depends on the other, is a composition conflict. It is refused, naming both packs.
+- **Domain independence.** Charter holds no facet, value or domain rule in code. A new domain is new pack content
+  only.
+- A condition or a fact that names an undeclared facet or value is refused. A condition is refused at registration.
+  A fact is refused at activation write (established facts) or at read (request facts).
 
 **FR-5. Conditions express pertinence only.** This is an authoring rule, checked in content review rather than by
 machine.
@@ -195,13 +228,14 @@ deterministic notice, not a refusal. It helps the adopter resolve uncertainty be
 
 ### Judgement support
 
-**FR-13. The author's account.** Every guidance kind may carry an optional `considerations` block. It has the sections
-below. Each section holds a list of items, and each item is `{text, basis, ref?, id?, addresses?, artefact?}`:
+**FR-13. The author's account** (D7: approved direction; the shape is a candidate). Every guidance kind may carry an
+optional `considerations` block. It has the sections below, each a list of items. An item is `{text, basis, ref?, id?,
+addresses?, artefact?}`:
 
 - `basis` is `source-stated`, `current` or `derived`. `derived` means unconfirmed by the author.
 - `ref` names a source and revision, for example `PPP@fbffe04 avoid_gold_plating#Deterrents`.
 - `id` lets another item point at this one.
-- `addresses` (on a mitigation) lists the ids of the drawbacks or resisting forces it reduces.
+- `addresses` (on a mitigation) lists the ids of the disadvantages or resisting forces it reduces.
 - `artefact` (on an alternative) names the artefact, if one exists.
 
 | Section | What it holds |
@@ -210,12 +244,13 @@ below. Each section holds a list of items, and each item is `{text, basis, ref?,
 | `enabling_forces` | Favourable circumstances |
 | `resisting_forces` | Unfavourable circumstances |
 | `benefits` | What applying it well gains |
-| `drawbacks` | Costs and unintended effects of applying it *well* |
-| `mitigations` | How to reduce drawbacks or work under resisting forces, linked by `addresses` |
+| `disadvantages` | Costs and unintended effects of applying it *well* |
+| `mitigations` | How to reduce disadvantages or work under resisting forces, linked by `addresses` |
 | `rationale` | Why it works, and the trade-off it makes |
+| `qualifications` | Limits and clarifications of the claim itself: where the author says the practice needs adapting or is often misread, for example PPP's "Criticism & Clarifications" |
 | `alternatives` | Other approaches and the circumstances that favour each |
 
-`failure_modes` stays a separate field, for applying it *wrongly*. Authorised exceptions stay in the force model
+`failure_modes` stays a separate field, for applying it *wrongly*. Exceptions stay in the force model
 (`explicit_allowances`), not here (FR-15).
 
 **FR-14. Never evaluated.**
@@ -223,16 +258,25 @@ below. Each section holds a list of items, and each item is `{text, basis, ref?,
 - `considerations` takes no part in adoption, applicability, force, ordering or selection.
 - Charter serves it verbatim on artefact reads, and on context reads when asked (C-1).
 
-**FR-15. Missing is not absent.** For each `considerations` section, and for `explicit_allowances`, the representation
-distinguishes three states:
+**FR-15. Unspecified is not "none declared"** (D10: approved direction; the shape is a candidate).
 
-- present: it has items;
-- **considered absent**: `{absent: {text, basis, ref?}}`. The author states that nothing applies, with the statement
-  or quotation that establishes it;
-- **not recorded**: the section is omitted.
+For **`explicit_allowances`**, three states:
 
-Charter serves the distinction unchanged. Extending `explicit_allowances` this way is a change to the force model
-(D10).
+| State | Shape | Meaning |
+| --- | --- | --- |
+| Unspecified | The field is omitted | The author has said nothing about allowances |
+| Explicitly none declared | `explicit_allowances: {none_declared: {note?, ref?}}` | The author declares no allowance. The optional note may quote the author's own rule. It does **not** establish that no governing authority can authorise an exception, and it attests nothing about the author's diligence |
+| Specified | A list of allowances | The author's allowances |
+
+- No author is required to declare anything.
+- Charter serves the state unchanged and never derives "no exception is possible" from it. Authorship and governance
+  authority are distinct: an exception a governing authority grants is outside the artefact.
+
+For each **`considerations`** section, the same three states apply, with no diligence claim either:
+
+- omitted: unspecified;
+- `{none_stated: {note?}}`: the author states nothing for it;
+- a list.
 
 **FR-16. No suitability value.**
 
@@ -278,7 +322,7 @@ A standing fact whose value becomes undeclared after a pack update is handled li
 
 - `applicability`, facet declarations and extensions, and `considerations` round-trip without loss of meaning
   (ADR-0036) over Charter's example packs (ADR-0070).
-- Example packs exercise each outcome, the considered-absent state and a facet extension (C-4).
+- Example packs exercise each outcome, the three allowance states, a qualified facet reference, a facet extension and an ambiguous-name refusal (C-4).
 
 ## Non-functional requirements
 
@@ -385,9 +429,9 @@ envelope, the inapplicable listing and the order. It excludes the `ETag` and the
   contradiction, and the directive does not become inapplicable on the strength of it.
 - **AC-5.3** The request schema of every guidance read accepts only the environment statement and the parameters that
   exist today (paging, depth). No parameter expresses a preference.
-- **AC-5.4** `DIRECTIVE_050`'s `explicit_allowances` is **considered absent**, and its statement quotes the integrity
-  rule ("even temporarily 'to debug and remove later'"). The read distinguishes it from `DIRECTIVE_001`, whose
-  allowances are **not recorded**.
+- **AC-5.4** `DIRECTIVE_050`'s `explicit_allowances` is **none declared**, with a note quoting the integrity rule
+  ("even temporarily 'to debug and remove later'"). `DIRECTIVE_001`'s allowances are **unspecified**. The read keeps
+  the two apart, and neither answer states or implies that no governing authority could authorise an exception.
 
 ### Scenario 6: suitability Charter cannot determine
 
@@ -403,6 +447,15 @@ envelope, the inapplicable listing and the order. It excludes the `ETag` and the
 - **AC-X.1** Two identical reads give the same `ETag`. Changing only the statement changes the `ETag` (NFR-1).
 - **AC-X.2** Registering a pack whose condition names an undeclared facet is refused with `422
   applicability_facet_unknown`. `pack-doctor` reports the same code offline.
+- **AC-X.5** Two independently authored packs each declare `activity` with different values (D5).
+  - With both in a closure, a bare `activity` in a condition is refused as ambiguous at registration, and in a request
+    with `422`, naming `foundation::activity` and `acme::activity`.
+  - Qualified references to either facet evaluate independently.
+  - Neither facet's values are visible through the other.
+- **AC-X.6** A pack that extends `foundation::activity` with the value `porting`, beside another independent pack that
+  adds `porting` to the same facet, is refused as a composition conflict naming both packs.
+- **AC-X.7** A new domain (for example a `medium` facet for book writing) needs only pack content. No Charter source
+  file names a facet or value (D5); an architecture test enforces it.
 - **AC-X.3** On the guidance-resolution reads (the effective list, the action context, the step prompt, and profile
   selection over guidance), no field describes an artefact's suitability as a score, rank or verdict (C-1). A contract
   lint rule scoped to those reads enforces it. The routing catalog's model ranking is out of scope: it is not guidance

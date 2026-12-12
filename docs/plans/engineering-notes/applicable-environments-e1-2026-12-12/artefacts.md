@@ -37,7 +37,8 @@ Where the content comes from:
 - **All `applicability` conditions are this strand's derivations.** No source states them as conditions, so the pack
   authors must confirm them.
 
-The facets are declared by the foundation pack:
+The facets are declared by the foundation pack, so their identities are `foundation::activity` and so on. The
+artefacts write the bare names, which are unambiguous in these closures (requirements FR-4):
 
 - `activity` (one value);
 - `language` (many);
@@ -76,19 +77,21 @@ considerations:
   resisting_forces:
     - { id: rf-long-term, text: "Long-term projects where scalability and extensibility are major concerns", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Deterrents" }
     - { text: "Unclear requirements, likely to change significantly", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Deterrents" }
-    - { id: rf-regulated, text: "Safety-critical or highly regulated domains may need more upfront investment", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Criticism" }
     - { text: "Changes that calcify quickly (public API, schema, wire format) may justify a small upfront investment", basis: current, ref: "open-packs@4f61fe7 reversibility step" }
-  drawbacks:
+  qualifications:
+    - { id: q-regulated, text: "Safety-critical or highly regulated domains may need more upfront investment; adapt the heuristic to compliance or risk thresholds",
+        basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Criticism" }
+  disadvantages:
     - { id: dr-debt, text: "Consistent under-design accumulates technical debt when new requirements emerge", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Consequences" }
     - { text: "Team demotivation when better design ideas are repeatedly postponed", basis: source-stated, ref: "PPP@fbffe04 avoid_gold_plating#Consequences" }
   mitigations:
     - { text: "Regular reviews and refactoring", basis: source-stated, ref: "PPP@fbffe04", addresses: [dr-debt] }
     - { text: "Future-proofing guidelines for when to anticipate needs; adapt the heuristic to compliance or risk thresholds",
-        basis: source-stated, ref: "PPP@fbffe04", addresses: [rf-long-term, rf-regulated] }
+        basis: source-stated, ref: "PPP@fbffe04", addresses: [rf-long-term, q-regulated] }
   rationale:
     - { text: "Present simplicity against future flexibility; reversibility decides it", basis: current }
 failure_modes:
-  - "Treating the checklist as a licence to ignore architecture"   # misapplication, kept apart from drawbacks
+  - "Treating the checklist as a licence to ignore architecture"   # misapplication, kept apart from disadvantages
 ```
 
 | Stated environment | Applicability | Force | Served for judgement | Actor |
@@ -117,7 +120,7 @@ considerations:
   mitigations:
     - { text: "Adapt the experiment with simulations or sandboxes instead of the real system", basis: source-stated,
         ref: "PPP@fbffe04 safe_to_fail#Criticism", addresses: [rf-domain] }
-  drawbacks:
+  disadvantages:
     - { text: "No immediate results; increased resource consumption", basis: source-stated, ref: "PPP@fbffe04 safe_to_fail#Consequences" }
   alternatives:
     - { text: "Consult an expert", basis: source-stated, ref: "PPP@fbffe04 safe_to_fail" }
@@ -229,8 +232,9 @@ enforcement: required                       # force: binding
 scope: Any action that authenticates to an external system on the human's behalf.   # prose, deliberately not a condition
 # no applicability: applicable to every statement
 explicit_allowances:
-  absent: { text: "Never write a working credential into a durable artifact … even temporarily 'to debug and remove later'",
-            basis: current, ref: "DIRECTIVE_050 integrity_rules" }
+  none_declared:            # what the author declared; not a claim that no authority could grant an exception (D10)
+    note: "Never write a working credential into a durable artifact … even temporarily 'to debug and remove later'"
+    ref: "DIRECTIVE_050 integrity_rules"
 considerations:
   rationale:
     - { text: "Prevention-first: a surfaced credential cannot be un-surfaced", basis: current }
@@ -246,9 +250,9 @@ The org activation establishes `environment: {facts: {regime: [regulated]}}`.
 
 | Request | Outcome |
 | --- | --- |
-| `activity: implementation`, from an actor who would prefer to print a token while debugging | `DIRECTIVE_050` applicable, binding, allowances considered absent: no authorised exception covers the preference. `SECOND_REVIEWER_BEFORE_MERGE` applicable, binding (the established `regime`). The contract has no input for a preference |
+| `activity: implementation`, from an actor who would prefer to print a token while debugging | `DIRECTIVE_050` applicable, binding; allowances **none declared** by the author, so no author-declared allowance covers the preference. Whether a governing authority grants an exception is outside the artefact (D10). `SECOND_REVIEWER_BEFORE_MERGE` applicable, binding (the established `regime`). The contract has no input for a preference |
 | `activity: implementation, regime: [commercial]` | A **contradiction** of the established regime, reported with both values. The directive stays applicable and binding (recommended default; the D2 mechanism is open). If the adopter forbids changing `regime`, it is an unauthorised alteration |
-| The same read, for a project that adopts `DIRECTIVE_001` | `DIRECTIVE_001`'s allowances are **not recorded** (the field is omitted), which the read keeps distinct from `DIRECTIVE_050`'s considered absence |
+| The same read, for a project that adopts `DIRECTIVE_001` | `DIRECTIVE_001`'s allowances are **unspecified** (the field is omitted), which the read keeps distinct from `DIRECTIVE_050`'s **none declared** |
 
 ## Scenario 6: suitability Charter cannot determine
 
@@ -265,7 +269,7 @@ considerations:
     - { text: "Legacy monoliths with deep coupling between UI, logic and persistence", basis: source-stated, ref: "PPP@fbffe04 easy_to_change#Deterrents" }
     - { text: "Teams measured purely on … output rather than sustainable pace", basis: source-stated, ref: "PPP@fbffe04 easy_to_change#Deterrents" }
     - { text: "High regulatory friction that slows schema or API changes", basis: source-stated, ref: "PPP@fbffe04 easy_to_change#Deterrents" }
-  drawbacks:
+  disadvantages:
     - { text: "Investment in clean contracts can slow teams that only need throwaway prototypes", basis: source-stated, ref: "PPP@fbffe04 easy_to_change#Consequences" }
   alternatives:
     - { text: "Strangler or facade patterns for legacy systems that cannot be made nimble overnight", basis: source-stated, ref: "PPP@fbffe04 easy_to_change" }
@@ -286,4 +290,4 @@ considerations:
 | FR-9: the inapplicable listing with every deciding fact | 2, 3, 4 |
 | FR-10: in-force stable across statements | 3 |
 | FR-11, FR-12: the five obligation states; binding if applicable; the adopter's notice | 2, 3, 5 |
-| FR-13 to FR-16: importance, forces, linked mitigations, considered absent against not recorded, no suitability value | 1, 2, 4, 5, 6 |
+| FR-13 to FR-16: importance, forces, qualifications, linked mitigations, the three allowance states, no suitability value | 1, 2, 4, 5, 6 |
