@@ -4,6 +4,7 @@ import ai.speckitty.charter.activations.application.AvailablePacks;
 import ai.speckitty.charter.activations.application.EffectiveHeldWinner;
 import ai.speckitty.charter.activations.application.PacksSession;
 import ai.speckitty.charter.activations.domain.ActionContext;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -182,6 +183,11 @@ public class PacksAvailability implements AvailablePacks {
         @Override
         public Optional<String> stepPlace(String missionType, String action) {
             return Optional.empty();
+        }
+
+        @Override
+        public List<Applicability.Condition> conditions(ArtifactRef artifact, String packId) {
+            return List.of();
         }
     }
 

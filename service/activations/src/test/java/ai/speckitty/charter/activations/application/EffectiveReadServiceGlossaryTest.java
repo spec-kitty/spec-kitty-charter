@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
@@ -172,7 +173,7 @@ class EffectiveReadServiceGlossaryTest {
                                 closure(),
                                 new EffectiveTag.ArtifactQuery(ArtifactKind.GLOSSARY, "spec-kitty-core", 0))
                         .token());
-        assertThat(etag(service.artifact(ID, "glossary", "spec-kitty-core", 0, null)))
+        assertThat(etag(service.artifact(ID, "glossary", "spec-kitty-core", 0, EnvironmentLens.NONE, null)))
                 .as("the generic route answers another body for the same context, so it has another tag")
                 .isNotEqualTo(context);
         assertThat(service.artifact(ID, ArtifactKind.GLOSSARY, "spec-kitty-core", 0, quoted(context)))

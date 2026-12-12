@@ -1,0 +1,32 @@
+title: ApplicabilityFailure
+description: One condition of an item that the stated environment fails.
+type: object
+additionalProperties: false
+required: [facet, expected, stated, origin]
+properties:
+  facet:
+    type: string
+    description: The facet, <pack>::<id>.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Failed.facet
+  expected:
+    $ref: ApplicabilityExpectation.yaml
+  stated:
+    type: array
+    description: The values the environment states for the facet.
+    items:
+      type: string
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Failed.stated
+  origin:
+    type: string
+    enum: [established, request]
+    description: Where the stated values come from.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/StatedEnvironment.java
+      symbol: StatedEnvironment.Origin
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+  symbol: Applicability.Failed

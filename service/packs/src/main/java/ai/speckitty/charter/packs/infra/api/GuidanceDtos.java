@@ -1,8 +1,12 @@
 package ai.speckitty.charter.packs.infra.api;
 
 import ai.speckitty.charter.api.model.ExplicitAllowances;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.packs.domain.Directive;
+import ai.speckitty.charter.packs.domain.Styleguide;
+import ai.speckitty.charter.packs.domain.Tactic;
 import ai.speckitty.charter.packs.domain.facets.FacetReference;
 import ai.speckitty.charter.packs.domain.guidance.Allowances;
 import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
@@ -23,9 +27,39 @@ import org.jspecify.annotations.Nullable;
  * its applicability conditions, its considerations and a directive's three-state allowances, in both directions. A
  * registration that breaks a rule the schema cannot state is refused {@code 422 validation_failed}.
  */
-final class GuidanceDtos {
+public final class GuidanceDtos {
 
     private GuidanceDtos() {}
+
+    /**
+     * The contract's considerations of an artifact that carries them: a tactic, a directive or a styleguide (I-1). An
+     * effective read serves them when it is asked {@code include=considerations}.
+     *
+     * @param artifact the winning entity
+     * @return its considerations; empty for any other kind
+     */
+    public static Optional<ai.speckitty.charter.api.model.Considerations> considerationsOf(CharterArtifact artifact) {
+        return switch (artifact) {
+            case Tactic tactic -> Optional.of(considerations(tactic.guidance().considerations()));
+            case Directive directive ->
+                Optional.of(considerations(directive.guidance().considerations()));
+            case Styleguide styleguide ->
+                Optional.of(considerations(styleguide.guidance().considerations()));
+            default -> Optional.empty();
+        };
+    }
+
+    /**
+     * The contract's allowances of a directive.
+     *
+     * @param artifact the winning entity
+     * @return its allowances; empty for any other kind
+     */
+    public static Optional<ExplicitAllowances> allowancesOf(CharterArtifact artifact) {
+        return artifact instanceof Directive directive
+                ? Optional.of(allowances(directive.allowances()))
+                : Optional.empty();
+    }
 
     /** The sections of the contract's considerations, each with its getter and setter. */
     private record Wire(

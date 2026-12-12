@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
@@ -297,7 +298,7 @@ class EffectiveReadServiceHeldTest {
                                 closure(),
                                 new EffectiveTag.ArtifactQuery(ArtifactKind.SKILL, "land-pr", 0))
                         .token());
-        assertThat(etag(service.artifact(ID, "skill", "land-pr", 0, null)))
+        assertThat(etag(service.artifact(ID, "skill", "land-pr", 0, EnvironmentLens.NONE, null)))
                 .as("the generic route answers another body for the same skill, so it has another tag")
                 .isNotEqualTo(skill);
     }
@@ -350,7 +351,7 @@ class EffectiveReadServiceHeldTest {
 
     @Test
     void theTemplatedReadRefusesAnAssetWithKindNotFoundNamingTheLiteralPathBeforeThePacksAreRead() {
-        assertThatThrownBy(() -> service.artifact(ID, "asset", "run", 0, null))
+        assertThatThrownBy(() -> service.artifact(ID, "asset", "run", 0, EnvironmentLens.NONE, null))
                 .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.KIND_NOT_FOUND);
                     assertThat(refusal.getMessage())
@@ -366,7 +367,8 @@ class EffectiveReadServiceHeldTest {
 
     @Test
     void theTemplatedReadJudgesTheActivationBeforeTheKind() {
-        assertThatThrownBy(() -> service.artifact(new ActivationId("nope"), "asset", "run", 0, null))
+        assertThatThrownBy(
+                        () -> service.artifact(new ActivationId("nope"), "asset", "run", 0, EnvironmentLens.NONE, null))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
@@ -374,7 +376,8 @@ class EffectiveReadServiceHeldTest {
 
     @Test
     void theTemplatedReadStillServesAnActivatableListedKind() {
-        assertThat(service.artifact(ID, "skill", "land-pr", 0, null)).isInstanceOf(Read.Found.class);
+        assertThat(service.artifact(ID, "skill", "land-pr", 0, EnvironmentLens.NONE, null))
+                .isInstanceOf(Read.Found.class);
     }
 
     private static CharterArtifact entity(ArtifactKind kind, String id) {

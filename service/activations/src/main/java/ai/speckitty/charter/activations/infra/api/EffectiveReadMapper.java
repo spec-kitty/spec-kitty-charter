@@ -122,12 +122,21 @@ public class EffectiveReadMapper {
         Optional<String> next = page.next().map(after -> EffectiveCursor.encode(after.position(), after.setTag()));
         PageInfo info =
                 new PageInfo(next.isPresent(), next.orElse(null), page.query().pageSize());
+        List<ai.speckitty.charter.api.model.EffectiveArtifact> items = items(id, page.items());
+        for (int i = 0; i < items.size(); i++) {
+            page.marking()
+                    .markOf(page.items().get(i).ref())
+                    .map(EnvironmentDtos::applicability)
+                    .ifPresent(items.get(i)::setApplicability);
+        }
         return new EffectiveArtifactList(
                 id,
                 page.stored().revision().token(),
                 page.governanceFingerprint(),
                 summary(page.summary()),
-                items(id, page.items()),
+                items,
+                EnvironmentDtos.environment(page.marking().environment()),
+                EnvironmentDtos.inapplicable(page.marking().inapplicable()),
                 info,
                 pageLinks(id, page.query(), pageSizeGiven, next));
     }
@@ -209,7 +218,14 @@ public class EffectiveReadMapper {
                 read.query().missionType(),
                 read.query().action(),
                 context.artifacts().stream()
-                        .map(item -> contextItem(id, item, served))
+                        .map(item -> {
+                            var wire = contextItem(id, item, served);
+                            read.marking()
+                                    .markOf(item.artifact().ref())
+                                    .map(EnvironmentDtos::applicability)
+                                    .ifPresent(wire::setApplicability);
+                            return wire;
+                        })
                         .toList(),
                 context.enhancements().stream()
                         .map(enhancement -> new ActionEnhancement(
@@ -220,6 +236,11 @@ public class EffectiveReadMapper {
                         .map(EffectiveReadMapper::contextTension)
                         .toList(),
                 skipped(context.skipped()),
+                EnvironmentDtos.environment(read.marking().environment()),
+                EnvironmentDtos.inapplicable(read.marking().inapplicable().stream()
+                        .filter(ref -> context.artifacts().stream()
+                                .anyMatch(item -> item.artifact().ref().equals(ref)))
+                        .toList()),
                 links);
     }
 

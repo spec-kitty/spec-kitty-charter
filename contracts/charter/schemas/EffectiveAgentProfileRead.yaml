@@ -182,5 +182,11 @@ properties:
       rule: The governance walk of the profile over the activation's merged closure, judged by the effective set.
       inputs:
       - schemas/EffectiveGovernanceEntry.yaml
+  applicability:
+    $ref: EffectiveApplicability.yaml
+  considerations:
+    $ref: Considerations.yaml
+  explicitAllowances:
+    $ref: ExplicitAllowances.yaml
   _links:
     $ref: Links.yaml
