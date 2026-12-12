@@ -23,9 +23,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The YAML form of what a tactic, directive or styleguide says about where it pertains and how to weigh it (I-1 spec
- * §1.3 to §1.5): {@code applicability}, {@code considerations}, and a directive's {@code explicit_allowances} with its
- * {@code explicit_allowances_none_declared} sibling. The kinds' schemas have validated the fields before these readers
- * run, so a reader maps and never refuses.
+ * §1.3 to §1.5): {@code applicability}, {@code considerations}, and a directive's three-state
+ * {@code explicit_allowances}. The kinds' schemas have validated the fields before these readers run, so a reader maps
+ * and never refuses.
  */
 final class GuidanceYaml {
 
@@ -35,11 +35,11 @@ final class GuidanceYaml {
     /** The considerations' key. */
     static final String CONSIDERATIONS = "considerations";
 
-    /** The specified allowances' key. */
+    /** A directive's allowances' key: a list, or the none-declared mapping (I-1 spec §1.5). */
     static final String ALLOWANCES = "explicit_allowances";
 
-    /** The none-declared allowances' key (the sibling form, chosen to keep one list field, I-1 spec §1.5). */
-    static final String NONE_DECLARED = "explicit_allowances_none_declared";
+    /** The key of the mapping by which an author declares no allowance. */
+    static final String NONE_DECLARED = "none_declared";
 
     private GuidanceYaml() {}
 
@@ -126,45 +126,43 @@ final class GuidanceYaml {
     }
 
     /**
-     * Reads a directive's none-declared allowances marker (D10), as written. The directive's allowances state derives
-     * from it and the list ({@code Directive.allowances()}); a non-empty list beside the marker is
-     * {@code allowances_state_conflict}, judged by the content rules.
+     * Reads a directive's allowances in their three states (D10): a list specifies them, {@code {none_declared: {note?,
+     * ref?}}} declares none, and an omitted or empty list leaves them unspecified.
      *
      * @param root the directive's mapping
-     * @return the marker, or empty when not written
+     * @return its allowances
      */
-    static Optional<Allowances.NoneDeclared> noneDeclared(Map<?, ?> root) {
-        if (root.get(NONE_DECLARED) instanceof Map<?, ?> marker) {
-            return Optional.of(new Allowances.NoneDeclared(optional(marker, "note"), optional(marker, "ref")));
+    static Allowances allowances(Map<?, ?> root) {
+        if (root.get(ALLOWANCES) instanceof Map<?, ?> declared
+                && declared.get(NONE_DECLARED) instanceof Map<?, ?> none) {
+            return new Allowances.NoneDeclared(optional(none, "note"), optional(none, "ref"));
         }
-        return Optional.empty();
+        List<String> listed = strings(root, ALLOWANCES);
+        return listed.isEmpty() ? Allowances.UNSPECIFIED : new Allowances.Specified(listed);
     }
 
     /**
-     * Writes a directive's none-declared marker, when it has one.
+     * Writes a directive's allowances in their state: the list when specified, {@code {none_declared: …}} when none
+     * declared, nothing when unspecified, so the round trip keeps omitted and none declared apart (ADR-0036).
      *
      * @param emitter the directive's emitter
-     * @param noneDeclared the marker
+     * @param allowances its allowances
      * @return the emitter
      */
-    static YamlDumpEmitter writeNoneDeclared(YamlDumpEmitter emitter, Optional<Allowances.NoneDeclared> noneDeclared) {
-        noneDeclared.ifPresent(none -> {
-            Map<String, Object> marker = YamlDumpEmitter.mapping();
-            YamlDumpEmitter.scalarInto(marker, "note", none.note());
-            YamlDumpEmitter.scalarInto(marker, "ref", none.ref());
-            emitter.present(NONE_DECLARED, marker);
-        });
+    static YamlDumpEmitter writeAllowances(YamlDumpEmitter emitter, Allowances allowances) {
+        switch (allowances) {
+            case Allowances.Specified specified -> emitter.strings(ALLOWANCES, specified.allowances());
+            case Allowances.NoneDeclared none -> {
+                Map<String, Object> declaration = YamlDumpEmitter.mapping();
+                YamlDumpEmitter.scalarInto(declaration, "note", none.note());
+                YamlDumpEmitter.scalarInto(declaration, "ref", none.ref());
+                Map<String, Object> value = YamlDumpEmitter.mapping();
+                value.put(NONE_DECLARED, declaration);
+                emitter.present(ALLOWANCES, value);
+            }
+            case Allowances.Unspecified unspecified -> {}
+        }
         return emitter;
-    }
-
-    /**
-     * Whether a directive writes a non-empty list beside the none-declared marker ({@code allowances_state_conflict}).
-     *
-     * @param root the directive's mapping
-     * @return {@code true} when both states are written
-     */
-    static boolean allowancesConflict(Map<?, ?> root) {
-        return !strings(root, ALLOWANCES).isEmpty() && root.get(NONE_DECLARED) instanceof Map<?, ?>;
     }
 
     /**
@@ -179,21 +177,15 @@ final class GuidanceYaml {
     /** The code of a mitigation's {@code addresses} id that no entry of the same considerations block declares. */
     static final String REFERENCE_UNKNOWN = "considerations_reference_unknown";
 
-    /** The code of a directive that lists allowances and also writes the none-declared marker (D10). */
-    static final String STATE_CONFLICT = "allowances_state_conflict";
-
     /**
      * The guidance rules the schema cannot state (ADR-0067 decision 5), each a violation at its pointer whose reason
-     * leads with its code: an {@code addresses} id no entry of the block declares
-     * ({@value #REFERENCE_UNKNOWN}) and, on a directive, a listed allowance beside the none-declared marker
-     * ({@value #STATE_CONFLICT}).
+     * leads with its code: an {@code addresses} id no entry of the block declares ({@value #REFERENCE_UNKNOWN}).
      *
      * @param root the schema-valid root mapping
      * @param file the pack-relative file
-     * @param directive whether the artifact is a directive, the one kind with allowances
      * @return the violations, by section then position
      */
-    static List<SchemaViolation> rules(Map<?, ?> root, String file, boolean directive) {
+    static List<SchemaViolation> rules(Map<?, ?> root, String file) {
         List<SchemaViolation> violations = new ArrayList<>();
         if (root.get(CONSIDERATIONS) instanceof Map<?, ?> block) {
             Set<String> ids = new HashSet<>();
@@ -224,13 +216,6 @@ final class GuidanceYaml {
                     }
                 }
             }
-        }
-        if (directive && allowancesConflict(root)) {
-            violations.add(rule(
-                    file,
-                    List.of(NONE_DECLARED),
-                    NONE_DECLARED,
-                    STATE_CONFLICT + ": the directive lists explicit_allowances and also declares none"));
         }
         return List.copyOf(violations);
     }

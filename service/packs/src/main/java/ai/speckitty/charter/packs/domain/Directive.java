@@ -38,7 +38,10 @@ public final class Directive implements CharterArtifact {
             .must(Constraints.of(
                     "A lenient-adherence directive needs at least one explicit allowance.",
                     directive -> directive.enforcement != Enforcement.LENIENT_ADHERENCE
-                            || !directive.explicitAllowances.isEmpty()));
+                            || !directive.explicitAllowances.isEmpty()))
+            .must(Constraints.of(
+                    "A directive either lists allowances or declares none, not both.",
+                    directive -> directive.explicitAllowances.isEmpty() || directive.noneDeclared.isEmpty()));
 
     private final DirectiveIdentifier id;
     private final PackIdentifier packId;
@@ -67,7 +70,7 @@ public final class Directive implements CharterArtifact {
      * @param validationCriteria the validation criteria, in authored order
      * @param explicitAllowances the explicit allowances, in authored order
      * @param guidance where it pertains and how to weigh it (I-1)
-     * @param noneDeclared the author's none-declared marker, when written (D10)
+     * @param noneDeclared the author's declaration that there is no allowance, when made (D10)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
     Directive(
@@ -220,7 +223,7 @@ public final class Directive implements CharterArtifact {
 
     /**
      * The directive's allowances in their three states (D10): specified when it lists any, none declared when its author
-     * wrote the marker, else unspecified. None declared establishes nothing about what a governing authority can
+     * declared none, else unspecified. None declared establishes nothing about what a governing authority can
      * authorise.
      *
      * @return the allowances
@@ -233,9 +236,9 @@ public final class Directive implements CharterArtifact {
     }
 
     /**
-     * The author's none-declared marker, as written, whatever the list holds.
+     * The author's declaration that the directive has no allowance, when made.
      *
-     * @return the marker, or empty when not written
+     * @return the declaration, or empty
      */
     public Optional<Allowances.NoneDeclared> noneDeclared() {
         return noneDeclared;
@@ -396,7 +399,7 @@ public final class Directive implements CharterArtifact {
         }
 
         /**
-         * Sets the author's none-declared allowances marker (D10).
+         * Records that the author declared no allowance (D10).
          *
          * @param value the marker
          * @return this builder

@@ -5,6 +5,7 @@ import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.Enforcement;
+import ai.speckitty.charter.packs.domain.guidance.Allowances;
 
 /** The {@link KindBinding} of the directive: {@link DirectiveDso} to {@link Directive} and back. */
 enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
@@ -44,9 +45,12 @@ enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
                 .scope(dso.scope().orElse(null));
         dso.integrityRules().forEach(builder::integrityRule);
         dso.validationCriteria().forEach(builder::validationCriterion);
-        dso.explicitAllowances().forEach(builder::explicitAllowance);
+        switch (dso.allowances()) {
+            case Allowances.Specified specified -> specified.allowances().forEach(builder::explicitAllowance);
+            case Allowances.NoneDeclared none -> builder.noneDeclared(none);
+            case Allowances.Unspecified unspecified -> {}
+        }
         builder.guidance(dso.guidance());
-        dso.noneDeclared().ifPresent(builder::noneDeclared);
         return builder.build();
     }
 
@@ -61,8 +65,7 @@ enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
                 directive.scope(),
                 directive.integrityRules(),
                 directive.validationCriteria(),
-                directive.explicitAllowances(),
-                directive.guidance(),
-                directive.noneDeclared());
+                directive.allowances(),
+                directive.guidance());
     }
 }

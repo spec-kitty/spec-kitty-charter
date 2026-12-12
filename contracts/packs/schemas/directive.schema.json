@@ -171,11 +171,49 @@
       "type": "array"
     },
     "explicit_allowances": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Explicit Allowances",
-      "type": "array"
+      "description": "The directive's allowances, in three states (D10): omitted when unspecified, a list of the allowances, or {none_declared: {note?, ref?}}: the author declared no allowance.",
+      "oneOf": [
+        {
+          "description": "The allowances, in authored order.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowances Listed",
+          "type": "array"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The author declared no allowance.",
+          "properties": {
+            "none_declared": {
+              "additionalProperties": false,
+              "description": "The author declared no allowance.",
+              "properties": {
+                "note": {
+                  "description": "The author's note.",
+                  "minLength": 1,
+                  "title": "Note",
+                  "type": "string"
+                },
+                "ref": {
+                  "description": "The source the declaration cites.",
+                  "minLength": 1,
+                  "title": "Ref",
+                  "type": "string"
+                }
+              },
+              "title": "None Declared",
+              "type": "object"
+            }
+          },
+          "required": [
+            "none_declared"
+          ],
+          "title": "Allowances None Declared",
+          "type": "object"
+        }
+      ],
+      "title": "Explicit Allowances"
     },
     "applicability": {
       "description": "Where the artifact pertains (I-1, D1): a conjunction of conditions over pack-declared facets; left out, it pertains everywhere. Conditions may scope any guidance, obligations included, and never confer or relax a force.",
@@ -264,24 +302,6 @@
       },
       "title": "Considerations",
       "type": "object"
-    },
-    "explicit_allowances_none_declared": {
-      "additionalProperties": false,
-      "description": "The author declared that the directive has no allowance (D10). It does not establish that no governing authority can authorise an exception, and it attests nothing. Written beside an empty or absent explicit_allowances only.",
-      "properties": {
-        "note": {
-          "description": "The author's note.",
-          "title": "Note",
-          "type": "string"
-        },
-        "ref": {
-          "description": "The source it cites.",
-          "title": "Ref",
-          "type": "string"
-        }
-      },
-      "title": "Explicit Allowances None Declared",
-      "type": "object"
     }
   },
   "required": [
@@ -308,7 +328,8 @@
       "then": {
         "properties": {
           "explicit_allowances": {
-            "minItems": 1
+            "minItems": 1,
+            "type": "array"
           }
         },
         "required": [

@@ -18,9 +18,8 @@ import java.util.Optional;
  * @param scope the {@code scope}, when stated
  * @param integrityRules the {@code integrity_rules}, in authored order
  * @param validationCriteria the {@code validation_criteria}, in authored order
- * @param explicitAllowances the {@code explicit_allowances}, in authored order
+ * @param allowances the {@code explicit_allowances}: unspecified when omitted, the list, or none declared
  * @param guidance the {@code applicability} and {@code considerations}
- * @param noneDeclared the {@code explicit_allowances_none_declared} marker, when written
  */
 record DirectiveDso(
         String id,
@@ -31,9 +30,8 @@ record DirectiveDso(
         Optional<String> scope,
         List<String> integrityRules,
         List<String> validationCriteria,
-        List<String> explicitAllowances,
-        Guidance guidance,
-        Optional<Allowances.NoneDeclared> noneDeclared) {
+        Allowances allowances,
+        Guidance guidance) {
 
     /**
      * Checks that the required fields are present and copies the lists.
@@ -46,14 +44,13 @@ record DirectiveDso(
      * @param scope the scope
      * @param integrityRules the integrity rules
      * @param validationCriteria the validation criteria
-     * @param explicitAllowances the explicit allowances
+     * @param allowances the allowances
      * @param guidance the guidance
-     * @param noneDeclared the none-declared marker
      */
     DirectiveDso {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(guidance, "guidance");
-        Objects.requireNonNull(noneDeclared, "noneDeclared");
+        Objects.requireNonNull(allowances, "allowances");
         Objects.requireNonNull(schemaVersion, "schemaVersion");
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(intent, "intent");
@@ -61,6 +58,5 @@ record DirectiveDso(
         Objects.requireNonNull(scope, "scope");
         integrityRules = List.copyOf(integrityRules);
         validationCriteria = List.copyOf(validationCriteria);
-        explicitAllowances = List.copyOf(explicitAllowances);
     }
 }
