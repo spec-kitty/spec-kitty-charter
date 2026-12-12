@@ -51,7 +51,7 @@ final class ActivationFileCodec {
     private static final Set<String> MEMBERS =
             Set.of("schemaVersion", "packs", "selected", "deactivated", "environment");
     private static final Set<String> VERSION_ONE_MEMBERS =
-            Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated", "languages");
+            Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated");
     private static final Set<String> PACK_MEMBERS = Set.of("packId", "version");
     private static final int VERSION_ONE = 1;
     private static final String LANGUAGES = "languages";
@@ -108,8 +108,10 @@ final class ActivationFileCodec {
         member(
                 tree,
                 "environment",
-                e -> object(object(e, Set.of("facts")).get("facts"), Set.of())
-                        .forEach((facet, values) -> builder.fact(facet, strings(values))));
+                e -> list(object(e, Set.of("facts")).get("facts")).forEach(raw -> {
+                    Map<String, @Nullable Object> statement = object(raw, Set.of("facet", "values"));
+                    builder.fact(string(statement.get("facet")), strings(statement.get("values")));
+                }));
         return builder.build();
     }
 

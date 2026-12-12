@@ -24,9 +24,6 @@ value:
       - kind: directive
         artifactId: DIRECTIVE_001
         reason: required
-    languageFiltered:
-      - kind: directive
-        artifactId: DIRECTIVE_040
     overridden:
       - kind: directive
         artifactId: DIRECTIVE_010

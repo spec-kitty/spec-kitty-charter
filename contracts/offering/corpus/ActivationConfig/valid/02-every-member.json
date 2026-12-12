@@ -33,10 +33,13 @@
     ]
   },
   "environment": {
-    "facts": {
-      "language": [
-        "java"
-      ]
-    }
+    "facts": [
+      {
+        "facet": "language",
+        "values": [
+          "java"
+        ]
+      }
+    ]
   }
 }

@@ -1,14 +1,20 @@
 {
   "schemaVersion": 2,
   "environment": {
-    "facts": {
-      "foundation::language": [
-        "java",
-        "kotlin"
-      ],
-      "activity": [
-        "review"
-      ]
-    }
+    "facts": [
+      {
+        "facet": "foundation::language",
+        "values": [
+          "java",
+          "kotlin"
+        ]
+      },
+      {
+        "facet": "activity",
+        "values": [
+          "review"
+        ]
+      }
+    ]
   }
 }

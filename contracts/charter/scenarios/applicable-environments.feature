@@ -1,0 +1,60 @@
+# I-1: applicability marked in the environment of a read (D1 to D4, A1). The built-in example pack declares the facet
+# language and conditions the tactic adversarial-qa-handoff on it (any_of java, python). Every read is over one
+# unchanged activation: the in-force set does not depend on env, and the marks do.
+
+@contract @activations
+Feature: An effective read marks what applies in the environment it is asked in, and never changes what is in force
+  The effective list, the effective item and the action context take env=<facet>:<value>[,<value>]. Each in-force item
+  that writes conditions is marked applicable, inapplicable or undetermined; the list adds the read's environment and
+  an index of the inapplicable items. A statement the closure cannot resolve is 422 validation_failed, naming its code.
+
+  Background:
+    Given the example pack "built-in" of the charter
+    And the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "built-in"}], "selected": {"mission_type": ["software-dev"], "tactic": ["adversarial-qa-handoff"]}}
+      """
+
+  Scenario: the same item is undetermined, applicable and inapplicable as the stated language changes
+    When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff"
+    Then the response status is 200
+    And the field at "/state" is "active"
+    And the field at "/applicability/outcome" is "undetermined"
+    And the field at "/applicability/open/0/facet" is "built-in::language"
+    And the field at "/applicability/open/0/reason" is "unstated"
+    When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff?env=language:java"
+    Then the response status is 200
+    And the field at "/state" is "active"
+    And the field at "/applicability/outcome" is "applicable"
+    When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff?env=language:shell"
+    Then the response status is 200
+    And the field at "/state" is "active"
+    And the field at "/applicability/outcome" is "inapplicable"
+    And the field at "/applicability/failed/0/stated/0" is "shell"
+    And the field at "/applicability/failed/0/origin" is "request"
+
+  Scenario: the list echoes the request's environment and indexes the inapplicable items, and keeps every item
+    When I GET "/activations/a-1/artifacts?kind=tactic&env=language:shell"
+    Then the response status is 200
+    And the field at "/environment/0/facet" is "built-in::language"
+    And the field at "/environment/0/origin" is "request"
+    And the field at "/environment/0/classification" is "supplement"
+    And the field at "/inapplicable/0/artifactId" is "adversarial-qa-handoff"
+    When I GET "/activations/a-1/artifacts?kind=tactic&state=active"
+    Then the response status is 200
+    And the field at "/inapplicable" holds exactly 0 items
+    And the field at "/environment" holds exactly 0 items
+
+  Scenario: a statement the closure cannot resolve is refused on the list, the item and the action context
+    When I GET "/activations/a-1/artifacts?env=nowhere:x"
+    Then the response status is 422
+    And the problem code is "validation_failed"
+    And the field at "/violations/0/code" is "environment_facet_unknown"
+    When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff?env=language:fortran"
+    Then the response status is 422
+    And the problem code is "validation_failed"
+    And the field at "/violations/0/code" is "environment_value_unknown"
+    When I GET "/activations/a-1/mission-types/software-dev/actions/specify/context?env=nowhere:x"
+    Then the response status is 422
+    And the problem code is "validation_failed"
+    And the field at "/violations/0/code" is "environment_facet_unknown"

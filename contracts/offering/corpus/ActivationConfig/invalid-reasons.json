@@ -24,7 +24,7 @@
     { "keyword": "type", "at": "/selected" }
   ],
   "09-null-list.json": [
-    { "keyword": "type", "at": "/environment/facts/language" }
+    { "keyword": "type", "at": "/environment/facts/0/values" }
   ],
   "10-empty-deny-list.json": [
     { "keyword": "minItems", "at": "/deactivated/tactic" }

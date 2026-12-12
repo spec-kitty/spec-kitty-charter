@@ -1,0 +1,28 @@
+title: EnvironmentStatement
+description: One established fact of an activation's environment: a facet and the values the project states for it.
+type: object
+additionalProperties: false
+required: [facet, values]
+properties:
+  facet:
+    type: string
+    description: The facet, <id> or <pack>::<id>; stored as <pack>::<id>.
+    pattern: ^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$
+    maxLength: 194
+    x-source:
+      path: contracts/offering/schemas/ActivationConfig.schema.json
+      symbol: '#/$defs/EnvironmentStatement/properties/facet'
+  values:
+    type: array
+    maxItems: 256
+    description: The facet's value ids the project states, sorted by code point in the canonical form.
+    items:
+      type: string
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+      maxLength: 64
+    x-source:
+      path: contracts/offering/schemas/ActivationConfig.schema.json
+      symbol: '#/$defs/EnvironmentStatement/properties/values'
+x-source:
+  path: contracts/offering/schemas/ActivationConfig.schema.json
+  symbol: '#/$defs/EnvironmentStatement'

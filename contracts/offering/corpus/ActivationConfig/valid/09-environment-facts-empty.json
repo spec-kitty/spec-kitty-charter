@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
   "environment": {
-    "facts": {}
+    "facts": []
   }
 }

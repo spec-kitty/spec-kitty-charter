@@ -263,9 +263,14 @@ public final class ActivationDocument {
         putKindLists(tree, "selected", selected);
         putKindLists(tree, "deactivated", deactivated);
         if (!facts.isEmpty()) {
-            Map<String, Object> byFacet = new LinkedHashMap<>();
-            facts.forEach((facet, values) -> byFacet.put(facet, List.copyOf(values)));
-            tree.put("environment", Map.of("facts", byFacet));
+            List<Map<String, Object>> statements = new ArrayList<>();
+            facts.forEach((facet, values) -> {
+                Map<String, Object> statement = new LinkedHashMap<>();
+                statement.put("facet", facet);
+                statement.put("values", List.copyOf(values));
+                statements.add(statement);
+            });
+            tree.put("environment", Map.of("facts", statements));
         }
         return Collections.unmodifiableMap(tree);
     }

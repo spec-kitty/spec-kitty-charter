@@ -131,7 +131,7 @@ public final class DocumentRules {
     }
 
     /**
-     * The established facts the closure cannot resolve (I-1 spec §2, §8.1): each at {@code /environment/facts/<facet>},
+     * The established facts the closure cannot resolve (I-1 spec §2, §8.1): each at {@code /environment/facts}, naming the facet,
      * with its {@code environment_*} code. A fact the stored document holds
      * with the same values is tolerated, so a fact the closure stopped declaring never refuses a write that leaves it
      * as it is; a read reports it as unresolved.
@@ -141,10 +141,7 @@ public final class DocumentRules {
         return StatedEnvironment.resolve(document.facts(), snapshot.facets()).faults().stream()
                 .filter(fault -> !Objects.equals(
                         stored.facts().get(fault.facet()), document.facts().get(fault.facet())))
-                .map(fault -> new RefusalViolation(
-                        "/environment/facts/" + fault.facet().replace("~", "~0").replace("/", "~1"),
-                        fault.code(),
-                        fault.detail()))
+                .map(fault -> new RefusalViolation("/environment/facts", fault.code(), fault.detail()))
                 .toList();
     }
 

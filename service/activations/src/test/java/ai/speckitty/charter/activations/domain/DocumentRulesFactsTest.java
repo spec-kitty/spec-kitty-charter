@@ -37,7 +37,7 @@ class DocumentRulesFactsTest {
         assertThat(built.document().facts()).containsOnlyKeys("foundation::medium");
         assertThat(built.document().toString())
                 .contains(
-                        "\"environment\":{\"facts\":{\"foundation::medium\":[\"human-facing-text\",\"source-code\"]}}");
+                        "\"environment\":{\"facts\":[{\"facet\":\"foundation::medium\",\"values\":[\"human-facing-text\",\"source-code\"]}]}");
         assertThat(built.document().revision())
                 .isNotEqualTo(ActivationDocument.builder().build().document().revision());
     }
@@ -56,10 +56,8 @@ class DocumentRulesFactsTest {
             assertThat(refusal.violations())
                     .extracting(RefusalViolation::pointer, RefusalViolation::code)
                     .containsExactlyInAnyOrder(
-                            org.assertj.core.groups.Tuple.tuple(
-                                    "/environment/facts/foundation::medium", StatedEnvironment.VALUE_UNKNOWN),
-                            org.assertj.core.groups.Tuple.tuple(
-                                    "/environment/facts/tone", StatedEnvironment.FACET_UNKNOWN));
+                            org.assertj.core.groups.Tuple.tuple("/environment/facts", StatedEnvironment.VALUE_UNKNOWN),
+                            org.assertj.core.groups.Tuple.tuple("/environment/facts", StatedEnvironment.FACET_UNKNOWN));
         });
     }
 

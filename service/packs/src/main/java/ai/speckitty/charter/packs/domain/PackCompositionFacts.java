@@ -5,6 +5,7 @@ import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.util.Collection;
 import java.util.Collections;
@@ -13,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -128,13 +130,23 @@ public record PackCompositionFacts(
      * @return its conditions, in authored order
      */
     public static List<ApplicabilityCondition> conditionsOf(CharterArtifact artifact) {
+        return guidanceOf(artifact).map(Guidance::applicability).orElse(List.of());
+    }
+
+    /**
+     * The guidance an artifact writes (I-1): that of a tactic, directive, styleguide, toolguide or procedure.
+     *
+     * @param artifact the artifact
+     * @return its guidance; empty for any other kind
+     */
+    public static Optional<Guidance> guidanceOf(CharterArtifact artifact) {
         return switch (artifact) {
-            case Tactic tactic -> tactic.guidance().applicability();
-            case Directive directive -> directive.guidance().applicability();
-            case Styleguide styleguide -> styleguide.guidance().applicability();
-            case Toolguide toolguide -> toolguide.guidance().applicability();
-            case Procedure procedure -> procedure.guidance().applicability();
-            default -> List.of();
+            case Tactic tactic -> Optional.of(tactic.guidance());
+            case Directive directive -> Optional.of(directive.guidance());
+            case Styleguide styleguide -> Optional.of(styleguide.guidance());
+            case Toolguide toolguide -> Optional.of(toolguide.guidance());
+            case Procedure procedure -> Optional.of(procedure.guidance());
+            default -> Optional.empty();
         };
     }
 
