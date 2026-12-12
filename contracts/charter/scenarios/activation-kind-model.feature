@@ -518,3 +518,61 @@ Feature: One kind model on the activation document
     And the field "revision" of the response body is the remembered one
     And the stored file of the activation "a-1" differs from the remembered one
     And the stored file of the activation "a-1" has the field "/schemaVersion" equal to 2
+
+  # A stored document that does not read (#738): the read refuses it; a write without a precondition replaces it.
+
+  Scenario: A stored document that carries the retired languages is refused on read and replaced by a PUT without a precondition
+    Given the stored file of the activation "a-1" holds:
+      """
+      {"languages": ["java"], "schemaVersion": 2}
+      """
+    When I GET "/activations/a-1"
+    Then the response status is 422
+    And the problem code is "activation_invalid"
+    When I PUT "/activations/a-1" with the header "If-Match": '"sha256:0000000000000000000000000000000000000000000000000000000000000000"' and the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["SD"]}}
+      """
+    Then the response status is 412
+    When I PUT "/activations/a-1" with the header "If-None-Match": "*" and the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["SD"]}}
+      """
+    Then the response status is 412
+    When I PUT "/activations/a-1" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["SD"]}}
+      """
+    Then the response status is 200
+    When I GET "/activations/a-1"
+    Then the response status is 200
+
+  Scenario: A PUT with If-Match * replaces a stored document that does not read
+    Given the stored file of the activation "a-1" holds:
+      """
+      {"languages": ["java"], "schemaVersion": 2}
+      """
+    When I PUT "/activations/a-1" with the header "If-Match": "*" and the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["SD"]}}
+      """
+    Then the response status is 200
+    When I GET "/activations/a-1"
+    Then the response status is 200
+
+  Scenario Outline: A stored document that does not read is deleted without If-Match or with If-Match *, and no other tag names it
+    Given the stored file of the activation "a-1" holds:
+      """
+      {"languages": ["java"], "schemaVersion": 2}
+      """
+    When I DELETE "/activations/a-1" with the header "If-Match": '"sha256:0000000000000000000000000000000000000000000000000000000000000000"'
+    Then the response status is 412
+    When I DELETE "/activations/a-1" <how>
+    Then the response status is 204
+    When I GET "/activations/a-1"
+    Then the response status is 404
+
+    Examples:
+      | how                             |
+      | without If-Match                |
+      | with the header "If-Match": "*" |
