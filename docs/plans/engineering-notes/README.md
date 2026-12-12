@@ -20,6 +20,9 @@ it recommends. Decisions it feeds land in a [decision record](/adr/) or an issue
 measurements are not updated as the code moves on; a later assessment gets its own note. A note may
 carry dated clarifications, marked with their date, that correct a reading of its findings.
 
+- [Decision brief: a role pinned to a human profile, 2026-12-12](/plans/engineering-notes/adr-0078-d4-decision-brief-2026-12-12/) —
+  what ADR-0078 decision 4 guarantees for a role pinned to a human-performed profile, the service's behavior with
+  a reproduction (a human refinement is dropped, an agent refinement takes the role), and the options for #707 and #713.
 - [Journey scenario qualification, 2026-12-12](/plans/engineering-notes/journey-qualification-2026-12-12/) — each
   `@WIP` user-journey scenario run against the service at `914d0e6`: 11 pass and lose the tag, 7 are gaps or need a
   ruling (one defect, #707), 9 are wrong against an accepted record with a correction proposed, and 1 cannot run here.
