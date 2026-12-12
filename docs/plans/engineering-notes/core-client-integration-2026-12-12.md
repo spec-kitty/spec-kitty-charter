@@ -364,7 +364,8 @@ internals. That is a bypass of `api`, though not resolution proper:
 - **`spec-kitty dispatch`** builds its capsule through `invocation/executor.py:687`
   (`build_charter_context(mark_loaded=False)`).
 - **Command skills** render mission-step `prompt.md` files from the pinned open-packs (`a79c363`, the same at both
-  revisions). 14 of 30 of those prompts tell the agent to run `spec-kitty charter context --include …`. So delivery
+  revisions). 11 of the 30 prompts tell the agent to run `spec-kitty charter context --include …`, and 28 of the 30
+  name a spec-kitty command (counted later the same day with `git grep` at `a79c363`; first reported as 14). So delivery
   runs through Core's CLI even when the content is the open packs'.
 
 ### 8.5 Service integration
@@ -577,8 +578,9 @@ The "Charter" and "removable" columns are [interpretation] unless marked.
 
 Two consumer-side couplings live in provider content and are not Core code. [observed]
 
-- 14 of the 30 mission-step `prompt.md` files in the open-packs revision Core pins (`a79c363`) tell the agent to run
-  `spec-kitty charter context`.
+- 11 of the 30 mission-step `prompt.md` files in the open-packs revision Core pins (`a79c363`) tell the agent to run
+  `spec-kitty charter context`, and 28 of the 30 name a spec-kitty command. This was corrected the same day from a
+  first count of 14.
 - Core's own CLAUDE.md and ADRs describe the seam (section 8.6).
 
 The first belongs to open-packs, through E3. Its content names one consumer's command.
