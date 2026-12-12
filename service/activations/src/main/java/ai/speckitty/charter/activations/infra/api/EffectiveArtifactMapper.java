@@ -5,7 +5,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.Link;
-import ai.speckitty.charter.packs.infra.api.GuidanceDtos;
+import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -77,8 +77,12 @@ public class EffectiveArtifactMapper {
         });
         answer.applicability().map(EnvironmentDtos::applicability).ifPresent(wire::setApplicability);
         if (answer.considerations()) {
-            GuidanceDtos.considerationsOf(answer.artifact()).ifPresent(wire::setConsiderations);
-            GuidanceDtos.allowancesOf(answer.artifact()).ifPresent(wire::setExplicitAllowances);
+            PackCompositionFacts.guidanceOf(answer.artifact())
+                    .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
+                    .ifPresent(wire::setConsiderations);
+            if (answer.artifact() instanceof ai.speckitty.charter.packs.domain.Directive directive) {
+                wire.setExplicitAllowances(EnvironmentDtos.allowances(directive.allowances()));
+            }
         }
         return wire;
     }

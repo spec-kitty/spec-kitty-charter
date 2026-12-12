@@ -1,8 +1,11 @@
 {
   "schemaVersion": 2,
   "environment": {
-    "facts": {
-      "language": null
-    }
+    "facts": [
+      {
+        "facet": "language",
+        "values": null
+      }
+    ]
   }
 }

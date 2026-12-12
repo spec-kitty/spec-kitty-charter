@@ -137,8 +137,9 @@ class ActivationBodyAdviceTest {
     void aScalarOfTheWrongTypeIsNeverCoercedOnEitherDocumentWrite() throws Exception {
         refused(putBody("{\"schemaVersion\": true}"), "/schemaVersion", "unreadable_body");
         refused(
-                putBody("{\"schemaVersion\": 2, \"environment\": {\"facts\": {\"language\": [7]}}}"),
-                "/environment/facts/language/0",
+                putBody(
+                        "{\"schemaVersion\": 2, \"environment\": {\"facts\": [{\"facet\": \"language\", \"values\": [7]}]}}"),
+                "/environment/facts/0/values/0",
                 "unreadable_body");
         refused(
                 putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"alpha\", \"version\": 1}]}"),

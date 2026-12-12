@@ -3,7 +3,6 @@ package ai.speckitty.charter.packvalidation.set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.kernel.domain.PackDependency;
 import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -22,6 +21,7 @@ import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
 import ai.speckitty.charter.packs.domain.PromptFacts;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -87,7 +87,9 @@ class ReferencesPhaseTest {
                         edges,
                         PromptFacts.NONE,
                         List.of(),
-                        delegations, FacetsDocument.EMPTY, Map.of()));
+                        delegations,
+                        FacetsDocument.EMPTY,
+                        Map.of()));
     }
 
     private PackCompositionFacts factsOf(PackUnderResolution pack) {

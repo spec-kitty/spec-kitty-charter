@@ -39,21 +39,12 @@
       ],
       "properties": {
         "facts": {
-          "type": "object",
-          "propertyNames": {
-            "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
-            "maxLength": 194
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/EnvironmentStatement"
           },
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "maxLength": 64
-            },
-            "maxItems": 256
-          },
-          "description": "Each facet, by its name (<id> or <pack>::<id>; stored qualified), with the values the project establishes for it. A facet with no value is left out of the canonical form."
+          "description": "One statement per facet, stored as <pack>::<id>, sorted by facet, each facet once with its values united and sorted."
         }
       },
       "description": "What the project establishes about its environment (I-1, D3): facts over the facets its closure's packs declare. Absent means nothing is established. Every read evaluates applicability against these facts and the request's env; an inapplicable item stays in force (D4)."
@@ -340,6 +331,31 @@
           "description": "The routing_catalog ids: the catalogs the activation selects (ADR-0080). The model recommendation reads the one catalog in force. Absent means none of the kind; [] means none; a list means exactly those."
         }
       }
+    },
+    "EnvironmentStatement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facet",
+        "values"
+      ],
+      "properties": {
+        "facet": {
+          "type": "string",
+          "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 194
+        },
+        "values": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          }
+        }
+      },
+      "description": "One established fact: a facet and the values the project states for it."
     }
   }
 }

@@ -50,7 +50,7 @@ class ActivationFileCodecTest {
                 .isEqualTo("{\"schemaVersion\":2}");
         assertThat(text(ActivationFileCodec.encode(everyMember())))
                 .isEqualTo("{\"deactivated\":{\"directive\":[\"DIRECTIVE_001\"],\"mission_type\":[\"documentation\"]},"
-                        + "\"environment\":{\"facts\":{\"foundation::medium\":[\"human-facing-text\",\"source-code\"]}},"
+                        + "\"environment\":{\"facts\":[{\"facet\":\"foundation::medium\",\"values\":[\"human-facing-text\",\"source-code\"]}]},"
                         + "\"packs\":[{\"packId\":\"zeta\",\"version\":\"2.0.0\"},{\"packId\":\"alpha\"}],"
                         + "\"schemaVersion\":2,\"selected\":{\"mission_type\":[\"research\",\"software-dev\"],"
                         + "\"tactic\":[\"a-tactic\",\"b-tactic\"]}}");

@@ -107,6 +107,9 @@ final class DomainRoundTrip implements WholePackRoundTrip {
     /** #476: the mutability policy file the descriptor names (ADR-0063), a pack-level file: written in place. */
     static final String POLICY = PolicyYaml.SCHEMA;
 
+    /** I-1 (D5): the pack's facet declarations, {@code facets.yaml}, a pack-level file: written in place. */
+    static final String FACETS = FacetsYaml.SCHEMA;
+
     /**
      * The kinds whose files are not placed by id alone, so a write cannot derive the place from the id: the step
      * enhancement's type directory is the target step's (A12). They are written at the place their file was read from
@@ -130,7 +133,8 @@ final class DomainRoundTrip implements WholePackRoundTrip {
                             PRESET,
                             MANIFEST,
                             PACK_DOCUMENT,
-                            POLICY))
+                            POLICY,
+                            FACETS))
             .collect(Collectors.toUnmodifiableSet());
 
     private final SerializationStrategy strategy;
@@ -203,6 +207,9 @@ final class DomainRoundTrip implements WholePackRoundTrip {
         @Nullable String descriptorFailure = writeAll(from, to, id, saved, sourcePlaces(sourceIds, kindOf), notWritten);
         // #476: the policy on its own, so a source policy that cannot be read refuses only the policy file.
         @Nullable String policyFailure = descriptorFailure == null ? writePolicy(from, to, id) : null;
+        // I-1: the facets file on its own, read and written through its model, so a source file that cannot be read
+        // refuses only the facets file.
+        @Nullable String facetsFailure = descriptorFailure == null ? writeFacets(source, target) : null;
         Map<String, List<String>> refusals = pack == null ? Map.of() : byFile(pack.violations(), "");
         @Nullable String assemblyFailure = loaded.failure();
         // The shards and the org fragment are written before the read-back: the step enhancement rules read the pack's
@@ -221,6 +228,7 @@ final class DomainRoundTrip implements WholePackRoundTrip {
                 assemblyFailure,
                 descriptorFailure,
                 policyFailure,
+                facetsFailure,
                 refusals,
                 readBack,
                 written,
@@ -293,6 +301,7 @@ final class DomainRoundTrip implements WholePackRoundTrip {
             @Nullable String assemblyFailure,
             @Nullable String descriptorFailure,
             @Nullable String policyFailure,
+            @Nullable String facetsFailure,
             Map<String, List<String>> refusals,
             Map<String, List<String>> readBack,
             Map<String, String> written,
@@ -340,6 +349,8 @@ final class DomainRoundTrip implements WholePackRoundTrip {
         } else if (POLICY.equals(kind)) {
             return policy(
                     rewrite.target(), path, rewrite.descriptorFailure(), rewrite.policyFailure(), rewrite.readBack());
+        } else if (FACETS.equals(kind)) {
+            return facets(rewrite.target(), path, rewrite.descriptorFailure(), rewrite.facetsFailure());
         } else if (PACK_DOCUMENT.equals(kind)) {
             return inPlace(
                     path,
@@ -683,6 +694,54 @@ final class DomainRoundTrip implements WholePackRoundTrip {
             return new Refused("read-back: the written file " + unreadable.getMessage());
         }
         return readBackOr(path, readBack);
+    }
+
+    /**
+     * I-1: writes the source's facets file through its model ({@link FacetsYaml#read}, {@link FacetsYaml#write}), when
+     * the source holds one.
+     *
+     * @return the failure, or {@code null} when written or when the source holds none
+     */
+    private @Nullable String writeFacets(Path source, Path target) {
+        try {
+            Optional<FacetsYaml.Read> read = FacetsYaml.readHeld(source);
+            if (read.isEmpty()) {
+                return null;
+            }
+            String text = FacetsYaml.write(read.get().document());
+            @Nullable String tooLarge = pastTheCap(text);
+            if (tooLarge != null) {
+                return tooLarge;
+            }
+            Files.writeString(target.resolve(FacetsYaml.FILE), text, StandardCharsets.UTF_8);
+            return null;
+        } catch (FacetsYaml.Unreadable unreadable) {
+            return "the file " + unreadable.getMessage();
+        } catch (IOException failed) {
+            return "not written: " + failed.getMessage();
+        }
+    }
+
+    /**
+     * I-1: the facets file's outcome: refused with the descriptor or with its own write; refused when the written file
+     * does not read through the {@code facets} schema; else written at its path, where the gate compares it by meaning.
+     */
+    private static Outcome facets(
+            Path target, String path, @Nullable String descriptorFailure, @Nullable String facetsFailure) {
+        if (descriptorFailure != null) {
+            return new Refused(descriptorFailure);
+        }
+        if (facetsFailure != null) {
+            return new Refused(facetsFailure);
+        }
+        try {
+            if (FacetsYaml.readHeld(target).isEmpty()) {
+                return new Refused("not written: " + path);
+            }
+        } catch (FacetsYaml.Unreadable unreadable) {
+            return new Refused("read-back: the written file " + unreadable.getMessage());
+        }
+        return new Written(path);
     }
 
     private static Outcome readBackOr(String writtenPath, Map<String, List<String>> readBack) {
