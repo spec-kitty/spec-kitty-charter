@@ -5,6 +5,7 @@ import static ai.speckitty.charter.packs.infra.storage.YamlFields.optional;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
+import ai.speckitty.charter.packs.domain.PackContents.SchemaViolation;
 import ai.speckitty.charter.packs.domain.facets.FacetReference;
 import ai.speckitty.charter.packs.domain.guidance.Allowances;
 import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
@@ -13,9 +14,12 @@ import ai.speckitty.charter.packs.domain.guidance.Considerations;
 import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The YAML form of what a tactic, directive or styleguide says about where it pertains and how to weigh it (I-1 spec
@@ -171,5 +175,80 @@ final class GuidanceYaml {
      */
     static Considerations considerationsOf(Optional<Guidance> guidance) {
         return guidance.map(Guidance::considerations).orElse(Considerations.NONE);
+    }
+    /** The code of a mitigation's {@code addresses} id that no entry of the same considerations block declares. */
+    static final String REFERENCE_UNKNOWN = "considerations_reference_unknown";
+
+    /** The code of a directive that lists allowances and also writes the none-declared marker (D10). */
+    static final String STATE_CONFLICT = "allowances_state_conflict";
+
+    /**
+     * The guidance rules the schema cannot state (ADR-0067 decision 5), each a violation at its pointer whose reason
+     * leads with its code: an {@code addresses} id no entry of the block declares
+     * ({@value #REFERENCE_UNKNOWN}) and, on a directive, a listed allowance beside the none-declared marker
+     * ({@value #STATE_CONFLICT}).
+     *
+     * @param root the schema-valid root mapping
+     * @param file the pack-relative file
+     * @param directive whether the artifact is a directive, the one kind with allowances
+     * @return the violations, by section then position
+     */
+    static List<SchemaViolation> rules(Map<?, ?> root, String file, boolean directive) {
+        List<SchemaViolation> violations = new ArrayList<>();
+        if (root.get(CONSIDERATIONS) instanceof Map<?, ?> block) {
+            Set<String> ids = new HashSet<>();
+            block.values()
+                    .forEach(entries -> entries(entries).forEach(entry -> {
+                        if (entry.get("id") instanceof String id) {
+                            ids.add(id);
+                        }
+                    }));
+            for (Considerations.Section section : Considerations.Section.values()) {
+                List<Map<?, ?>> entries = entries(block.get(section.token()));
+                for (int i = 0; i < entries.size(); i++) {
+                    List<String> addresses = strings(entries.get(i), "addresses");
+                    for (int j = 0; j < addresses.size(); j++) {
+                        if (!ids.contains(addresses.get(j))) {
+                            violations.add(rule(
+                                    file,
+                                    List.of(
+                                            CONSIDERATIONS,
+                                            section.token(),
+                                            String.valueOf(i),
+                                            "addresses",
+                                            String.valueOf(j)),
+                                    addresses.get(j),
+                                    REFERENCE_UNKNOWN + ": no entry of this artifact's considerations has the id '"
+                                            + addresses.get(j) + "'"));
+                        }
+                    }
+                }
+            }
+        }
+        if (directive && allowancesConflict(root)) {
+            violations.add(rule(
+                    file,
+                    List.of(NONE_DECLARED),
+                    NONE_DECLARED,
+                    STATE_CONFLICT + ": the directive lists explicit_allowances and also declares none"));
+        }
+        return List.copyOf(violations);
+    }
+
+    private static List<Map<?, ?>> entries(@Nullable Object section) {
+        List<Map<?, ?>> out = new ArrayList<>();
+        if (section instanceof List<?> items) {
+            items.forEach(item -> {
+                if (item instanceof Map<?, ?> entry) {
+                    out.add(entry);
+                }
+            });
+        }
+        return out;
+    }
+
+    private static SchemaViolation rule(String file, List<String> pointer, String value, String reason) {
+        return new SchemaViolation(
+                file, pointer, "const", Optional.empty(), Optional.of(value), Map.of(Wording.REASON, reason));
     }
 }

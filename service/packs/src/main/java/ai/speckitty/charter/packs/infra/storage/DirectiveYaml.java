@@ -5,6 +5,8 @@ import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.packs.domain.PackContents;
+import java.util.List;
 import java.util.Map;
 
 /** The YAML form of the directive. */
@@ -36,6 +38,11 @@ enum DirectiveYaml implements YamlFormat<DirectiveDso> {
                 strings(root, "explicit_allowances"),
                 GuidanceYaml.read(root),
                 GuidanceYaml.noneDeclared(root));
+    }
+
+    @Override
+    public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
+        return GuidanceYaml.rules(root, file, true);
     }
 
     @Override

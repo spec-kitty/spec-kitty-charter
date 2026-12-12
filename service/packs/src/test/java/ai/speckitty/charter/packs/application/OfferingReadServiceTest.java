@@ -30,6 +30,7 @@ import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.PresetItem;
 import ai.speckitty.charter.packs.domain.PromptFacts;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -918,7 +919,9 @@ class OfferingReadServiceTest {
                     Map.of(),
                     PromptFacts.NONE,
                     List.of(),
-                    delegations.getOrDefault(pack.value(), List.of()));
+                    delegations.getOrDefault(pack.value(), List.of()),
+                    FacetsDocument.EMPTY,
+                    Map.of());
         }
     }
 }

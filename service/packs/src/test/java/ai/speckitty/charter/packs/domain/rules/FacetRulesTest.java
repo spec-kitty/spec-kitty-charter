@@ -25,12 +25,14 @@ import ai.speckitty.charter.packs.domain.facets.FacetReference;
 import ai.speckitty.charter.packs.domain.facets.FacetUse;
 import ai.speckitty.charter.packs.domain.facets.FacetValue;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -139,6 +141,116 @@ class FacetRulesTest {
                 .containsExactly(FOUNDATION, "book", FOUNDATION, "book", FOUNDATION, "book", FOUNDATION, "book");
     }
 
+    @Test
+    void eachMisnamedConditionIsRefusedWithItsOwnCode() {
+        FacetsDocument foundation = new FacetsDocument(
+                List.of(
+                        declaration("activity", FacetUse.APPLICABILITY, FacetCardinality.ONE, false, "design", "build"),
+                        declaration("tone", FacetUse.VALUE_SCOPING, FacetCardinality.ONE, false, "formal"),
+                        declaration("language", FacetUse.APPLICABILITY, FacetCardinality.MANY, true, "java")),
+                List.of());
+        List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION), pack("other"));
+        Map<String, PackCompositionFacts> facts = Map.of(
+                FOUNDATION,
+                facts(foundation),
+                "other",
+                facts(declares("medium", "text")),
+                "book",
+                facts(
+                        FacetsDocument.EMPTY,
+                        Map.of(
+                                "directive:D",
+                                List.of(
+                                        condition("foundation::activity", ApplicabilityCondition.Mode.ANY_OF, "test"),
+                                        condition("foundation::tone", ApplicabilityCondition.Mode.ANY_OF, "formal"),
+                                        condition("foundation::language", ApplicabilityCondition.Mode.ANY_OF, "java"),
+                                        condition("nowhere", ApplicabilityCondition.Mode.ANY_OF, "x"),
+                                        condition("other::medium", ApplicabilityCondition.Mode.ANY_OF, "text")))));
+
+        List<ClosureFault> faults = PackRulesets.references(
+                closure, member -> facts.get(member.configured().id().value()));
+
+        assertThat(faults)
+                .flatExtracting(ClosureFault::violations)
+                .extracting(RefusalViolation::code)
+                .containsExactly(
+                        FacetRules.VALUE_UNKNOWN,
+                        FacetRules.NOT_APPLICABLE_USE,
+                        FacetRules.LANGUAGE_RESERVED,
+                        FacetRules.FACET_UNKNOWN);
+        assertThat(faults).extracting(ClosureFault::code).contains(RefusalCode.PACK_REFERENCE_PACK_MISSING);
+        assertThat(faults)
+                .flatExtracting(ClosureFault::violations)
+                .extracting(RefusalViolation::pointer)
+                .containsOnly("directive:D");
+    }
+
+    @Test
+    void aBareConditionMeansTheMembersOwnFacetAndAnotherPacksIsUnqualified() {
+        List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION));
+        Map<String, PackCompositionFacts> facts = Map.of(
+                FOUNDATION,
+                facts(declares("activity", "design")),
+                "book",
+                facts(
+                        declares("medium", "text"),
+                        Map.of(
+                                "tactic:t",
+                                List.of(
+                                        condition("medium", ApplicabilityCondition.Mode.ANY_OF, "text"),
+                                        condition("activity", ApplicabilityCondition.Mode.ANY_OF, "design")))));
+
+        assertThat(PackRulesets.references(
+                        closure, member -> facts.get(member.configured().id().value())))
+                .singleElement()
+                .extracting(ClosureFault::code)
+                .isEqualTo(RefusalCode.PACK_REFERENCE_UNQUALIFIED);
+    }
+
+    @Test
+    void conditionsThatCanNeverAllHoldAreUnsatisfiable() {
+        FacetCatalog.Facet one = facetOf(FacetCardinality.ONE);
+        FacetCatalog.Facet many = facetOf(FacetCardinality.MANY);
+        ApplicabilityCondition anyAB = condition("f", ApplicabilityCondition.Mode.ANY_OF, "a", "b");
+        ApplicabilityCondition anyC = condition("f", ApplicabilityCondition.Mode.ANY_OF, "c");
+        ApplicabilityCondition noneA = condition("f", ApplicabilityCondition.Mode.NONE_OF, "a");
+        ApplicabilityCondition noneAB = condition("f", ApplicabilityCondition.Mode.NONE_OF, "a", "b");
+        ApplicabilityCondition empty = condition("f", ApplicabilityCondition.Mode.ANY_OF);
+
+        assertThat(FacetRules.satisfiable(one, List.of(anyAB, noneA))).isTrue();
+        assertThat(FacetRules.satisfiable(one, List.of(anyAB, noneAB)))
+                .as("overlap")
+                .isFalse();
+        assertThat(FacetRules.satisfiable(one, List.of(anyAB, anyC)))
+                .as("one value in both")
+                .isFalse();
+        assertThat(FacetRules.satisfiable(many, List.of(anyAB, anyC)))
+                .as("a set can hold both")
+                .isTrue();
+        assertThat(FacetRules.satisfiable(many, List.of(anyAB, noneAB))).isFalse();
+        assertThat(FacetRules.satisfiable(one, List.of(empty))).as("no values").isFalse();
+        assertThat(FacetRules.satisfiable(one, List.of(noneAB))).isTrue();
+    }
+
+    private static FacetCatalog.Facet facetOf(FacetCardinality cardinality) {
+        FacetsDocument document = new FacetsDocument(
+                List.of(declaration("f", FacetUse.APPLICABILITY, cardinality, false, "a", "b", "c")), List.of());
+        PackIdentifier pack = new PackIdentifier(FOUNDATION);
+        return FacetCatalog.compose(Map.of(pack, document), id -> Set.of(id))
+                .facet(new FacetId(pack, "f"))
+                .orElseThrow();
+    }
+
+    private static ApplicabilityCondition condition(String facet, ApplicabilityCondition.Mode mode, String... values) {
+        return new ApplicabilityCondition(FacetReference.parse(facet), mode, List.of(values));
+    }
+
+    private static FacetDeclaration declaration(
+            String id, FacetUse use, FacetCardinality cardinality, boolean reserved, String... values) {
+        return new FacetDeclaration(
+                id, "Facet " + id, "The facet " + id + ".", use, cardinality, values(values), reserved);
+    }
+
     private static PackUnderResolution pack(String name, String... dependsOn) {
         PackDescriptor descriptor = new PackDescriptor(
                 FixtureUlids.of(name),
@@ -156,6 +268,11 @@ class FacetRulesTest {
     }
 
     private static PackCompositionFacts facts(FacetsDocument facets) {
+        return facts(facets, Map.of());
+    }
+
+    private static PackCompositionFacts facts(
+            FacetsDocument facets, Map<String, List<ApplicabilityCondition>> conditions) {
         return new PackCompositionFacts(
                 List.of(),
                 List.of(),
@@ -168,7 +285,8 @@ class FacetRulesTest {
                 PromptFacts.NONE,
                 List.of(),
                 List.of(),
-                facets);
+                facets,
+                conditions);
     }
 
     private static FacetsDocument declares(String facet, String... values) {
@@ -179,7 +297,8 @@ class FacetRulesTest {
                         "The facet " + facet + ".",
                         FacetUse.APPLICABILITY,
                         FacetCardinality.ONE,
-                        values(values))),
+                        values(values),
+                        false)),
                 List.of());
     }
 

@@ -32,6 +32,9 @@ final class FacetsYaml {
     /** The file's pack-relative path. */
     static final String FILE = "facets.yaml";
 
+    /** The one {@code reserved_by} value: the facet {@code applies_to_languages} already carries (#712). */
+    private static final String RESERVED_FOR_LANGUAGES = "applies_to_languages";
+
     /** The one {@code schema_version} the {@code facets} schema admits. */
     private static final String SCHEMA_VERSION = "1.0";
 
@@ -103,7 +106,8 @@ final class FacetsYaml {
                     string(facet, "description"),
                     FacetUse.fromToken(string(facet, "use")).orElseThrow(),
                     FacetCardinality.fromToken(string(facet, "cardinality")).orElseThrow(),
-                    values(facet)));
+                    values(facet),
+                    RESERVED_FOR_LANGUAGES.equals(facet.get("reserved_by"))));
         }
         List<FacetExtension> extensions = new ArrayList<>();
         for (Map<?, ?> extension : maps(root.get("extends"))) {
@@ -135,6 +139,9 @@ final class FacetsYaml {
         out.put("description", facet.description());
         out.put("use", facet.use().token());
         out.put("cardinality", facet.cardinality().token());
+        if (facet.reservedForLanguages()) {
+            out.put("reserved_by", RESERVED_FOR_LANGUAGES);
+        }
         out.put("values", facet.values().stream().map(FacetsYaml::value).toList());
         return out;
     }

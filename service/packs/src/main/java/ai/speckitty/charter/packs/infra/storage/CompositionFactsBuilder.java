@@ -31,6 +31,7 @@ import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
 import ai.speckitty.charter.packs.domain.Tactic;
 import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.domain.rules.DescriptorChecks;
 import ai.speckitty.charter.packs.domain.rules.GraphBinding;
 import ai.speckitty.charter.packs.infra.storage.markdown.MarkdownCodec;
@@ -187,25 +188,6 @@ final class CompositionFactsBuilder {
     }
 
     /**
-     * The composition facts of one pack (#554, T027, P7): from the pack's assembled aggregate, the store's read of it,
-     * its graph documents and the policy its descriptor names, what the compose needs to know about it. See
-     * {@link DomainRepositoryService#compositionFacts(PackIdentifier)} for each fact.
-     *
-     * @param assembled the pack's aggregate, built by {@link PackAssembly} from {@code read}
-     * @param read what the store read of the pack
-     * @param graphs the pack's graph documents, the root shards by name then the fragment
-     * @param policy the mutability policy the descriptor names, or the empty policy
-     * @return the facts
-     */
-    static PackCompositionFacts build(
-            Pack assembled,
-            FilesystemPackStore.PackRead read,
-            List<GraphDocument> graphs,
-            MutabilityPolicySource policy) {
-        return build(assembled, read, graphs, policy, FacetsDocument.EMPTY);
-    }
-
-    /**
      * The composition facts of one pack, with the facets its {@code facets.yaml} declares and extends (I-1, D5).
      *
      * @param assembled the pack's aggregate, built by {@link PackAssembly} from {@code read}
@@ -230,6 +212,7 @@ final class CompositionFactsBuilder {
         }
         Set<String> held = new LinkedHashSet<>();
         Map<String, List<String>> languages = new LinkedHashMap<>();
+        Map<String, List<ApplicabilityCondition>> conditions = new LinkedHashMap<>();
         Map<Urn, List<String>> steps = new LinkedHashMap<>();
         List<String> terms = new ArrayList<>();
         for (CharterArtifact artifact : assembled.artifacts()) {
@@ -242,6 +225,10 @@ final class CompositionFactsBuilder {
                 List<String> declaredLanguages = languagesOf(artifact);
                 if (!declaredLanguages.isEmpty()) {
                     languages.put(artifact.urn().toString(), declaredLanguages);
+                }
+                List<ApplicabilityCondition> written = PackCompositionFacts.conditionsOf(artifact);
+                if (!written.isEmpty()) {
+                    conditions.put(artifact.urn().toString(), written);
                 }
                 if (artifact instanceof MissionType type) {
                     List<String> declaredSteps = new ArrayList<>();
@@ -270,7 +257,8 @@ final class CompositionFactsBuilder {
                 PromptFacts.of(promptSlotFacts(read), PackAssembly.stepEnhancementFacts(read, graphs), steps),
                 terms,
                 delegations,
-                facets);
+                facets,
+                conditions);
     }
 
     /** The terms a glossary context holds, as bare URNs, in authored order; every other kind holds none. */

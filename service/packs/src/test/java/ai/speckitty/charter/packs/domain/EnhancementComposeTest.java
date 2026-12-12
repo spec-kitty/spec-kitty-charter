@@ -15,6 +15,7 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import java.util.AbstractList;
 import java.util.ArrayList;
@@ -276,7 +277,9 @@ class EnhancementComposeTest {
                     Map.of(),
                     PromptFacts.NONE,
                     List.of(),
-                    List.of());
+                    List.of(),
+                    FacetsDocument.EMPTY,
+                    Map.of());
 
             List<ClosureFault> faults = EnhancementCompose.targetFaultsOf(List.of(base, enhancer), enhancer, facts);
 

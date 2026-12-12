@@ -21,6 +21,7 @@ import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolu
 import ai.speckitty.charter.packs.domain.PackGraph;
 import ai.speckitty.charter.packs.domain.PromptFacts;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.domain.graph.PackNode;
 import ai.speckitty.charter.packs.domain.graph.Scope;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
@@ -219,7 +220,9 @@ class ReferencesWalkTest {
                 Map.of(),
                 PromptFacts.NONE,
                 List.of(),
-                delegations);
+                delegations,
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     private static SubstepDelegationRule.QualifiedCandidate delegating(String reference) {

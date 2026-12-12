@@ -10,8 +10,14 @@ import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
 import ai.speckitty.charter.packs.domain.PackGraph;
 import ai.speckitty.charter.packs.domain.PackOrigins;
+import ai.speckitty.charter.packs.domain.facets.FacetCardinality;
 import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
+import ai.speckitty.charter.packs.domain.facets.FacetId;
+import ai.speckitty.charter.packs.domain.facets.FacetUse;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +26,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The facet rules of a composed closure (I-1, D5): the {@link FacetCatalog} of the closure's packs, and each member's
@@ -94,8 +101,162 @@ public final class FacetRules {
                 .toList();
     }
 
+    /** A condition names a facet no pack of the closure declares. */
+    public static final String FACET_UNKNOWN = "applicability_facet_unknown";
+
+    /** A condition names a value its facet does not hold in the closure. */
+    public static final String VALUE_UNKNOWN = "applicability_value_unknown";
+
+    /** The conditions on one facet can never all hold together. */
+    public static final String UNSATISFIABLE = "applicability_condition_unsatisfiable";
+
+    /** A condition names a {@code value-scoping} facet. */
+    public static final String NOT_APPLICABLE_USE = "applicability_facet_not_applicable_use";
+
+    /** A condition names a facet reserved for {@code applies_to_languages} (staging B, #712). */
+    public static final String LANGUAGE_RESERVED = "applicability_language_reserved";
+
+    /**
+     * One member's applicability faults (I-1 spec §1.2, §1.3, §4): each held artifact's conditions judged against the
+     * closure's catalogue, a bare facet name meaning the member's own facet. A name another pack holds bare, or a pack
+     * outside the member's closure, is the reference rule's fault; every other is {@code validation_failed} with a
+     * violation of its own code, pointing at the artifact.
+     *
+     * @param catalog the closure's catalogue
+     * @param closure the composed closure
+     * @param member the member judged
+     * @param conditions the conditions each held artifact of the member writes, by bare URN text
+     * @return its faults, by artifact in the facts' order, then by condition
+     */
+    public static List<ClosureFault> applicabilityFaultsOf(
+            FacetCatalog catalog,
+            List<PackUnderResolution> closure,
+            PackUnderResolution member,
+            Map<String, List<ApplicabilityCondition>> conditions) {
+        Map<PackIdentifier, RefusalPack> named = new LinkedHashMap<>();
+        closure.forEach(pack -> named.putIfAbsent(pack.configured().id(), refusalPack(pack)));
+        PackIdentifier pack = member.configured().id();
+        List<RefusalPack> packs = Optional.ofNullable(named.get(pack)).stream().toList();
+        List<ClosureFault> faults = new ArrayList<>();
+        conditions.forEach((artifact, written) -> {
+            Map<FacetId, List<ApplicabilityCondition>> byFacet = new LinkedHashMap<>();
+            for (ApplicabilityCondition condition : written) {
+                String shown = artifact + " names facet '" + condition.facet().written() + "'";
+                switch (catalog.resolveInContent(pack, condition.facet())) {
+                    case FacetCatalog.Resolution.Found found -> {
+                        FacetCatalog.Facet facet = catalog.facet(found.id()).orElseThrow();
+                        judge(facet, condition)
+                                .ifPresent(code -> faults.add(
+                                        fault(packs, code, artifact, shown + ", " + wording(code, facet, condition))));
+                        byFacet.computeIfAbsent(found.id(), id -> new ArrayList<>())
+                                .add(condition);
+                    }
+                    case FacetCatalog.Resolution.Unqualified unqualified ->
+                        faults.add(ClosureFault.of(
+                                PackOrigins.firstOf(packs),
+                                RULE,
+                                RefusalCode.PACK_REFERENCE_UNQUALIFIED,
+                                "pack " + pack.value() + ": " + shown + ", which only another pack declares; write it "
+                                        + "<pack>::<id>",
+                                packs));
+                    case FacetCatalog.Resolution.PackMissing missing ->
+                        faults.add(ClosureFault.of(
+                                PackOrigins.firstOf(packs),
+                                RULE,
+                                RefusalCode.PACK_REFERENCE_PACK_MISSING,
+                                "pack " + pack.value() + ": " + shown
+                                        + ", whose pack is outside its depends_on closure",
+                                packs));
+                    case FacetCatalog.Resolution.Unknown unknown ->
+                        faults.add(fault(
+                                packs, FACET_UNKNOWN, artifact, shown + ", which no pack of the closure declares"));
+                    case FacetCatalog.Resolution.Ambiguous ambiguous ->
+                        throw new IllegalStateException("content resolution is never ambiguous");
+                }
+            }
+            byFacet.forEach((id, on) -> {
+                FacetCatalog.Facet facet = catalog.facet(id).orElseThrow();
+                if (!satisfiable(facet, on)) {
+                    faults.add(fault(
+                            packs,
+                            UNSATISFIABLE,
+                            artifact,
+                            artifact + "'s conditions on facet " + id.qualified() + " can never all hold"));
+                }
+            });
+        });
+        return faults;
+    }
+
+    /** The fault of one condition on a facet it resolves to, when it has one. */
+    private static Optional<String> judge(FacetCatalog.Facet facet, ApplicabilityCondition condition) {
+        if (facet.declaration().use() == FacetUse.VALUE_SCOPING) {
+            return Optional.of(NOT_APPLICABLE_USE);
+        }
+        if (facet.declaration().reservedForLanguages()) {
+            return Optional.of(LANGUAGE_RESERVED);
+        }
+        if (!facet.valueIds().containsAll(condition.values())) {
+            return Optional.of(VALUE_UNKNOWN);
+        }
+        return Optional.empty();
+    }
+
+    private static String wording(String code, FacetCatalog.Facet facet, ApplicabilityCondition condition) {
+        return switch (code) {
+            case NOT_APPLICABLE_USE -> "a value-scoping facet, which no condition may name";
+            case LANGUAGE_RESERVED -> "reserved for applies_to_languages while that field carries language (#712)";
+            default ->
+                "whose values do not include "
+                        + condition.values().stream()
+                                .filter(value -> !facet.valueIds().contains(value))
+                                .map(value -> "'" + value + "'")
+                                .collect(Collectors.joining(", "));
+        };
+    }
+
+    /**
+     * Whether some statement of the facet satisfies every condition on it: for a {@code one} facet, a single value in
+     * every {@code any_of} and in no {@code none_of}; for a {@code many} facet, each {@code any_of} keeps a value no
+     * {@code none_of} excludes. A condition with no values holds for no statement.
+     */
+    static boolean satisfiable(FacetCatalog.Facet facet, List<ApplicabilityCondition> conditions) {
+        Set<String> excluded = new HashSet<>();
+        List<Set<String>> required = new ArrayList<>();
+        for (ApplicabilityCondition condition : conditions) {
+            if (condition.values().isEmpty()) {
+                return false;
+            }
+            if (condition.mode() == ApplicabilityCondition.Mode.NONE_OF) {
+                excluded.addAll(condition.values());
+            } else {
+                required.add(new HashSet<>(condition.values()));
+            }
+        }
+        required.forEach(values -> values.removeAll(excluded));
+        if (required.stream().anyMatch(Set::isEmpty)) {
+            return false;
+        }
+        if (facet.declaration().cardinality() == FacetCardinality.ONE && !required.isEmpty()) {
+            Set<String> common = new HashSet<>(required.getFirst());
+            required.forEach(common::retainAll);
+            return !common.isEmpty();
+        }
+        return true;
+    }
+
+    private static ClosureFault fault(List<RefusalPack> packs, String code, String artifact, String detail) {
+        return ClosureFault.of(
+                PackOrigins.firstOf(packs),
+                RULE,
+                RefusalCode.VALIDATION_FAILED,
+                detail,
+                packs,
+                List.of(new RefusalViolation(artifact, code, detail)));
+    }
+
     private static ClosureFault toFault(FacetCatalog.Fault fault, Map<PackIdentifier, RefusalPack> named) {
-        List<RefusalPack> packs = new java.util.ArrayList<>();
+        List<RefusalPack> packs = new ArrayList<>();
         Optional.ofNullable(named.get(fault.pack())).ifPresent(packs::add);
         fault.others().forEach(other -> Optional.ofNullable(named.get(other)).ifPresent(packs::add));
         String detail = "pack " + fault.pack().value() + ": " + fault.detail();

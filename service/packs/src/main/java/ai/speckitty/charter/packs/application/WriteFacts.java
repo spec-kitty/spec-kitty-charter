@@ -8,6 +8,7 @@ import ai.speckitty.charter.packs.domain.GlossaryTerm;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.PresetItem;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -33,20 +34,27 @@ public final class WriteFacts {
 
     /**
      * The facts with an artifact held: the artifact file is held and so declared, and the graph-only nodes the pack
-     * declares stay. A write of an artifact the pack holds already changes none of them. The prompt facts are kept: no
-     * per-artifact write writes a mission type's step prompts or a step enhancement's entries.
+     * declares stay; the applicability conditions it writes replace those it wrote before (I-1). A write of an artifact
+     * the pack holds already changes no holding. The prompt facts are kept: no per-artifact write writes a mission
+     * type's step prompts or a step enhancement's entries.
      *
      * @param facts the facts of the stored pack
      * @param artifact the artifact the write adds or replaces
+     * @param conditions the applicability conditions the written artifact carries
      * @return the facts after the write
      */
-    public static PackCompositionFacts withArtifact(PackCompositionFacts facts, Urn artifact) {
+    public static PackCompositionFacts withArtifact(
+            PackCompositionFacts facts, Urn artifact, List<ApplicabilityCondition> conditions) {
         String file = artifact.toString();
-        if (facts.held().contains(file)) {
-            return facts;
+        Map<String, List<ApplicabilityCondition>> written = new LinkedHashMap<>(facts.conditions());
+        written.remove(file);
+        if (!conditions.isEmpty()) {
+            written.put(file, conditions);
         }
         List<String> held = new ArrayList<>(facts.held());
-        held.add(file);
+        if (!held.contains(file)) {
+            held.add(file);
+        }
         List<String> declared = new ArrayList<>(facts.declared());
         if (!declared.contains(file)) {
             declared.add(file);
@@ -62,7 +70,9 @@ public final class WriteFacts {
                 facts.languages(),
                 facts.prompts(),
                 facts.terms(),
-                facts.delegations());
+                facts.delegations(),
+                facts.facets(),
+                written);
     }
 
     /**
@@ -123,7 +133,9 @@ public final class WriteFacts {
                 edgeless.delegations().stream()
                         .filter(candidate ->
                                 !Urn.missionType(candidate.missionTypeId()).equals(artifact))
-                        .toList());
+                        .toList(),
+                edgeless.facets(),
+                withoutKey(edgeless.conditions(), artifact));
     }
 
     /**
@@ -160,6 +172,13 @@ public final class WriteFacts {
     }
 
     /** The languages of the artifacts that remain: a removed artifact declares none. */
+    private static Map<String, List<ApplicabilityCondition>> withoutKey(
+            Map<String, List<ApplicabilityCondition>> conditions, Urn artifact) {
+        Map<String, List<ApplicabilityCondition>> remaining = new LinkedHashMap<>(conditions);
+        remaining.remove(artifact.toString());
+        return remaining;
+    }
+
     private static Map<String, List<String>> languagesWithout(Map<String, List<String>> languages, Urn artifact) {
         Map<String, List<String>> remaining = new LinkedHashMap<>(languages);
         remaining.remove(artifact.toString());
@@ -186,7 +205,9 @@ public final class WriteFacts {
                 facts.languages(),
                 facts.prompts(),
                 facts.terms(),
-                facts.delegations());
+                facts.delegations(),
+                facts.facets(),
+                facts.conditions());
     }
 
     /** The {@code overrides} targets: those of the dropped edges go unless another edge still overrides them. */
