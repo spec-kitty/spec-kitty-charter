@@ -262,7 +262,7 @@ state: active              # adoption, unchanged
 required: false            # adoption floor, unchanged
 policy: open               # mutability, unchanged
 reason: selected
-force: advisory            # binding | binding_with_allowances | advisory (new; see "Force" in the requirements)
+force: advisory            # binding | binding_with_allowances | advisory (new); its source is D-C, an input here
 applicability:
   outcome: does_not_pertain          # pertains | does_not_pertain | undetermined
   failed:

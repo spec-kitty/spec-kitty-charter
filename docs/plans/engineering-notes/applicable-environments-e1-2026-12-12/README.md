@@ -86,7 +86,8 @@ implementation, the consequential schema, authority and compatibility decisions 
    - **Judgement support** becomes an optional, lightly structured `considerations` block: importance, forces,
      benefits, drawbacks, mitigations, rationale and alternatives. Charter serves it verbatim. Authorised exceptions
      stay in the force model (`explicit_allowances`).
-   - **Force** is shown per item as `force`, derived from `enforcement`. `required` and `locked` stay adoption fields.
+   - **Force** is shown per item as `force`, and applicability takes it as an input. Where it comes from (the author's
+     `enforcement` or the adopter) is the open matter D-C. `required` and `locked` stay adoption fields.
    - Not every concern gets a field. Most stays prose, inside sections the author fills.
 5. **Resolution** [recommendation]. Applicability moves out of in-force resolution into a separate evaluation step
    over the in-force set. The environment comes from two places:
@@ -136,7 +137,7 @@ ruling of 2026-12-12 on determinism]:
 | Applicability | Conditions on artefacts and on the adopter's selections, evaluated against stated facts | Charter, deterministically |
 | Suitability | Not represented as a value | The actor |
 | Adoption | In force: `selected`, the `required` floor, `locked` | The adopter, through the activation and presets |
-| Normative force | `force` on each item: `binding`, `binding with allowances` or `advisory`, from `enforcement` and its exceptions in `explicit_allowances`. Not `required` or `locked`, which are adoption | The authority: the author's default, the adopter's override |
+| Normative force | `force` on each item: `binding`, `binding with allowances` or `advisory`, with exceptions in `explicit_allowances`. Not `required` or `locked`, which are adoption | Open (D-C): the author's `enforcement` as a default the adopter overrides (today), or the adopter alone |
 | Enforcement | Guards, CI gates, review | Outside resolution. Charter reports force and refuses invalid writes, nothing more |
 
 ## Recommended implementation sequence
