@@ -9,7 +9,9 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.apache.commons.logging.Log;
@@ -30,7 +32,8 @@ import org.jspecify.annotations.Nullable;
  * advisory file lock: it is released when the process ends, however it ends, so a crashed service leaves nothing to
  * clean up. Nothing here creates a directory: a root that does not exist yet holds nothing to lose, and is not locked
  * until a service starts on it once it exists. A root the service cannot write to has no writer to guard: no lock is
- * taken, and that is logged.
+ * taken, and that is logged. A root it can write to whose lock file it cannot open, or on a file system that refuses
+ * the lock, refuses the start: either would otherwise leave a writer unguarded.
  */
 public final class ConfigRootLock implements AutoCloseable {
 
@@ -41,6 +44,9 @@ public final class ConfigRootLock implements AutoCloseable {
 
     /** The locks this process holds, by root, with the number of contexts holding each. */
     private static final Map<Path, Held> HELD = new HashMap<>();
+
+    /** Channels that must stay open, as closing them would release a lock this process holds by another channel. */
+    private static final List<FileChannel> PARKED = new ArrayList<>();
 
     private final @Nullable Path root;
 
@@ -60,18 +66,27 @@ public final class ConfigRootLock implements AutoCloseable {
     }
 
     /**
-     * Takes the lock of a configuration root, or shares the one this process already holds.
+     * Takes the lock of a configuration root, or shares the one this process already holds. The root is identified by
+     * its real path, so two spellings of one root (a symbolic link, {@code /var} and {@code /private/var}) share one
+     * lock: a second channel on a file this process locks would release the lock when it closed.
      *
      * @param configRoot the configuration root
-     * @return the lock, to close when the service stops; it holds nothing for a root that does not exist or cannot be
-     *     written
-     * @throws StartupRefusal when another process holds the root's lock
+     * @return the lock, to close when the service stops; it holds nothing for a root that does not exist yet, or one
+     *     the service cannot write to
+     * @throws StartupRefusal when another process holds the root's lock; when the root can be written but its lock
+     *     file cannot be opened; or when the file system refuses to take the lock
      */
     public static ConfigRootLock acquire(ConfigRoot configRoot) {
-        Path directory = Objects.requireNonNull(configRoot, "configRoot").root();
-        if (!Files.isDirectory(directory)) {
+        Path spelled = Objects.requireNonNull(configRoot, "configRoot").root();
+        if (!Files.isDirectory(spelled)) {
             LOGGER.info("charter.config-root does not exist yet, so no writer lock is taken until the next start");
             return none();
+        }
+        Path directory;
+        try {
+            directory = spelled.toRealPath();
+        } catch (IOException e) {
+            throw new UncheckedIOException("charter.config-root could not be resolved", e);
         }
         synchronized (HELD) {
             Held held = HELD.get(directory);
@@ -84,17 +99,26 @@ public final class ConfigRootLock implements AutoCloseable {
                 channel =
                         FileChannel.open(directory.resolve(FILE), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
             } catch (IOException | UnsupportedOperationException | SecurityException e) {
-                LOGGER.info("charter.config-root cannot be written, so no writer lock is taken: " + e.getMessage());
+                if (Files.isWritable(directory)) {
+                    throw new StartupRefusal("charter.config-root can be written, but its lock file " + FILE
+                            + " cannot be opened for writing; give that file to the user the service runs as");
+                }
+                LOGGER.warn("charter.config-root cannot be written, so no writer lock is taken: " + e.getMessage());
                 return none();
             }
             FileLock lock;
             try {
                 lock = channel.tryLock();
             } catch (OverlappingFileLockException e) {
-                lock = null;
+                // Another channel of this process locks the file, outside this class: closing this one would release
+                // that lock, so the channel is kept open for the life of the process.
+                PARKED.add(channel);
+                throw new IllegalStateException(
+                        "The lock file of charter.config-root is already locked in this process", e);
             } catch (IOException e) {
                 closeQuietly(channel);
-                throw new UncheckedIOException("The writer lock of charter.config-root could not be taken", e);
+                throw new StartupRefusal("the file system of charter.config-root refuses the lock on " + FILE + " ("
+                        + e.getMessage() + "); give the service a root on a file system that supports file locks");
             }
             if (lock == null) {
                 closeQuietly(channel);
@@ -113,12 +137,12 @@ public final class ConfigRootLock implements AutoCloseable {
      * @return whether the lock is held
      */
     public boolean held() {
-        if (root == null || closed) {
+        if (root == null) {
             return false;
         }
         synchronized (HELD) {
             Held held = HELD.get(root);
-            return held != null && held.lock.isValid();
+            return !closed && held != null && held.lock.isValid();
         }
     }
 
