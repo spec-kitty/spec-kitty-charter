@@ -68,3 +68,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [Identifier collision (#704), 2026-12-12](/plans/engineering-notes/identifier-collision-c1-2026-12-12/) — ruling C-1:
   the collision is an incompatibility of composition, not a breach of a global identity guarantee, so registration
   keeps letting valid packs coexist and the fix belongs in the reads that compose every configured pack.
+- [Token reshape (#127), 2026-12-12](/plans/engineering-notes/token-reshape-c3-2026-12-12/) — ruling C-3: the proposed
+  scope of each of the 79 operations, the authentication scenarios a scoped bearer must meet, and who must change what.
+  A proposal; nothing is implemented.
