@@ -886,6 +886,73 @@ time rulings take.
 - The new journey scenario is the evidence of independent utility the steer asks for.
 - No mutation testing in the Mission (`charter.md`, "How work lands").
 
+## 15. What the Architect's rulings D1 to D4 mean for the machinery
+
+**The rulings** [approved direction, Architect, 2026-12-12; Wayfinder dispatch record
+`2026-12-12-architect-rulings-applicable-environment-semantics.md`]:
+
+- **D1.** Conditions may scope binding obligations. The rulings keep these distinct: applicable, inapplicable,
+  undetermined, authorized exception, and unauthorized circumvention. "Inapplicability is not an exemption."
+- **D2.** Established and operational information are combined, with no universal tighten-only rule. Refinement,
+  contradiction and unauthorized alteration stay distinct.
+- **D3.** Undetermined is preserved explicitly and is never silently discarded or assumed.
+- **D4.** Established adoption is separate from operational applicability. "Changing activities need not change the
+  activation."
+
+The rulings approve no schema, grammar, migration or API change. These rulings settle the decisions of §10.1 and
+§10.2.
+
+**The placement they imply** [interpretation]:
+
+| Layer | Answers | Machinery today | Under D1 to D4 |
+| --- | --- | --- | --- |
+| Adoption | What the established Charter holds in force | `InForceResolution`: selection, floor, locks, overrides, enhancers, bindings | Unchanged. It stays the adoption answer, and applicability does not feed back into it |
+| Operational applicability | Whether an adopted item pertains to *this* activity under *these* facts | Only the language filter, which sits **inside** adoption (`candidate()`, `InForceResolution.java:176-180`) | A pure evaluation **after** adoption: `Applicability.evaluate(conditions, facts)` gives applicable, inapplicable or undetermined (with the open facets). It applies to binding items too (D1) |
+| Facts | Established facts from the activation; operational facts from the request | `languages` on the document; profile-selection query parameters | Combined (D2). A contradiction is distinguished from a refinement, and how established facts are protected is left open |
+
+**What this settles** [interpretation]. The semantic risk raised for a post-pass (overrides, enhancers, floor
+satisfaction, walk-through) dissolves under D4. Those four are **adoption-level** and stay as they are; applicability
+only marks adopted items. The context walk keeps walking adopted nodes, and each item carries its applicability
+outcome.
+
+**Two consequences to resolve** [interpretation; for E1 and then the Architect]:
+
+1. **An inapplicable overrider still hides its target.** Override hiding is adoption-level. Suppose an organization
+   overrides a general directive with a Java-specific variant. In a COBOL activity the variant is inapplicable, yet
+   the general directive stays hidden, so nothing applies. The same holds for an enhancement whose enhancer does not
+   pertain. Options:
+   - (a) accept it, and report it: the overridden target is listed with "overridden by an item that does not
+     pertain";
+   - (b) evaluate applicability-aware overrides per request, which turns override hiding into an operational
+     question.
+
+   (a) keeps D4's separation. (b) blurs it.
+2. **The language filter sits in the adoption layer.** Under D4, language is operational. Keeping
+   `applies_to_languages` inside `candidate()` for rc.4 (E1's staging option B) is a known inconsistency. A
+   language-mismatched advisory item is *not adopted*, while a new-facet mismatch is *adopted but not pertaining*.
+   The inconsistency should be recorded as staged, with language moving to the operational layer later. It is
+   visible on the wire as `language_filtered` (not in force) versus the new applicability outcome (in force,
+   marked).
+
+**The distinctions of D1, against existing mechanisms** [observed / interpretation]:
+
+| D1 distinction | Existing carrier [observed] | Gap [interpretation] |
+| --- | --- | --- |
+| Applicable obligation | `required` or `locked`, in force | None, once the outcome is `applicable` |
+| Inapplicable obligation | None; failing floor and locked items are silently active (§13, P-b) | The outcome `inapplicable` on the item, never a removal |
+| Undetermined obligation | None | The outcome `undetermined`, with the open facets named (D3) |
+| Authorized exception | Overrides of `open` targets (layer level); denying a required item is refused `409` | No item-level exception with an authority and a reason. A future construct, kept apart from inapplicability |
+| Unauthorized circumvention | Locks; `409` on denying a required item; tighten-never-loosen mutability | Charter cannot judge intent. It can refuse a request that **contradicts an established fact** (D2), and it records what was stated |
+
+**Machinery-side preparation** [recommendation, nothing approved]:
+
+- the pure `Applicability` evaluation beside `InForceResolution`, not inside it;
+- a facts value combining the document's established facts with the request's operational facts, with a
+  contradiction check;
+- the per-item outcome carried through `EffectiveSet` and `EffectiveContext`;
+- property tests showing that adoption is unchanged by any request facts. That is D4 made testable: for every
+  activation and every pair of request facts, the in-force set is the same.
+
 ## Appendix: experiment script
 
 The script below reproduces X0 to X7. Change `S` to a scratch directory and pass the jar path as its argument.
