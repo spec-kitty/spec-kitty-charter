@@ -43,6 +43,7 @@ enum TacticBinding implements KindBinding<TacticDso, Tactic> {
         dso.steps().forEach(step -> builder.step(new TacticStep(step.title(), step.description(), step.examples())));
         dso.failureModes().forEach(builder::failureMode);
         dso.appliesToLanguages().forEach(builder::appliesToLanguage);
+        builder.guidance(dso.guidance());
         return builder.build();
     }
 
@@ -58,6 +59,7 @@ enum TacticBinding implements KindBinding<TacticDso, Tactic> {
                 tactic.purpose(),
                 tactic.notes(),
                 tactic.failureModes(),
-                tactic.appliesToLanguages());
+                tactic.appliesToLanguages(),
+                tactic.guidance());
     }
 }

@@ -6,6 +6,7 @@ import ai.speckitty.charter.kernel.domain.ConfigValue;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -47,6 +48,7 @@ public final class Styleguide implements CharterArtifact {
     private final Optional<String> qualityTest;
     private final Optional<ConfigValue> structuralLintConfig;
     private final List<String> appliesToLanguages;
+    private final Guidance guidance;
 
     /**
      * Reconstructs a styleguide from its parts; reachable only inside the domain package.
@@ -62,6 +64,7 @@ public final class Styleguide implements CharterArtifact {
      * @param qualityTest the quality test, when stated
      * @param structuralLintConfig the structural lint config tree, when stated
      * @param appliesToLanguages the applicable languages
+     * @param guidance where it pertains and how to weigh it (I-1)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
     Styleguide(
@@ -75,7 +78,9 @@ public final class Styleguide implements CharterArtifact {
             Optional<Map<String, String>> tooling,
             Optional<String> qualityTest,
             Optional<ConfigValue> structuralLintConfig,
-            List<String> appliesToLanguages) {
+            List<String> appliesToLanguages,
+            Guidance guidance) {
+        this.guidance = Objects.requireNonNull(guidance, "guidance");
         this.id = Objects.requireNonNull(id, "id");
         this.packId = Objects.requireNonNull(packId, "packId");
         this.schemaVersion = Objects.requireNonNull(schemaVersion, "schemaVersion");
@@ -211,6 +216,15 @@ public final class Styleguide implements CharterArtifact {
         return appliesToLanguages;
     }
 
+    /**
+     * Where the artifact pertains and how to weigh it (I-1): its applicability conditions and its considerations.
+     *
+     * @return its guidance; {@link Guidance#NONE} when it writes neither
+     */
+    public Guidance guidance() {
+        return guidance;
+    }
+
     /** Entity identity: equal when the identifier is equal, whatever the other fields hold. */
     @Override
     public boolean equals(@Nullable Object other) {
@@ -229,6 +243,7 @@ public final class Styleguide implements CharterArtifact {
 
     /** Fluent builder for a {@link Styleguide}; {@link #build()} validates. */
     public static final class Builder {
+        private Guidance guidance = Guidance.NONE;
         private @Nullable StyleguideIdentifier id;
         private @Nullable PackIdentifier packId;
         private @Nullable String schemaVersion;
@@ -390,6 +405,17 @@ public final class Styleguide implements CharterArtifact {
         }
 
         /**
+         * Sets where the artifact pertains and how to weigh it (I-1).
+         *
+         * @param value the guidance
+         * @return this builder
+         */
+        public Builder guidance(Guidance value) {
+            this.guidance = Objects.requireNonNull(value, "guidance");
+            return this;
+        }
+
+        /**
          * Builds the styleguide.
          *
          * @return the validated styleguide
@@ -408,7 +434,8 @@ public final class Styleguide implements CharterArtifact {
                     tooling,
                     qualityTest,
                     structuralLintConfig,
-                    appliesToLanguages);
+                    appliesToLanguages,
+                    guidance);
         }
     }
 }

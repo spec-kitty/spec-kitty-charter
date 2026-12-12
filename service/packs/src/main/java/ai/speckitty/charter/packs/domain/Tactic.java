@@ -5,6 +5,7 @@ import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +40,7 @@ public final class Tactic implements CharterArtifact {
     private final Optional<String> notes;
     private final List<String> failureModes;
     private final List<String> appliesToLanguages;
+    private final Guidance guidance;
 
     /**
      * Reconstructs a tactic from its parts; reachable only inside the domain package, for the adapter's use through
@@ -53,6 +55,7 @@ public final class Tactic implements CharterArtifact {
      * @param notes the notes, possibly empty
      * @param failureModes the failure modes, in authored order
      * @param appliesToLanguages the applicable languages, in authored order
+     * @param guidance where it pertains and how to weigh it (I-1)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
     Tactic(
@@ -64,7 +67,9 @@ public final class Tactic implements CharterArtifact {
             Optional<String> purpose,
             Optional<String> notes,
             List<String> failureModes,
-            List<String> appliesToLanguages) {
+            List<String> appliesToLanguages,
+            Guidance guidance) {
+        this.guidance = Objects.requireNonNull(guidance, "guidance");
         this.id = Objects.requireNonNull(id, "id");
         this.packId = Objects.requireNonNull(packId, "packId");
         this.schemaVersion = Objects.requireNonNull(schemaVersion, "schemaVersion");
@@ -189,6 +194,15 @@ public final class Tactic implements CharterArtifact {
         return appliesToLanguages;
     }
 
+    /**
+     * Where the artifact pertains and how to weigh it (I-1): its applicability conditions and its considerations.
+     *
+     * @return its guidance; {@link Guidance#NONE} when it writes neither
+     */
+    public Guidance guidance() {
+        return guidance;
+    }
+
     /** Entity identity: equal when the identifier is equal, whatever the other fields hold. */
     @Override
     public boolean equals(@Nullable Object other) {
@@ -207,6 +221,7 @@ public final class Tactic implements CharterArtifact {
 
     /** Fluent builder for a {@link Tactic}; {@link #build()} validates. */
     public static final class Builder {
+        private Guidance guidance = Guidance.NONE;
         private @Nullable TacticIdentifier id;
         private @Nullable PackIdentifier packId;
         private @Nullable String schemaVersion;
@@ -319,6 +334,17 @@ public final class Tactic implements CharterArtifact {
         }
 
         /**
+         * Sets where the artifact pertains and how to weigh it (I-1).
+         *
+         * @param value the guidance
+         * @return this builder
+         */
+        public Builder guidance(Guidance value) {
+            this.guidance = Objects.requireNonNull(value, "guidance");
+            return this;
+        }
+
+        /**
          * Builds the tactic.
          *
          * @return the validated tactic
@@ -335,7 +361,8 @@ public final class Tactic implements CharterArtifact {
                     purpose,
                     notes,
                     failureModes,
-                    appliesToLanguages);
+                    appliesToLanguages,
+                    guidance);
         }
     }
 }

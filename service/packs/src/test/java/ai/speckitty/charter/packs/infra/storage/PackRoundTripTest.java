@@ -12,6 +12,7 @@ import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackOverride;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.packs.domain.PackElementViolation;
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,7 +61,8 @@ class PackRoundTripTest {
             Optional.of("Prove that every field survives."),
             Optional.empty(),
             List.of("drifts silently", "drops a field"),
-            List.of());
+            List.of(),
+            Guidance.NONE);
 
     private static final TacticDso BETA = new TacticDso(
             BETA_ID,
@@ -70,7 +72,8 @@ class PackRoundTripTest {
             Optional.empty(),
             Optional.empty(),
             List.of(),
-            List.of());
+            List.of(),
+            Guidance.NONE);
 
     private static FilesystemPackStore storeOver(Path root) {
         return new FilesystemPackStore(root, new YamlSerializationStrategy());
@@ -139,7 +142,8 @@ class PackRoundTripTest {
                 readAlpha.purpose(),
                 readAlpha.notes(),
                 readAlpha.failureModes(),
-                readAlpha.appliesToLanguages());
+                readAlpha.appliesToLanguages(),
+                Guidance.NONE);
 
         assertThat(droppedField).isNotEqualTo(readAlpha);
         assertThat(readAlpha).isEqualTo(ALPHA);
@@ -181,7 +185,8 @@ class PackRoundTripTest {
                 alpha.purpose(),
                 alpha.notes(),
                 alpha.failureModes(),
-                alpha.appliesToLanguages());
+                alpha.appliesToLanguages(),
+                Guidance.NONE);
         FilesystemPackStore.PackRead withMutation = withTactics(
                 original.descriptor(),
                 tactics(original).stream()

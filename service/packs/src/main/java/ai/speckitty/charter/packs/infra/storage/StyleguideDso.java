@@ -1,6 +1,7 @@
 package ai.speckitty.charter.packs.infra.storage;
 
 import ai.speckitty.charter.kernel.domain.ConfigValue;
+import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.Optional;
  * @param qualityTest the {@code quality_test}, when stated
  * @param structuralLintConfig the {@code structural_lint_config} tree, when stated
  * @param appliesToLanguages the {@code applies_to_languages}, in authored order
+ * @param guidance the {@code applicability} and {@code considerations}
  */
 record StyleguideDso(
         String id,
@@ -34,11 +36,13 @@ record StyleguideDso(
         Optional<Map<String, String>> tooling,
         Optional<String> qualityTest,
         Optional<ConfigValue> structuralLintConfig,
-        List<String> appliesToLanguages) {
+        List<String> appliesToLanguages,
+        Guidance guidance) {
 
     /** Checks that the required fields are present and copies the collections. */
     StyleguideDso {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(guidance, "guidance");
         Objects.requireNonNull(schemaVersion, "schemaVersion");
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(scope, "scope");

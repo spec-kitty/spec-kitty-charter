@@ -33,12 +33,14 @@ enum DirectiveYaml implements YamlFormat<DirectiveDso> {
                 optional(root, "scope"),
                 strings(root, "integrity_rules"),
                 strings(root, "validation_criteria"),
-                strings(root, "explicit_allowances"));
+                strings(root, "explicit_allowances"),
+                GuidanceYaml.read(root),
+                GuidanceYaml.noneDeclared(root));
     }
 
     @Override
     public String write(DirectiveDso directive) {
-        return new YamlDumpEmitter()
+        YamlDumpEmitter emitter = new YamlDumpEmitter()
                 .scalar("id", directive.id())
                 .scalar("schema_version", directive.schemaVersion())
                 .scalar("title", directive.title())
@@ -47,7 +49,8 @@ enum DirectiveYaml implements YamlFormat<DirectiveDso> {
                 .scalar("scope", directive.scope())
                 .strings("integrity_rules", directive.integrityRules())
                 .strings("validation_criteria", directive.validationCriteria())
-                .strings("explicit_allowances", directive.explicitAllowances())
-                .dump();
+                .strings("explicit_allowances", directive.explicitAllowances());
+        GuidanceYaml.writeNoneDeclared(emitter, directive.noneDeclared());
+        return GuidanceYaml.write(emitter, directive.guidance()).dump();
     }
 }
