@@ -5,6 +5,7 @@ import ai.speckitty.charter.packs.domain.PackReading;
 import ai.speckitty.charter.packs.domain.ProfileEnhancementGateway;
 import ai.speckitty.charter.packs.infra.storage.AgentProfileEnhancements;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
+import ai.speckitty.charter.packs.infra.storage.ConfigRootLock;
 import ai.speckitty.charter.packs.infra.storage.DomainRepositoryService;
 import ai.speckitty.charter.packs.infra.storage.FileSystemPackInspector;
 import ai.speckitty.charter.packs.infra.storage.Locations;
@@ -16,6 +17,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.LazyInitializationExcludeFilter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
@@ -34,7 +36,8 @@ import org.springframework.core.env.Environment;
  * database-backed sibling would swap the {@link SerializationStrategy} bean, not the service.
  *
  * <p>A test replaces the root with a {@code @Primary} {@link ConfigRoot} of its own (the deployable's
- * {@code ConfigRootTestConfiguration}); the pack locations follow it. No bean here creates a directory.
+ * {@code ConfigRootTestConfiguration}); the pack locations follow it. No bean here creates a directory, except that the
+ * writer lock creates a configuration root that does not exist yet, to hold its lock file (#349).
  */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("ai.speckitty.charter.packs.infra.storage")
@@ -113,6 +116,31 @@ public class StorageConfiguration {
             throw new StartupRefusal("charter.config-root must name a directory; it names something else that exists");
         }
         return new ConfigRoot(root);
+    }
+
+    /**
+     * The one writer of the configuration root (#349): held from startup until the context closes, so a second service
+     * started on the same root refuses to start. Without a configured root there is nothing to guard.
+     *
+     * @param root the configuration root, the {@code @Primary} one when a test supplies its own
+     * @return the held lock; a lock that holds nothing when no root is configured or the root cannot be written
+     * @throws StartupRefusal when another charter service holds the root
+     */
+    @Bean(destroyMethod = "close")
+    ConfigRootLock configRootLock(ObjectProvider<ConfigRoot> root) {
+        ConfigRoot configured = root.getIfAvailable();
+        return configured == null ? ConfigRootLock.none() : ConfigRootLock.acquire(configured);
+    }
+
+    /**
+     * Keeps the writer lock eager when {@code spring.main.lazy-initialization} is set, so no setting can start a second
+     * writer.
+     *
+     * @return the filter that excludes the lock from lazy initialization
+     */
+    @Bean
+    static LazyInitializationExcludeFilter configRootLockIsEager() {
+        return LazyInitializationExcludeFilter.forBeanTypes(ConfigRootLock.class);
     }
 
     /**
