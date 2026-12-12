@@ -31,6 +31,7 @@ get:
   - Activation
   parameters:
   - $ref: ../parameters/IfNoneMatch.yaml
+  - $ref: ../parameters/EnvQuery.yaml
   - $ref: ../parameters/EffectiveKindQuery.yaml
   - $ref: ../parameters/EffectiveStateQuery.yaml
   - $ref: ../../_shared/parameters/PageSize.yaml
@@ -64,6 +65,8 @@ get:
       $ref: ../responses/Forbidden.yaml
     '404':
       $ref: ../responses/UnknownActivation.yaml
+    '422':
+      $ref: ../responses/EnvironmentInvalid.yaml
     '500':
       $ref: ../responses/OfferingUnreadable.yaml
     default:

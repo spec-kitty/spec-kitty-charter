@@ -4,6 +4,7 @@ import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -16,6 +17,8 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Summary;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.DenyNotApplied;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
+import ai.speckitty.charter.activations.domain.EnvironmentMarking;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
@@ -23,6 +26,7 @@ import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceQuery;
 import ai.speckitty.charter.activations.domain.NodeRef;
 import ai.speckitty.charter.activations.domain.ProfileResolution;
+import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
@@ -33,12 +37,16 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.TermHolder;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.transport.EntityTags;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.SortedSet;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -113,7 +121,12 @@ public class EffectiveReadService {
      * @param pageSize the page size
      * @param after where the page continues
      */
-    public record PageQuery(Optional<ArtifactKind> kind, Optional<State> state, int pageSize, Optional<After> after) {}
+    public record PageQuery(
+            Optional<ArtifactKind> kind,
+            Optional<State> state,
+            int pageSize,
+            Optional<After> after,
+            EnvironmentLens lens) {}
 
     /**
      * An activation as {@code getActivation} answers it.
@@ -141,7 +154,8 @@ public class EffectiveReadService {
             Summary summary,
             List<EffectiveArtifact> items,
             Optional<After> next,
-            PageQuery query) {}
+            PageQuery query,
+            EnvironmentMarking marking) {}
 
     /**
      * The skipped report of an activation.
@@ -181,6 +195,8 @@ public class EffectiveReadService {
      *     empty when the effective set does not list the mission type or no version at either place declares the step
      * @param missionTypeInForce whether the activation puts the mission type in force, so that the effective prompt of
      *     the action answers (FR-007: the context links it only then)
+     * @param marking the marking of the in-force items in the read's environment (I-1)
+     * @param considerations whether the read asks {@code include=considerations}
      */
     public record ContextRead(
             StoredActivation stored,
@@ -189,7 +205,9 @@ public class EffectiveReadService {
             EffectiveTag.ContextQuery query,
             EffectiveContext context,
             Optional<String> stepPack,
-            boolean missionTypeInForce) {
+            boolean missionTypeInForce,
+            EnvironmentMarking marking,
+            boolean considerations) {
 
         /**
          * Checks the fields.
@@ -201,9 +219,12 @@ public class EffectiveReadService {
          * @param context what the action's step names
          * @param stepPack the pack of the step's place
          * @param missionTypeInForce whether the activation puts the mission type in force
+         * @param marking the marking
+         * @param considerations whether considerations are asked
          */
         public ContextRead {
             Objects.requireNonNull(stepPack, "stepPack");
+            Objects.requireNonNull(marking, "marking");
         }
 
         /**
@@ -221,7 +242,16 @@ public class EffectiveReadService {
                 String governanceFingerprint,
                 EffectiveTag.ContextQuery query,
                 EffectiveContext context) {
-            this(stored, sourceFingerprint, governanceFingerprint, query, context, Optional.empty(), false);
+            this(
+                    stored,
+                    sourceFingerprint,
+                    governanceFingerprint,
+                    query,
+                    context,
+                    Optional.empty(),
+                    false,
+                    new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
+                    false);
         }
     }
 
@@ -514,6 +544,7 @@ public class EffectiveReadService {
         StoredActivation stored = found(id);
         PacksSession session = open(stored);
         ClosureSnapshot closure = session.snapshot();
+        SortedMap<String, SortedSet<String>> requested = query.lens().resolve(closure.facets());
         String setTag = EffectiveTag.artifacts(
                         stored.revision(),
                         closure,
@@ -526,13 +557,15 @@ public class EffectiveReadService {
                         stored.revision(),
                         closure,
                         new EffectiveTag.Query(
-                                query.state(), query.kind(), query.after().map(After::cursor), query.pageSize()))
+                                query.state(), query.kind(), query.after().map(After::cursor), query.pageSize()),
+                        EnvironmentLens.normalized(requested, query.lens().considerations()))
                 .token();
         if (EntityTags.noneMatch(ifNoneMatch, etag)) {
             return new Read.NotModified<>(etag);
         }
         EffectiveSet set = effectiveSet(stored, session);
-        return new Read.Found<>(pageOf(stored, closure, set, query, setTag), etag);
+        EnvironmentMarking marking = marking(stored, session, set, requested);
+        return new Read.Found<>(pageOf(stored, closure, set, query, setTag, marking), etag);
     }
 
     /**
@@ -592,12 +625,15 @@ public class EffectiveReadService {
      *     {@link #activation} does
      */
     public Read<ContextRead> actionContext(
-            ActivationId id, EffectiveTag.ContextQuery query, @Nullable String ifNoneMatch) {
+            ActivationId id, EffectiveTag.ContextQuery query, EnvironmentLens lens, @Nullable String ifNoneMatch) {
         StoredActivation stored = found(id);
         PacksSession session = open(stored);
         ClosureSnapshot closure = session.snapshot();
         session.requireAction(query.missionType(), query.action());
-        String etag = EffectiveTag.context(stored.revision(), closure, query).token();
+        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
+        String etag = EffectiveTag.context(
+                        stored.revision(), closure, query, EnvironmentLens.normalized(requested, lens.considerations()))
+                .token();
         if (EntityTags.noneMatch(ifNoneMatch, etag)) {
             return new Read.NotModified<>(etag);
         }
@@ -623,7 +659,9 @@ public class EffectiveReadService {
                         context,
                         listed.flatMap(artifact -> session.stepPlace(query.missionType(), query.action())),
                         listed.filter(artifact -> artifact.state() == State.ACTIVE)
-                                .isPresent()),
+                                .isPresent(),
+                        marking(stored, session, set, requested),
+                        lens.considerations()),
                 etag);
     }
 
@@ -857,13 +895,18 @@ public class EffectiveReadService {
      *     its literal read, or as {@link #artifact(ActivationId, ArtifactKind, String, int, String)} does
      */
     public Read<EffectiveArtifactAnswer> artifact(
-            ActivationId id, String kindToken, String artifactId, int depth, @Nullable String ifNoneMatch) {
+            ActivationId id,
+            String kindToken,
+            String artifactId,
+            int depth,
+            EnvironmentLens lens,
+            @Nullable String ifNoneMatch) {
         StoredActivation stored = found(id);
         ArtifactKind kind = ArtifactKind.fromToken(kindToken)
                 .filter(packs.listedKinds()::contains)
                 .orElseThrow(() -> notServed(kindToken));
         requireActivatable(id, kind, artifactId);
-        return artifactOf(stored, kind, artifactId, depth, ifNoneMatch, EffectiveTag.Read.ARTIFACT);
+        return artifactOf(stored, kind, artifactId, depth, lens, ifNoneMatch, EffectiveTag.Read.ARTIFACT);
     }
 
     /**
@@ -907,7 +950,7 @@ public class EffectiveReadService {
             case ROUTING_CATALOG -> EffectiveTag.Read.ROUTING_CATALOG;
             default -> EffectiveTag.Read.ARTIFACT;
         };
-        return artifactOf(stored, kind, artifactId, depth, ifNoneMatch, route);
+        return artifactOf(stored, kind, artifactId, depth, EnvironmentLens.NONE, ifNoneMatch, route);
     }
 
     /**
@@ -1191,11 +1234,13 @@ public class EffectiveReadService {
             ArtifactKind kind,
             String artifactId,
             int depth,
+            EnvironmentLens lens,
             @Nullable String ifNoneMatch,
             EffectiveTag.Read route) {
         boolean profileRoute = route == EffectiveTag.Read.PROFILE;
         PacksSession session = open(stored);
         ClosureSnapshot closure = session.snapshot();
+        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
         ArtifactRef ref = new ArtifactRef(kind, artifactId);
         MergedSnapshot merged = session.merged();
         if (!merged.winners().containsKey(ref)) {
@@ -1204,7 +1249,12 @@ public class EffectiveReadService {
         EffectiveTag.ArtifactQuery asked = new EffectiveTag.ArtifactQuery(kind, artifactId, depth);
         EffectiveTag tag = switch (route) {
             case PROFILE -> EffectiveTag.profile(stored.revision(), closure, asked);
-            case ARTIFACT -> EffectiveTag.artifact(stored.revision(), closure, asked);
+            case ARTIFACT ->
+                EffectiveTag.artifact(
+                        stored.revision(),
+                        closure,
+                        asked,
+                        EnvironmentLens.normalized(requested, lens.considerations()));
             default -> EffectiveTag.winner(route, stored.revision(), closure, asked);
         };
         String etag = tag.token();
@@ -1215,7 +1265,26 @@ public class EffectiveReadService {
         EffectiveArtifactRead read = session.effectiveArtifact(kind, artifactId, depth, query)
                 .orElseThrow(() -> new IllegalStateException(
                         "The merged closure holds " + ref.urn() + ", and the session read no winner of it."));
-        return new Read.Found<>(answerOf(stored, session, merged, ref, query, read, profileRoute), etag);
+        EffectiveArtifactAnswer answer = answerOf(stored, session, merged, ref, query, read, profileRoute);
+        Optional<Applicability> mark = answer.winner().state() == State.ACTIVE
+                ? Optional.of(session.conditions(ref, answer.winner().packId()))
+                        .filter(conditions -> !conditions.isEmpty())
+                        .map(conditions -> Applicability.evaluate(
+                                conditions,
+                                StatedEnvironment.of(stored.document().facts(), requested, closure.facets()),
+                                closure.facets()))
+                : Optional.empty();
+        return new Read.Found<>(
+                new EffectiveArtifactAnswer(
+                        answer.stored(),
+                        answer.sourceFingerprint(),
+                        answer.governanceFingerprint(),
+                        answer.winner(),
+                        answer.artifact(),
+                        answer.governance(),
+                        mark,
+                        lens.considerations()),
+                etag);
     }
 
     /**
@@ -1300,7 +1369,9 @@ public class EffectiveReadService {
                 inSet(byRef, ref),
                 resolution.map(ProfileResolution::profile).orElse(read.artifact()),
                 resolution.flatMap(
-                        resolved -> read.governance().map(governance -> governed(governance, resolved, byRef, set))));
+                        resolved -> read.governance().map(governance -> governed(governance, resolved, byRef, set))),
+                Optional.empty(),
+                false);
     }
 
     /**
@@ -1358,9 +1429,37 @@ public class EffectiveReadService {
         return new CharterRefusal(RefusalCode.KIND_NOT_FOUND, "The service serves no artifact kind " + kindToken + ".");
     }
 
+    /**
+     * The marking of a read (I-1): the in-force items, each with the conditions its winner writes, evaluated in the
+     * environment the activation establishes and the request states. It runs after the set is resolved and never
+     * changes it (D4).
+     */
+    private static EnvironmentMarking marking(
+            StoredActivation stored,
+            PacksSession session,
+            EffectiveSet set,
+            Map<String, ? extends Collection<String>> requested) {
+        ClosureSnapshot closure = session.snapshot();
+        StatedEnvironment environment = StatedEnvironment.of(stored.document().facts(), requested, closure.facets());
+        Map<ArtifactRef, String> holders = new LinkedHashMap<>();
+        set.artifacts().stream()
+                .filter(item -> item.state() == State.ACTIVE)
+                .forEach(item -> holders.put(item.ref(), item.packId()));
+        return EnvironmentMarking.of(
+                List.copyOf(holders.keySet()),
+                ref -> session.conditions(ref, Objects.requireNonNull(holders.get(ref), "holder")),
+                environment,
+                closure.facets());
+    }
+
     /** The page of the set the query asks for: filtered, strictly after the cursor's position, at most a page size. */
     private static Page pageOf(
-            StoredActivation stored, ClosureSnapshot closure, EffectiveSet set, PageQuery query, String setTag) {
+            StoredActivation stored,
+            ClosureSnapshot closure,
+            EffectiveSet set,
+            PageQuery query,
+            String setTag,
+            EnvironmentMarking marking) {
         Predicate<EffectiveArtifact> kind =
                 item -> query.kind().map(wanted -> item.kind() == wanted).orElse(true);
         Predicate<EffectiveArtifact> state =
@@ -1378,7 +1477,15 @@ public class EffectiveReadService {
         Optional<After> next = matching.size() > items.size()
                 ? Optional.of(new After(items.getLast().ref(), setTag, ""))
                 : Optional.empty();
-        return new Page(stored, closure.fingerprint(), closure.closureFingerprint(), set.summary(), items, next, query);
+        return new Page(
+                stored,
+                closure.fingerprint(),
+                closure.closureFingerprint(),
+                set.summary(),
+                items,
+                next,
+                query,
+                marking);
     }
 
     /** The effective set of the stored document: the merge and the in-force resolution, asked once of the session. */

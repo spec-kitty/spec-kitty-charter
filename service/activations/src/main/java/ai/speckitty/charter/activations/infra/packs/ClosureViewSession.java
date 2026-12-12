@@ -4,6 +4,7 @@ import ai.speckitty.charter.activations.application.EffectiveHeldWinner;
 import ai.speckitty.charter.activations.application.PacksSession;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActionContext;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -46,6 +47,8 @@ import ai.speckitty.charter.packs.domain.InForceStates;
 import ai.speckitty.charter.packs.domain.LayerOverride;
 import ai.speckitty.charter.packs.domain.MergedClosure;
 import ai.speckitty.charter.packs.domain.StepHolding;
+import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
+import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -326,6 +329,29 @@ final class ClosureViewSession implements PacksSession {
 
     private static List<String> values(List<PackIdentifier> packs) {
         return packs.stream().map(PackIdentifier::value).toList();
+    }
+
+    /**
+     * The winner's conditions as its holding pack writes them, each facet resolved in that pack
+     * ({@link FacetCatalog#resolveInContent}).
+     */
+    @Override
+    public List<Applicability.Condition> conditions(ArtifactRef artifact, String packId) {
+        PackIdentifier holder = new PackIdentifier(packId);
+        FacetCatalog catalog = view.facetCatalog();
+        List<Applicability.Condition> out = new ArrayList<>();
+        for (ApplicabilityCondition condition :
+                view.conditionsOf(holder, Urn.parse(artifact.urn()).orElseThrow())) {
+            if (catalog.resolveInContent(holder, condition.facet()) instanceof FacetCatalog.Resolution.Found found) {
+                out.add(new Applicability.Condition(
+                        found.id().qualified(),
+                        condition.mode() == ApplicabilityCondition.Mode.ANY_OF
+                                ? Applicability.Mode.ANY_OF
+                                : Applicability.Mode.NONE_OF,
+                        condition.values()));
+            }
+        }
+        return out;
     }
 
     /** The step's place by the packs slice's one rule ({@link ClosureView#stepPlace}). */

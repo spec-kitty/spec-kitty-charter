@@ -12,6 +12,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.ActivationApi;
 import ai.speckitty.charter.api.model.Activation;
@@ -196,12 +197,19 @@ public class ActivationController implements ActivationApi {
 
     @Override
     public ResponseEntity<EffectiveActionContext> getEffectiveActionContext(
-            String activationId, String missionType, String action, @Nullable String ifNoneMatch, Integer depth) {
+            String activationId,
+            String missionType,
+            String action,
+            @Nullable String ifNoneMatch,
+            @Nullable List<String> env,
+            @Nullable String include,
+            Integer depth) {
         boolean depthGiven = queryParamGiven("depth");
         return verified(
                 effective.actionContext(
                         new ActivationId(activationId),
                         new EffectiveTag.ContextQuery(missionType, action, depth),
+                        lens(env, include),
                         ifNoneMatch),
                 EffectiveReadService.ContextRead::sourceFingerprint,
                 read -> reads.toContext(read, depthGiven));
@@ -209,10 +217,17 @@ public class ActivationController implements ActivationApi {
 
     @Override
     public ResponseEntity<EffectiveArtifactRead> getEffectiveArtifact(
-            String activationId, String kind, String artifactId, @Nullable String ifNoneMatch, Integer depth) {
+            String activationId,
+            String kind,
+            String artifactId,
+            @Nullable String ifNoneMatch,
+            @Nullable List<String> env,
+            @Nullable String include,
+            Integer depth) {
         OptionalInt given = queryParamGiven("depth") ? OptionalInt.of(depth) : OptionalInt.empty();
         return verified(
-                effective.artifact(new ActivationId(activationId), kind, artifactId, depth, ifNoneMatch),
+                effective.artifact(
+                        new ActivationId(activationId), kind, artifactId, depth, lens(env, include), ifNoneMatch),
                 EffectiveArtifactAnswer::sourceFingerprint,
                 answer -> artifacts.toRead(answer, given));
     }
@@ -245,6 +260,7 @@ public class ActivationController implements ActivationApi {
     public ResponseEntity<EffectiveArtifactList> listEffectiveArtifacts(
             String activationId,
             @Nullable String ifNoneMatch,
+            @Nullable List<String> env,
             @Nullable String kind,
             @Nullable String state,
             Integer pageSize,
@@ -253,7 +269,8 @@ public class ActivationController implements ActivationApi {
                 Optional.ofNullable(kind).map(ActivationController::kindFilter),
                 Optional.ofNullable(state).map(ActivationController::stateFilter),
                 pageSize,
-                Optional.ofNullable(pageCursor).map(EffectiveCursor::decode));
+                Optional.ofNullable(pageCursor).map(EffectiveCursor::decode),
+                lens(env, null));
         try {
             return verified(
                     effective.list(new ActivationId(activationId), query, ifNoneMatch),
@@ -266,6 +283,11 @@ public class ActivationController implements ActivationApi {
                     Objects.requireNonNull(pageCursor, "pageCursor"),
                     "which belongs to another set of effective artifacts; read the first page again");
         }
+    }
+
+    /** The lens of a read's {@code env} and {@code include}, which the contract's patterns have checked. */
+    private static EnvironmentLens lens(@Nullable List<String> env, @Nullable String include) {
+        return EnvironmentLens.of(env == null ? List.of() : env, "considerations".equals(include));
     }
 
     @Override

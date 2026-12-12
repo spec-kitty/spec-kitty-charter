@@ -13,6 +13,8 @@ required:
 - governanceFingerprint
 - summary
 - items
+- environment
+- inapplicable
 - pageInfo
 - _links
 properties:
@@ -57,6 +59,29 @@ properties:
     description: The artifacts of this page.
     x-derived:
       rule: The effective set of the merged closure, filtered by kind and state and paged by (kind, id).
+      inputs:
+      - schemas/ActivationConfig.yaml
+  environment:
+    type: array
+    description: >-
+      Every fact of the environment the read is answered in (I-1, D2): the activation's established facts and the
+      request's env, each with its origin and classification, by facet, the established one first. Empty when neither
+      states anything.
+    items:
+      $ref: EnvironmentFact.yaml
+    x-derived:
+      rule: The activation's environment.facts, re-resolved against the closure, and the request's env, classified.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  inapplicable:
+    type: array
+    description: >-
+      The index of the in-force items of the whole set, every page alike, that the read marks inapplicable, in the
+      set's order. They stay in items with their state: inapplicable never means out of force (D4).
+    items:
+      $ref: InapplicableItem.yaml
+    x-derived:
+      rule: The in-force items whose applicability outcome is inapplicable in the read's environment.
       inputs:
       - schemas/ActivationConfig.yaml
   pageInfo:

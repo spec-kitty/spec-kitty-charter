@@ -1,0 +1,41 @@
+title: EnvironmentFact
+description: >-
+  One fact of the environment a read is answered in (I-1, D2): established by the activation or stated by the request,
+  with how it stands. A request fact is a supplement (nothing is established for its facet), a refinement (within what
+  is established) or a contradiction (against it; both facts are listed and the facet is undetermined). An established
+  fact the closure no longer declares is unresolved and treated as unstated.
+type: object
+additionalProperties: false
+required: [facet, values, origin, classification]
+properties:
+  facet:
+    type: string
+    description: The facet, <pack>::<id>; as stored when unresolved.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/StatedEnvironment.java
+      symbol: StatedEnvironment.Fact.facet
+  values:
+    type: array
+    description: The values, sorted by code point.
+    items:
+      type: string
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/StatedEnvironment.java
+      symbol: StatedEnvironment.Fact.values
+  origin:
+    type: string
+    enum: [established, request]
+    description: Where the fact comes from.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/StatedEnvironment.java
+      symbol: StatedEnvironment.Origin
+  classification:
+    type: string
+    enum: [established, supplement, refinement, contradiction, unresolved]
+    description: How the fact stands against the others for its facet.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/StatedEnvironment.java
+      symbol: StatedEnvironment.Classification
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/StatedEnvironment.java
+  symbol: StatedEnvironment.Fact
