@@ -4,6 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.Consideration;
+import ai.speckitty.charter.kernel.domain.guidance.Considerations;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.activations.application.EffectiveReadService.After;
 import ai.speckitty.charter.activations.application.EffectiveReadService.ContextRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.GraphRead;
@@ -564,7 +570,7 @@ class EffectiveReadMapperTest {
                 Optional.of("proj"),
                 false,
                 new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
-                false);
+                Map.of());
 
         EffectiveActionContext wire = missions.toContext(held, false);
 
@@ -750,7 +756,7 @@ class EffectiveReadMapperTest {
                 Optional.of("proj"),
                 true,
                 new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
-                false);
+                Map.of());
         ContextRead notInForce = new ContextRead(
                 stored,
                 "sha256:source",
@@ -760,7 +766,7 @@ class EffectiveReadMapperTest {
                 Optional.of("proj"),
                 false,
                 new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
-                false);
+                Map.of());
 
         assertThat(missions.toContext(inForce, false).getLinks())
                 .containsOnlyKeys("self", "effective-artifact", "artifact", "prompt", "profile-selection");
@@ -845,6 +851,93 @@ class EffectiveReadMapperTest {
         assertThat(wire.getSlots()).isEmpty();
         assertThat(wire.getDiagnostics()).isEmpty();
         assertThat(wire.getLinks()).containsOnlyKeys("self", "effective-context");
+    }
+
+    @Test
+    void aContextReadThatAsksConsiderationsServesEachGuidedItemsConsiderationsAndAllowances() {
+        EffectiveContext context = new EffectiveContext(
+                List.of(new EffectiveContext.Item(item(A, List.of(), Optional.empty()), AppliesThrough.ACTION)),
+                List.of(),
+                List.of(),
+                EffectiveSkippedReport.empty());
+        Guidance guidance = new Guidance(
+                List.of(),
+                new Considerations(Map.of(
+                        Considerations.Section.IMPORTANCE,
+                        List.of(new Consideration(
+                                "Why it matters.",
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                List.of(),
+                                Optional.empty())))));
+        CharterArtifact entity = new GuidedArtifact(guidance, new Allowances.Specified(List.of("a hotfix")));
+        ContextRead plain = contextRead(context);
+        ContextRead asked = new ContextRead(
+                plain.stored(),
+                plain.sourceFingerprint(),
+                plain.governanceFingerprint(),
+                plain.query(),
+                plain.context(),
+                plain.stepPack(),
+                plain.missionTypeInForce(),
+                plain.marking(),
+                Map.of(A, entity));
+
+        var served = mapper.toContext(asked, false).getArtifacts().getFirst();
+        var unasked = mapper.toContext(plain, false).getArtifacts().getFirst();
+
+        assertThat(served.getConsiderations()).isNotNull();
+        assertThat(served.getConsiderations().getImportance())
+                .extracting(ai.speckitty.charter.api.model.Consideration::getText)
+                .containsExactly("Why it matters.");
+        assertThat(served.getExplicitAllowances()).isNotNull();
+        assertThat(unasked.getConsiderations()).isNull();
+        assertThat(unasked.getExplicitAllowances()).isNull();
+    }
+
+    /** An artifact that writes the given guidance and allowances, and nothing else the mapper reads. */
+    private record GuidedArtifact(Guidance guidance, Allowances allowances) implements CharterArtifact {
+
+        @Override
+        public ArtifactKind kind() {
+            return ArtifactKind.DIRECTIVE;
+        }
+
+        @Override
+        public PackIdentifier packId() {
+            return new PackIdentifier("org");
+        }
+
+        @Override
+        public String localId() {
+            return "A";
+        }
+
+        @Override
+        public Optional<String> schemaVersion() {
+            return Optional.empty();
+        }
+
+        @Override
+        public String label() {
+            return "A";
+        }
+
+        @Override
+        public Optional<String> description() {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Guidance> writtenGuidance() {
+            return Optional.of(guidance);
+        }
+
+        @Override
+        public Optional<Allowances> writtenAllowances() {
+            return Optional.of(allowances);
+        }
     }
 
     private ContextRead contextRead(EffectiveContext context) {

@@ -123,14 +123,14 @@ public record PackCompositionFacts(
     }
 
     /**
-     * The applicability conditions an artifact writes: those of a tactic, directive, styleguide, toolguide or procedure;
-     * an agent profile's are the profiles slice's ({@code AgentProfile}), and every other kind writes none.
+     * The applicability conditions an artifact writes ({@link CharterArtifact#writtenApplicability}): those of a tactic,
+     * directive, styleguide, toolguide, procedure or agent profile; every other kind writes none.
      *
      * @param artifact the artifact
      * @return its conditions, in authored order
      */
     public static List<ApplicabilityCondition> conditionsOf(CharterArtifact artifact) {
-        return guidanceOf(artifact).map(Guidance::applicability).orElse(List.of());
+        return artifact.writtenApplicability();
     }
 
     /**

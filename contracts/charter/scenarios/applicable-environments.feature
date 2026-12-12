@@ -49,10 +49,34 @@ Feature: An effective read marks what applies in the environment it is asked in,
     And the field at "/inapplicable" holds exactly 1 item
     And the field at "/inapplicable/0/kind" is "tactic"
     And the field at "/inapplicable/0/artifactId" is "adversarial-qa-handoff"
+    When I GET "/activations/a-1/artifacts?kind=tactic&state=active&env=language:shell"
+    Then the response status is 200
+    And the field at "/inapplicable" holds exactly 1 item
+    And the field at "/inapplicable/0/artifactId" is "adversarial-qa-handoff"
     When I GET "/activations/a-1/artifacts?kind=tactic&state=active"
     Then the response status is 200
     And the field at "/inapplicable" holds exactly 0 items
     And the field at "/environment" holds exactly 0 items
+
+  Scenario: an activation's established facts are part of every read's environment, and a request refines them
+    Given the activation "a-2" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "built-in"}], "selected": {"tactic": ["adversarial-qa-handoff"]}, "environment": {"facts": [{"facet": "language", "values": ["java"]}]}}
+      """
+    When I GET "/activations/a-2/artifacts/tactic/adversarial-qa-handoff"
+    Then the response status is 200
+    And the field at "/applicability/outcome" is "undetermined"
+    And the field at "/applicability/open" holds exactly 1 item
+    And the field at "/applicability/open/0/facet" is "built-in::activity"
+    When I GET "/activations/a-2/artifacts?kind=tactic&env=activity:review"
+    Then the response status is 200
+    And the field at "/environment" holds exactly 2 items
+    And the field at "/environment/0/facet" is "built-in::activity"
+    And the field at "/environment/0/origin" is "request"
+    And the field at "/environment/1/facet" is "built-in::language"
+    And the field at "/environment/1/origin" is "established"
+    And the field at "/environment/1/classification" is "established"
+    And the field at "/inapplicable" holds exactly 0 items
 
   Scenario: a statement the closure cannot resolve is refused on the list, the item and the action context
     When I GET "/activations/a-1/artifacts?env=nowhere:x"
@@ -63,6 +87,12 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Then the response status is 422
     And the problem code is "validation_failed"
     And the field at "/violations/0/code" is "environment_value_unknown"
+    When I GET "/activations/a-1/artifacts/tactic/adversarial-qa-handoff?env=activity:analysis,review"
+    Then the response status is 422
+    And the problem code is "validation_failed"
+    And the field at "/violations/0/code" is "environment_value_cardinality"
+    When I GET "/activations/a-1/artifacts/tactic/nowhere?env=nowhere:x"
+    Then the response status is 404
     When I GET "/activations/a-1/mission-types/software-dev/actions/specify/context?env=nowhere:x"
     Then the response status is 422
     And the problem code is "validation_failed"

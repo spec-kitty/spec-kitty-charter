@@ -75,6 +75,14 @@ public class EffectiveReadService {
     /** The page size part of the tag of a set: a set has no page size. */
     private static final int WHOLE_SET = 0;
 
+    /** The kinds that write guidance (I-1): considerations, and a directive's allowances. */
+    private static final Set<ArtifactKind> GUIDED_KINDS = Set.of(
+            ArtifactKind.TACTIC,
+            ArtifactKind.DIRECTIVE,
+            ArtifactKind.STYLEGUIDE,
+            ArtifactKind.TOOLGUIDE,
+            ArtifactKind.PROCEDURE);
+
     /** A profile that declares no model and no effort: what any other artifact gives the recommendation. */
     private static final ModelBearer NO_MODEL = new ModelBearer() {
         @Override
@@ -196,7 +204,8 @@ public class EffectiveReadService {
      * @param missionTypeInForce whether the activation puts the mission type in force, so that the effective prompt of
      *     the action answers (FR-007: the context links it only then)
      * @param marking the marking of the in-force items in the read's environment (I-1)
-     * @param considerations whether the read asks {@code include=considerations}
+     * @param guided when the read asks {@code include=considerations}, the winning entity of each listed item of a kind
+     *     that writes guidance, whose considerations and allowances the answer serves; empty otherwise
      */
     public record ContextRead(
             StoredActivation stored,
@@ -207,7 +216,7 @@ public class EffectiveReadService {
             Optional<String> stepPack,
             boolean missionTypeInForce,
             EnvironmentMarking marking,
-            boolean considerations) {
+            Map<ArtifactRef, CharterArtifact> guided) {
 
         /**
          * Checks the fields.
@@ -220,11 +229,12 @@ public class EffectiveReadService {
          * @param stepPack the pack of the step's place
          * @param missionTypeInForce whether the activation puts the mission type in force
          * @param marking the marking
-         * @param considerations whether considerations are asked
+         * @param guided the listed items' entities, when considerations are asked
          */
         public ContextRead {
             Objects.requireNonNull(stepPack, "stepPack");
             Objects.requireNonNull(marking, "marking");
+            guided = Map.copyOf(guided);
         }
 
         /**
@@ -251,7 +261,7 @@ public class EffectiveReadService {
                     Optional.empty(),
                     false,
                     new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
-                    false);
+                    Map.of());
         }
     }
 
@@ -661,7 +671,7 @@ public class EffectiveReadService {
                         listed.filter(artifact -> artifact.state() == State.ACTIVE)
                                 .isPresent(),
                         marking(stored, session, set, requested),
-                        lens.considerations()),
+                        lens.considerations() ? guided(session, context, stored) : Map.of()),
                 etag);
     }
 
@@ -1240,12 +1250,12 @@ public class EffectiveReadService {
         boolean profileRoute = route == EffectiveTag.Read.PROFILE;
         PacksSession session = open(stored);
         ClosureSnapshot closure = session.snapshot();
-        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
         ArtifactRef ref = new ArtifactRef(kind, artifactId);
         MergedSnapshot merged = session.merged();
         if (!merged.winners().containsKey(ref)) {
             throw notHeld(kind, artifactId);
         }
+        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
         EffectiveTag.ArtifactQuery asked = new EffectiveTag.ArtifactQuery(kind, artifactId, depth);
         EffectiveTag tag = switch (route) {
             case PROFILE -> EffectiveTag.profile(stored.revision(), closure, asked);
@@ -1450,6 +1460,24 @@ public class EffectiveReadService {
                 ref -> session.conditions(ref, Objects.requireNonNull(holders.get(ref), "holder")),
                 environment,
                 closure.facets());
+    }
+
+    /**
+     * The winning entity of each item a context lists, of a kind that writes guidance, for a read that asks
+     * {@code include=considerations}: one session read per such item, and none for a read that does not ask.
+     */
+    private static Map<ArtifactRef, CharterArtifact> guided(
+            PacksSession session, EffectiveContext context, StoredActivation stored) {
+        InForceQuery query = EffectiveSet.queryOf(stored.document());
+        Map<ArtifactRef, CharterArtifact> guided = new LinkedHashMap<>();
+        for (EffectiveContext.Item item : context.artifacts()) {
+            ArtifactRef ref = item.artifact().ref();
+            if (GUIDED_KINDS.contains(ref.kind())) {
+                session.effectiveArtifact(ref.kind(), ref.id(), 1, query)
+                        .ifPresent(read -> guided.put(ref, read.artifact()));
+            }
+        }
+        return guided;
     }
 
     /** The page of the set the query asks for: filtered, strictly after the cursor's position, at most a page size. */

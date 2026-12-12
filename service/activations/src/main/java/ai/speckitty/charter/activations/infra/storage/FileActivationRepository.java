@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -164,7 +165,7 @@ public final class FileActivationRepository implements ActivationRepository {
         for (ActivationId id : storedIds()) {
             try {
                 find(id).ifPresent(listed::add);
-            } catch (ActivationStorageException unreadable) {
+            } catch (ActivationStorageException | CharterRefusal unreadable) {
                 // Left out: its own read answers the fault, and a listing that stopped at it would hide the others.
             }
         }
@@ -177,7 +178,7 @@ public final class FileActivationRepository implements ActivationRepository {
         for (ActivationId id : storedIds()) {
             try {
                 find(id);
-            } catch (ActivationStorageException fault) {
+            } catch (ActivationStorageException | CharterRefusal fault) {
                 unreadable.add(id);
             }
         }
