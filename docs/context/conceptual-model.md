@@ -2,7 +2,7 @@
 title: Conceptual model
 description: What packs, the charter, its two levers, artifacts, mission types, profiles, values and the active charter mean, before any field, file or endpoint.
 doc_status: active
-updated: 2026-11-15T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Context
 kind: Explanation
 related:
@@ -14,6 +14,8 @@ related:
   - adr/0033-local-active-charter-is-source-of-truth
   - adr/0034-local-and-hosted-deployment-options
   - adr/0064-graph-documents-are-the-only-source-of-relationships
+  - adr/0084-the-charter-service-holds-the-authoritative-active-charter
+  - adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version
   - architecture/logical-model
   - glossary
 audience:
@@ -362,24 +364,32 @@ creed design (epic #77).
 - **Resolution.** The service resolves the active charter against the activation context and
   returns what applies to that step: directives, profile, prompts and the rest
   ([governance resolution](/glossary/governance/#governance-resolution)).
-- **Pack versions.** The active charter names the packs it builds on, by id and version.
-- **[Upgrades](/glossary/governance/#upgrade-pack-version) are opt-in per project**
-  (ADR [0033](/adr/0033-local-active-charter-is-source-of-truth/)):
-  - A new pack version reaches the service on request and is verified before it is accepted. A
+- **Pack versions.** The active charter names the packs it builds on by id, and by version only where it pins one.
+- **[Upgrades](/glossary/governance/#upgrade-pack-version) are live by default; a pin holds a version**
+  (ADR [0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/)):
+  - A new pack version reaches the service on request, verified against the `sha256` of an archive or the expected `commit` of a git source when the registration gives one. A
     failed verification is refused and the old version keeps serving.
-  - The service holds several versions of a pack side by side. A project moves when it re-registers
-    or updates its active charter; **that update is the acknowledgement**.
+  - An active charter that names the pack without a version is governed by the new version from the next answer. No
+    acknowledgement is needed, and work in flight sees the governance that applies now.
+  - An active charter that pins a version stays on it until the pin is changed; **changing the pin is the
+    acknowledgement**. Keeping the pinned version available needs the service to hold several versions of a pack side
+    by side, which is the intent and is not built: the service holds one version of each pack, reports a pin it no
+    longer holds, and drops that pin on the next write other than a create.
   - An upgrade never rewrites a project's active charter. Newly required or locked items apply when
     the charter is next read; items that no longer exist are reported as skipped, never dropped
     silently; deactivations persist.
-  - A project on an outdated version gets a notice with every response that a newer version exists.
-- **Local source of truth.** The project's own copy of its active charter is the source of truth
-  and acts as a [write-through](/glossary/governance/#write-through-active-charter) cache: a change
-  to it is sent to the service. The service's copy is what resolution answers from. On a cold start
-  the local copy is checked against the service's copy, or used to register it. **When they
-  disagree, local wins, visibly**: the command line shows the difference and warns before it
-  re-registers. The hosted side never changes a project's charter on its own; an admin proposes, and
-  the project's update is the acknowledgement.
+  - An update is communicated, not gated: a registration lists the activations it changes, and an effective read
+    signals that the packs it answers from changed. A pinned project on an outdated version is to get a notice with
+    every activation answer that a newer version exists; that notice is not built.
+- **The service holds the record**
+  (ADR [0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)). The service's stored
+  activation document is the authoritative active charter, in local and hosted deployment alike, and resolution answers
+  from it. A client may keep a local copy for discrepancy detection, recovery, comparison or offline use; no client must
+  keep one, and a copy never competes. A client may send content from its copy to the service, for example as a
+  [write-through](/glossary/governance/#write-through-active-charter), with the authority of that operation only. How
+  to respond to a discrepancy is the operator's decision; in a multi-user environment the service wins by default, and the operator may decide otherwise. Who
+  keeps local copies, and who detects and reports a discrepancy, is not yet allocated. The hosted side never changes a
+  project's charter on its own; an admin proposes, and the project's update is the acknowledgement.
 - **[Local](/glossary/governance/#local-deployment) and
   [hosted](/glossary/governance/#hosted-deployment) deployment**
   (ADR [0034](/adr/0034-local-and-hosted-deployment-options/)). One service, two options.

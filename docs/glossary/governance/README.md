@@ -7,8 +7,8 @@ glossary_context: "Governance"
 doc_status: active
 generated:
   by: "doc-kitty-glossary/0.7.0"
-  at: "2026-11-21T21:59:18Z"
-  content_hash: "sha256:6c26779f6113"
+  at: "2026-12-12T12:14:35Z"
+  content_hash: "sha256:fde08efdbf42"
 ---
 
 # Governance
@@ -235,7 +235,7 @@ A pack's setting, `role_pins` in its `policy.yaml`, that narrows the profiles fi
 
 ## Upgrade (pack version)
 
-Moving a project to a newer version of an offering pack. Opt-in per project: the service holds versions side by side, and the project moves when it re-registers or updates its active charter, which is the acknowledgement. A new version reaches the service through its API, verified against the pack checksum. An upgrade never writes the active charter; newly required or locked items apply on the next read, vanished items are reported as skipped, deactivations persist. An outdated project gets a notice with every activation response.
+Moving a project to a newer version of an offering pack. Live by default (ADR-0085): an active charter that names the pack without a version is governed by the new version from the next answer, with no acknowledgement. An active charter that pins a version stays on it until the pin is changed, and changing the pin is the acknowledgement; the service as built holds one version of each pack, so it does not honor such a pin yet and reports it in `pinNotHeld`. A new version reaches the service through its API, verified against the `sha256` of an archive or the expected `commit` of a git source when the registration gives one. An upgrade never writes the active charter; newly required or locked items apply on the next read, vanished items are reported as skipped, deactivations persist. A registration lists the activations it changes (`notices.activationsAffected`). A pinned project is to get a notice with every activation answer that a newer version exists; that notice is not built.
 
 **Meta:**
 
@@ -245,7 +245,7 @@ Moving a project to a newer version of an offering pack. Opt-in per project: the
 
 ## Write-through active charter
 
-The project's local `activation.yaml` is the source of truth for its active charter and acts as a write-through cache: a change to it results in a call to the service, whose copy answers activation and resolution requests. On a cold start the two are compared; when they disagree, local wins visibly (the CLI shows the difference and warns before re-registering). The hosted side never changes a project's charter on its own.
+A client mechanism: a change to the client's local copy of its active charter is sent to the service. The write carries the authority of the operation that sends it and no more; the service's stored document stays the authoritative active charter, and the copy never competes with it (ADR-0084). Whether a write-through answers a discrepancy is the operator's decision. No client is required to keep a local copy. ADR-0033 had made the local `activation.yaml` the source of truth and let local win a cold-start divergence; ADR-0084 superseded both. The hosted side never changes a project's charter on its own.
 
 **Meta:**
 

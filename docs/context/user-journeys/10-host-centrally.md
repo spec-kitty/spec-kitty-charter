@@ -1,14 +1,15 @@
 ---
 title: "Journey 10: Host the charter service centrally for a team"
-description: A team lead runs one charter service for the team; the command line uses it with a login token, fails closed when it is down, and keeps the local active charter in charge.
+description: A team lead runs one charter service for the team; the command line uses it with a login token and fails closed when it is down, and the service holds each active charter.
 doc_status: active
-updated: 2026-10-26T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Context
 kind: Explanation
 related:
   - context/conceptual-model
   - adr/0034-local-and-hosted-deployment-options
   - adr/0033-local-active-charter-is-source-of-truth
+  - adr/0084-the-charter-service-holds-the-authoritative-active-charter
   - adr/0011-seam-runtime-fail-closed-daemon-and-freshness
   - adr/0020-offering-and-activations
 audience:
@@ -27,7 +28,7 @@ own project's active charter.
 ## Concepts used
 
 - [Local and hosted deployment](/context/conceptual-model/#the-active-charter-over-time)
-- [Write-through active charter, local wins visibly](/context/conceptual-model/#the-active-charter-over-time)
+- [The service holds the record; a local copy is optional](/context/conceptual-model/#the-active-charter-over-time)
 - [The open-core boundary](/context/conceptual-model/#the-open-core-boundary)
 - [The charter: offering and active charter](/context/conceptual-model/#the-charter-offering-and-active-charter)
 
@@ -41,13 +42,17 @@ own project's active charter.
 3. The team lead registers the packs the team uses with the hosted service.
 4. Each member configures the command line with the service's address and signs in, which gives
    the command line a standard login token.
-5. On a cold start the command line checks the project's local `activation.yaml` against the
-   service's copy, or registers it if the service has none.
-6. If the two disagree, local wins, visibly: the command line shows the difference and warns before
-   it re-registers the local file. The hosted side never changes a project's charter on its own;
-   an admin may propose a change, and the project's update is the acknowledgement.
-7. From then on each change to `activation.yaml` is written through to the service, and governed
-   commands read their answers from it.
+5. Each project's active charter is the document the hosted service stores
+   ([ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)). The command line registers it there, or uses the one already stored. Governed commands read their answers from it.
+6. The command line may keep a local copy, such as `activation.yaml`, and may compare it with the service's document
+   on a cold start. Neither the copy nor the check is required, and who keeps copies and who detects a discrepancy is
+   not yet allocated. When a copy differs, the service's document is still the record. How to respond is the
+   operator's decision: in a multi-user environment such as this one the service wins by default, and the
+   operator may decide otherwise. The hosted side
+   never changes a project's charter on its own; an admin may propose a change, and the project's update is the
+   acknowledgement.
+7. A change the member makes is written to the service, directly or as a write-through of the local copy. The write
+   carries the authority of that operation and no more.
 8. When the service is unreachable, the command line fails closed with a clear error. It does not
    fall back to a cached or local answer.
 
@@ -67,10 +72,9 @@ sequenceDiagram
     L->>S: register team packs
     S->>P: fetch and verify packs
     D->>CLI: configure address, sign in
-    CLI->>S: cold start: compare local activation.yaml with service copy
-    alt service copy differs
-        CLI-->>D: show difference, warn
-        CLI->>S: re-register local file (local wins)
+    CLI->>S: register or read the project's active charter (the service holds the record)
+    opt the client keeps a local copy and it differs
+        CLI-->>D: show the difference, the operator decides the response
     end
     D->>CLI: run a governed command
     CLI->>S: read governance (login token)
@@ -89,9 +93,9 @@ sequenceDiagram
 | Read pack artifacts | exists | `contracts/charter/paths/packs_packId_*.yaml` |
 | Accept a standard login (bearer) token with read and write scopes | envisioned | ADR-0020 D12, ADR-0034 |
 | Answer an activation the token may not see as not found | envisioned | ADR-0020 D12 |
-| Register packs with the hosted service | envisioned | ADR-0019, `POST /packs` |
-| Register an active charter, or read the service's copy for the cold-start check | envisioned | ADR-0020, `POST /activations`, `GET /activations/{activationId}`; ADR-0033 |
-| Write a changed active charter through | envisioned | ADR-0020, `PUT /activations/{activationId}`; ADR-0033 |
+| Register packs with the hosted service | exists, off by default (`charter.registration.enabled`) | `PUT /packs/{packId}`, `POST /packs`; ADR-0065 |
+| Register an active charter, or read the one the service holds | exists | `POST /activations`, `PUT /activations/{activationId}`, `GET /activations/{activationId}`; ADR-0020, ADR-0084 |
+| Change an active charter, directly or as a write-through | exists | `PUT /activations/{activationId}` and the per-artifact writes; ADR-0020, ADR-0084 |
 | Admin proposes a change to a project's charter | missing | ADR-0033 (behavior only) |
 | Local deployment profile (CLI-started service, loopback) | envisioned | ADR-0011, ADR-0020 D12, ADR-0034 |
 
@@ -105,8 +109,8 @@ sequenceDiagram
   owes; until core makes it, the two disagree.
 - Core removed its own hosted surfaces in spec-kitty#6164. A core client for a self-hosted charter
   service is a generic client for an open-source service, not a return of those (ADR-0034).
-- Gaps against the conceptual model: no remote address setting, no login, no cold-start comparison
-  and no write-through exist in core.
+- Gaps against the conceptual model: no remote address setting and no login exist in core, and core
+  does not register its active charter with a service.
 
 ## Scenarios
 

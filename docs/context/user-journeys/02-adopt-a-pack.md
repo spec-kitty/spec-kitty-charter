@@ -2,7 +2,7 @@
 title: "Journey 02: Adopt a pack and leave one directive out"
 description: An individual developer adopts a pack from open-packs, deactivates one directive they disagree with, and sees a required directive refused.
 doc_status: active
-updated: 2026-10-26T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Context
 kind: Explanation
 related:
@@ -12,6 +12,7 @@ related:
   - adr/0020-offering-and-activations
   - adr/0030-removal-is-distinct-from-deactivation
   - adr/0031-requirement-is-authored-as-a-preset
+  - adr/0084-the-charter-service-holds-the-authoritative-active-charter
 audience:
   - profile: individual-developer
     guidance_text: Read this to see how to take a pack from open-packs and leave out what does not suit you.
@@ -32,16 +33,17 @@ directive, and want that one off their plate without forking the pack.
   own choice
 - [Requirement](/context/conceptual-model/#requirement): a required artifact cannot be deactivated
 - [Integrity](/context/conceptual-model/#integrity)
-- [The active charter over time](/context/conceptual-model/#the-active-charter-over-time): pack ids and versions
+- [The active charter over time](/context/conceptual-model/#the-active-charter-over-time): pack ids, and a version only where it pins one
 
 ## Steps
 
 1. The developer picks a pack from open-packs and asks the command line to add it.
 2. The pack is registered with the service by source, verified against its checksum.
 3. The developer selects the pack's artifacts, directly or by applying the pack's preset. The
-   active charter now names the pack by id and version.
-4. The developer deactivates one directive. The deactivation is recorded in the local active
-   charter, written through to the service, and persists.
+   active charter on the service now names the pack by id (with a version only if the developer pins one).
+4. The developer deactivates one directive. The deactivation is recorded in the active charter the service
+   holds ([ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/)) and persists. A client that keeps a local copy may write it through, but
+   the copy does not decide what applies.
 5. The developer tries to deactivate a second directive that the pack's preset marks as must-have.
    The request is refused with a message naming the requiring pack. Nothing is recorded.
 6. Later reads of the active charter show the first directive as excluded and the required one as
