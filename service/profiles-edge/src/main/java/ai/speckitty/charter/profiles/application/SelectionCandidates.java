@@ -22,7 +22,7 @@ public interface SelectionCandidates {
      * @return the candidates, the pin and the fallback, conflict-free, with the fingerprint and the tag
      * @throws ai.speckitty.charter.kernel.domain.CharterRefusal with {@code ACTIVATION_NOT_FOUND},
      *     {@code PACK_UNREADABLE}, the code of a closure that cannot compose or merge, {@code FALLBACK_PROFILE_CONFLICT},
-     *     {@code ROLE_PIN_CONFLICT} or {@code STALE_INPUT}
+     *     {@code ROLE_PIN_CONFLICT}, {@code ROLE_PIN_OVERRIDDEN} or {@code STALE_INPUT}
      */
     Read read(String activationId, String role, SelectionContext context);
 

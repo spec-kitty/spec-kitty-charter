@@ -283,7 +283,7 @@ final class ClosureViewSession implements PacksSession {
         ClosureRoleFacts facts = ClosureRoleFacts.of(view);
         ProfileCandidates.Pin pin = switch (role.map(facts::pinFor).orElseGet(ClosureRoleFacts.PinFact.None::new)) {
             case ClosureRoleFacts.PinFact.None _ -> new ProfileCandidates.Pin.None();
-            case ClosureRoleFacts.PinFact.Pinned pinned -> pinOf(pinned, facts, inForce, states);
+            case ClosureRoleFacts.PinFact.Pinned pinned -> pinOf(role.orElseThrow(), pinned, facts, inForce, states);
             case ClosureRoleFacts.PinFact.Conflict conflict ->
                 new ProfileCandidates.Pin.Conflict(values(conflict.packs()));
         };
@@ -301,16 +301,21 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The pin of a role, judged by the pin author's view (#717, ADR-0078 decision 4 as amended): the pinned profile is
-     * human-performed when the version the pinning pack's own closure holds declares {@code performer: human}, whatever
-     * another pack of this closure overrides it with. When the version that wins this closure is not human-performed,
-     * the pin is {@link ProfileCandidates.Pin.Overridden}, which the selection reads refuse: the override would hand a
-     * role pinned to a human to an agent. The winning version is read from the candidates already resolved when it is
-     * in force, and resolved again only when it is not. A pin to a profile the closure does not hold is refused at
-     * registration ({@code role_pin_unknown}), so reaching one here is a broken invariant and fails closed rather than
-     * reading the pin as agent.
+     * The pin of a role, judged by its authors' view (#717, ADR-0078 decision 4 as amended). Every pack of the closure
+     * that pins the role is an author, and each sees the pinned profile as the most derived copies its own closure
+     * holds ({@link ClosureView#versionsWithin}). The pin is to a human when any author's copy, or the version that
+     * wins this closure, declares {@code performer: human}. Judging every author means a pack cannot loosen a pin by
+     * repeating it over an override of its own. When an author holds the profile as human-performed and the version
+     * that wins this closure is not, the pin is {@link ProfileCandidates.Pin.Overridden}, which the selection reads
+     * refuse: the override would hand a role pinned to a human to an agent.
+     *
+     * <p>The winning version is read from the candidates already resolved when it is in force, and resolved again only
+     * when it is not. Registration refuses a pin to a profile the pinning pack's closure does not hold
+     * ({@code role_pin_unknown}), so a pin whose winner or whose author's copy is missing is a broken invariant, and it
+     * fails closed rather than reading the pin as agent.
      */
     private ProfileCandidates.Pin pinOf(
+            String role,
             ClosureRoleFacts.PinFact.Pinned pinned,
             ClosureRoleFacts facts,
             List<InForceProfiles.Profile> inForce,
@@ -323,15 +328,24 @@ final class ClosureViewSession implements PacksSession {
                 .orElseThrow(() -> new IllegalStateException(
                         "The pinned agent profile " + profileId + " is not held by the closure."));
         boolean winnerHuman = humanPerformed(winner.profile());
-        boolean pinnedHuman = view.versionWithin(
-                        ArtifactKind.AGENT_PROFILE, profileId, facts.ownClosureOf(pinned.pack()))
-                .map(ClosureViewSession::humanPerformed)
-                .orElse(winnerHuman);
-        if (pinnedHuman && !winnerHuman) {
-            return new ProfileCandidates.Pin.Overridden(
-                    profileId, pinned.pack().value(), winner.holder().packId().value());
+        Optional<PackIdentifier> humanAuthor = Optional.empty();
+        for (PackIdentifier author : facts.pinnersOf(role)) {
+            List<CharterArtifact> copies =
+                    view.versionsWithin(ArtifactKind.AGENT_PROFILE, profileId, facts.ownClosureOf(author));
+            if (copies.isEmpty()) {
+                throw new IllegalStateException("The pinned agent profile " + profileId
+                        + " is not held by the closure of the pack " + author.value() + ", which pins it.");
+            }
+            if (humanAuthor.isEmpty() && copies.stream().anyMatch(ClosureViewSession::humanPerformed)) {
+                humanAuthor = Optional.of(author);
+            }
         }
-        // Not refused: the pin is to a human exactly when the version in force is, so the pin carries that version.
+        if (humanAuthor.isPresent() && !winnerHuman) {
+            return new ProfileCandidates.Pin.Overridden(
+                    profileId, humanAuthor.get().value(), winner.holder().packId().value());
+        }
+        // Not refused: no author holds the profile as human over a non-human winner, so the pin is to a human exactly
+        // when the version in force is, and the pin carries that version.
         return new ProfileCandidates.Pin.Pinned(profileId, pinned.pack().value(), winner.profile());
     }
 

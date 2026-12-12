@@ -734,8 +734,10 @@ public class EffectiveReadService {
      * @return the candidates, conflict-free, and the tag
      * @throws CharterRefusal with {@code activation_not_found}; as {@link #activation} does; then
      *     {@code fallback_profile_conflict} when two packs of the closure, neither derived from the other, declare
-     *     different fallbacks, or {@code role_pin_conflict} when two packs pin the role to different profiles, each
-     *     naming the packs; {@code stale_input} when the packs changed since the session was verified
+     *     different fallbacks, {@code role_pin_conflict} when two packs pin the role to different profiles, or
+     *     {@code role_pin_overridden} when a pack of the closure overrides a profile the role is pinned to as
+     *     human-performed with one that is not, each naming the packs; {@code stale_input} when the packs changed since
+     *     the session was verified
      */
     public SelectionRead profileSelection(ActivationId id, EffectiveTag.SelectionQuery query) {
         Objects.requireNonNull(query, "query");

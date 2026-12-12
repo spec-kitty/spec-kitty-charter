@@ -55,7 +55,8 @@ description: >-
 
   Every fault of a closure check is named (#556, ADR-0075 slice 7). A write or a removal judged by the closure checks
   answers one refusal for all of its faults: the composition and reference codes, the five relation codes and
-  specialization_cycle, the fallback_profile, role_pin and profile_enhancement_drops_field codes, and
+  specialization_cycle, the fallback_profile and role_pin codes (role_pin_overridden aside, which only the selection
+  reads raise) and profile_enhancement_drops_field, and
   governance_policy_violation (each write the mutability level refuses is one fault). pack_has_dependents already
   names every dependent in its one refusal (ADR-0081), and a removal with a dependent composes nothing more. With one fault the refusal is
   as it was. With several, its code and status are the first fault's, in the order the checks judge them; its detail

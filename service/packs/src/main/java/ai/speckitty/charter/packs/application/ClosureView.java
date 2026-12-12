@@ -1075,25 +1075,38 @@ public record ClosureView(
     }
 
     /**
-     * The version of an artifact that some of the closure's packs hold among themselves: of the version in force and
-     * the versions the layer merge overrode, the one at the most derived level that one of the given packs holds. It is
-     * how a pack sees an artifact its own closure holds when a pack outside that closure overrides it in this one
-     * (#717: the version a pinning pack pinned).
+     * The versions of an artifact that some of the closure's packs hold among themselves, read from those packs' own
+     * copies (never from the merge's override records, which keep no record of a same-level contest a distribution
+     * pack settles): of the given packs that hold the artifact, the copies at the most derived level, in closure order.
+     * It is how a pack sees an artifact its own closure holds when another pack of this closure overrides it (#717: the
+     * version a pinning pack pinned).
      *
      * @param kind the artifact's kind
      * @param id the artifact's id
-     * @param packs the packs whose versions count
-     * @return the entity; empty when none of the packs holds a version the merge kept or overrode
-     * @throws CharterRefusal as {@link #merged()} does
+     * @param packs the packs whose copies count
+     * @return the copies at the most derived level any of the packs holds one at; empty when none of them holds it
      */
-    public Optional<CharterArtifact> versionWithin(ArtifactKind kind, String id, Set<PackIdentifier> packs) {
+    public List<CharterArtifact> versionsWithin(ArtifactKind kind, String id, Set<PackIdentifier> packs) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(packs, "packs");
-        Optional<Urn> urn = urnOf(kind, id);
-        if (urn.isEmpty()) {
-            return Optional.empty();
+        EnumMap<PackLevel, List<CharterArtifact>> byLevel = new EnumMap<>(PackLevel.class);
+        for (OfferingReadService.OfferingEntry entry : packs()) {
+            if (packs.contains(entry.id())) {
+                mergeInputs()
+                        .winners()
+                        .read(entry.id(), kind, id)
+                        .ifPresent(copy -> byLevel.computeIfAbsent(entry.level(), level -> new ArrayList<>())
+                                .add(copy));
+            }
         }
+        // An EnumMap iterates in level order (built-in, org, project), so the last group is the most derived level.
+        List<CharterArtifact> mostDerived = List.of();
+        for (List<CharterArtifact> copies : byLevel.values()) {
+            mostDerived = copies;
+        }
+        return List.copyOf(mostDerived);
+    }
         MergedClosure closure = merged().closure();
         Map<PackIdentifier, PackLevel> holders = new LinkedHashMap<>();
         closure.winnerOf(urn.get()).ifPresent(winner -> holders.put(winner.packId(), winner.level()));
