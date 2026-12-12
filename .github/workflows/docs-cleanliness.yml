@@ -21,6 +21,7 @@ on:
       - 'site/**'
       - 'scripts/docs/**'
       - 'scripts/ci/**'
+      - 'tools/docs-lint/**'
       - '.markdownlint-cli2.jsonc'
       - 'cspell.json'
       - '.github/workflows/docs-cleanliness.yml'
@@ -37,11 +38,6 @@ permissions:
 concurrency:
   group: docs-cleanliness-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  # Tool pins. Bump deliberately; the versions are what the committed config was tuned to.
-  MARKDOWNLINT_CLI2_VERSION: 0.18.1
-  CSPELL_VERSION: 9.2.0
 
 jobs:
   docs-checks:
@@ -152,8 +148,14 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Install the pinned docs tools
+        # Exact versions and integrity hashes come from tools/docs-lint/package-lock.json (#701); npm ci refuses a
+        # package whose hash differs. Bump deliberately: the versions are what the committed config was tuned to.
+        # This job is advisory, so a hash mismatch here only skips the lint; the spelling job's identical install
+        # is the one that fails the build.
+        run: npm ci --ignore-scripts --prefix tools/docs-lint
       - name: markdownlint-cli2
-        run: npx --yes markdownlint-cli2@${MARKDOWNLINT_CLI2_VERSION}
+        run: tools/docs-lint/node_modules/.bin/markdownlint-cli2
 
   spelling:
     name: Spellcheck
@@ -166,9 +168,12 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Install the pinned docs tools
+        # Pinned with their integrity hashes in tools/docs-lint/package-lock.json (#701).
+        run: npm ci --ignore-scripts --prefix tools/docs-lint
       - name: cspell
         # Word list: docs/_meta/spelling-words.txt (seeded from the glossary terms).
-        run: npx --yes cspell@${CSPELL_VERSION} --no-progress
+        run: tools/docs-lint/node_modules/.bin/cspell --no-progress
 
   diagrams:
     name: PlantUML diagrams are current
