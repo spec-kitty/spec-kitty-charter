@@ -223,6 +223,7 @@ read answers one of them:
 | Applicability is judged for every candidate on its own conditions. It no longer depends on whether a specialisation's parent is in force: the surprise E2 found in X7 goes | Specified |
 | When the selected profile is undetermined, the answer says so and lists its open facets. When no candidate is applicable or undetermined, the declared fallback is returned, marked as a fallback, carrying its own mark. An inapplicable fallback is never returned, and the answer is then not found | Specified |
 | A `framework` fit works only once a pack declares a framework facet. No pack does today, so I-1 promises no framework routing | Specified |
+| `specialization-context.languages` and `.frameworks` are removed from agent profiles. A profile states them as its `applicability` (`<pack>::language`, `<pack>::framework`), so there is one mechanism (A1). Its other members (`filePatterns`, `domainKeywords`, `writingStyle`, `complexityPreference`), which nothing reads, stay as they are; if nothing is left, `specialization-context` goes. Selection's specialisation step becomes the A2 rule | Approved (A1); Specified |
 | The answer lists every candidate it considered, with its outcome. An inapplicable candidate is shown, not hidden | Specified (D3: nothing dropped silently) |
 | The selection is a deterministic proposal. It carries no suitability judgement and no permission, and the consumer or actor may allocate otherwise within its authority | Approved (K4 design transfer §7; D1) |
 
