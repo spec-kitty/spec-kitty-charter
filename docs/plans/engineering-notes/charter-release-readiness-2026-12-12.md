@@ -44,11 +44,11 @@ Labels:
 
 | Source | Revision |
 | --- | --- |
-| spec-kitty-charter | `main` at `914d0e6` (2026-12-11). Open draft PRs #703, #705, #706 and #708; branch `claude/journey-qualification` at `1fe14df` |
+| spec-kitty-charter | `main` at `914d0e6` (2026-12-11). Open PRs: #703 and #706 (ready for review, marked by the operator), #705 and #708 (draft); branch `claude/journey-qualification` at `1fe14df` |
 | Last releases | `service-v0.1.0-rc.3` (tag commit `cb9b154`, 2026-11-20); `contract-charter-v0.2.0-rc.3`; `contract-packs-v0.1.0-rc.2` |
 | spec-kitty-open-packs | `main` at `f3349a7`; `charter.lock.yaml` pins charter commit `acb4b140`, with an empty `release_tag` |
 | spec-kitty/spec-kitty (core) | `main` at `b957e6d1` and tag `v4.0.0rc8`, read only |
-| Issue tracker | 96 open issues, read 2026-12-12 |
+| Issue tracker | 112 open issues, read 2026-12-12 |
 
 ## 1. Verdict
 
@@ -68,24 +68,30 @@ delivery plan.
 - **The capability is there [observed].**
   - The released rc.3 jar starts standalone on loopback with a bearer token. It answers `/info`, `/offering` and
     errors as problem+json.
-  - All 79 operations on 71 paths are built.
+  - All 79 operations on 71 paths are built [documented: First Light A1; the count is checked against the contract].
   - Registration, activations, effective reads, step context, profile selection and change signals work. They were
     used for real work in First Light.
   - 11 of the 28 `@WIP` journey scenarios pass once bound (journey qualification, below).
 - **The release is not there [observed].**
-  - `main` has moved 50 commits since rc.3, 16 of them in `service/` or the charter contract. They are pack-doctor's
-    relation checks (#632) and the agent-profile reference judgement (#673). The contract has 38 change fragments
-    waiting for rc.4.
+  - `main` is 218 commits ahead of rc.3 (GitHub's compare of `service-v0.1.0-rc.3...914d0e6`), and 112 of them touch
+    `service/` or `contracts/`. The charter contract has 38 change fragments waiting for rc.4, **12 of them
+    breaking**. The packs contract has breaking changes too, and the pack checker is renamed pack-doctor, with no
+    alias (section 2).
   - No `service-v*` release carries the pack-doctor that open-packs uses, so open-packs pins a charter *commit*.
-  - The rc.4 gate (open-packs #343) is not met, and its fallback (O2) is not ruled.
+  - The rc.4 gate (open-packs #343) is not met, and its alternative (O2) is not ruled.
+  - Publishing rc.4 needs its own authorisation. The Architect retains release decisions, and no current commission
+    authorises release publication (Enlightened Kitty section 13; batch 2) [documented].
 - **The supporting decisions are not there [documented].**
-  - The decisions for running Charter on one's own are unruled: O1, O4 and O6.
-  - Independent deployment is endorsed by the Architect [ruled, 2026-12-12], but no Charter record says so yet.
-    ADR-0011 still describes one daemon per worktree, started by core.
+  - O1 and O4, which govern the start interface, are unruled.
+  - For O6, the Architect's direction is given: "Independent Charter deployment is endorsed. The deployer should
+    determine the service lifecycle." (2026-12-12) [ruled]. The operator's record of it is outstanding.
+    ADR-0011 decision 2 (one daemon per worktree, started by core) and ADR-0034 decision 1 ("the CLI spawns a local
+    service") still describe a client-started local service. No record yet makes a local lifecycle chosen by the
+    deployer a supported mode.
 
 **In one line:** Charter is functionally ready for an rc.4 that is independently usable. What stands between it and
-that release is mostly **decisions and one release Op**. It is not missing capability. Six defects and gaps need a
-disposition (section 7), and none needs new design.
+that release is mostly **decisions, authorisation and one release Op**. It is not missing capability. Section 7 lists
+eight blockers, of which one (#704) needs a design ruling.
 
 ## 2. Release candidate and delivery milestones
 
@@ -95,15 +101,15 @@ disposition (section 7), and none needs new design.
 | --- | --- | --- |
 | rc.3 (2026-11-20) | Published: jar, four native executables, the `pack-check` jar (the validator's earlier name), SHA256SUMS | observed |
 | rc.4 proposal | [Next release candidates](/plans/release-candidates-2026-11-25/): the three tags together, gated on open-packs #343 green against `main`; #196 (tag ruleset) is needed only before a *final* tag | documented |
-| What rc.4 adds | pack-doctor's relation and specialization-cycle checks (#632); agent-profile references judged as references (#673); the refusal and report repairs of 2026-11-20 to 11-27 (38 contract fragments) | observed |
+| What rc.4 adds | As [Next release candidates](/plans/release-candidates-2026-11-25/) lists it (35 fragments then, 38 now, all dated 2026-11-20 to 11-27). **12 breaking**, among them: letter-case variants judged in lower case (#661); `case_variant` (#624); the pack-name part of a reference is a pack id (#582); anti-pattern files (#154); `manifest_stale` refused; one `PackDoctorReport`; the pack checker renamed pack-doctor with no alias. Also 2 added and 21 changed. The packs contract has breaking changes of its own (#582, #154, #661), so a service release now needs a new packs release (#650). Since 11-25: pack-doctor judges relations and the specialization cycle (#632), and agent-profile references are judged as references (#673) | documented, observed |
 | Contract version | `0.2.0-SNAPSHOT`. ADR-0022 R1: a candidate is never a compatibility baseline, so a break between candidates is listed under `### Breaking` | documented |
-| Build integrity | Strict SHA-256 for Maven artifacts. The Gradle wrapper sum and pinned docs tools are in #703 (qualified, gate green). The GraalVM compiler of the native executables is unverified until #708 lands (Architect ruling, 2026-12-12) | observed |
+| Build integrity | Strict SHA-256 for Maven artifacts. The Gradle wrapper sum and pinned docs tools: #703 (qualified, gate green, **not merged**). The GraalVM compiler of the native executables stays unverified until #708 merges (Architect ruling, 2026-12-12) | observed |
 
 ### Milestones M1 to M6 (delivery plan, section 2)
 
 | Slice | Goal | State on 2026-12-12 | Blocks rc.4? |
 | --- | --- | --- | --- |
-| M1 Personal start on a paired distribution | (a), (b) | Not started; waits for O1 and O4 | **No** for the tag. **Yes** for calling rc.4 independently usable *by a person*: without it, a start takes about eleven launch flags and a token by hand |
+| M1 Personal start on a paired distribution | (a), (b) | Not started; waits for O1 and O4 | **No** for the tags. M3 is not done until the M1 quickstart runs on the released jars (M3's done-when) |
 | M2 Guidance reads for agents and people | (c) | Not started; waits for M1's interface | No |
 | M3 Paired release candidate | (a), (b) | Not started; waits for open-packs #343, or O2 | **It is the release** |
 | M4 Composed charter for the undertaking | (d) | Not started; waits for A2 | No |
@@ -115,11 +121,11 @@ disposition (section 7), and none needs new design.
 | Id | Decision | State | Bears on |
 | --- | --- | --- | --- |
 | O1 | Approve the I1 and I2 plans as M1 and M2 | **Not ruled** | M1, M2 |
-| O2 | Keep the rc.4 gate (open-packs #343) or replace it with pack-doctor validating open-packs `main` at the release head | **Not ruled**; the fallback date of 2026-12-08 has passed | M3 |
+| O2 | Keep the rc.4 gate (open-packs #343) or replace it with pack-doctor validating open-packs `main` at the release head | **Not ruled**; the plan's recommended fallback date, 2026-12-08, has passed | M3 |
 | O3 | A tracking epic for the slices | Not ruled | Process only |
 | O4 | How M1's macOS acceptance item is run | **Not ruled** | M1 |
 | O5 | The open-packs release that pairs with rc.4 | Not ruled; open-packs' governance | M3 |
-| O6 | Per-person standalone operation as a supported mode | **Direction given:** "Independent Charter deployment is endorsed. The deployer should determine the service lifecycle." (Architect, 2026-12-12). It is not yet recorded in an ADR | Goal (b) |
+| O6 | Per-person standalone operation as a supported mode | **Architect's direction given** (2026-12-12; the consolidated transfer calls O6 "overtaken"). The operator's record is outstanding: an ADR that amends ADR-0011 decision 2 and ADR-0034 decision 1 | Goal (b) |
 | O7 | ADR-0084 and ADR-0085 | **Ruled 2026-12-05**, both accepted | M6 |
 | A1 | Which consumer integrates first (D-14) | Open | M6 |
 | A2 | The undertaking pack's content | Open | M4 |
@@ -150,7 +156,7 @@ disposition (section 7), and none needs new design.
 | Starting it | `java -jar` or a native executable, with a bearer token in `CHARTER_WORKTREE_TOKEN` (never on argv) and about eleven settings. The port is printed in the log; no port file is written | observed |
 | Content | The service ships no packs. open-packs is always needed, registered through the filesystem, archive or git source. Registration is off by default (`charter.registration.enabled`) | documented |
 | Activations | The service stores them under `<config-root>/activations/`. It reads no project files, and ADR-0084 makes its document the authoritative active charter | documented |
-| The record of deployment | ADR-0011 decision 2: one daemon per worktree, started by core. Open question 34 allows per-person operation for First Light only. The Architect has endorsed independent deployment, with the deployer choosing the lifecycle. **No Charter record says so yet** | documented, ruled |
+| The record of deployment | ADR-0011 decision 2: one daemon per worktree, started by core. ADR-0034 (accepted 2026-10-26) supersedes it in part: "One service, two deployment options", local ("the CLI spawns a local service") and hosted, with a self-hosted service allowed. ADR-0041 covers the container model. The operator ruled on 2026-10-20 that the service is "stand-alone, and hosted-first" (ADR-0020). Open question 34 allows per-person operation for First Light only. The Architect has endorsed independent deployment, with the deployer choosing the lifecycle. **No record yet makes a local lifecycle chosen by the deployer a supported mode** | documented, ruled |
 | Core's launcher | Recorded for shape only (`launchable=False`) in core `b957e6d1` | observed |
 | Container | `deploy/compose` and `run-in-a-container.md` exist. No image is built or published (#234) | observed |
 | Hosted | One worktree token, unscoped. The hosted reshape (#127) is assessed but not ruled | documented |
@@ -159,9 +165,11 @@ disposition (section 7), and none needs new design.
 
 - **[interpretation]** Standalone running *works*. What is missing is (i) the record that makes it a supported mode
   (O6) and (ii) the small start interface that makes it practical (M1).
-- **[recommendation]** Treat the O6 ADR as an rc.4 blocker for the claim "independently usable". It is a docs Op: it
-  supersedes ADR-0011 decision 2 in favour of deployment modes chosen by the deployer, keeps core's launcher as one
-  supported arrangement, and closes open question 34.
+- **[recommendation]** Treat the O6 ADR as an rc.4 blocker for the claim "independently usable". It is a docs Op:
+  - it amends ADR-0011 decision 2 and ADR-0034 decision 1 ("the CLI spawns") in favour of a lifecycle the deployer
+    chooses;
+  - it keeps a CLI-started service, core's launcher among them, as one supported arrangement;
+  - it closes open question 34.
 
 ## 5. Revision handling and historical retrievability
 
@@ -185,15 +193,25 @@ building side-by-side versions first would entrench one reading.
 
 | Item | Severity (charter.md scale) | Effect | Label |
 | --- | --- | --- | --- |
-| **#704** A registration whose artifact ids collide with an unrelated same-level pack succeeds when no stored activation joins them. `GET /offering` and every composed `references` read then answer 500 for **every** pack. The same registration is refused (422) when an activation that names no packs exists | **HIGH** [interpretation]: one registration can break every composed read, and the outcome depends on unrelated state | Fixing it is a design choice, referred to the Architect: (a) judge the whole-configuration compose at registration, or (b) compose the reads per closure | observed |
+| **#704** A registration whose artifact ids collide with an unrelated same-level pack succeeds when no stored activation joins them. `GET /offering` and every composed `references` read then answer 500 for **every** pack. The same registration is refused (422) when an activation that names no packs exists | **HIGH**, this assessment's reading of the scale: a contract risk, since `paths/packs_packId.yaml` says registration refuses a closure that no longer composes, and whether a registration is accepted depends on unrelated state. The issue has no priority label yet | Fixing it is a design choice, referred to the Architect: (a) judge the whole-configuration compose at registration, or (b) compose the reads per closure. Neither is a one-liner | observed |
 | **#707** A pin to a human profile drops that profile's human specializations from selection | MEDIUM | Journey 11 step 6. Fixing it needs a reading of ADR-0078 decision 4 | observed |
 | #679, #676, #675, #601 | LOW to MEDIUM, follow-ups | Small correctness bugs in registration and closure judging; #679 can answer 503 while a slot is free | documented |
 | #477 Whole-pack round trip refuses an `impacts` edge strength | MEDIUM | Affects pack authors using `impacts` | documented |
-| #463 SonarCloud security D, reliability E | **Unclassified** | Report-only. The findings have not been triaged against PROJECT_002 | documented |
-| #701 supply chain | HIGH (PROJECT_002) | Gradle wrapper and docs tools: #703 (qualified). Docs-tool advisories: #706 (low exposure). **GraalVM compiler of the released executables: #708** (Architect-approved). Signature verification is deferred by ruling | observed, ruled |
+| #463 SonarCloud security D, reliability E | **Untriaged; possibly HIGH.** It includes S5443 (critical vulnerability): `Files.createTempDirectory` in the shared temp directory, used as git HOME in `GitVersionCheck`, on the git-source registration path | Report-only today. A security risk is HIGH on charter.md's scale, so S5443 needs a disposition: fix it, or accept the risk with a recorded reason | documented |
+| #701 supply chain | HIGH (PROJECT_002) | Gradle wrapper and docs tools: #703 (qualified, not merged). Docs-tool advisories: #706 (low exposure). **GraalVM compiler of the released executables: #708** (Architect-approved). Signature verification is deferred by ruling | observed, ruled |
 | **#127** Worktree identity, unscoped token, project-config fingerprint | Compatibility | Breaking for a generated client. No current consumer reads these; open-packs CI renames one env var. The assessment is with the Architect (8 decisions). It can land in `0.2.0-SNAPSHOT` under `### Breaking` | observed, documented |
 | Limitation 2 (open question 36) | — | One unreadable file in any configured pack refuses `GET /offering` for every pack | documented |
 | #702 | — | This repository's charter artifacts cannot be regenerated with the current core CLI; a core dependency, not a service defect | documented |
+
+### Consumers and what each has qualified
+
+| Consumer | What it uses | Qualified against | Effect of rc.4 | Label |
+| --- | --- | --- | --- | --- |
+| open-packs CI (`validate-packs.yml`, `charter_service_check.py`) | Starts the service; registers and composes every pack; runs pack-doctor `validate --round-trip --full` | Charter **commit** `acb4b140`, not a release. pack-doctor validated 19 packs at 0 violations on open-packs `1c8959f2` (First Light); its `main` is now `f3349a7`, not re-measured here | It must move its lock to rc.4 (M3) and absorb the 12 breaking charter changes and the packs-contract breaks. It already uses pack-doctor at `acb4b140`, so most of them are already in force for it | observed |
+| doc-kitty | Re-syncs against the released contract ([Next release candidates](/plans/release-candidates-2026-11-25/)) | rc.3 | It re-syncs on rc.4 | documented |
+| Wayfinder's manual experiment | Reads guidance by hand from a First Light build | The R6 build, by sha256 | None until M1 and M2 | documented |
+| Core | Nothing: no HTTP path; `launchable=False` | — | None today; generates from the contract when it integrates (5.0 line) | observed |
+| Generated Java client (#217) | — | Not published | — | documented |
 
 ## 7. Release blockers and future capabilities
 
@@ -201,15 +219,18 @@ building side-by-side versions first would entrench one reading.
 
 | Class | Items |
 | --- | --- |
-| **Blockers** [recommendation] | 1. **#704**: fix it, or rule it a documented limitation with a workaround (store an activation that names no packs before registering). A HIGH merged unfixed needs the operator (charter.md, "How work lands") |
-| | 2. **The GraalVM verification (#708)**, since rc.4 ships native executables. #703 is already qualified |
-| | 3. **O6 recorded in an ADR**: independent deployment as a supported mode (the Architect's direction) |
-| | 4. **O2**: keep the open-packs #343 gate or replace it, so that M3 can run |
-| | 5. **Release notes that state the known limitations**: the pin is not held and no outdated notice (ADR-0085 d2 and d3); no historical reconstruction (d5); limitation 2; #707; the journey (b) items |
-| | 6. `verifyAll` green at the release head, and the release order of [Next release candidates](/plans/release-candidates-2026-11-25/) |
-| **Strongly recommended, not blocking** | M1 (start interface and quickstart), so that "independently usable" holds for a person and not only for someone who knows the flags. A disposition of #463's security findings. The journey `.feature` corrections (journey qualification, "Corrections proposed") |
+| **Blockers** [recommendation] | 1. **Authorisation to publish rc.4.** The Architect holds release decisions, and no commission authorises publication (Enlightened Kitty section 13). The operator pushes the tags (release-candidates plan) |
+| | 2. **#704**: fix it, or rule it a documented limitation with a workaround (store an activation that names no packs before registering). Only the operator accepts a HIGH left unfixed (charter.md, "How work lands") |
+| | 3. **#701's remediation merged**: #703 and #708, since rc.4 ships native executables; #706 at the operator's discretion |
+| | 4. **#463's S5443 disposed of**: fixed, or accepted with a recorded reason. This is conditional on its triage confirming it as a security risk |
+| | 5. **O6 recorded in an ADR**: independent deployment as a supported mode (the Architect's direction; section 4) |
+| | 6. **O2 ruled, and its gate met at the release PR's head**: either open-packs #343 green, or pack-doctor built at the head validating open-packs `main` at 0 violations, recorded in the release PR |
+| | 7. **Release notes that state the known limitations**: the pin is not held and no outdated notice (ADR-0085 d2 and d3); no historical reconstruction (d5); limitation 2; #707; the journey (b) items; and the pack-doctor rename with no alias. `service-release.yml` writes fixed notes, so the operator adds these after publishing (ruling 3 of the release-candidates plan) |
+| | 8. `verifyAll` green at the release head, and the release order of [Next release candidates](/plans/release-candidates-2026-11-25/) |
+| **Recommended, not blocking the tags** | M1 (start interface and quickstart). M3 is not done until its quickstart runs on the released jars, so "independently usable" holds for a person, not only for someone who knows the flags. The journey `.feature` corrections (journey qualification, "Corrections proposed") |
 | **Not blockers** | #127 (hosted reshape), #128 (1.0.0), the container image (#234), the generated client (#217), the cutover (#69, #70), M2 to M6, an MCP adapter |
-| **Future capabilities** [documented as deferred] | Held pins and the outdated notice (ADR-0085 d2 and d3, after T6); historical reconstruction (d5); failure isolation (open question 36); relation semantics (OP-1, T7); values and creeds; scoped tokens beyond the local profile; per-activation entitlement |
+| **Documented as deferrable** (delivery plan, section 4) | Historical reconstruction (D-07; ADR-0085 d5); failure isolation (open question 36); adoption semantics beyond the fingerprint (open question 35); strict references (#685); the second-writer guard (#349); an MCP adapter and an agent skill |
+| **Recommended to defer past rc.4** [recommendation] | Held pins and the outdated notice (ADR-0085 d2 and d3: "left to a later record"; triage T6 recommends closing d2 before M6); relation semantics (OP-1: triage T7 recommends it as a structural slice before M5); values and creeds (strand E4 is active); scoped tokens and per-activation entitlement (#127's decisions) |
 
 **A final `0.2.0` and `0.1.0` (not rc.4):** add #196 (the tag ruleset) [documented]. A final also makes the contract
 a compatibility baseline, so #127's breaking reshape should land *before* the first final [recommendation]. Otherwise
@@ -219,11 +240,13 @@ it costs a `0.3.0`.
 
 | # | Decision | Who | Evidence in hand | Recommended default |
 | --- | --- | --- | --- | --- |
-| 1 | #704: fix by (a) or (b), or ship it as a documented limitation | Architect (design), then operator | #704's reproduction on `main` and rc.3; the `ClosureImpactCheck` scope | (a) for rc.4: smallest change, and the reads stay as they are. (b) belongs with open question 36 |
+| 0 | Authorise publishing rc.4, once the blockers below are met | Architect | This assessment | — |
+| 1 | #704: fix by (a) or (b), or ship it as a documented limitation | Architect (design), then operator | #704's reproduction on `main` and rc.3; the `ClosureImpactCheck` scope | (a) for rc.4, because it leaves the read operations as they are; its size is not yet estimated. (b) belongs with open question 36 |
 | 2 | O6 as an ADR | Operator, on the Architect's direction | The direction of 2026-12-12; the First Light runs | Write it now as a docs Op |
-| 3 | O2: the rc.4 gate | Operator | The fallback date has passed; pack-doctor at `acb4b140` validates open-packs at 0 violations | Replace the gate: pack-doctor at the release head validates open-packs `main` at 0 violations, recorded in the release PR |
+| 3 | O2: the rc.4 gate | Operator | The recommended fallback date has passed. pack-doctor at `acb4b140` validated open-packs `1c8959f2` at 0 violations (First Light); its current `main`, `f3349a7`, is not re-measured | Replace the gate: pack-doctor at the release head validates open-packs `main` at 0 violations, recorded in the release PR |
 | 4 | O1 and O4: M1 and M2, macOS acceptance | Operator | The S1 plan | Approve; waive macOS for M1, recorded as waived, unless a macOS user is named |
 | 5 | #127: the 8 decisions of its assessment | Architect, referred | The compatibility assessment of 2026-12-12 | Before the first *final* tag, not before rc.4 |
+| 5a | #463: triage S5443 and the other critical findings | Operator | #463's list | Fix S5443 (an owner-only directory) before rc.4; triage the rest |
 | 6 | O5: the open-packs release that pairs with rc.4 | open-packs | `release.yml` allows finals only | — |
 | 7 | T6: revision uptake | Architect | ADR-0085; the direction of 8 December | Keep "live, or pin" for rc.4 as documented. Rule before building held pins |
 
@@ -240,10 +263,10 @@ it costs a `0.3.0`.
 
 | Work | State |
 | --- | --- |
-| #703 Gradle wrapper sum, pinned docs tools | Qualified; gate green; awaiting "ready for review" |
-| #706 markdownlint-cli2 0.24.2 (clears the high advisories) | Stacked on #703; reviewed; gate green |
+| #703 Gradle wrapper sum, pinned docs tools | Qualified; gate green; ready for review |
+| #706 markdownlint-cli2 0.24.2 (clears the high advisories) | Stacked on #703; reviewed; gate green; ready for review |
 | #708 GraalVM archive pinned, verified on every run, cached | Draft; cache-miss run green on four targets; cache-hit run next |
-| #705 Docs aligned with ADR-0084 and ADR-0085 | Draft; CI re-running after a fix |
+| #705 Docs aligned with ADR-0084 and ADR-0085 | Draft; gate green after a fix |
 | #704 Collision defect | Filed; design choice referred |
 | #127 Compatibility assessment | With the Architect; shared with E7 |
 | Journey qualification | Branch `claude/journey-qualification`, by another session |
@@ -254,5 +277,20 @@ it costs a `0.3.0`.
   qualification, the consolidated research transfer's decision tables, the open issue list, the release assets,
   open-packs' `charter.lock.yaml` and the latest scheduled runs.
 - **No new runs** beyond those cited: the OBS 07 reproduction and the #708 CI run were made for their own PRs.
+- **Commit counts** come from GitHub's compare API. The local clone is shallow, so `git rev-list` on it undercounts.
 - **Not verified:** macOS; a container; a hosted deployment; open-packs' own issue states (read through git only).
-- **Reviewed by:** nobody yet. This page is unreviewed, and that is an open review item.
+- **Review (in-session subagent).** One subagent checked the claims against the sources. It ran in this session, on
+  this session's model, from a brief this session wrote, so it is independent of this session's context but not of
+  its framing.
+  - **HIGH:** the commit counts, which came from the shallow clone, and the description of what rc.4 contains.
+  - **MEDIUM:**
+    - #703 was missing from the blockers;
+    - O2 named without its gate;
+    - no release authorisation;
+    - ADR-0034 missing from the O6 scope;
+    - the deferred label overstated;
+    - #463 left unclassified;
+    - no consumer table.
+  - **LOW and NIT:** five LOW and three NIT, also folded.
+
+  All of them are folded into this version.
