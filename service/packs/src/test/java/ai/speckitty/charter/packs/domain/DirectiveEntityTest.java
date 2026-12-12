@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
+import ai.speckitty.charter.packs.domain.guidance.Allowances;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +47,23 @@ class DirectiveEntityTest {
         assertThatThrownBy(lenient::build).isInstanceOf(ConstraintBreachException.class);
         assertThat(lenient.explicitAllowance("spikes may skip it").build().explicitAllowances())
                 .containsExactly("spikes may skip it");
+    }
+
+    @Test
+    @DisplayName("allowances have three states, and a directive never both lists them and declares none (D10)")
+    void allowancesHaveThreeStates() {
+        Allowances.NoneDeclared none = new Allowances.NoneDeclared(Optional.of("nothing waivable"), Optional.empty());
+
+        assertThat(valid("DIRECTIVE_006").build().allowances()).isEqualTo(Allowances.UNSPECIFIED);
+        assertThat(valid("DIRECTIVE_006").noneDeclared(none).build().allowances())
+                .isEqualTo(none);
+        assertThat(valid("DIRECTIVE_006").explicitAllowance("spikes").build().allowances())
+                .isEqualTo(new Allowances.Specified(List.of("spikes")));
+        assertThatThrownBy(() -> valid("DIRECTIVE_006")
+                        .explicitAllowance("spikes")
+                        .noneDeclared(none)
+                        .build())
+                .isInstanceOf(ConstraintBreachException.class);
     }
 
     @Test

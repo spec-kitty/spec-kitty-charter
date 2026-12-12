@@ -44,9 +44,8 @@ class DoctrineRoundTripTest {
                 Optional.of("global"),
                 List.of("rule", "other", "rule"),
                 List.of("criterion"),
-                List.of("allowance"),
-                Guidance.NONE,
-                Optional.empty());
+                new Allowances.Specified(List.of("allowance")),
+                Guidance.NONE);
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
@@ -87,7 +86,7 @@ class DoctrineRoundTripTest {
     }
 
     @Test
-    void aDirectiveKeepsItsGuidanceAndNoneDeclaredMarker() {
+    void aDirectiveKeepsItsGuidanceAndItsDeclarationOfNoAllowance() {
         DirectiveDso dso = new DirectiveDso(
                 "D",
                 "1.0",
@@ -97,16 +96,15 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 List.of(),
                 List.of(),
-                List.of(),
-                fullGuidance(),
-                Optional.of(new Allowances.NoneDeclared(Optional.of("Nothing waivable"), Optional.empty())));
+                new Allowances.NoneDeclared(Optional.of("Nothing waivable"), Optional.empty()),
+                fullGuidance());
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
     }
 
     @Test
-    void anEmptyNoneDeclaredMarkerStaysWritten() {
+    void anEmptyDeclarationOfNoAllowanceStaysApartFromOmitted() {
         DirectiveDso dso = new DirectiveDso(
                 "D",
                 "1.0",
@@ -116,9 +114,8 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 List.of(),
                 List.of(),
-                List.of(),
-                Guidance.NONE,
-                Optional.of(new Allowances.NoneDeclared(Optional.empty(), Optional.empty())));
+                new Allowances.NoneDeclared(Optional.empty(), Optional.empty()),
+                Guidance.NONE);
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
@@ -167,9 +164,8 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 List.of(),
                 List.of(),
-                List.of(),
-                Guidance.NONE,
-                Optional.empty());
+                Allowances.UNSPECIFIED,
+                Guidance.NONE);
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
@@ -372,25 +368,29 @@ class DoctrineRoundTripTest {
     }
 
     @Test
-    void aListedAllowanceBesideTheNoneDeclaredMarkerIsAStateConflict() {
+    void allowancesAreAListOrADeclarationOfNoneNeverBoth() {
         String head = """
                 id: D
                 schema_version: '1.0'
                 title: T
                 intent: I
                 enforcement: advisory
-                explicit_allowances_none_declared: {note: none}
                 """;
 
-        assertThat(yaml.read(DirectiveBinding.INSTANCE, head, FILE)).isInstanceOf(FileRead.Read.class);
-        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: []\n", FILE))
+        assertThat(yaml.read(
+                        DirectiveBinding.INSTANCE, head + "explicit_allowances: {none_declared: {note: n}}\n", FILE))
                 .isInstanceOf(FileRead.Read.class);
-        FileRead<DirectiveDso> read =
-                yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: [waive]\n", FILE);
-        assertThat(read).isInstanceOf(FileRead.Unreadable.class);
-        var violation = ((FileRead.Unreadable<DirectiveDso>) read).violations().getFirst();
-        assertThat(violation.pointer()).containsExactly("explicit_allowances_none_declared");
-        assertThat(violation.args().get(Wording.REASON)).asString().startsWith("allowances_state_conflict");
+        assertThat(yaml.read(
+                        DirectiveBinding.INSTANCE,
+                        head + "explicit_allowances: {none_declared: {}, extra: [waive]}\n",
+                        FILE))
+                .isInstanceOf(FileRead.Unreadable.class);
+        assertThat(yaml.read(
+                        DirectiveBinding.INSTANCE,
+                        head.replace("advisory", "lenient-adherence") + "explicit_allowances: {none_declared: {}}\n",
+                        FILE))
+                .as("lenient adherence needs listed allowances")
+                .isInstanceOf(FileRead.Unreadable.class);
     }
 
     /** FR-016: the schemas are closed-world; the control proves the same fixture reads clean without the stray key. */

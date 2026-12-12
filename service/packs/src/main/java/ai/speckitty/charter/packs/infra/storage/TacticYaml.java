@@ -48,7 +48,7 @@ enum TacticYaml implements YamlFormat<TacticDso> {
 
     @Override
     public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
-        return GuidanceYaml.rules(root, file, false);
+        return GuidanceYaml.rules(root, file);
     }
 
     @Override

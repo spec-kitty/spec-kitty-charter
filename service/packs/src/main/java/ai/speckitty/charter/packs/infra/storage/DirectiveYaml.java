@@ -35,14 +35,13 @@ enum DirectiveYaml implements YamlFormat<DirectiveDso> {
                 optional(root, "scope"),
                 strings(root, "integrity_rules"),
                 strings(root, "validation_criteria"),
-                strings(root, "explicit_allowances"),
-                GuidanceYaml.read(root),
-                GuidanceYaml.noneDeclared(root));
+                GuidanceYaml.allowances(root),
+                GuidanceYaml.read(root));
     }
 
     @Override
     public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
-        return GuidanceYaml.rules(root, file, true);
+        return GuidanceYaml.rules(root, file);
     }
 
     @Override
@@ -55,9 +54,8 @@ enum DirectiveYaml implements YamlFormat<DirectiveDso> {
                 .scalar("enforcement", directive.enforcement())
                 .scalar("scope", directive.scope())
                 .strings("integrity_rules", directive.integrityRules())
-                .strings("validation_criteria", directive.validationCriteria())
-                .strings("explicit_allowances", directive.explicitAllowances());
-        GuidanceYaml.writeNoneDeclared(emitter, directive.noneDeclared());
+                .strings("validation_criteria", directive.validationCriteria());
+        GuidanceYaml.writeAllowances(emitter, directive.allowances());
         return GuidanceYaml.write(emitter, directive.guidance()).dump();
     }
 }

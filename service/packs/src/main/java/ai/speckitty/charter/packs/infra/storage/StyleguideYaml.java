@@ -67,7 +67,7 @@ enum StyleguideYaml implements YamlFormat<StyleguideDso> {
     @Override
     public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
         List<PackContents.SchemaViolation> violations = new ArrayList<>(PrincipleYaml.rules(root, file));
-        violations.addAll(GuidanceYaml.rules(root, file, false));
+        violations.addAll(GuidanceYaml.rules(root, file));
         return List.copyOf(violations);
     }
 
