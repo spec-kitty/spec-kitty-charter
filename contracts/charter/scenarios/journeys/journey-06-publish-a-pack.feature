@@ -90,7 +90,7 @@ Feature: Journey 06 — a pack author publishes a pack
     Given registration is switched on
     And the archive "rules" holds the file "pack.yaml":
       """
-      pack_id: 01M7RULES00000000000000RG1
+      pack_id: 01M7PVB0000000000000000RG1
       pack_version: 1.0.0
       parent_pack: null
       name: rules

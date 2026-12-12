@@ -61,6 +61,19 @@ Feature: Journey 03 — a non-engineer makes a plain-language request
           title: Make the change
           role: implementer
       """
+    And the org pack "requests" with the file "mission_type.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes:
+      - urn: action:small-change/change
+        kind: action
+        label: change
+      edges:
+      - source: mission_type:small-change
+        target: action:small-change/change
+        relation: requires
+      """
     And the activation "plain" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "requests"}], "selected": {"mission_type": ["small-change"], "agent_profile": ["implementer-ivan"]}}

@@ -27,6 +27,19 @@ Feature: Journey 07 — a pack author adds a mission type
           title: Audit the change
           role: reviewer
       """
+    And the archive "appsec" holds the file "mission_type.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes:
+      - urn: action:security-audit/audit
+        kind: action
+        label: audit
+      edges:
+      - source: mission_type:security-audit
+        target: action:security-audit/audit
+        relation: requires
+      """
     When I PUT "/packs/appsec" with the archive "appsec"
     And I poll the registration until it ends
     Then the field at "/state" is "succeeded"
@@ -79,6 +92,19 @@ Feature: Journey 07 — a pack author adds a mission type
       - source: agent_profile:appsec-reviewer
         target: built-in::agent_profile:reviewer-renata
         relation: specializes_from
+      """
+    And the org pack "appsec" with the file "mission_type.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes:
+      - urn: action:security-audit/audit
+        kind: action
+        label: audit
+      edges:
+      - source: mission_type:security-audit
+        target: action:security-audit/audit
+        relation: requires
       """
     And the activation "audit" holds:
       """
