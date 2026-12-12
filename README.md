@@ -9,20 +9,20 @@ the guidance that Spec Kitty's runtime acts on at each step of a Mission.
 This repository is where the charter becomes a **Java service built against an OpenAPI
 contract**, released and versioned on its own.
 
-## Status: bootstrap, first code
+## Status: pre-release
 
-The charter still runs as Python inside the core CLI
-([`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty), `src/charter/`), and
-stays there as the reference until the Java service replaces it. This repository holds the
-direction, the design, the decisions, the contract and the first slice of the service.
+The service and its contract are built and released as pre-releases. A person can run the service on
+their own, register open-packs content and read guidance from it. Core's CLI still runs its own Python charter
+([`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty), `src/charter/`) and does not call this
+service yet.
 
 | Part | What it is | State |
 |---|---|---|
-| [`contracts/charter/`](contracts/charter/openapi.yaml) | OpenAPI 3.1 contract, the single source of every charter data transfer object (DTO), and its [contract scenarios](contracts/charter/scenarios/), checked by the charter's own [lint ruleset](contracts/lint/README.md), bundle and breaking-change check | `0.1.0-SNAPSHOT`, unreleased: two read paths |
-| [`service/`](service/) | Hexagonal Java 25 / Spring Boot 4 service, one per worktree, loopback only; Gradle convention plugins in [`build-logic/`](build-logic/) | skeleton: domain, read app, REST in, YAML out, behind the quality gates below |
-| Conformance corpus | Fixtures the Python and Java implementations must both pass | next ([roadmap](docs/plans/roadmap.md) step 3) |
-| Python charter | Stays in core behind `charter.offering.api` as the oracle while Java replaces it ([ADR-0008](docs/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts.md)) | not moved here |
-| [`docs/`](docs/README.md) | Context, architecture, decisions and plans | bootstrapped |
+| [`contracts/charter/`](contracts/charter/openapi.yaml) | OpenAPI 3.1 contract, the single source of every charter data transfer object (DTO), and its [contract scenarios](contracts/charter/scenarios/), checked by the charter's own [lint ruleset](contracts/lint/README.md), bundle and breaking-change check | `0.2.0-SNAPSHOT` on `main`, 79 operations on 71 paths; pre-release `contract-charter-v0.2.0-rc.3` |
+| [`service/`](service/) | Hexagonal Java 25 / Spring Boot 4 service, loopback and a bearer token by default; Gradle convention plugins in [`build-logic/`](build-logic/) | Offering reads, pack registration (off by default), activations, effective reads and mission-type step context are built; pre-release `service-v0.1.0-rc.3` as a jar, native executables and the pack validator jar |
+| [Divergence register](docs/conformance/divergence-register.md) | Where the service answers differently from core's Python charter on purpose | Kept up to date. Until the service is incorporated into core, the service is judged against the charter's own model, contract and packs ([`charter.md`](.kittify/charter/charter.md)) |
+| Python charter | Stays in core behind `charter.offering.api` ([ADR-0008](docs/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts.md)) | not moved here |
+| [`docs/`](docs/README.md) | Context, architecture, decisions and plans | maintained |
 
 ## How it fits
 
@@ -91,7 +91,7 @@ The [`docs/`](docs/README.md) tree follows the
 - [Context](docs/context/) — why, what the charter owns, and the systems around it.
 - [Architecture](docs/architecture/) — the target design.
 - [Decision Records](docs/adr/) — decisions here, and the core ADRs they build on.
-- [Plans](docs/plans/) — the bootstrap roadmap and open questions.
+- [Plans](docs/plans/) — the roadmap and open questions.
 - [API](docs/api/) — the contract surface, built and planned, and the Javadoc.
 - [Guides](docs/guides/) — contributing, building the service and building the docsite.
 - [Changelog](docs/changelog/) — notable changes.

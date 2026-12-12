@@ -2,7 +2,7 @@
 title: First Light
 description: First Light, a standalone operational experiment where each person runs their own charter service built from main, with its increments, its R5 points and exact baseline.
 doc_status: draft
-updated: 2026-12-01T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Planning
 related:
@@ -75,19 +75,16 @@ is recorded as intended behavior, not a limitation; the second is a limitation, 
      [closure](/architecture/offering-and-activation/#the-closure-read) holds it and that names it without
      a version. An activation that pins the old version does not stay on it either: its next per-artifact,
      preset or `replaceActivation` write drops the pin, lists it in `droppedPins` and builds on the version
-     held. Only `createActivation` refuses such a pin, `422 activation_invalid` (`version_not_held`). The
-     direction does not speak to pins; this pin behavior is recorded as the service has it, not as intended.
+     held. Only `createActivation` refuses such a pin, `422 activation_invalid` (`version_not_held`). [ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/)
+     decision 2 records this as a gap against an intended surviving pin.
    - **What remains open: the provenance of what applied at the time.** The direction says: "We should be able to
      reconstruct the relevant governance that applied to historical work without requiring that governance
      remain frozen throughout an undertaking." It adds: "A fingerprint alone does not provide
      reproducibility unless the referenced information remains retrievable." It also says: "Do not
      prematurely select mechanisms for historical reconstruction." First Light therefore selects none.
-   - **This differs from an accepted record.**
-     [ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/) decision 7 says "Upgrades are opt-in
-     per project" (its side-by-side pack versions are not built), and the ADR rejects the alternative
-     "Upgrades apply automatically". The direction asks the Charter team to examine such differences and
-     to "Propose explicit supersession where necessary" (its section 4). That examination is separate work;
-     until it concludes, this page records the difference and does not settle it.
+   - **Settled by [ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/) (2026-12-05).** Live by default; a deliberate pin is the operator's
+     choice and survives (decision 2), but the service as built does not yet honor it (`pinNotHeld`,
+     `droppedPins`).
 2. **Malformed pack content can block unrelated offering reads.**
    - One file in any configured pack that does not load makes `GET /offering` answer 500 `pack_unreadable`
      for every pack, because the offering composes every pack whole. A read scoped to one pack judges only the
@@ -107,8 +104,8 @@ signal for point 1: a user or an agent can see that the governance in force chan
 lists the activations it changes, in `notices.activationsAffected`. Both detect a change; neither records
 what applied before it, and neither lets anyone refuse or defer one. The fingerprint is not the final
 semantics of update or adoption ([#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73)).
-The provenance of what applied at the time (point 1) and limitation 2 are open questions, decided after use
-([open questions, rows 35 and 36](/plans/open-questions/)).
+Row 35 of the [open questions](/plans/open-questions/) is decided by ADR-0085; the provenance mechanism
+(ADR-0085 decision 5) and limitation 2 (row 36) stay open.
 
 [direction]: https://github.com/spec-kitty/wayfinder/blob/9f8068812ba77cae79479d5ff0be515f91ad0e52/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md
 

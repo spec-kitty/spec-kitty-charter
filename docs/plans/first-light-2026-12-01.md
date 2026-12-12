@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: "First Light, S1 plan, 2026-12-01"
 description: The core findings on the open-packs I0 rewrite, the baseline, the R5 points and the I1 and I2 plan of First Light, a standalone experiment.
 doc_status: draft
-updated: 2026-12-01T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Planning
 related:
@@ -210,6 +210,11 @@ and restoring it brings back 200. The hardened launch was also run once:
 I1's acceptance repeats this check and also checks the bind address.
 
 ## 3. R5: live governance and one limitation
+
+*Note 2026-12-12: [ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/) (2026-12-05) settles what this section leaves open. Live
+governance is the default, and the opt-in of ADR-0033 decision 7 is superseded; a deliberate pin is the operator's
+choice and survives (decision 2), which the service as built does not yet honor (`pinNotHeld`, `droppedPins`). How
+to reconstruct what applied earlier stays open (decision 5). The text below is unchanged.*
 
 R5 asked for two limitations. After the Architect's direction of the same day, the first is recorded as
 intended behavior, not a limitation. The I1 quickstart states both, and the usage log tracks them:

@@ -2,7 +2,7 @@
 title: Service lifecycle
 description: How the charter service runs — in the local deployment option, a daemon per worktree, loopback only, a capability credential, source fingerprints for freshness, and failing closed.
 doc_status: draft
-updated: 2026-12-01T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -73,12 +73,11 @@ ruled:
   default) and the filesystem pack source. A hand edit under the configuration root while a
   registration commits is then a second writer ([One writer per pack](#one-writer-per-pack)).
 - **Two stated points (R5).** A pack update applies at once to an existing activation that names the pack
-  without a version, with no explicit adoption. The Architect's direction of 2026-12-01 makes this live
-  governance the intended behavior; it differs from ADR-0033 decision 7, a difference to be reconciled
-  explicitly. What applied at an earlier time is open, and `governanceFingerprint` shows a change as an
+  without a version, with no explicit adoption. [ADR-0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/) makes this the default and keeps a deliberate
+  pin, which the service does not yet honor. How to reconstruct what applied earlier is open (ADR-0085 decision 5), and `governanceFingerprint` shows a change as an
   experimental signal. The one limitation: a file that does not load refuses the offering for every pack, while pack-scoped and activation reads judge only
   what they name; a file the fingerprint cannot read refuses every read ([Freshness](#freshness)). The
-  provenance of what applied at the time and the limitation are open questions ([35 and 36](/plans/open-questions/); [First Light, Known
+  provenance of what applied at the time and the limitation are open questions ([open question 36](/plans/open-questions/); row 35 decided by ADR-0085; [First Light, Known
   limitations](/plans/first-light/#known-limitations-r5)).
 
 ## One service per worktree
