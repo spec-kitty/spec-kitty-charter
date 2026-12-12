@@ -119,6 +119,17 @@ abstract class ActivationRepositoryContract {
         storeBytes(repository, ID, "not an activation".getBytes(StandardCharsets.UTF_8));
 
         assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));
+        assertThat(repository.unreadable())
+                .as("the document that does not read is reported by its id, by every store alike (#723)")
+                .containsExactly(ID);
+    }
+
+    @Test
+    void aStoreWhoseDocumentsAllReadReportsNoneUnreadable() {
+        assertThat(repository.unreadable()).as("an empty store").isEmpty();
+        repository.create(ID, document(1));
+
+        assertThat(repository.unreadable()).isEmpty();
     }
 
     @Test

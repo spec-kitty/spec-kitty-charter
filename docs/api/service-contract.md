@@ -235,8 +235,8 @@ presets, assets and skills of a pack (`listPackPresets`, `getPackPreset`, `listP
 `getPackAssetPayload`, `listPackSkills`, `getPackSkill`) and under an activation (`listEffectiveAssets`,
 `getEffectiveAsset`, `getEffectiveAssetPayload`, `listEffectiveSkills`, `getEffectiveSkill`), and
 `listEffectiveArtifactReferences`; and the nine glossary reads of [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106): the three of a pack, their three twins
-under an activation and the three vocabulary reads. `getActivation` and `listActivationPacks` send none: the document
-read depends only on the stored document (ADR-0059 D5), and the closure read reports a change through its `ETag`.
+under an activation and the three vocabulary reads. `listActivations`, `getActivation` and `listActivationPacks` send none: the list and the
+document read depend only on the stored documents (ADR-0059 D5), and the closure read reports a change through its `ETag`.
 No refusal, write, root, contract-document or kind-taxonomy answer carries it.
 
 **The offering in this version.** `GET /offering` is the pack list only, the smallest Gate-A set (operator ruling

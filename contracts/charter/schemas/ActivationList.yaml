@@ -21,8 +21,8 @@ properties:
   unreadable:
     type: array
     description: >-
-      The ids of the stored activations whose document cannot be read, sorted. Each one's read (getActivation)
-      answers its fault; empty when every stored document reads.
+      The ids of the stored activations this client may see whose document cannot be read, sorted. Each one's read
+      (getActivation) answers its fault; empty when every stored document reads.
     items:
       $ref: ActivationId.yaml
     x-derived:

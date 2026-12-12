@@ -11,6 +11,7 @@ import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.ActivationList;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
@@ -106,6 +107,24 @@ class ActivationMapperTest {
         assertThat(canonical.getDeactivated().getAntiPattern()).containsExactly("X");
         assertThat(mapper.toDocument(canonical).document())
                 .isEqualTo(mapper.toDocument(config).document());
+    }
+
+    @Test
+    void theListLinksEachActivationAndItselfAndCarriesTheUnreadableIds() {
+        ActivationDocument document = ActivationDocument.builder().build().document();
+        StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), document);
+
+        ActivationList list =
+                mapper.toList(new ActivationService.Listed(List.of(stored), List.of(new ActivationId("broken"))));
+
+        assertThat(list.getItems()).singleElement().satisfies(entry -> {
+            assertThat(entry.getActivationId()).isEqualTo("a-1");
+            assertThat(entry.getRevision()).isEqualTo(document.revision().token());
+            assertThat(entry.getLinks()).containsOnlyKeys("self");
+            assertThat(entry.getLinks().get("self").getHref()).isEqualTo("/api/v1/activations/a-1");
+        });
+        assertThat(list.getUnreadable()).containsExactly("broken");
+        assertThat(list.getLinks().get("self").getHref()).isEqualTo("/api/v1/activations");
     }
 
     @Test

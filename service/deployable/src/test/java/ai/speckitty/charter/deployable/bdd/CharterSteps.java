@@ -46,8 +46,9 @@ public class CharterSteps {
     private static final String FINGERPRINT = "Charter-Source-Fingerprint";
 
     /**
-     * The activation document read and its closure read carry no fingerprint, and the hook checks that they carry
-     * none: the document read depends only on the stored document (ADR-0059 D5), and the closure read reports a change
+     * The list of activations, the activation document read and its closure read carry no fingerprint, and the hook
+     * checks that they carry none: the list and the document read depend only on the stored documents (ADR-0059 D5,
+     * #723), and the closure read reports a change
      * through its {@code ETag}, over the revision and the closure's digest. The registration status is read from the
      * registration jobs, not from a pack file, so it carries none (decision DM-01M6TV6VDNHNCVWRHHC74WATV0).
      */
@@ -255,7 +256,7 @@ public class CharterSteps {
 
     /**
      * A {@code GET} answer of a verified read: 200, a JSON body (or the Markdown form of the document read, an asset's
-     * payload, whatever its type, or the Contextive YAML), and any path but the root and the two activation reads that
+     * payload, whatever its type, or the Contextive YAML), and any path but the root and the three activation reads that
      * send no fingerprint ({@link #UNFINGERPRINTED}).
      */
     private static boolean isVerifiedRead(String path, MockHttpServletResponse response) {

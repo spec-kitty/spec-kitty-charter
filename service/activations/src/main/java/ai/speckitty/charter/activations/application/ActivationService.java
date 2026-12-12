@@ -167,8 +167,8 @@ public class ActivationService {
     /**
      * Every stored activation, so a client can find one whose id it does not know (#723). It reads only the stored
      * documents: it judges no pack and composes nothing. The two lists are read one after the other, not as one
-     * snapshot, so an activation written between them may be in neither or in both; an id that reads is never also
-     * reported unreadable.
+     * snapshot, so an activation written between them may be missing from both; an id that reads is never also reported
+     * unreadable.
      *
      * @return the readable activations and the ids of the unreadable ones, each in id order
      */
