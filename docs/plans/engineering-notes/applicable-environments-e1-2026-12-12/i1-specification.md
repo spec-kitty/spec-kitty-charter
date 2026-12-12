@@ -175,6 +175,18 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | The `ETag` and the list cursor digest the request environment. The in-force set does not depend on it | Specified; Approved (D4) |
 | The contract change is a **breaking 0.x minor** with `### Breaking` entries (ADR-0022). Charter is unwired and pre-stabilisation, so no compatibility with earlier RCs is required. There are no aliases, dual mechanisms or migration infrastructure without an identifiable need | Approved (the Architect's clarification, 2026-12-12 14:22 CET; wayfinder `c9e2bda`) |
 
+### 3.1 Wire spellings (E2's implementation choices, recorded)
+
+The pack YAML keeps the shapes of §1. The HTTP contract spells them for generated clients
+(`kitty/mission-i1-applicable-environments-01M9N4TN` at `f7f8207`):
+
+- **Allowances:** `explicitAllowances: {state: unspecified | none_declared | specified, allowances: [...], note, ref}`.
+  An explicit state keeps the three D10 states distinct without inference, and avoids a property-level `oneOf`.
+- **Declared conditions:** `applicability: [{facet, mode: any_of | none_of, values: [...]}]`. The *evaluated*
+  `applicability {outcome, failed, open}` on effective items is a different schema.
+- **Considerations:** ten sections, each nullable. Null means unspecified. Entries are `{text, basis: source_stated |
+  current | derived | null, ref, id, addresses, artefact}`.
+
 ## 4. Validation codes
 
 These are new stable codes, the same in the service and in `pack-doctor`. The names are **Specified**, and E2 may
