@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.config.StartupRefusal;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -86,7 +87,7 @@ class ConfigRootLockTest {
                 .redirectErrorStream(true)
                 .start();
         try {
-            assertThat(new String(process.getInputStream().readNBytes(4))).isEqualTo("held");
+            assertThat(new String(process.getInputStream().readNBytes(4), StandardCharsets.UTF_8)).isEqualTo("held");
 
             assertThatThrownBy(() -> ConfigRootLock.acquire(new ConfigRoot(root)))
                     .isInstanceOf(StartupRefusal.class);
