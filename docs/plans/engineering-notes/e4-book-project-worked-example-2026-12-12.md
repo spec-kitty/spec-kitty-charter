@@ -190,7 +190,8 @@ This states the design that the example exercises. It refines E4 note §3 and ch
 3. **Consultation uses C1, C2, C4 and C6** over what pertains to the request. The same activation gives different
    information as facts change, and adoption never changes.
 4. **Creeds act twice.**
-   - Their *preferences* (separate statements, V-A) feed C2, C8 and, on request, C9.
+   - Their *preferences* (complementary to tenets, neither replacing the other; see the [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/), CR-1) feed
+     C2, C8 and, on request, C9.
    - Their *tenets* feed C5 (are they realized?) and the opening statement (profile tenets).
    - A tenet whose basis is an axiom ("observable behaviour is fixed by inputs and outputs") is never weighted. It can
      only be realized (here, by `DIRECTIVE_036`).
