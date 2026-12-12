@@ -77,3 +77,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [The 0.x compatibility policy, 2026-12-12](/plans/engineering-notes/compatibility-policy-0x-2026-12-12/) — what the
   contract's compatibility gates enforce today, why they already let an unwired 0.x contract break with a Breaking
   entry, the obsolete wording to update, and the validation that stays.
+- [The rc.4 limitations reassessed, 2026-12-12](/plans/engineering-notes/limitations-reassessed-2026-12-12/) — L1 to
+  L22 classed against intended capability as a domain decision, an engineering defect or acceptable for now, with the
+  three new referrals batched and the defects in the order they are taken up.
