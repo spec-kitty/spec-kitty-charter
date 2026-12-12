@@ -59,7 +59,8 @@ final class EnvironmentDtos {
     private static String camel(String token) {
         StringBuilder out = new StringBuilder();
         boolean upper = false;
-        for (char c : token.toCharArray()) {
+        for (int i = 0; i < token.length(); i++) {
+            char c = token.charAt(i);
             if (c == '_') {
                 upper = true;
             } else {
