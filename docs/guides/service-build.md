@@ -2,7 +2,7 @@
 title: Building the service
 description: How to build and test the charter service, what each verification task checks, how to change the contract or a dependency, and how a release is cut.
 doc_status: active
-updated: 2026-11-30T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -700,7 +700,35 @@ nightly on `main` and for each service release, not on a pull request, and it is
 ([ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/)). To build them for a branch whose change
 risks the native build (a new reflective path, a dependency bump, a change to `service-native.yml`,
 `scripts/release/smoke-service.sh` or `charter.native-image.gradle.kts`), run the workflow on that branch with
-`workflow_dispatch`. Locally,
+`workflow_dispatch`.
+
+The GraalVM CE archive each job builds with is verified before use
+([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)). Its SHA-256 per target is pinned in
+`scripts/ci/graalvm-ce.sha256`, and `scripts/ci/install_graalvm.sh` checks the archive against it on every run, whether
+it came from the Actions cache or from a fresh download, and installs nothing on a mismatch. `graalvm/setup-graalvm` should then
+find the verified install, and the next step checks that `GRAALVM_HOME` is that install and that `native-image` comes
+from it (`scripts/ci/check_graalvm_home.sh`). A release uses this cache too, although it builds with the Gradle cache off:
+a hit is checked against the same pin as a download
+([ADR-0079](/adr/0079-dependencies-resolve-through-a-maven-central-mirror/), amendment of 2026-12-12). If the check fails, the job log says where the archive came from:
+
+- **From the Actions cache:** the cache entry is bad. Every later run fails on it too, because a hit is never saved
+  again. Delete it (`gh cache delete graalvm-ce-<archive>-<hash>`, the key the restore step logs) and run the job again.
+- **From a fresh download:** the published archive differs from the one that was pinned. Treat it as a supply-chain
+  incident: stop, report it, and do not change the pin until the publisher's checksum and a download are checked again.
+
+To move to another GraalVM release:
+
+1. Change `GRAALVM_VERSION` in the `native` job of `service-native.yml`; the matrix holds only each target's archive
+   suffix. `spec-kitty-events` pins the same GraalVM release, so the two move together.
+2. Replace the four lines of `scripts/ci/graalvm-ce.sha256`; do not append to them. Take each sum from the publisher's
+   checksum file,
+   `https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-<version>/<archive>.sha256`, and check that it
+   matches `sha256sum` of a download of the archive.
+3. Run `python3 -m unittest discover -s scripts/ci -p 'test_*.py'`, which checks that the matrix and the pins agree.
+4. Run `service-native.yml` on the branch with `workflow_dispatch`. The new pins change the cache key, so each target
+   downloads and verifies the new archive.
+
+Locally,
 `./gradlew :deployable:nativeCompile -Pcharter.native=true`
 needs a GraalVM 25 with `native-image` on `JAVA_HOME`. `verifyAll` never needs one. On Windows, where the contract
 tools have no pinned binary, pass a bundle built elsewhere with `-PcontractBundle=<file>`, absolute or relative to the
@@ -758,7 +786,7 @@ Review the diff of `gradle/verification-metadata.xml`; never edit it by hand, ex
 oasdiff binaries are not Gradle dependencies: their versions and SHA-256 checksums are pinned
 in `contracts/build.gradle.kts`.
 
-Two more pins keep tools outside the Gradle graph verified
+Three more pins keep tools outside the Gradle graph verified
 ([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)):
 
 - **The Gradle distribution.** `gradle/wrapper/gradle-wrapper.properties` carries the
@@ -772,6 +800,9 @@ Two more pins keep tools outside the Gradle graph verified
   records each package's integrity hash; `npm ci` refuses a mismatch. Bump one in that directory with
   `npm install --save-exact --package-lock-only --ignore-scripts cspell@<version>` (or `markdownlint-cli2@<version>`),
   which updates `package.json` and the lockfile together, and review the lockfile diff.
+- **The GraalVM CE archives of the native build.** `scripts/ci/graalvm-ce.sha256` pins the SHA-256 of each archive, and
+  the native build installs nothing that differs; see [Release a service version](#release-a-service-version) for how to move
+  to another release.
 
 A module that is not a Spring module may still import the Spring Boot BOM as a platform, to
 pin a transitive dependency to the version the service uses. `packs` does this for

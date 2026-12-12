@@ -2,7 +2,7 @@
 title: "ADR-0079: Dependencies resolve through a Maven Central mirror first, with bounded retries"
 description: "Google's Maven Central mirror is asked first, plugins then from the portal, with five tries on a transient error, so a Central HTTP 429 fails no build."
 doc_status: active
-updated: 2026-11-18T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-18'
 type: ADR
@@ -142,6 +142,13 @@ what the mirror gives with no new moving part.
 ### A blanket job retry
 
 It would also re-run real failures until they pass. Not considered further.
+
+## Amendment 2026-12-12: the verified GraalVM archive cache
+
+Operator ruling, 2026-12-12 (#701, PR #708): the GraalVM CE archive cache of `service-native.yml` is exempt from
+`cache-disabled`, so a release restores it too. It is not a build cache: each hit is checked against the archive's
+pinned SHA-256 (`scripts/ci/graalvm-ce.sha256`) exactly as a fresh download is, and a mismatch fails the job. The
+Gradle cache stays off for a release, as decided above.
 
 ## References
 

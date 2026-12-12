@@ -29,4 +29,5 @@ audience:
   the lint result is unchanged.
 - **How to bump either:** [Change a dependency](/guides/service-build/#change-a-dependency).
 
-Artifact signatures (`verify-signatures=false`) and the JDK download stay as they were; #701 keeps them open.
+Artifact signatures (`verify-signatures=false`) stay as they were; #701 keeps them open. The GraalVM JDK of the native
+build is pinned and verified since [the GraalVM archive entry](/changelog/2026-12-12-graalvm-archive-verified/).
