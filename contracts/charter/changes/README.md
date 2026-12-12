@@ -21,8 +21,9 @@ fragment this directory holds.
   - **Any other heading** becomes a subsection of its own, right after `### Breaking`. Use this for a
     change described by its own paragraph, such as `### One wording for a pack file that is not UTF-8
     (issue #273)`.
-- A breaking change uses `### Breaking`, and says what core's seam has to change (ADR-0022). The
-  `### Breaking` heading itself stays in `CHANGELOG.md`, so the release gate reads it as before.
+- A breaking change uses `### Breaking`, and says what a consumer has to change
+  (ADR-0022, note of 2026-12-12). The `### Breaking` heading itself stays in `CHANGELOG.md`, so the
+  release gate reads it as before.
 
 ```markdown
 ### Added
