@@ -2,7 +2,7 @@
 title: Generate your own client
 description: Fetch the published charter contract, verify its SHA-256, and generate a Java or Python client with the pinned generator and the options that tolerate additive 0.x changes.
 doc_status: draft
-updated: 2026-11-25T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -216,6 +216,14 @@ dropped, not kept.
 - **Errors are `application/problem+json`.** Every error answer is a Problem (RFC 9457) with a `title` and a `status`;
   a refusal adds a `code`. A body that is not a Problem (a proxy's page, a cut-off answer) can still reach you, so
   parse defensively.
+- **A `304 Not Modified` is raised, not returned.** Most reads answer `304` without a body when you send
+  `If-None-Match` with the `ETag` you hold. Both generated clients treat any status outside 2xx as an error. Java
+  throws an `ApiException` whose `getCode()` is `304`, and Python throws an `ApiException` whose `status` is `304`.
+  Catch it and keep the answer you already hold. Do not read its body as a Problem: it has none.
+- **The Python client cannot decode `getOpenApiDocument`.** The contract is answered as `application/yaml`. The Python
+  generator's client deserializes JSON and `text/*` only, and refuses any other type with an `ApiException` whose
+  `status` is `0` ("Unsupported content type"). Fetch the contract with a plain HTTP request instead, as in
+  [Step 1](#step-1-get-the-contract-and-verify-it). The Java client returns it as a `String`.
 - **Literal write paths sit beside templated reads.** `PUT /packs/{packId}/artifacts/directive/{artifactId}` sits
   beside `GET /packs/{packId}/artifacts/{kind}/{artifactId}`. A generated client calls each operation by its own path
   and is not affected; a validator or mock that matches the path before the method may refuse such a `GET`

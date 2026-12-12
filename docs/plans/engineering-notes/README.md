@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Engineering notes
 description: Point-in-time engineering assessments and findings, dated, that feed decisions and issues rather than state conventions in force.
 doc_status: draft
-updated: 2026-12-07T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Hub
 audience:
@@ -61,3 +61,8 @@ carry dated clarifications, marked with their date, that correct a reading of it
   ratified ways of working as the reference case: consumer evidence, four architectural assessments (service API, graph
   walkers and relationship interpretation, creeds and values, interview generation) and a synthesis with the decisions
   they request.
+- [Core integration through the generated client, 2026-12-12](/plans/engineering-notes/core-client-integration-2026-12-12/) —
+  how Core would integrate the service through a generated client: contract sources, generators, versions, auth,
+  errors and verification. It records Core's offering, activation and resolution boundaries and their remaining
+  bypasses at `main` and `v4.0.0rc8`, and an experiment that runs a generated client against a local service without
+  Core. It ends with incremental integration alternatives and the decisions they need.
