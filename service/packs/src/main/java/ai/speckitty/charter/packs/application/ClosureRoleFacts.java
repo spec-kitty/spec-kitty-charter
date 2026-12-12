@@ -245,6 +245,20 @@ public final class ClosureRoleFacts {
     }
 
     /**
+     * Every pack of the set that pins a role, in closure order: with no conflict, each pins it to the same profile.
+     *
+     * @param role the role token
+     * @return the pinning packs; empty when no pack pins the role
+     */
+    public List<PackIdentifier> pinnersOf(String role) {
+        Objects.requireNonNull(role, "role");
+        return members.stream()
+                .filter(member -> member.pins().pinOf(role).isPresent())
+                .map(Member::pack)
+                .toList();
+    }
+
+    /**
      * Every role a pack of the set pins, in closure order and then authored order, each once.
      *
      * @return the pinned roles
