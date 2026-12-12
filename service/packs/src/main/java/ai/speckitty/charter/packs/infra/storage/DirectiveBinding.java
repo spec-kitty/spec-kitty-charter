@@ -2,10 +2,10 @@ package ai.speckitty.charter.packs.infra.storage;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.Enforcement;
-import ai.speckitty.charter.packs.domain.guidance.Allowances;
 
 /** The {@link KindBinding} of the directive: {@link DirectiveDso} to {@link Directive} and back. */
 enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {

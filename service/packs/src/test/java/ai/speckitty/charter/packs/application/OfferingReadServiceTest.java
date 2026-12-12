@@ -916,7 +916,6 @@ class OfferingReadServiceTest {
                     MutabilityPolicySource.empty(),
                     presets.getOrDefault(pack.value(), List.of()),
                     edges.getOrDefault(pack.value(), List.of()),
-                    Map.of(),
                     PromptFacts.NONE,
                     List.of(),
                     delegations.getOrDefault(pack.value(), List.of()),

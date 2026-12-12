@@ -76,7 +76,7 @@ class EffectiveReadServiceHeldTest {
         });
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
         winners.put(SKILL, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        packs.merged(new MergedSnapshot(winners, Map.of(), List.of(), List.of()));
+        packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.resolves(query -> new InForceAnswer(
                 Map.of(
                         SKILL,

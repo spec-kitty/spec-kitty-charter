@@ -1,4 +1,4 @@
-package ai.speckitty.charter.packs.domain.facets;
+package ai.speckitty.charter.kernel.domain.guidance;
 
 import ai.speckitty.charter.kernel.domain.IdentifierGrammar;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -73,7 +73,7 @@ public record FacetReference(Optional<PackIdentifier> pack, String id) {
      * @param text the refused text
      * @return the refusal
      */
-    static String idRefusal(String text) {
+    public static String idRefusal(String text) {
         return "A facet id must be a kebab slug of at most " + MAX_ID_LENGTH + " characters, not '" + text + "'.";
     }
 

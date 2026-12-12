@@ -37,9 +37,6 @@ public final class StatedEnvironment {
     /** More than one value for a facet of cardinality one. */
     public static final String VALUE_CARDINALITY = "environment_value_cardinality";
 
-    /** A facet reserved for {@code applies_to_languages} (staging B, #712). */
-    public static final String LANGUAGE_RESERVED = "applicability_language_reserved";
-
     /** Where a fact comes from. */
     public enum Origin {
         /** The activation establishes it. */
@@ -175,14 +172,6 @@ public final class StatedEnvironment {
             switch (index.resolve(name)) {
                 case FacetIndex.Resolution.Found found -> {
                     FacetIndex.Facet facet = found.facet();
-                    if (facet.reservedForLanguages()) {
-                        faults.add(new Fault(
-                                name,
-                                LANGUAGE_RESERVED,
-                                "The facet '" + facet.qualified() + "' is reserved for languages while"
-                                        + " applies_to_languages carries language (#712); state languages instead."));
-                        return;
-                    }
                     List<String> unknown = values.stream()
                             .filter(value -> !facet.values().contains(value))
                             .toList();

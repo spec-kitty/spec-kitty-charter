@@ -71,7 +71,7 @@ class EffectiveReadServiceContextsInForceTest {
         winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
         winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
         winners.put(REVIEW, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        packs.merged(new MergedSnapshot(winners, Map.of(), List.of(), List.of()));
+        packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.resolves(query -> answer(Map.of(
                 KITTY, state(KITTY, State.ACTIVE, Reason.SELECTED),
                 TESTING, state(TESTING, State.ACTIVE, Reason.SELECTED),

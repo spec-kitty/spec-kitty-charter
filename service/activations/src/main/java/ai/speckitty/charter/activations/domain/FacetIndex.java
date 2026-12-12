@@ -41,20 +41,17 @@ public record FacetIndex(List<Facet> facets) {
      *
      * @param qualified its name, {@code <pack>::<id>}
      * @param many whether one environment can state several of its values
-     * @param reservedForLanguages whether its declaration reserves it for {@code applies_to_languages} (#712)
      * @param values its values in the closure, in the catalogue's order
      * @param conflicted the values two unrelated packs of the closure both add ({@code facet_value_conflict}); a fact
      *     naming one is ambiguous
      */
-    public record Facet(
-            String qualified, boolean many, boolean reservedForLanguages, List<String> values, Set<String> conflicted) {
+    public record Facet(String qualified, boolean many, List<String> values, Set<String> conflicted) {
 
         /**
          * Checks and copies the parts.
          *
          * @param qualified the name
          * @param many the cardinality
-         * @param reservedForLanguages the reservation
          * @param values the values
          * @param conflicted the conflicted values
          */

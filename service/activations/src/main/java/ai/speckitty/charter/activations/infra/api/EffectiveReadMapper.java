@@ -490,7 +490,6 @@ public class EffectiveReadMapper {
                         entry.ref().id(),
                         DenyNotApplied.ReasonEnum.fromValue(entry.reason().token())))
                 .toList());
-        wire.setLanguageFiltered(ActivationChangeMapper.references(report.languageFiltered()));
         wire.setOverridden(report.overridden().stream()
                 .map(entry -> overridden(entry.ref(), entry.overriddenBy()))
                 .toList());

@@ -117,7 +117,7 @@ class EffectiveReadServiceArtifactTest {
                 new MergedSnapshot.Edge(P, C, RelationType.SUGGESTS, Optional.of("when"), Optional.of("why"));
         MergedSnapshot.Edge requires =
                 new MergedSnapshot.Edge(P, B, RelationType.REQUIRES, Optional.empty(), Optional.empty());
-        return new MergedSnapshot(winners, Map.of(), List.of(suggests, requires), List.of(override));
+        return new MergedSnapshot(winners, List.of(suggests, requires), List.of(override));
     }
 
     private static ArtifactState state(ArtifactRef ref, State state, Reason reason) {

@@ -2,6 +2,7 @@ package ai.speckitty.charter.packs.domain.facets;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;

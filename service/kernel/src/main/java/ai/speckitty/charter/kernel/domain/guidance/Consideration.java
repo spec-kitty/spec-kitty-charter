@@ -1,4 +1,4 @@
-package ai.speckitty.charter.packs.domain.guidance;
+package ai.speckitty.charter.kernel.domain.guidance;
 
 import java.util.Arrays;
 import java.util.List;

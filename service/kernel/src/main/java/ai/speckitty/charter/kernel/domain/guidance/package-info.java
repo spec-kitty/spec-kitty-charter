@@ -5,6 +5,6 @@
  * {@code HexagonalArchitectureTest}.
  */
 @NullMarked
-package ai.speckitty.charter.packs.domain.guidance;
+package ai.speckitty.charter.kernel.domain.guidance;
 
 import org.jspecify.annotations.NullMarked;

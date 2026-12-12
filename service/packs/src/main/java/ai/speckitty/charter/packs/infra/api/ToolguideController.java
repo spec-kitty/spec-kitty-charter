@@ -56,7 +56,7 @@ public class ToolguideController implements ToolguidesApi {
 
     private static final int MIB = 1024 * 1024;
 
-    /** The most items a registration's {@code commands} or {@code appliesToLanguages} holds. */
+    /** The most items a registration's {@code commands} holds. */
     static final int MAX_LIST_ITEMS = 256;
 
     private final ToolguideRegistrationService registrations;
@@ -236,8 +236,7 @@ public class ToolguideController implements ToolguidesApi {
                     .guide(guide)
                     .lastUpdated(body.getLastUpdated());
             bounded("commands", OptionalLists.orEmpty(body.getCommands())).forEach(builder::command);
-            bounded("appliesToLanguages", OptionalLists.orEmpty(body.getAppliesToLanguages()))
-                    .forEach(builder::appliesToLanguage);
+            builder.guidance(GuidanceDtos.guidance(body.getApplicability(), null));
             ai.speckitty.charter.packs.domain.Toolguide toolguide = builder.build();
             guides.write(toolguide.title(), guide);
             return toolguide;

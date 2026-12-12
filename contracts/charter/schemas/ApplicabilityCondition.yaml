@@ -16,14 +16,14 @@ properties:
     pattern: ^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$
     maxLength: 194
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/ApplicabilityCondition.java
       symbol: ApplicabilityCondition.facet
   mode:
     type: string
     enum: [any_of, none_of]
     description: Whether the condition holds when the stated values meet its values (any_of) or when they do not (none_of).
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/ApplicabilityCondition.java
       symbol: ApplicabilityCondition.mode
   values:
     type: array
@@ -33,8 +33,8 @@ properties:
       type: string
       maxLength: 64
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/ApplicabilityCondition.java
       symbol: ApplicabilityCondition.values
 x-source:
-  path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/ApplicabilityCondition.java
+  path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/ApplicabilityCondition.java
   symbol: ApplicabilityCondition

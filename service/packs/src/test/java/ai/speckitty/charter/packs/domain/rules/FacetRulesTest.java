@@ -10,6 +10,8 @@ import ai.speckitty.charter.kernel.domain.PackPaths;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalPack;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.packs.domain.ClosureFault;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
@@ -21,11 +23,9 @@ import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
 import ai.speckitty.charter.packs.domain.facets.FacetDeclaration;
 import ai.speckitty.charter.packs.domain.facets.FacetExtension;
 import ai.speckitty.charter.packs.domain.facets.FacetId;
-import ai.speckitty.charter.packs.domain.facets.FacetReference;
 import ai.speckitty.charter.packs.domain.facets.FacetUse;
 import ai.speckitty.charter.packs.domain.facets.FacetValue;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -281,7 +281,6 @@ class FacetRulesTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 List.of(),
-                Map.of(),
                 PromptFacts.NONE,
                 List.of(),
                 List.of(),

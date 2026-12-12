@@ -307,7 +307,6 @@ class EffectiveReadMapperTest {
                 List.of(new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE")),
                 List.of(new RequiredNotInForce(T, PruningReason.ENHANCED_TARGET_NOT_IN_FORCE)),
                 List.of(new PinNotHeld("main", "9.9.9")),
-                List.of(B),
                 List.of(new ArtifactRef(ArtifactKind.TACTIC, "step")),
                 List.of(new SkippedDeactivated(A, false, List.of())),
                 List.of(new Overridden(T, List.of(B, A))));
@@ -964,7 +963,6 @@ class EffectiveReadMapperTest {
     @Test
     void aMissionTypeNotInForceIsMappedAsAnEmptyContextWhoseSkippedReportNamesTheMissionType() {
         EffectiveSkippedReport skipped = new EffectiveSkippedReport(
-                List.of(),
                 List.of(),
                 List.of(),
                 List.of(),

@@ -614,10 +614,7 @@ class PacksAvailabilityTest {
     void aSessionMapsTheInForceStatesIntoValues() {
         closures.answers(Optional.empty(), layered().view());
         InForceQuery query = new InForceQuery(
-                Set.of(ref("directive:D1"), ref("tactic:ghost")),
-                Set.of(ref("tactic:T"), ref("tactic:L")),
-                Optional.of(Set.of("java")),
-                Map.of());
+                Set.of(ref("directive:D1"), ref("tactic:ghost")), Set.of(ref("tactic:T"), ref("tactic:L")), Map.of());
 
         InForceAnswer answered = adapter.session(Optional.empty()).inForce(query);
 
@@ -673,8 +670,7 @@ class PacksAvailabilityTest {
                         MutabilityPolicySource.empty(),
                         edge("tactic:E", RelationType.OVERRIDES, "tactic:U", null, null));
         closures.answers(Optional.empty(), closure.view());
-        InForceQuery query =
-                new InForceQuery(Set.of(ref("tactic:E"), ref("tactic:U")), Set.of(), Optional.empty(), Map.of());
+        InForceQuery query = new InForceQuery(Set.of(ref("tactic:E"), ref("tactic:U")), Set.of(), Map.of());
 
         InForceAnswer answered = adapter.session(Optional.empty()).inForce(query);
 
@@ -782,7 +778,7 @@ class PacksAvailabilityTest {
     @Test
     void theMergedClosureAndTheInForceStatesAnswerFromTheOneReadOfTheSession() {
         closures.answers(Optional.empty(), layered().view());
-        InForceQuery query = new InForceQuery(Set.of(ref("directive:D1")), Set.of(), Optional.empty(), Map.of());
+        InForceQuery query = new InForceQuery(Set.of(ref("directive:D1")), Set.of(), Map.of());
 
         PacksSession session = adapter.session(Optional.empty());
         session.snapshot();
@@ -824,7 +820,7 @@ class PacksAvailabilityTest {
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.OVERRIDE_NOT_PERMITTED));
-        assertThatThrownBy(() -> session.inForce(new InForceQuery(Set.of(), Set.of(), Optional.empty(), Map.of())))
+        assertThatThrownBy(() -> session.inForce(new InForceQuery(Set.of(), Set.of(), Map.of())))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.OVERRIDE_NOT_PERMITTED));
@@ -838,7 +834,7 @@ class PacksAvailabilityTest {
         PacksSession session = adapter.session(Optional.of(List.of(new PackIdentifier("ghost"))));
 
         assertThat(session.merged()).isEqualTo(MergedSnapshot.empty());
-        assertThat(session.inForce(new InForceQuery(Set.of(), Set.of(), Optional.empty(), Map.of())))
+        assertThat(session.inForce(new InForceQuery(Set.of(), Set.of(), Map.of())))
                 .isEqualTo(InForceAnswer.empty());
     }
 

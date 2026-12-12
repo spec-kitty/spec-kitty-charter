@@ -73,7 +73,7 @@ class ClosureViewSessionArtifactTest {
     }
 
     private static InForceQuery selecting(ArtifactRef... refs) {
-        return new InForceQuery(Set.of(refs), Set.of(), Optional.empty(), Map.of());
+        return new InForceQuery(Set.of(refs), Set.of(), Map.of());
     }
 
     // ---- the winner

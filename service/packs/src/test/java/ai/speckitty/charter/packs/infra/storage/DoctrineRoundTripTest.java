@@ -3,13 +3,13 @@ package ai.speckitty.charter.packs.infra.storage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.kernel.domain.ConfigValue;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.Consideration;
+import ai.speckitty.charter.kernel.domain.guidance.Considerations;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.PackContents.FileRead;
-import ai.speckitty.charter.packs.domain.facets.FacetReference;
-import ai.speckitty.charter.packs.domain.guidance.Allowances;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
-import ai.speckitty.charter.packs.domain.guidance.Consideration;
-import ai.speckitty.charter.packs.domain.guidance.Considerations;
-import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +61,15 @@ class DoctrineRoundTripTest {
                         Optional.of(Consideration.Basis.SOURCE_STATED),
                         Optional.of("book p. 12"),
                         Optional.of("legacy-readers"),
+                        List.of(),
+                        Optional.empty())));
+        sections.put(
+                Considerations.Section.CONTRAINDICATIONS,
+                List.of(new Consideration(
+                        "Adapt the gate in a regulated domain",
+                        Optional.of(Consideration.Basis.DERIVED),
+                        Optional.empty(),
+                        Optional.of("ci-regulated"),
                         List.of(),
                         Optional.empty())));
         sections.put(

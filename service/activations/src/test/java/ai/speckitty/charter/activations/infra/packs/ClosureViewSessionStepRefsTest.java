@@ -365,8 +365,8 @@ class ClosureViewSessionStepRefsTest {
                         relationship("step_enhancement:x", RelationType.ENHANCES, "action:M/missing"));
         PacksSession session = closure.session();
 
-        InForceAnswer answer = session.inForce(new InForceQuery(
-                Set.of(ref("step_enhancement:x"), ref("mission_type:M")), Set.of(), Optional.empty(), Map.of()));
+        InForceAnswer answer = session.inForce(
+                new InForceQuery(Set.of(ref("step_enhancement:x"), ref("mission_type:M")), Set.of(), Map.of()));
 
         assertThat(answer.states().get(ref("step_enhancement:x")).state())
                 .isEqualTo(ai.speckitty.charter.activations.domain.EffectiveSet.State.INACTIVE);
@@ -516,7 +516,6 @@ class ClosureViewSessionStepRefsTest {
                         .map(ClosureViewSessionStepRefsTest::ref)
                         .collect(java.util.stream.Collectors.toSet()),
                 Set.of(),
-                Optional.empty(),
                 Map.of());
     }
 

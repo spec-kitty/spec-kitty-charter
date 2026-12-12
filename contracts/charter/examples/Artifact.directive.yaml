@@ -31,6 +31,7 @@ value:
           artefact: null
       enablingForces: null
       resistingForces: null
+      contraindications: null
       benefits: null
       disadvantages:
         - text: The gate slows a hotfix.

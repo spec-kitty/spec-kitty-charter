@@ -3,9 +3,9 @@ package ai.speckitty.charter.packs.domain;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
-import ai.speckitty.charter.packs.domain.guidance.Guidance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,7 +39,6 @@ public final class Tactic implements CharterArtifact {
     private final Optional<String> purpose;
     private final Optional<String> notes;
     private final List<String> failureModes;
-    private final List<String> appliesToLanguages;
     private final Guidance guidance;
 
     /**
@@ -54,7 +53,6 @@ public final class Tactic implements CharterArtifact {
      * @param purpose the purpose, possibly empty
      * @param notes the notes, possibly empty
      * @param failureModes the failure modes, in authored order
-     * @param appliesToLanguages the applicable languages, in authored order
      * @param guidance where it pertains and how to weigh it (I-1)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
@@ -67,7 +65,6 @@ public final class Tactic implements CharterArtifact {
             Optional<String> purpose,
             Optional<String> notes,
             List<String> failureModes,
-            List<String> appliesToLanguages,
             Guidance guidance) {
         this.guidance = Objects.requireNonNull(guidance, "guidance");
         this.id = Objects.requireNonNull(id, "id");
@@ -78,7 +75,6 @@ public final class Tactic implements CharterArtifact {
         this.purpose = Objects.requireNonNull(purpose, "purpose");
         this.notes = Objects.requireNonNull(notes, "notes");
         this.failureModes = List.copyOf(failureModes);
-        this.appliesToLanguages = List.copyOf(appliesToLanguages);
         RULES.guard(this);
     }
 
@@ -186,15 +182,6 @@ public final class Tactic implements CharterArtifact {
     }
 
     /**
-     * The languages the tactic applies to, in authored order.
-     *
-     * @return an immutable list
-     */
-    public List<String> appliesToLanguages() {
-        return appliesToLanguages;
-    }
-
-    /**
      * Where the artifact pertains and how to weigh it (I-1): its applicability conditions and its considerations.
      *
      * @return its guidance; {@link Guidance#NONE} when it writes neither
@@ -230,7 +217,6 @@ public final class Tactic implements CharterArtifact {
         private Optional<String> purpose = Optional.empty();
         private Optional<String> notes = Optional.empty();
         private final List<String> failureModes = new ArrayList<>();
-        private final List<String> appliesToLanguages = new ArrayList<>();
 
         private Builder() {}
 
@@ -323,17 +309,6 @@ public final class Tactic implements CharterArtifact {
         }
 
         /**
-         * Appends an applicable language.
-         *
-         * @param value the language
-         * @return this builder
-         */
-        public Builder appliesToLanguage(String value) {
-            this.appliesToLanguages.add(value);
-            return this;
-        }
-
-        /**
          * Sets where the artifact pertains and how to weigh it (I-1).
          *
          * @param value the guidance
@@ -361,7 +336,6 @@ public final class Tactic implements CharterArtifact {
                     purpose,
                     notes,
                     failureModes,
-                    appliesToLanguages,
                     guidance);
         }
     }

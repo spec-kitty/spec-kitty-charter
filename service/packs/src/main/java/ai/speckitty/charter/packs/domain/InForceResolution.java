@@ -31,7 +31,7 @@ import java.util.TreeSet;
  * never change an earlier one, and each is monotone over a finite set:
  *
  * <ol>
- *   <li><strong>Candidates</strong> (E2, E3): the selected ids of the merged closure within the language filter, minus the
+ *   <li><strong>Candidates</strong> (E2, E3): the selected ids of the merged closure, minus the
  *       deny entries, plus every locked artifact.
  *   <li><strong>Overrides</strong> (E4, C27, A3): transitive from the top, so in {@code F -> E -> T} only {@code F}
  *       stays. An override never hides an artifact that is not {@code open}.
@@ -174,9 +174,7 @@ public final class InForceResolution {
         }
 
         private boolean candidate(Urn urn) {
-            return request.selected().contains(urn)
-                    && !request.deactivated().contains(urn)
-                    && request.admits(merged.languages().getOrDefault(urn, Set.of()));
+            return request.selected().contains(urn) && !request.deactivated().contains(urn);
         }
 
         /** Refuses an override cycle that the candidates or the floor reach (C28, {@code DM-01M6RN6BWE6SVZZE8ERQ8Z9MV6}). */
@@ -489,9 +487,6 @@ public final class InForceResolution {
             if (enhancerOut(urn, outcome.inForce())) {
                 return Reason.ENHANCED_TARGET_NOT_IN_FORCE;
             }
-            if (!request.admits(merged.languages().getOrDefault(urn, Set.of()))) {
-                return Reason.LANGUAGE_FILTERED;
-            }
             if (request.deactivated().contains(urn)) {
                 return Reason.DEACTIVATED;
             }
@@ -507,7 +502,6 @@ public final class InForceResolution {
             return switch (reason) {
                 case MISSION_TYPE_NOT_IN_FORCE -> Optional.of(Bucket.MISSION_TYPE_NOT_IN_FORCE);
                 case ENHANCED_TARGET_NOT_IN_FORCE -> Optional.of(Bucket.ENHANCED_TARGET_NOT_IN_FORCE);
-                case LANGUAGE_FILTERED -> Optional.of(Bucket.LANGUAGE_FILTERED);
                 case DEACTIVATED -> Optional.of(Bucket.DEACTIVATED);
                 case OVERRIDDEN -> Optional.of(Bucket.OVERRIDDEN);
                 default -> Optional.empty();

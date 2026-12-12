@@ -17,7 +17,6 @@ required:
   - tooling
   - qualityTest
   - structuralLintConfig
-  - appliesToLanguages
   - applicability
   - considerations
 properties:
@@ -87,14 +86,6 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Styleguide.java
       symbol: Styleguide.structuralLintConfig
-  appliesToLanguages:
-    type: array
-    description: The languages the styleguide applies to, in authored order.
-    items:
-      type: string
-    x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Styleguide.java
-      symbol: Styleguide.appliesToLanguages
   applicability:
     type: array
     description: >-
@@ -104,7 +95,7 @@ properties:
     items:
       $ref: ApplicabilityCondition.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/guidance/Guidance.java
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
       symbol: Guidance.applicability
   considerations:
     $ref: Considerations.yaml

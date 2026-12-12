@@ -1,5 +1,6 @@
 package ai.speckitty.charter.packs.infra.storage;
 
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.markdown.MarkdownDocument;
 import java.util.List;
 import java.util.Objects;
@@ -17,7 +18,7 @@ import java.util.Optional;
  * @param guidePath the {@code guide_path}
  * @param summary the {@code summary}
  * @param commands the {@code commands}, in authored order
- * @param appliesToLanguages the {@code applies_to_languages}, in authored order
+ * @param guidance the {@code applicability} and {@code considerations}
  * @param lastUpdated the {@code last_updated}, when stated
  * @param guide the guide file {@code guide_path} names, once the store has read it
  */
@@ -29,7 +30,7 @@ record ToolguideDso(
         String guidePath,
         String summary,
         List<String> commands,
-        List<String> appliesToLanguages,
+        Guidance guidance,
         Optional<String> lastUpdated,
         Optional<MarkdownDocument> guide) {
 
@@ -43,7 +44,7 @@ record ToolguideDso(
      * @param guidePath the guide path
      * @param summary the summary
      * @param commands the commands
-     * @param appliesToLanguages the applies-to languages
+     * @param guidance the {@code applicability} and {@code considerations}
      * @param lastUpdated the last-updated text
      * @param guide the guide, possibly empty
      */
@@ -57,7 +58,7 @@ record ToolguideDso(
         Objects.requireNonNull(lastUpdated, "lastUpdated");
         Objects.requireNonNull(guide, "guide");
         commands = List.copyOf(commands);
-        appliesToLanguages = List.copyOf(appliesToLanguages);
+        Objects.requireNonNull(guidance, "guidance");
     }
 
     /**
@@ -68,15 +69,6 @@ record ToolguideDso(
      */
     ToolguideDso withGuide(Optional<MarkdownDocument> document) {
         return new ToolguideDso(
-                id,
-                schemaVersion,
-                tool,
-                title,
-                guidePath,
-                summary,
-                commands,
-                appliesToLanguages,
-                lastUpdated,
-                document);
+                id, schemaVersion, tool, title, guidePath, summary, commands, guidance, lastUpdated, document);
     }
 }

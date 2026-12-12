@@ -29,6 +29,7 @@ import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.application.ActionContextWalk;
 import ai.speckitty.charter.packs.application.ClosureRoleFacts;
 import ai.speckitty.charter.packs.application.ClosureView;
@@ -48,7 +49,6 @@ import ai.speckitty.charter.packs.domain.LayerOverride;
 import ai.speckitty.charter.packs.domain.MergedClosure;
 import ai.speckitty.charter.packs.domain.StepHolding;
 import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
-import ai.speckitty.charter.packs.domain.guidance.ApplicabilityCondition;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -545,7 +545,7 @@ final class ClosureViewSession implements PacksSession {
      * @return the request
      */
     static InForceRequest requestOf(InForceQuery query) {
-        return new InForceRequest(urns(query.selected()), urns(query.deactivated()), query.languages(), query.pins());
+        return new InForceRequest(urns(query.selected()), urns(query.deactivated()), query.pins());
     }
 
     /**
@@ -558,11 +558,7 @@ final class ClosureViewSession implements PacksSession {
     static MergedSnapshot mergedOf(ClosureView.MergedView merged) {
         MergedClosure closure = merged.closure();
         Map<ArtifactRef, MergedSnapshot.Winner> winners = winnersOf(closure);
-        Map<ArtifactRef, Set<String>> languages = new LinkedHashMap<>();
-        closure.languages()
-                .forEach((urn, declared) ->
-                        activatable(urn).filter(winners::containsKey).ifPresent(ref -> languages.put(ref, declared)));
-        return new MergedSnapshot(winners, languages, edgesOf(merged, winners.keySet()), overridesOf(closure));
+        return new MergedSnapshot(winners, edgesOf(merged, winners.keySet()), overridesOf(closure));
     }
 
     /**

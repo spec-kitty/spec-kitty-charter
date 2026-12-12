@@ -69,7 +69,6 @@ class PackGraphWalkTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 edges,
-                Map.of(),
                 PromptFacts.NONE,
                 List.of(),
                 List.of(),

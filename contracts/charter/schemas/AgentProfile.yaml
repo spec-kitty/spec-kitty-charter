@@ -32,13 +32,13 @@ required:
   - collaboration
   - modeDefaults
   - specializationContext
-  - appliesToLanguages
   - directiveReferences
   - tacticReferences
   - toolguideReferences
   - styleguideReferences
   - selfReviewProtocol
   - excluding
+  - applicability
 properties:
   profileId:
     type: string
@@ -173,14 +173,6 @@ properties:
     x-source:
       path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/AgentProfile.java
       symbol: AgentProfile.specializationContext
-  appliesToLanguages:
-    type: array
-    description: The languages the profile applies to (applies_to_languages in the file); empty when it is language-neutral.
-    items:
-      type: string
-    x-source:
-      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/AgentProfile.java
-      symbol: AgentProfile.appliesToLanguages
   directiveReferences:
     type: array
     description: >-
@@ -237,6 +229,17 @@ properties:
     x-source:
       path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/AgentProfile.java
       symbol: AgentProfile.excluding
+  applicability:
+    type: array
+    description: >-
+      Where the agent profile pertains (I-1, D1, A1): a conjunction of conditions over pack-declared facets, a language among
+      them; empty when it pertains everywhere.
+    maxItems: 64
+    items:
+      $ref: ApplicabilityCondition.yaml
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/AgentProfile.java
+      symbol: AgentProfile.applicability
 x-source:
   path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/AgentProfile.java
   symbol: AgentProfile

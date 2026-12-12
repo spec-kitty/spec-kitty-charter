@@ -82,7 +82,7 @@ public record EnvironmentLens(Map<String, List<String>> written, boolean conside
      * @param index the closure's facets
      * @return the facts, by qualified facet
      * @throws CharterRefusal {@code 422 validation_failed} naming each statement the closure cannot resolve, with its
-     *     {@code environment_*} or {@code applicability_language_reserved} code
+     *     {@code environment_*} code
      */
     public SortedMap<String, SortedSet<String>> resolve(FacetIndex index) {
         StatedEnvironment.Resolved resolved = StatedEnvironment.resolve(written, index);
