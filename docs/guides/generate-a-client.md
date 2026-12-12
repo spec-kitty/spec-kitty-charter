@@ -2,7 +2,7 @@
 title: Generate your own client
 description: Fetch the published charter contract, verify its SHA-256, and generate a Java or Python client with the pinned generator and the options that tolerate additive 0.x changes.
 doc_status: draft
-updated: 2026-11-25T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -154,7 +154,9 @@ ServiceInfo info = new ServiceApi(client).getServiceInfo();
 ```
 
 An error answer is an `ApiException` whose body is a Problem (see [the caveats](#caveats-for-any-language)); read it
-with `Problem.fromJson(e.getResponseBody())`.
+with `Problem.fromJson(e.getResponseBody())`. A `304 Not Modified` is an `ApiException` too, with `getCode()` 304 and
+no body (see "Conditional reads" in [the caveats](#caveats-for-any-language)). `getOpenApiDocument()` returns the
+contract's YAML as a `String`.
 
 ## Step 4: Generate a Python client
 
@@ -200,7 +202,28 @@ with charter_client.ApiClient(config) as client:
 ```
 
 An error is a `charter_client.ApiException`; `Problem.from_json(e.body)` reads its Problem. Unknown members are
-dropped, not kept.
+dropped, not kept. A `304 Not Modified` is an `ApiException` too (see "Conditional reads" in
+[the caveats](#caveats-for-any-language)).
+
+**The contract document cannot be decoded by the generated method.** `GET /openapi.yaml` (`get_open_api_document`)
+answers `application/yaml`, the only form the service serves, and the generated Python client decodes JSON and `text/*`
+only. `get_open_api_document()` therefore raises `ApiException` with status 0 and the reason
+`Unsupported content type: application/yaml`. Call the `_without_preload_content` variant, which returns the raw
+HTTP response, and check the status yourself, because that variant does not raise on an error:
+
+```python
+import yaml  # PyYAML, only if you want to parse the document
+
+response = ServiceApi(client).get_open_api_document_without_preload_content()
+if response.status != 200:
+    raise RuntimeError(f"GET /openapi.yaml answered {response.status}: {response.data!r}")
+contract_text = response.data.decode("utf-8")   # the bytes the ETag digests
+etag = response.headers["ETag"]
+contract = yaml.safe_load(contract_text)
+```
+
+Java is not affected: its generated `getOpenApiDocument()` returns the YAML as a `String`. A plain HTTP fetch works in any
+language (Step 1, "From a running service").
 
 ## Caveats for any language
 
@@ -222,6 +245,32 @@ dropped, not kept.
   ([the service contract](/api/service-contract/)).
 - **Every call needs the worktree token**, as a bearer token. A browser-like request (an `Origin` or `Sec-Fetch-*`
   header, or a `Host` whose name is not loopback) is refused with a `403`.
+- **Conditional reads: a 304 is an exception.** Thirty
+  reads take `If-None-Match` and answer `304 Not Modified`, with no body, when the client's tag still matches: the
+  effective reads, the activation, the kind taxonomy, the contract document and others. Generated clients in both
+  languages treat every status outside 2xx as an error, so a 304 arrives as an `ApiException` with status 304. It is
+  the success case of a conditional read, not a failure: keep the copy you hold.
+
+  ```java
+  try {
+      activation = activationApi.getActivation(id, heldEtag);
+  } catch (ApiException e) {
+      if (e.getCode() != 304) throw e;   // 304: unchanged, keep the held copy
+  }
+  ```
+
+  ```python
+  try:
+      activation = activation_api.get_activation(activation_id, if_none_match=held_etag)
+  except ApiException as e:
+      if e.status != 304:
+          raise
+      # 304: unchanged; keep the held copy
+  ```
+
+  Send the `ETag` of a read, not of a write. A write answers the activation's revision tag (`ActivationETag`), while
+  an effective read of the same activation answers a tag that also covers its closure (`EffectiveETag`), so a write's
+  tag does not match a later read.
 - **Regenerate when you raise your pin.** Within 0.x a minor may break; read the contract's `### Breaking` notes
   before you regenerate ([compatibility](/api/compatibility/)).
 
