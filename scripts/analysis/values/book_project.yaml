@@ -1,0 +1,245 @@
+# E4 worked example: the COBOL-to-Java book project.
+# Illustrative data, not open-packs content, and not loaded by the service.
+#
+# A reference dataset for scripts/analysis/values/values_calc.py. It is not a pack and not a contract shape: it
+# shows the E4 candidate concepts (docs/plans/engineering-notes/e4-values-and-creeds-2026-12-12.md) on real artefacts.
+#
+# Provenance of every item:
+#   - real      : the artefact, its enforcement and its considerations are real
+#                 (spec-kitty-open-packs @ 8cdc2ea; E3's staged I-1 copies on claude/e3-intellectual-recovery
+#                 @ 2ac521f).
+#   - illustrative : written by E4 for this example. No open-packs artefact carries value data (0 of 729, counted by First Light A3 at 88c38e6b).
+#                 Every illustrative impact cites the artefact's own text (a consideration id or its intent) as its
+#                 rationale, so the claim can be traced to the author's words even though the number is E4's.
+schema: e4-worked-example/1
+
+offering:
+  value_sets:
+    - id: ammerse
+      provenance: real            # canonical definitions in the AMMERSE impact-analysis tactic (architecture pack)
+      values:
+        - { id: agile, name: Agile, description: "Adapt quickly to change, incorporate feedback, stay flexible." }
+        - { id: minimal, name: Minimal, description: "Simplicity; avoid unnecessary complexity." }
+        - { id: maintainable, name: Maintainable, description: "Ease of keeping processes and systems working over time." }
+        - { id: environmental, name: Environmental, description: "Broader context: cultural fit, society, standards, ethics." }
+        - { id: reachable, name: Reachable, description: "Practical goals, achievable within the given constraints." }
+        - { id: solvable, name: Solvable, description: "Ability to solve problems and address challenges." }
+        - { id: extensible, name: Extensible, description: "Capacity to extend or scale to meet future needs." }
+    - id: book
+      provenance: illustrative    # a project extension of the value set (half-open, E4 §3.3)
+      values:
+        - id: behavioural-fidelity
+          name: Behavioural fidelity
+          description: "The Java does what the COBOL did, observably, no more and no less."
+          rationale: "The book's promise to readers is that a migration preserves behaviour."
+        - id: reader-comprehension
+          name: Reader comprehension
+          description: "Readers of each kind understand the material at their level."
+          rationale: "A book that is correct but not understood fails its readers."
+
+  facets:                         # E1 design §4.2: use = value-scoping or applicability; identity per D5
+    - { id: activity, use: applicability, cardinality: one, description: "What the actor is doing now." }
+    - { id: medium, use: applicability, cardinality: many, description: "What the work produces." }
+    - id: book::lifespan
+      use: value-scoping
+      cardinality: one
+      values: [short-lived, long-lived]
+      description: "How long the code being written is expected to live: a chapter listing, or the companion repository."
+    - id: book::readership
+      use: value-scoping
+      cardinality: many
+      values: [cobol-maintainers, java-developers]
+
+  artefacts:                      # force per E1: required -> binding, lenient-adherence -> binding-with-allowances,
+                                  # advisory -> advisory. allowances: unspecified | none-declared | specified (D10).
+    - { id: DIRECTIVE_010, kind: directive, title: Specification Fidelity Requirement, enforcement: required, allowances: unspecified, provenance: real }
+    - { id: DIRECTIVE_024, kind: directive, title: Locality of Change, enforcement: lenient-adherence, allowances: specified, provenance: real }
+    - { id: DIRECTIVE_025, kind: directive, title: Boy Scout Rule, enforcement: lenient-adherence, allowances: specified, provenance: real }
+    - { id: RECONCILE_CHANGE_SCOPE_TENSIONS, kind: directive, title: Reconcile change-scope tensions, enforcement: lenient-adherence, allowances: specified, provenance: real }
+    - { id: DIRECTIVE_034, kind: directive, title: Test-First Development, enforcement: required, allowances: unspecified, provenance: real }
+    - { id: DIRECTIVE_036, kind: directive, title: Black-Box Integration Testing, enforcement: required, allowances: unspecified, provenance: real }
+    - { id: DIRECTIVE_047, kind: directive, title: Audience-Oriented Writing, enforcement: advisory, provenance: real,
+        applicability: [ { facet: medium, any_of: [human-facing-text] }, { facet: activity, any_of: [drafting, revision] } ] }
+    - { id: DIRECTIVE_050, kind: directive, title: Credential Handling Discipline, enforcement: required, allowances: none-declared, provenance: real }
+    - { id: avoid-gold-plating, kind: tactic, title: Avoid Gold Plating, provenance: real,
+        applicability: [ { facet: activity, any_of: [design, implementation, review] } ] }
+    - { id: easy-to-change, kind: tactic, title: Easy-to-Change Design Review, provenance: real,
+        applicability: [ { facet: activity, any_of: [design, design-review, review] } ] }
+    - { id: safe-to-fail-experiment, kind: tactic, title: Safe-to-Fail Experiment, provenance: real,
+        applicability: [ { facet: activity, any_of: [exploration] } ] }
+    - { id: plain-language, kind: styleguide, title: Plain Language Styleguide, enforcement: advisory, provenance: real }
+    - { id: research-citation-discipline, kind: styleguide, title: Research Citation Discipline, enforcement: advisory, provenance: real }
+    - { id: java-conventions, kind: styleguide, title: Java Conventions Styleguide, enforcement: advisory, provenance: real }
+    - { id: literal-translation, kind: tactic, title: "Translate COBOL paragraph by paragraph", provenance: illustrative,
+        applicability: [ { facet: activity, any_of: [implementation] } ] }
+    - { id: idiomatic-redesign, kind: tactic, title: "Re-express the behaviour in idiomatic Java", provenance: illustrative,
+        applicability: [ { facet: activity, any_of: [implementation] } ] }
+
+  relations:                      # the evaluative pair class (E4 §3.6); none of them reaches or cascades
+    - { relation: tension, between: [DIRECTIVE_024, DIRECTIVE_025], stated_by: "open-packs:foundation", level: offering, provenance: real,
+        reason: "Locality of Change bounds new work; the Boy Scout Rule endorses improving touched areas." }
+    - { relation: reconciles_tension, from: RECONCILE_CHANGE_SCOPE_TENSIONS, to: [DIRECTIVE_024, DIRECTIVE_025], stated_by: "open-packs:foundation", provenance: real }
+    - { relation: tension, between: [avoid-gold-plating, easy-to-change], stated_by: "book-pack", level: offering, provenance: illustrative,
+        reason: "Present simplicity against future flexibility (avoid-gold-plating, rationale: reversibility decides it)." }
+    - { relation: supports, between: [DIRECTIVE_036, DIRECTIVE_010], stated_by: "book-pack", level: offering, provenance: illustrative,
+        reason: "Black-box tests derived from the specification are the evidence that the implementation stays faithful to it." }
+    - { relation: supports, between: [DIRECTIVE_047, plain-language], stated_by: "book-pack", level: offering, provenance: illustrative,
+        reason: "Naming the audience and writing at its level are two halves of one practice." }
+    - { relation: excludes, between: [literal-translation, idiomatic-redesign], stated_by: "book-pack", level: offering, provenance: illustrative,
+        when: "for the same chapter listing",
+        reason: "A listing either keeps the COBOL structure for recognition or re-expresses it idiomatically; mixing both in one listing serves neither reader." }
+
+  assessments:                    # impact statements: ordinal -2..+2; absent = unknown; 0 = neutral (E4 §3.5)
+    # --- illustrative statements on the author's side, each citing the author's own considerations ---
+    - { artefact: avoid-gold-plating, value: ammerse:minimal, strength: 2, assessor: "open-packs:foundation (illustrative)",
+        rationale: "benefit: 'The level of refinement matches the problem scope and expected lifespan'" }
+    - { artefact: avoid-gold-plating, value: ammerse:extensible, strength: -1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "disadvantage: 'An emphasis on the present may neglect future needs'" }
+    - { artefact: easy-to-change, value: ammerse:maintainable, strength: 2, assessor: "open-packs:foundation (illustrative)",
+        rationale: "benefit: 'Maintenance becomes more predictable as change sets shrink'" }
+    - { artefact: easy-to-change, value: ammerse:minimal, strength: -1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "disadvantage: 'Investment in clean contracts can slow teams that only need throwaway prototypes'" }
+    - { artefact: easy-to-change, value: ammerse:extensible, strength: 1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "benefit: 'Time to first value drops because teams extend existing seams'" }
+    - { artefact: safe-to-fail-experiment, value: ammerse:agile, strength: 2, assessor: "open-packs:foundation (illustrative)",
+        rationale: "benefit: 'Reframes failure as signal … collects evidence faster'" }
+    - { artefact: safe-to-fail-experiment, value: ammerse:reachable, strength: -1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "disadvantage dis-resources: 'Increased consumption of time, resources and effort'" }
+    - { artefact: DIRECTIVE_010, value: book:behavioural-fidelity, strength: 2, assessor: "open-packs:foundation (illustrative)",
+        rationale: "intent: 'Implemented behavior … must remain faithful to approved specifications'" }
+    - { artefact: DIRECTIVE_010, value: ammerse:agile, strength: -1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "intent: deviations 'explicitly documented and reviewed before acceptance'" }
+    - { artefact: DIRECTIVE_036, value: book:behavioural-fidelity, strength: 2, assessor: "open-packs:foundation (illustrative)",
+        rationale: "intent: 'assertions are made on observable outputs'; test cases 'derive from specifications'" }
+    - { artefact: DIRECTIVE_036, value: ammerse:maintainable, strength: 1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "intent: tests 'without reference to its internal code structure' survive refactoring" }
+    - { artefact: DIRECTIVE_024, value: ammerse:minimal, strength: 1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "intent: 'reduce blast radius, simplify review'" }
+    - { artefact: DIRECTIVE_025, value: ammerse:maintainable, strength: 1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "intent: 'Leave touched areas in a better state by default'" }
+    - { artefact: DIRECTIVE_047, value: book:reader-comprehension, strength: 2, assessor: "open-packs:writing (illustrative)",
+        rationale: "benefit: 'Keeps technical clarity without alienating different skill levels'" }
+    - { artefact: DIRECTIVE_047, value: ammerse:minimal, strength: -1, assessor: "open-packs:writing (illustrative)",
+        rationale: "disadvantage dis-seg: 'Over-segmentation: too many personas fragment the content'" }
+    - { artefact: DIRECTIVE_050, value: ammerse:environmental, strength: 1, assessor: "open-packs:foundation (illustrative)",
+        rationale: "standards and ethics: no working credential in a durable artefact" }
+    - { artefact: plain-language, value: book:reader-comprehension, strength: 2, assessor: "open-packs:writing (illustrative)",
+        rationale: "principle: 'Write for the named audience, at their level'" }
+    - { artefact: research-citation-discipline, value: ammerse:environmental, strength: 1, assessor: "open-packs:writing (illustrative)",
+        rationale: "principle: 'Every claim carries a source'" }
+    - { artefact: research-citation-discipline, value: ammerse:agile, strength: 0, assessor: "open-packs:writing (illustrative)",
+        rationale: "assessed as neutral: sourcing claims neither speeds nor slows adaptation of the text" }
+    - { artefact: java-conventions, value: ammerse:maintainable, strength: 1, assessor: "open-packs:java (illustrative)",
+        rationale: "a shared convention keeps Java readable over time" }
+    # --- the book author's statements on the book's own illustrative tactics, scoped by readership ---
+    - { artefact: literal-translation, value: book:reader-comprehension, strength: 2, assessor: "book-pack",
+        when: { facet: book::readership, any_of: [cobol-maintainers] },
+        rationale: "a COBOL maintainer recognises each paragraph in the Java" }
+    - { artefact: literal-translation, value: ammerse:maintainable, strength: -2, assessor: "book-pack",
+        rationale: "procedural Java shaped by COBOL paragraphs is hard to keep working" }
+    - { artefact: literal-translation, value: book:behavioural-fidelity, strength: 1, assessor: "book-pack",
+        rationale: "structure-preserving translation makes behavioural divergence easier to spot" }
+    - { artefact: idiomatic-redesign, value: ammerse:maintainable, strength: 2, assessor: "book-pack",
+        rationale: "idiomatic Java is what Java maintainers can keep working" }
+    - { artefact: idiomatic-redesign, value: book:reader-comprehension, strength: 1, assessor: "book-pack",
+        when: { facet: book::readership, any_of: [java-developers] },
+        rationale: "Java readers recognise idiomatic code" }
+    - { artefact: idiomatic-redesign, value: book:behavioural-fidelity, strength: -1, assessor: "book-pack",
+        rationale: "re-expression risks changing edge-case behaviour unless black-box tests pin it" }
+
+  profiles:                       # profile creeds travel with the profile; "ethos" is the built-in word
+    - id: java-jenny
+      provenance: illustrative
+      creed:
+        tenets:
+          - { statement: "Idiomatic, well-tested Java that a maintainer is glad to inherit.", basis: value, reflects: [ammerse:maintainable] }
+        preferences:              # withheld from every calculation until the I8 probe says go (DR-2)
+          - { value: ammerse:maintainable, preference: 0.7, rationale: "Jenny's craft is maintainable Java." }
+    - id: scribe-sally
+      provenance: illustrative
+      creed:
+        tenets:
+          - { statement: "Every sentence earns its place for the reader it is written for.", basis: value, reflects: [book:reader-comprehension, ammerse:minimal] }
+
+establishment:
+  organisation:
+    holder: "org:consultancy"
+    creed:
+      provenance: operator
+      tenets:
+        - { statement: "We teach with working, honest examples.", basis: value, reflects: [ammerse:solvable, ammerse:environmental] }
+        - { statement: "Client and credential data never appear in published material.", basis: value,
+            reflects: [ammerse:environmental], realised_by: [DIRECTIVE_050] }
+      preferences:
+        - { value: ammerse:maintainable, preference: 0.5, scope: organisation, provenance: operator,
+            rationale: "Our examples outlive the engagement that produced them." }
+    assessments:                  # an assessor statement on an artefact the organisation does not hold
+      - { artefact: avoid-gold-plating, value: ammerse:maintainable, strength: -1, assessor: "org:consultancy",
+          when: { facet: book::lifespan, any_of: [long-lived] },
+          rationale: "disadvantage dis-debt: 'Consistent under-design accumulates technical debt'" }
+
+  project:
+    holder: "project:cobol-to-java-book"
+    adopted: [DIRECTIVE_010, DIRECTIVE_024, DIRECTIVE_025, RECONCILE_CHANGE_SCOPE_TENSIONS, DIRECTIVE_034, DIRECTIVE_036,
+              DIRECTIVE_047, DIRECTIVE_050, avoid-gold-plating, easy-to-change, safe-to-fail-experiment, plain-language,
+              research-citation-discipline, java-conventions, literal-translation]
+    locked: [plain-language]      # adoption, not force: plain-language stays advisory (E1's H1)
+    facts:                        # established facts; a request may refine them
+      medium: [human-facing-text, source-code]
+      book::readership: [cobol-maintainers, java-developers]
+    creed:
+      provenance: operator
+      tenets:
+        - { statement: "A chapter's Java does what the COBOL did: no more, no less.", basis: value,
+            reflects: [book:behavioural-fidelity], realised_by: [DIRECTIVE_036, DIRECTIVE_010] }
+        - { statement: "A COBOL maintainer must recognise their system in the book.", basis: value,
+            reflects: [book:reader-comprehension], realised_by: [DIRECTIVE_047] }
+        - { statement: "A program's observable behaviour is fixed by its inputs and outputs, not by its source text.",
+            basis: axiom, reflects: [], realised_by: [DIRECTIVE_036] }
+        - { statement: "We explain why a migration choice was made, not only what was done.", basis: value,
+            reflects: [book:reader-comprehension], realised_by: [] }
+      preferences:
+        - { value: book:behavioural-fidelity, preference: 0.9, scope: project, provenance: operator,
+            rationale: "The book's promise." }
+        - { value: book:reader-comprehension, preference: 0.8, scope: project, provenance: operator,
+            rationale: "Two readerships, both served." }
+        - { value: ammerse:minimal, preference: 0.6, scope: project, provenance: operator,
+            rationale: "Listings show the least code that makes the point." }
+        - { value: ammerse:extensible, preference: -0.3, scope: project, provenance: operator,
+            rationale: "Examples are not frameworks." }
+        - { value: ammerse:maintainable, preference: 0.2, scope: project, provenance: model-suggested-operator-confirmed,
+            rationale: "Chapter listings are short-lived; the companion repository is where maintainability matters." }
+
+consultations:                    # one activation, different activities (K4's representative journey)
+  - id: R1-cobol-analysis
+    actor: "COBOL specialist (no COBOL profile exists in open-packs @ 8cdc2ea)"
+    facts: { activity: analysis }
+  - id: R2-java-listing
+    actor: java-jenny
+    facts: { activity: implementation, book::lifespan: short-lived }
+  - id: R3-java-companion-repo
+    actor: java-jenny
+    facts: { activity: implementation, book::lifespan: long-lived }
+  - id: R4-architect-review
+    actor: "the Architect"
+    facts: { activity: review }
+  - id: R5-editorial-drafting
+    actor: scribe-sally
+    facts: { activity: drafting }
+    request_preferences:          # ephemeral; most specific scope wins for display and C2 (DR-5)
+      - { value: ammerse:minimal, preference: -0.4, provenance: operator,
+          rationale: "This chapter introduces COBOL to Java developers: explain fully, not tersely." }
+
+establishment_question:           # which approach should the code chapters adopt?
+  facts: { activity: implementation, book::lifespan: short-lived }
+  base: [DIRECTIVE_010, DIRECTIVE_036, DIRECTIVE_050, DIRECTIVE_047, plain-language, java-conventions]
+  candidates:
+    - { id: literal, add: [literal-translation, avoid-gold-plating] }
+    - { id: idiomatic, add: [idiomatic-redesign, easy-to-change] }
+    - { id: idiomatic-lean, add: [idiomatic-redesign, avoid-gold-plating] }
+    - { id: both-translations, add: [literal-translation, idiomatic-redesign, avoid-gold-plating] }
+  actor_constraints:              # stated by the actor for this question (C7)
+    must_include: [DIRECTIVE_036]
+    no_exclusion_findings: true
+  ranking_request:                # C9, only because the actor asks, with the actor's own weights
+    weights: { book:behavioural-fidelity: 3, book:reader-comprehension: 2, ammerse:maintainable: 1 }
