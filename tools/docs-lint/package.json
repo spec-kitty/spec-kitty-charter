@@ -4,6 +4,6 @@
   "description": "Pinned Markdown lint and spelling tools for the docs checks (#701). Install with `npm ci`; the lockfile carries each package's integrity hash.",
   "devDependencies": {
     "cspell": "9.2.0",
-    "markdownlint-cli2": "0.18.1"
+    "markdownlint-cli2": "0.24.2"
   }
 }

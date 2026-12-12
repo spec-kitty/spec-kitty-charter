@@ -22,6 +22,9 @@
     // Inline HTML is allowed (details/summary, svg wrappers).
     "MD033": false,
     // Ordered lists are numbered 1., 2., 3.
-    "MD029": { "style": "ordered" }
+    "MD029": { "style": "ordered" },
+    // Table column style, new in markdownlint-cli2 0.24 (markdownlint 0.39). Off, so the bump that clears the
+    // advisories of #701 changes no lint result; adopting it is a separate, deliberate change.
+    "MD060": false
   }
 }
