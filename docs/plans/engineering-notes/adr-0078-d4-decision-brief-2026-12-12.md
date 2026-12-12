@@ -21,7 +21,7 @@ audience:
 
 # Decision brief: a role pinned to a human profile, 2026-12-12
 
-**Status: a brief for a ruling (#707).** It changes no code, contract or record. The Architect asked for it before any
+**Status: a brief for a ruling (#707 and #713).** It changes no code, contract or record. The Architect asked for it before any
 fix is implemented.
 
 ## Summary
@@ -33,7 +33,7 @@ A role pinned to a human-performed profile does not stay with a human, and it ca
 - **An agent specialization of the pinned profile is answered over the human.** This also holds when a *project* pack
   adds the specialization, even though that project could not re-pin the role (`role_pin_conflict`).
 
-The second point is not in #707 as filed. It means the guarantee the operator gave as the reason for tighten-only pins
+The second point is not in #707 as filed; it is #713. It means the guarantee the operator gave as the reason for tighten-only pins
 ("an org that pins `reviewer` to a human means it", ADR-0078 D3) does not hold today.
 
 ## The records
@@ -128,8 +128,8 @@ committed:
 ./gradlew :deployable:test --tests 'ai.speckitty.charter.deployable.bdd.JourneyQualificationSuite'
 ```
 
-The scenarios are in the dispatcher's hand-off (`probe-707.feature`). R2 and R3 are the journey 11 scenario that #709
-keeps `@WIP`.
+The scenarios are in `docs/plans/engineering-notes/evidence/probe-707.feature`. It is not wired into any suite, and its
+assertions record the answers above, defects included. R2 and R3 are the journey 11 scenario that #709 keeps `@WIP`.
 
 ## The choice
 

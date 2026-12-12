@@ -22,7 +22,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
 
 - [Decision brief: a role pinned to a human profile, 2026-12-12](/plans/engineering-notes/adr-0078-d4-decision-brief-2026-12-12/) —
   what ADR-0078 decision 4 guarantees for a role pinned to a human-performed profile, the service's behavior with
-  a reproduction (a human refinement is dropped, an agent refinement takes the role), and the options for #707.
+  a reproduction (a human refinement is dropped, an agent refinement takes the role), and the options for #707 and #713.
 - [Test suite assessment, 2026-11-03](/plans/engineering-notes/test-suite-assessment-2026-11-03/) —
   how good the test suite is against the packs' testing rubric, and the five weaknesses ranked by
   risk. It also gives the SonarCloud recommendation (nightly, report-only) and the operator's rulings.
