@@ -7,7 +7,7 @@ updated: 2026-12-12T00:00:00Z
 type: Plan
 kind: Planning
 related:
-  - context/user-journeys/README
+  - context/user-journeys
   - adr/0084-the-charter-service-holds-the-authoritative-active-charter
   - adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version
 audience:
