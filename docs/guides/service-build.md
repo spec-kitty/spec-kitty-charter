@@ -707,7 +707,14 @@ The GraalVM CE archive each job builds with is verified before use
 `scripts/ci/graalvm-ce.sha256`, and `scripts/ci/install_graalvm.sh` checks the archive against it on every run, whether
 it came from the Actions cache or from a fresh download, and installs nothing on a mismatch. `graalvm/setup-graalvm` then
 finds the verified install and downloads nothing, and the next step checks that it did. A release runs with the cache
-off and downloads the archive fresh. To move to another GraalVM release, change the four archive names in the matrix,
+off and downloads the archive fresh. If the check fails, the job log says where the archive came from:
+
+- **From the Actions cache:** the cache entry is bad. Every later run fails on it too, because a hit is never saved
+  again. Delete it (`gh cache delete graalvm-ce-<archive>-<hash>`, the key the restore step logs) and run the job again.
+- **From a fresh download:** the published archive differs from the one that was pinned. Treat it as a supply-chain
+  incident: stop, report it, and do not change the pin until the publisher's checksum and a download are checked again.
+
+To move to another GraalVM release, change the four archive names in the matrix,
 the version in the download URL and in `setup-graalvm`, and the pins: take each sum from the publisher's
 `<archive>.sha256` and check that it matches a download of the archive.
 

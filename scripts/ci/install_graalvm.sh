@@ -52,7 +52,10 @@ case "$name" in
         if command -v 7z >/dev/null 2>&1; then 7z x -y -bd -o"$dest" "$archive" >/dev/null
         else unzip -q "$archive" -d "$dest"; fi ;;
 esac
+# Hidden entries count too: setup-graalvm reads the folder with readdirSync and wants exactly one entry.
+shopt -s dotglob nullglob
 entries=("$dest"/*)
+shopt -u dotglob nullglob
 [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ] || die "$name does not hold exactly one top folder"
 printf '%s\n' "$expected" >"${entries[0]}/.charter-verified-sha256"
 touch "$dest.complete"

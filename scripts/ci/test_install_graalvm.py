@@ -18,6 +18,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 CI = Path(__file__).resolve().parent
@@ -93,6 +94,93 @@ class InstallGraalvmTest(unittest.TestCase):
         archives = set(re.findall(r"graalvm-archive: (\S+)", WORKFLOW.read_text(encoding="utf-8")))
         self.assertEqual(len(archives), 4)
         self.assertEqual(archives, set(pinned), "every matrix archive is pinned, and nothing else")
+
+
+class MoreArchiveShapesTest(unittest.TestCase):
+    """The zip branch (windows-x64), duplicate pins, and archives that do not hold exactly one top folder."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.cache = self.tmp / "toolcache"
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def install(self, archive: Path, pins_text: str) -> subprocess.CompletedProcess[str]:
+        pins = self.tmp / "pins.sha256"
+        pins.write_text(pins_text, encoding="utf-8")
+        return subprocess.run(
+            ["bash", str(SCRIPT), str(archive), str(pins), str(self.cache), "x64"],
+            capture_output=True, text=True, check=False)
+
+    def tar(self, name: str, members: list[str]) -> Path:
+        archive = self.tmp / name
+        with tarfile.open(archive, "w:gz") as tar:
+            for member in members:
+                info = tarfile.TarInfo(member)
+                info.size = 0
+                tar.addfile(info, io.BytesIO(b""))
+        return archive
+
+    @staticmethod
+    def digest(archive: Path) -> str:
+        return hashlib.sha256(archive.read_bytes()).hexdigest()
+
+    def test_a_matching_zip_is_installed(self) -> None:
+        name = "graalvm-community-jdk-25.0.2_windows-x64_bin.zip"
+        archive = self.tmp / name
+        with zipfile.ZipFile(archive, "w") as zip_file:
+            zip_file.writestr(f"{TOP}/bin/java.exe", b"stand-in")
+        result = self.install(archive, f"{self.digest(archive)}  {name}\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        dest = self.cache / "graalvm-community-jdk-25.0.2_windows-x64_bin" / "25.0.2" / "x64"
+        self.assertTrue((dest.parent / "x64.complete").is_file())
+        self.assertTrue((dest / TOP / "bin" / "java.exe").is_file())
+        self.assertTrue((dest / TOP / ".charter-verified-sha256").is_file())
+
+    def test_an_archive_pinned_twice_is_refused(self) -> None:
+        archive = self.tar(NAME, [f"{TOP}/bin/java"])
+        line = f"{self.digest(archive)}  {NAME}\n"
+        result = self.install(archive, line + line)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pinned more than once", result.stderr)
+        self.assertFalse(self.cache.exists())
+
+    def test_an_archive_with_two_top_folders_is_refused(self) -> None:
+        archive = self.tar(NAME, [f"{TOP}/bin/java", "other/file"])
+        result = self.install(archive, f"{self.digest(archive)}  {NAME}\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("exactly one top folder", result.stderr)
+        self.assertFalse((self.cache / TOOL / "25.0.2" / "x64.complete").exists())
+
+    def test_a_hidden_top_level_entry_counts_as_an_entry(self) -> None:
+        archive = self.tar(NAME, [f"{TOP}/bin/java", ".hidden"])
+        result = self.install(archive, f"{self.digest(archive)}  {NAME}\n")
+        self.assertEqual(result.returncode, 1, "setup-graalvm counts hidden entries, so the script must too")
+        self.assertIn("exactly one top folder", result.stderr)
+
+
+class WorkflowConsistencyTest(unittest.TestCase):
+    """Each matrix target's tool-arch fits its archive, and one GraalVM version is named everywhere."""
+
+    def test_the_matrix_archives_arch_and_version_agree(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        pairs = re.findall(r"graalvm-archive: (\S+)\n\s+tool-arch: (\S+)", text)
+        self.assertEqual(len(pairs), 4)
+        versions = set()
+        for archive, tool_arch in pairs:
+            match = re.fullmatch(r"graalvm-community-jdk-([0-9.]+)_(linux|macos|windows)-(x64|aarch64)_bin\.(tar\.gz|zip)",
+                                 archive)
+            self.assertIsNotNone(match, archive)
+            version, platform, arch, extension = match.groups()
+            self.assertEqual(tool_arch, {"x64": "x64", "aarch64": "arm64"}[arch], archive)
+            self.assertEqual(extension, "zip" if platform == "windows" else "tar.gz", archive)
+            versions.add(version)
+        self.assertEqual(len(versions), 1, versions)
+        version = versions.pop()
+        self.assertIn(f'java-version: "{version}"\n          distribution: graalvm-community', text)
+        self.assertEqual(set(re.findall(r"graalvm-ce-builds/releases/download/jdk-([0-9.]+)/", text)), {version})
 
 
 if __name__ == "__main__":

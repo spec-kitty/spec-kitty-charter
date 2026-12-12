@@ -175,6 +175,7 @@ jobs:
           set -euo pipefail
           dir="$ARCHIVE_DIR" cache="$RUNNER_TOOL_CACHE"
           if command -v cygpath >/dev/null 2>&1; then dir="$(cygpath -u "$dir")"; cache="$(cygpath -u "$cache")"; fi
+          echo "Verifying $ARCHIVE from $SOURCE"
           scripts/ci/install_graalvm.sh "$dir/$ARCHIVE" scripts/ci/graalvm-ce.sha256 "$cache" "$TOOL_ARCH"
           echo "- GraalVM archive: \`$ARCHIVE\` from $SOURCE, SHA-256 matched its pin" >> "$GITHUB_STEP_SUMMARY"
 
