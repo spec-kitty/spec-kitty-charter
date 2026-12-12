@@ -60,7 +60,7 @@ suite that was not committed: it is the same as `CharterContractSuite`, except t
 `scenarios/journeys`, has no tag filter and writes a Cucumber JSON report. Two probe scenarios, also not committed, gave
 the journey 09 and journey 05 evidence below.
 
-```
+```shell
 ./gradlew :deployable:test --tests 'ai.speckitty.charter.deployable.bdd.JourneyQualificationSuite' --continue
 ```
 
