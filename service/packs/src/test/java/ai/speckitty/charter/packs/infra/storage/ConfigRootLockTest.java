@@ -115,8 +115,44 @@ class ConfigRootLockTest {
     }
 
     @Test
-    void aRootThatDoesNotExistYetIsNotCreatedAndNotLocked(@TempDir Path parent) {
-        Path root = parent.resolve("not-yet");
+    void aRootThatDoesNotExistYetIsCreatedAndLocked(@TempDir Path parent) throws IOException {
+        Path root = parent.resolve("not-yet").resolve("root");
+
+        try (ConfigRootLock lock = ConfigRootLock.acquire(new ConfigRoot(root))) {
+            assertThat(lock.held())
+                    .as("a fresh root is guarded from the start (#729)")
+                    .isTrue();
+            assertThat(root).isDirectory();
+            try (var entries = Files.list(root)) {
+                assertThat(entries.map(Path::getFileName).map(Path::toString))
+                        .as("only the root is created, not a domain directory")
+                        .containsExactly(ConfigRootLock.FILE);
+            }
+        }
+    }
+
+    @Test
+    void aRootThatMustExistIsNeitherCreatedNorLocked(@TempDir Path parent) {
+        Path root = parent.resolve("unmounted");
+
+        try (ConfigRootLock lock = ConfigRootLock.acquireExisting(new ConfigRoot(root))) {
+            assertThat(lock.held()).isFalse();
+            assertThat(root).doesNotExist();
+        }
+    }
+
+    @Test
+    void aRootThatMustExistAndDoesIsLocked(@TempDir Path root) {
+        try (ConfigRootLock lock = ConfigRootLock.acquireExisting(new ConfigRoot(root))) {
+            assertThat(lock.held()).isTrue();
+        }
+    }
+
+    @Test
+    void aRootThatCannotBeCreatedHoldsNothing(@TempDir Path parent) throws IOException {
+        // A parent that is a file refuses the directory for any user, root included.
+        Path file = Files.writeString(parent.resolve("a-file"), "x");
+        Path root = file.resolve("root");
 
         try (ConfigRootLock lock = ConfigRootLock.acquire(new ConfigRoot(root))) {
             assertThat(lock.held()).isFalse();

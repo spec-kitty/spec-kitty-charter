@@ -24,9 +24,9 @@ audience:
 - **Now.** A service takes an exclusive lock on `.charter-service.lock` in its configuration root and holds it until
   it stops. A second service on the same root stops at startup with "charter.config-root is in use by another charter
   service". The application contexts of one process share the lock.
-- **What it does not do.** It does not support several writers, and it does not detect a hand edit. A root that does
-  not exist when the service starts is not created and not locked until the next start; a root the service cannot
-  write to takes no lock.
+- **What it does not do.** It does not support several writers, and it does not detect a hand edit. A root the service
+  cannot write to takes no lock. (A root that does not exist when the service starts is created and locked since
+  [#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729).)
 - **When it refuses besides.** A writable root whose lock file cannot be opened (left by another user), or a file
   system that refuses the lock, refuses the start rather than running unguarded.
 - **Tests.** The deployable module's tests run with a `user.home` of their own, so a test that boots the service

@@ -92,19 +92,46 @@ class CharterWiringTest {
 
     @Test
     void aRelativeRootIsFixedAgainstTheWorkingDirectory() {
-        runner.withPropertyValues("charter.config-root=relative/root")
+        // Under build/, which is ignored: the writer lock creates the root it names (#729).
+        String relative = "build/charter-wiring-test/relative/root";
+        runner.withPropertyValues("charter.config-root=" + relative)
                 .run(context -> assertThat(context.getBean(ConfigRoot.class).root())
-                        .isEqualTo(Path.of("relative/root").toAbsolutePath().normalize()));
+                        .isEqualTo(Path.of(relative).toAbsolutePath().normalize()));
     }
 
     @Test
-    void aRootThatDoesNotExistYetServesNoPacksAndIsNotCreated(@TempDir Path directory) {
+    void aRootThatDoesNotExistYetServesNoPacksAndOnlyTheRootIsCreatedToBeLocked(@TempDir Path directory) {
         Path missing = directory.resolve("not-yet");
 
         runner.withPropertyValues("charter.config-root=" + missing).run(context -> {
             assertThat(context.getBean(CharterWiring.PackLocations.class).get()).isEmpty();
-            assertThat(missing).doesNotExist();
+            assertThat(context.getBean(ConfigRootLock.class).held())
+                    .as("a fresh root is locked from the start (#729)")
+                    .isTrue();
+            try (var entries = Files.list(missing)) {
+                assertThat(entries.map(Path::getFileName).map(Path::toString))
+                        .as("the lock creates the root and nothing else; no domain directory is created")
+                        .containsExactly(ConfigRootLock.FILE);
+            }
         });
+    }
+
+    @Test
+    void underTheContainerProfileARootThatDoesNotExistIsNeitherCreatedNorLocked(@TempDir Path directory) {
+        Path missing = directory.resolve("unmounted");
+
+        // Whatever order the beans start in, the lock must not create the volume the container check requires.
+        runner.withPropertyValues(
+                        "charter.config-root=" + missing, "spring.profiles.active=" + ContainerProperties.PROFILE)
+                .run(context -> {
+                    assertThat(context.getBean(ConfigRootLock.class).held()).isFalse();
+                    assertThat(missing).doesNotExist();
+                });
+    }
+
+    @Test
+    void theStorageEdgeNamesTheContainerProfileAsTheDeployableDoes() {
+        assertThat(StorageConfiguration.CONTAINER_PROFILE).isEqualTo(ContainerProperties.PROFILE);
     }
 
     @Test
