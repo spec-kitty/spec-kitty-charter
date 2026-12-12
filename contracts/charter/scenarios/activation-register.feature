@@ -8,7 +8,7 @@ Feature: The activation register and the packs an activation builds on
   D4). A PUT is judged against the document it replaces (A4): what the packs no longer satisfy in it is dropped
   and reported, not refused, so a GET then PUT of the same body never fails without a pack change. The closure read lists the packs the document builds on: the depends_on
   closure of its packs, in dependency order, in the offering's pack shape. Absent means none (ADR-0053 d10)
-  for every selected kind; an absent packs means every configured pack.
+  for every selected kind; packs is required, so an activation always names its root packs (ruling B3-4, #704).
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":

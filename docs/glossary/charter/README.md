@@ -205,7 +205,7 @@ A pack the catalog offers and the service may hold, whether or not a project con
 
 ## Configured pack
 
-A pack named in the configuration, built-in, an org pack under `charter_packs.org.packs`, or the project layer. Every configured pack is a root of the compose today. Compare Available pack and Activated pack.
+A pack named in the configuration, built-in, an org pack under `charter_packs.org.packs`, or the project layer. A configured pack roots its own compose, which the offering judges for it, and an activation roots its compose at the packs it names (rulings B3-3 and B3-4, #704). Compare Available pack and Activated pack.
 
 **Meta:**
 
