@@ -96,6 +96,10 @@ machine.
   undertaking" makes avoid-gold-plating less suitable. It does not make it not pertain, so it is a resisting force,
   not a condition (C-2).
 - The foundation vocabulary declares only facets that some pertinence condition needs.
+- A facet declaration states its **use**: `applicability`, or `value-scoping`. Value-scoping facets, such as an
+  undertaking's lifespan, are declared by the values strand (E4) to scope impacts and preferences only. An artefact
+  `applicability` condition on a value-scoping facet is refused (FR-19). E4's FR-V-10 makes the same refusal on its
+  side (charter `claude/e4-values-creeds` at `49d47bb`). This makes FR-5 machine-checked for such facets.
 
 ### Applicability
 
@@ -224,6 +228,7 @@ E2 §3.3 and X5].
 - `any_of` and `none_of` on the same facet with overlapping values, or a condition that can never hold;
 - a facet declared in two packs where neither extends the other;
 - an extension that removes values or changes the cardinality.
+- an `applicability` condition on a facet declared for `value-scoping` only.
 
 **FR-20. Validation of activations, at write.** These are refused with stable codes:
 
