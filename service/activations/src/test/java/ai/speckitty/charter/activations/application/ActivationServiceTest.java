@@ -530,6 +530,60 @@ class ActivationServiceTest {
         assertThat(repository.find(ID)).isEmpty();
     }
 
+    // ---- whose fault a refused write is (#722)
+
+    private static ActivationDocument naming(String... packIds) {
+        return ActivationDocument.builder()
+                .packs(java.util.Arrays.stream(packIds)
+                        .map(id -> PackRef.of(new PackIdentifier(id)))
+                        .toList())
+                .build()
+                .document();
+    }
+
+    private static boolean proposed(ActivationDocument requested, Optional<ActivationDocument> replaced) {
+        CharterRefusal refusal = new CharterRefusal(RefusalCode.PACK_SIBLING_CONFLICT, "left and right collide");
+        return ActivationService.attributed(refusal, requested, replaced).isProposedByTheRequest();
+    }
+
+    @Test
+    void aWriteThatNamesPacksOtherThanTheStoredOnesProposedThem() {
+        assertThat(proposed(naming("left", "right"), Optional.empty()))
+                .as("a create naming packs")
+                .isTrue();
+        assertThat(proposed(naming("left", "right"), Optional.of(naming("left"))))
+                .as("a replace adding a pack")
+                .isTrue();
+        assertThat(proposed(
+                        naming("left"),
+                        Optional.of(ActivationDocument.builder().build().document())))
+                .as("a replace naming packs where the stored document named none")
+                .isTrue();
+    }
+
+    @Test
+    void aWriteThatNamesNoPacksOrKeepsTheStoredOnesProposedNothing() {
+        ActivationDocument none = ActivationDocument.builder().build().document();
+        assertThat(proposed(none, Optional.empty())).as("a create naming none").isFalse();
+        assertThat(proposed(none, Optional.of(naming("left"))))
+                .as("a replace naming none")
+                .isFalse();
+        assertThat(proposed(naming("right", "left"), Optional.of(naming("left", "right"))))
+                .as("a replace keeping the stored packs, in another order")
+                .isFalse();
+    }
+
+    @Test
+    void aRefusedReplaceWhoseStoredDocumentCannotBeReadKeepsItsRefusal() {
+        CharterRefusal broken = new CharterRefusal(RefusalCode.PACK_SIBLING_CONFLICT, "left and right collide");
+        packs.refuse(broken);
+        repository.putStoredBytes(ID, "not an activation".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null))
+                .isSameAs(broken)
+                .satisfies(refusal -> assertThat(refusal.getSuppressed()).hasSize(1));
+    }
+
     // ---- delete
 
     @Test
