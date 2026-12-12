@@ -120,7 +120,7 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | For a `many` facet, `any_of` holds when the stated set intersects the values, and `none_of` holds when it does not | Specified |
 | It is carried on tactic, directive and styleguide in I-1 | Release compromise (more kinds later) |
 | A condition on a facet with `use: value-scoping` is refused | Specified (aligned with E4) |
-| A condition naming `language` is refused while `applies_to_languages` carries language (#712) | Release compromise (staging B) |
+| A facet whose declaration carries `reserved_by: applies_to_languages` is refused in conditions, in `env` and in established facts (`applicability_language_reserved`), while `applies_to_languages` carries language (#712). No facet name is hard-coded, so a pack's own natural-language facet, such as `book::language`, is unaffected | Release compromise (staging B); Specified (the attribute) |
 
 ### 1.4 Considerations
 
@@ -166,11 +166,11 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | The answer adds `environment: [{facet, values, origin, class}]` and an `inapplicable: [{kind, artifactId}]` index. The item list keeps every adopted item | Specified |
 | `enforcement` is passed through unchanged on each directive item. Its interpretation as force stays with D-C | Specified |
 | An inapplicable obligation is shown as inapplicable, never as exempt. Its allowances are served, so an authorised exception stays distinct | Approved (D1, D10) |
-| Markers: (a) a target hidden by an overrider that is inapplicable or undetermined; (b) a prompt fragment whose enhancer is inapplicable or undetermined; (c) a floor item satisfied only by such an overrider; (d) an item reached only through an inapplicable root | Approved (authorisation §4: "make the resulting absence of applicable guidance intelligible"); Specified (the markers) |
+| Markers: (a) a target hidden by an overrider that is inapplicable or undetermined; (b) dropped from I-1, see §8; (c) a floor item satisfied only by such an overrider; (d) an item reached only through an inapplicable root | Approved (authorisation §4: "make the resulting absence of applicable guidance intelligible"); Specified (the markers) |
 | `considerations` and `explicit_allowances` are served on the artifact read, and on the effective item and the context item when `include=considerations` is asked | Specified |
 | Edge `when` and `reason` are served on context items that were reached through an edge | Specified |
 | The `ETag` and the list cursor digest the request environment. The in-force set does not depend on it | Specified; Approved (D4) |
-| The contract change is additive only | Release compromise (staging B) |
+| ~~The contract change is additive only~~. **Not possible under this repository's rules**: responses are closed (`contracts/compat/severity-levels.txt`, `response-optional-property-added = ERR`, operator ruling DM 01M5986E711JT296MA6NDN91MG), and new refusal codes also break. E2 has referred it to the Architect, recommending a 0.x minor with `### Breaking` entries, as in rc.3 | **Pending the Architect** |
 
 ## 4. Validation codes
 
@@ -252,7 +252,7 @@ Also:
 - **I1-2**: the whole-pack round trip covers every shape in section 1, including both allowance states and an
   extension.
 - **I1-3**: `pack-doctor` reports every code of section 4 offline, and matches the service.
-- **I1-4**: the contract's breaking-change check reports no break.
+- **I1-4**: the contract's breaking-change check reports only the breaks listed in the `### Breaking` entry. This is pending the Architect's answer on the contract (§3).
 
 ## 7. Plan
 
@@ -312,3 +312,57 @@ Referred to the Architect:
 - a slip that is "disproportionate". Then rc.4 ships without I-1, and I-1 lands in the next 0.x minor.
 
 Referred to E1: a change to a specified row.
+
+## 8. Plan-point rulings (E1, 2026-12-12)
+
+E2's plan-point review (three lenses: 6 HIGH, 17 MEDIUM, 8 LOW or NIT) raised twelve specified points. E1 ruled on
+them as follows. All are **Specified**.
+
+1. **Stale established facts.**
+   - Established facts are stored qualified (`<pack>::<id>`) at write.
+   - At read, a fact that no longer resolves is reported in `environment[]` with class `unresolved`, and treated as
+     unstated (undetermined). The read is never refused, so adoption reads stay available (D4).
+   - `activationsAffected` lists such activations.
+2. **Marker (b)** is dropped from I-1. Prompt fragments come only from step enhancements, which carry no conditions in
+   I-1, and the prompt read takes no `env`. It becomes reachable when step enhancements carry conditions (D9).
+3. **Markers (a) and (c)** are set only when *every* in-force overrider listed is inapplicable or undetermined. An
+   unconditioned overrider counts as applicable.
+   - Each overrider's outcome is carried, and every hidden link of a chain is marked.
+   - The hidden target's own conditions are evaluated and shown too, so a marker never claims "nothing applies
+     because …" for a target that would not have applied anyway.
+4. **Marker (d)** is computed in the pure marking step: "no path from an applicable or unconditioned root" over the
+   walk's edges among the listed entries. The root is each pass's hop-1 scoped artifact, and an inapplicable
+   intermediate node blocks.
+5. **Facet catalogue scope.**
+   - `facets.yaml` is never layer-merged; identity is per declaring pack.
+   - A value conflict found in an activation's closure is reported in `environment[]` and in diagnostics, and facts
+     naming that value are treated as ambiguous.
+   - A read is never refused for it. Registration is refused only where §1.1 says so.
+6. **The language reservation** is by the attribute `reserved_by: applies_to_languages` (§1.3), never by name.
+7. **A `one` facet in a request.**
+   - More than one value is refused with `422 environment_value_cardinality`.
+   - Repeated `env` entries for one facet are united, then validated.
+   - An empty value list is `400`.
+8. **Established-only facts** have class `established`. The supplement, refinement and contradiction classes are for
+   request facts.
+9. **Wire spellings** follow the lint rule `enum-snake-case`:
+   - `basis` is `source_stated`, `current` or `derived` on the wire;
+   - `use` is `value_scoping`;
+   - the member `class` is `classification`.
+
+   YAML keeps hyphens.
+10. **Tags and paging.**
+    - The `ETag` digests the resolved `env` (sorted, qualified) and `include`.
+    - `environment[]` covers the whole read; `inapplicable[]` covers the whole set.
+    - A list cursor does not bind `env`, because the set is identical by D4, so a continuation may re-mark under
+      another `env`.
+11. **NFR wording** is "no change of meaning; existing members and values are unchanged". New members appear, and the
+    tag domain moves.
+12. **The `env` grammar.** `facet := [pack "::"] id`, split on the last single `:`. Value ids match a pattern with no
+    `:` and no `,`.
+
+**ADR-0070 and the book pack.** No waiver is needed. ADR-0070 decision 1 requires charter-owned, hand-crafted example
+packs in the canonical shape, changing with the contract. It does not forbid content that started as Open-Packs
+doctrine. The book pack's copies are charter-owned, frozen from open-packs `2ac521f`, labelled as copies, and not kept
+in sync. Its README says so.
+
