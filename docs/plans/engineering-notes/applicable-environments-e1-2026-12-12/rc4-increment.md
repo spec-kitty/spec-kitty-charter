@@ -16,9 +16,15 @@ audience:
     guidance_text: Read the scope, the critical path and the known limitations before planning the Mission.
 ---
 
-<!-- cspell:ignore COBOL Kira artefacts authorisation authorised -->
+<!-- cspell:ignore COBOL Kira artefacts authorisation authorised stabilisation -->
 
 # Applicable environments (E1): the rc.4 increment estimate
+
+> **Superseded in part (2026-12-12, later the same day).** The Architect authorised I-1 under staging B, and then
+> clarified that Charter is pre-stabilisation, so breaking contract changes are acceptable (wayfinder `2bbe557` and
+> `c9e2bda`). This page's "additive only" claims no longer hold. The reconciled estimate and the critical path are in
+> the [I-1 specification](/plans/engineering-notes/applicable-environments-e1-2026-12-12/i1-specification/), §7. This
+> page is kept as the record of the estimate given before the scope decision.
 
 ## Why this page
 

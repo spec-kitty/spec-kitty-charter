@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the status column and the plan; the rest is the build specification.
 ---
 
-<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised -->
+<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired -->
 
 # Applicable environments (E1): the I-1 specification
 
@@ -170,7 +170,7 @@ shared with `pack-doctor` under ADR-0075) [observed, E2]. All rows are **Specifi
 | `considerations` and `explicit_allowances` are served on the artifact read, and on the effective item and the context item when `include=considerations` is asked | Specified |
 | Edge `when` and `reason` are served on context items that were reached through an edge | Specified |
 | The `ETag` and the list cursor digest the request environment. The in-force set does not depend on it | Specified; Approved (D4) |
-| ~~The contract change is additive only~~. **Not possible under this repository's rules**: responses are closed (`contracts/compat/severity-levels.txt`, `response-optional-property-added = ERR`, operator ruling DM 01M5986E711JT296MA6NDN91MG), and new refusal codes also break. E2 has referred it to the Architect, recommending a 0.x minor with `### Breaking` entries, as in rc.3 | **Pending the Architect** |
+| The contract change is a **breaking 0.x minor** with `### Breaking` entries (ADR-0022). Charter is unwired and pre-stabilisation, so no compatibility with earlier RCs is required. There are no aliases, dual mechanisms or migration infrastructure without an identifiable need | Approved (the Architect's clarification, 2026-12-12 14:22 CET; wayfinder `c9e2bda`) |
 
 ## 4. Validation codes
 
@@ -204,29 +204,32 @@ and retrieval alone are insufficient" [approved direction, authorisation §6].
 - the activation adopts them, with `languages: [cobol, java]` and the established fact `medium: [human-facing-text,
   source-code]`.
 
-**Reads**, all on the one activation:
+**The journey.** These are the reads, all on the one activation, following the representative journey in the
+Architect's clarification (K4 Wayfinder debrief, §4: "A COBOL specialist analyses existing behaviour and rationale; a
+Java specialist implements and verifies equivalent behaviour; the Architect reviews; an editorial specialist prepares
+the chapter"):
 
-1. `env=activity:analysis`
-2. `env=activity:implementation`
-3. `env=activity:drafting`
-4. `env=activity:revision`
-4b. `env=activity:design`
-5. no `env` at all
-6. `env=medium:human-facing-text` against an established set, as a refinement
-7. a contradicting `medium` value, as a contradiction
+1. The COBOL specialist analyses: `env=activity:analysis`.
+2. The Java specialist implements: `env=activity:implementation`.
+3. The Architect reviews: `env=activity:design-review`.
+4. The editorial specialist drafts the chapter: `env=activity:drafting`.
+5. The editorial specialist revises it: `env=activity:revision`.
 
-**What each read must show:**
+**What the demonstration must show.** It stays focused on these points, as the Architect's clarification asks: "useful
+information and legitimate discretion, not merely successful storage and retrieval".
 
-| Claim | Evidence in the script and the scenario |
+| Claim | Evidence in the script and the journey scenario |
 | --- | --- |
-| Changing operational information never changes adoption | The in-force set (ids, states, reasons) is identical across reads 1 to 7, including 4b. The activation's revision is unchanged, and the activation is never written |
-| The language-staging exception is preserved | Across all reads, the Java styleguide follows the `languages` filter as today: a Python-only item stays `language_filtered`. The script's output names this as the staging-B exception (#712) |
-| The actor gets useful intellectual information | In read 3, `DIRECTIVE_047` is applicable. Its forces, disadvantages, mitigations and qualifications are served, so the actor can weigh segmenting the audience |
-| The actor can consider alternatives | In read 4b (design), `easy-to-change` is applicable and serves its `alternatives`, including the strangler approach, with the circumstances that favour each |
+| Changing activity never changes adoption | The in-force set (ids, states and reasons) is identical across reads 1 to 5. The activation's revision is unchanged, and the activation is never written |
+| The guidance follows the activity | Each read lists what is applicable, and what is inapplicable with its deciding fact: for example, `DIRECTIVE_047` is applicable in reads 4 and 5 only |
+| The actor gets useful intellectual information | In read 4, `DIRECTIVE_047`'s forces, disadvantages, mitigations and qualifications are served, so the editorial specialist can weigh segmenting the audience |
+| The actor can consider alternatives | In read 3, `easy-to-change` is applicable and serves its `alternatives`, including the strangler approach, with the circumstances that favour each |
 | The actor keeps legitimate discretion | `DIRECTIVE_050` shows allowances none declared. A directive with specified allowances shows them. Neither says that no exception can be authorised |
-| Undetermined is preserved | In read 5, every activity-conditioned item is undetermined, and its `open` entry lists the declared activities |
-| A contradiction is surfaced, not resolved | In read 7, the facet is undetermined for evaluation, and both values are reported. No intent is stated |
-| The override limitation is intelligible | In read 1, the implementation-only overrider is inapplicable, and the general styleguide it hides carries marker (a), so the actor sees why no styleguide applies |
+| The override limitation is intelligible | In read 1, the implementation-only overrider is inapplicable, and the general styleguide it hides carries marker (a) |
+| The language arrangement is stated | The script names how language behaves in this release: the staging-B exception (#712), or the converged facet if WP06 lands |
+
+Undetermined facts, refinement and contradiction are proved by `@contract` scenarios, not by the demonstration. They
+cover a read with no `env`, `env=medium:human-facing-text` against the established set, and a contradicting `medium`.
 
 It is delivered as a read script beside M2's, with readable output, and as an `@contract` journey scenario.
 
@@ -252,7 +255,7 @@ Also:
 - **I1-2**: the whole-pack round trip covers every shape in section 1, including both allowance states and an
   extension.
 - **I1-3**: `pack-doctor` reports every code of section 4 offline, and matches the service.
-- **I1-4**: the contract's breaking-change check reports only the breaks listed in the `### Breaking` entry. This is pending the Architect's answer on the contract (§3).
+- **I1-4**: every break the contract's breaking-change check reports is listed in the `### Breaking` entry, and the regenerated clients compile.
 
 ## 7. Plan
 
@@ -308,7 +311,7 @@ The Mission writes two ADRs, each numbered against `main` and the open PRs:
 Referred to the Architect:
 
 - any change to the approved rows;
-- a compatibility consequence beyond the additive contract;
+- a material change of scope, for example converging language inside I-1 (referred once, with a recommendation);
 - a slip that is "disproportionate". Then rc.4 ships without I-1, and I-1 lands in the next 0.x minor.
 
 Referred to E1: a change to a specified row.
