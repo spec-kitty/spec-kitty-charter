@@ -21,6 +21,12 @@ public final class CharterRefusal extends RuntimeException {
     private final transient List<RequiringPack> requiredBy;
 
     /**
+     * Whether the request proposed what is refused: an activation write that changes the packs it builds on, whose
+     * composition then refuses (#722). The transport answers such a refusal as the request's fault, not the packs'.
+     */
+    private final boolean proposedByTheRequest;
+
+    /**
      * A refusal without an underlying cause.
      *
      * @param code what is refused
@@ -52,6 +58,24 @@ public final class CharterRefusal extends RuntimeException {
         this.packs = List.copyOf(Objects.requireNonNull(packs, "packs"));
         this.violations = List.copyOf(Objects.requireNonNull(violations, "violations"));
         this.requiredBy = List.copyOf(Objects.requireNonNull(requiredBy, "requiredBy"));
+        this.proposedByTheRequest = false;
+    }
+
+    /** A copy of a refusal, marked as proposed by the request, keeping its cause and its stack trace. */
+    private CharterRefusal(CharterRefusal refused) {
+        super(refused.getMessage());
+        if (refused.getCause() != null) {
+            initCause(refused.getCause());
+        }
+        this.code = refused.code;
+        this.packs = refused.packs;
+        this.violations = refused.violations;
+        this.requiredBy = refused.requiredBy;
+        this.proposedByTheRequest = true;
+        setStackTrace(refused.getStackTrace());
+        for (Throwable suppressed : refused.getSuppressed()) {
+            addSuppressed(suppressed);
+        }
     }
 
     /**
@@ -67,6 +91,7 @@ public final class CharterRefusal extends RuntimeException {
         this.packs = List.of();
         this.violations = List.of();
         this.requiredBy = List.of();
+        this.proposedByTheRequest = false;
     }
 
     /**
@@ -128,6 +153,25 @@ public final class CharterRefusal extends RuntimeException {
             List<RefusalViolation> violations,
             List<RequiringPack> requiredBy) {
         return new CharterRefusal(code, detail, packs, violations, requiredBy);
+    }
+
+    /**
+     * This refusal, marked as proposed by the request (#722): what is refused is what the request asked for, such as an
+     * activation write that names packs which do not compose, so the request is at fault, not the configured packs.
+     *
+     * @return the same refusal, marked; this one when it is marked already
+     */
+    public CharterRefusal proposedByTheRequest() {
+        return proposedByTheRequest ? this : new CharterRefusal(this);
+    }
+
+    /**
+     * Whether the request proposed what is refused ({@link #proposedByTheRequest()}).
+     *
+     * @return true when the request is at fault for the refusal
+     */
+    public boolean isProposedByTheRequest() {
+        return proposedByTheRequest;
     }
 
     /**
