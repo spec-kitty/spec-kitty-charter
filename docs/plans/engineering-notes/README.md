@@ -74,3 +74,6 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [rc.4: the O2 gate, #706 and the known limitations, 2026-12-12](/plans/engineering-notes/rc4-gate-advisories-limitations-2026-12-12/) —
   the open-packs release gate defined precisely and run green on `main`, what #706 adds against the guarantees that
   already exist, and the limitations an rc.4 states.
+- [The 0.x compatibility policy, 2026-12-12](/plans/engineering-notes/compatibility-policy-0x-2026-12-12/) — what the
+  contract's compatibility gates enforce today, why they already let an unwired 0.x contract break with a Breaking
+  entry, the obsolete wording to update, and the validation that stays.
