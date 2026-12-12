@@ -46,17 +46,17 @@ import ai.speckitty.charter.api.model.PackPin;
 import ai.speckitty.charter.api.model.PageInfo;
 import ai.speckitty.charter.api.model.RequiredNotInForce;
 import ai.speckitty.charter.api.model.SkippedReport;
-import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -239,7 +239,8 @@ public class EffectiveReadMapper {
                                     .markOf(item.artifact().ref())
                                     .map(EnvironmentDtos::applicability)
                                     .ifPresent(wire::setApplicability);
-                            @Nullable CharterArtifact entity = read.guided().get(item.artifact().ref());
+                            @Nullable CharterArtifact entity =
+                                    read.guided().get(item.artifact().ref());
                             if (entity != null) {
                                 entity.writtenGuidance()
                                         .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
