@@ -23,7 +23,7 @@ audience:
 
 # E4: values, creeds and organisational principles, recovered and designed
 
-<!-- cspell:ignore Pareto trialled optimisation pathfinding authorisation authorised deprioritisation travelling generalises Generalise realisation realises realised realise organisational organisation organisations behaviour behaviours favour favouring artefact artefacts recognised -->
+<!-- cspell:ignore Pareto authorise trialled optimisation pathfinding authorisation authorised deprioritisation travelling generalises Generalise realisation realises realised realise organisational organisation organisations behaviour behaviours favour favouring artefact artefacts recognised -->
 
 **Status: investigation and candidate design, not a decision.** This is strand E4 of Operation Enlightened Kitty. It
 is commissioned by the Architect through K4 and coordinated by the dispatching session. Nothing here is ratified.
@@ -391,7 +391,10 @@ Each subsection follows the same order: what the records say, then this note's r
      that touches an artefact whose **force** is binding. With E1, force is a per-item field derived from
      `enforcement`: binding, binding with allowances, or advisory. It is not the same as adoption: `required` and
      `locked` keep an artefact in force, but a locked advisory tactic is not an obligation. Under "binding with
-     allowances", a preference may act within the stated allowances only.
+     allowances", a preference may act within the stated allowances only. Under D10 (Architect, 2026-12-12), allowances
+     have three states, *unspecified*, *explicitly none* and *specified*. An absence of author-declared allowances
+     never means that no governing authority can authorise an exception. An exception is a governance act; a
+     preference is never one.
   4. **A request-scoped preference is ephemeral.** It rides on the action-context request (5.3) and is never stored
      as establishment unless its holder registers it.
   5. **Requester strictness is adjacent, not the same.** The lost 0–4 leniency dial (`wf-dispatch` transfer §E.1:
@@ -428,6 +431,9 @@ Each subsection follows the same order: what the records say, then this note's r
        preferences. It **must not** condition artefact applicability: under E1's FR-5 a condition expresses
        pertinence only, and lifespan is served as a force there. A value-scoping facet that conditioned
        applicability would bring back the suitability-as-applicability slip E1 removed.
+     - **Facet identity (D5).** A value-scoping facet follows the same identity, reuse and composition rules as any
+       pack-declared facet, so two packs that name `lifespan` cannot silently mean different things. Value ids
+       follow the same rule: they are scoped by their set (3.3).
   5. **Uncertainty** is optional and ordinal (`low`, `medium`, `high`), and is shown with the claim.
   6. **Never derived.** No impact is computed from another artefact's (operator, #82), from a tension (ADR-0028), or
      by a model inside Charter (the boundary).
@@ -527,7 +533,7 @@ actor's stated parameters, and its output says so.
 | C1 | **Value profile of a selection**: per value, the impacts of the artefacts in force | impacts (by assessor), in-force set, E1 conditions | per value: lists of enabling, deterring, neutral and unknown artefacts, with rationales. No sum by default. | allowed |
 | C2 | **Alignment against preferences**: where an in-force artefact's impact sign opposes a stated preference sign | C1 and preferences in scope | "misalignment" items with both rationales | allowed (signs only, no magnitude product) |
 | C3 | **Evaluative findings**: tension (built), exclusion, support gap | relations, in-force set, conditions | findings with resolutions and links | allowed |
-| C4 | **Obligation check**: whether a preference or a candidate change touches an artefact whose force is binding (E1's per-item `force`, from `enforcement`), or a guard | force, guards; adoption (`required`, `locked`) only for which artefacts are in force | "bound: preference does not apply" notes; under "binding with allowances", the allowances | allowed |
+| C4 | **Obligation check**: whether a preference or a candidate change touches an artefact whose force is binding (E1's per-item `force`, from `enforcement`), or a guard | force, guards; adoption (`required`, `locked`) only for which artefacts are in force | "bound: preference does not apply" notes, with the allowance state as stated (unspecified, explicitly none, specified; D10). Never "no exception possible". | allowed |
 | C5 | **Tenet coverage**: the tenets with no `realisedBy` artefact in force | creed, in-force set | uncovered tenets | allowed |
 | C6 | **Cross-holder differences**: organisation, project and profile preferences that differ in sign on a value | creeds in scope | differences, each with both holders | allowed |
 | C7 | **Constraint satisfaction**: which candidate compositions satisfy the stated hard constraints (`excludes`, floor, locks, actor-stated "must not deter value V") | candidates, constraints | the satisfying set, **unordered** | allowed (the 8 December "pathfinding") |
@@ -714,10 +720,12 @@ at the contract.
 |---|---|---|---|
 | **A. A field on the artefact** (ADR-0028 d1's wording) | `impacts: [{value, strength, rationale, when?}]` on directive, tactic, styleguide, procedure and anti-pattern schemas | Matches the ADR text; travels with the artefact; simple for authors. | Only the author can state it. Assessors would need `overrides` or `enhances` of the artefact to add a view, which conflates assessment with content. Many closed schemas change. |
 | **B. Assessment documents in the pack** | a pack-level `*.values.yaml`: statements `{artefact URN, value, strength, rationale, when?, uncertainty?}`, the assessor being the pack | Any pack can assess any artefact, as with tension (ADR-0045 d1). One schema, not seven. Author and assessor are the same mechanism. Value-to-value interactions fit the same document. | A new pack-level file kind (ADR-0042's derived manifest, ADR-0039 companions). Impacts no longer sit inside the artefact, so readers need the projection. |
-| **C. A prose `costs:` sentence first** (#18 and core's prose layer) | one sentence per artefact | Cheapest; "gates on nothing". | Not structured; does not serve C1 to C8. |
+| **C. Prose considerations** (#18 and core's prose layer; now D7's considerations) | the D7 consideration categories (benefits, disadvantages, enabling and resisting forces, rationale, qualifications, alternatives), optional per artefact | Approved by D7 (2026-12-12) and built by E1 to E3 anyway; "gates on nothing". | Not value-specific; does not serve C1 to C8. |
 
-**[recommendation]** Use **B, with C allowed alongside**. B is a deliberate reading of ADR-0028 d1 and needs a
-ruling (DR-6): "an artefact's per-value list" would become "the per-value statements about an artefact", with the
+**[recommendation]** Use **B, with C alongside**. Since D7, C is not a separate values field: the prose `costs:`
+sentence of #18 and core's prose layer *is* D7's "disadvantages" consideration, so E4 adds no prose field of its own.
+An impact statement's rationale may point at a consideration of the same artefact. B is a deliberate reading of
+ADR-0028 d1 and needs a ruling (DR-6): "an artefact's per-value list" would become "the per-value statements about an artefact", with the
 author's own statements kept as the author's.
 
 ### 8.2 Where creeds and preferences live
@@ -788,9 +796,9 @@ decision, each comparing the recommended option with its main alternative, is on
 | DR-1 | Creed elicitation: ADR-0014 D-4's 100-point budget, or the 8 December signed preferences on [-1, 1]? | (a) budget; (b) signed preferences; (c) both, the budget only as an optional elicitation aid that produces preferences | **(b)**. The budget cannot say "we want less of this", it invites a ranking reading (CQ-3), and the 8 December direction is later and explicit. Keep D-4's provenance and rationale. Amend ADR-0014. |
 | DR-2 | Profile "bias" (D-1, numeric) against "ethos is not weights" | (a) a profile creed = tenets only; (b) tenets plus preferences, numbers gated by I8 | **(b)**, with no profile numbers shipped before I8. It settles R8 F3 and the open "one concept?" in the Wayfinder glossary. |
 | DR-3 | Impact strength scale | (a) ordinal −2..+2; (b) continuous [-1, 1] | **(a)**, mapped linearly where arithmetic needs it. It matches "strongly deterring to strongly enabling" and avoids false precision. |
-| DR-4 | Consequence of `excludes` when both sides are in force | (a) a finding only, warning like tension; (b) the activation write is refused; (c) (a) by default, (b) when the `excludes` is stated by the organisation level | **(c)**. A hard incompatibility the organisation stated is a constraint, so the refusal is the organisation's. One from the offering informs. |
+| DR-4 | Consequence of `excludes` when both sides are in force | (a) a finding only, warning like tension; (b) the activation write is refused; (c) (a) by default, (b) when the `excludes` is stated by the organisation level | **(c)**. A hard incompatibility the organisation stated is a constraint, so the refusal is the organisation's. One from the offering informs: authorship is not governance authority (D10). |
 | DR-5 | Effective preference across organisation, project and request | (a) serve all, compute nothing; (b) a published "most specific scope wins" rule, showing the overridden ones | **(b)**, for display and C2 only. The rule is deterministic and the holders' own. |
-| DR-6 | Where impacts live (8.1) | A, B, C | **B with C**; reinterpret ADR-0028 d1. |
+| DR-6 | Where impacts live (8.1) | A, B, C | **B with C**, C being D7's considerations; reinterpret ADR-0028 d1. |
 | DR-7 | AR-4 against 8 December "Charter supports selection with values" | — | Read them together. Values are an optional layer that informs establishment and resolution, never a prerequisite of composition (FR-V-15). Ask for confirmation. |
 | DR-8 | Requester strictness (the 0–4 dial) | (a) a value preference; (b) part of D-C, sharing the statement carrier | **(b)**. It is out of E4's scope and handed to D-C and E1. |
 | DR-9 | #21 and #23: transfer G.5 classes them obsolete; epic #16 still gates on them | (a) close; (b) keep as research behind C9 | **(b)**, re-labelled research, gating only C9 and C10. |

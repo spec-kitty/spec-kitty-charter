@@ -33,6 +33,16 @@ decisions.
 - wayfinder pull request #30 @ `e49024e`;
 - wayfinder dispatch branch @ `8fa30fd`.
 
+**Rulings of 12 December taken into account.** These scenarios were checked against the Architect's rulings D5 to
+D10 on intellectual representation (wayfinder dispatch branch @ `c1767dd`):
+
+- D5, facet identity: value-scoping facets share it (DR-6);
+- D7, considerations: they replace the prose `costs:` option (DR-6);
+- D8, no force derivation or suitability inference: consistent with every recommended option;
+- D10, allowances and authority (DR-4, DR-8).
+
+No recommendation changed.
+
 **Labels.** The labels are the E4 note's: [documented], [historical], [observed], [interpretation],
 [recommendation], [approved direction]. The scenarios themselves are illustrations: the artefacts are real where
 cited, and the creeds and preferences are invented.
@@ -124,7 +134,8 @@ later plans a spike on a production path.
 | Condition undetermined | A finding marked undetermined, carrying the words. The actor judges. | A refusal on a condition nobody could evaluate, or no refusal, which is inconsistent. |
 
 **Why it matters.** Refusal is an exercise of authority. An offering author has no authority over a project's
-adoption. An organisation that states a hard incompatibility does.
+adoption. An organisation that states a hard incompatibility does. D10 makes the same point in general: "Artefact
+authorship and governance authority are distinct responsibilities, even where exercised by the same actor."
 
 **Evidence.**
 
@@ -163,9 +174,9 @@ judgement inside each client instead of removing it.
 (−1) when the undertaking is long-lived (E1 scenario 1). The pack author's own statement says it strongly enables
 Minimal.
 
-| | **Recommended: assessment documents (B), prose `costs:` allowed (C)** | **Alternative: `impacts` field on the artefact (A)** |
+| | **Recommended: assessment documents (B), with D7 considerations (C)** | **Alternative: `impacts` field on the artefact (A)** |
 |---|---|---|
-| How the organisation says it | One statement in its own pack's values document, keyed by the directive's URN, with `when` on a value-scoping lifespan facet (E1 FR-5, FR-19). | It must change the artefact: `enhances` field-merges its list into the author's, so the author's statement is altered and attribution is lost; or `overrides` replaces the artefact, which is then "never shown once applied" (transfer D.3). |
+| How the organisation says it | One statement in its own pack's values document, keyed by the directive's URN, with `when` on a shared value-scoping lifespan facet (E1 FR-5, FR-19; identity per D5). Its prose reasoning can sit in the organisation's own D7 considerations. | It must change the artefact: `enhances` field-merges its list into the author's, so the author's statement is altered and attribution is lost; or `overrides` replaces the artefact, which is then "never shown once applied" (transfer D.3). |
 | What C1 shows | Two attributed statements side by side: the author's (Minimal +2) and the organisation's (Maintainable −1, long-lived). | One merged list, or the organisation's copy only. |
 | Schema change | One new pack-level document kind (ADR-0039, ADR-0042). | `impacts` added to at least five closed artefact schemas (directive, tactic, styleguide, procedure, anti-pattern). |
 
@@ -176,6 +187,8 @@ the author can assess without distorting the artefact.
 
 - **[documented]** ADR-0045 d1: a pack may declare a tension between two artefacts it holds neither of. B extends that
   precedent to impact statements.
+- **[approved direction]** D7: considerations are optional, and Charter does not interpret them. They carry the
+  prose "disadvantages" that option C used to propose, so C needs no field of its own.
 - **[documented]** ADR-0028 d1 says "an artifact's per-value list". Option B reinterprets that text, which is why it
   is referred.
 - **[observed via A3]** Today the closed schemas refuse `impacts`.
@@ -211,7 +224,7 @@ closely, justify every deviation". A binding directive requires ADRs to record a
 | | **Recommended: part of D-C, sharing the statement carrier** | **Alternative: a value preference** |
 |---|---|---|
 | How it is stated | An adherence expectation on the request: `{holder: requester, scope: request, strictness: 3, rationale}`. | A preference on some value, for example a "Fidelity" value at +0.5. |
-| What it affects | How closely to follow a *form*, inside whatever the binding directive leaves open. "Safety wins": it can tighten and loosen only structural adherence, never the integrity of the record. | Nothing coherent. C2 would compare artefact impacts on "Fidelity" against +0.5, but no artefact impact concerns how closely a requester wants a template followed. A loosening level would read as a preference against a binding rule, which FR-V-07 forbids. |
+| What it affects | How closely to follow a *form*, inside whatever the binding directive leaves open. "Safety wins": it can tighten and loosen only structural adherence, never the integrity of the record. An exception beyond the directive's allowances, whether they are unspecified or none, is a governance act, not a strictness setting (D10). | Nothing coherent. C2 would compare artefact impacts on "Fidelity" against +0.5, but no artefact impact concerns how closely a requester wants a template followed. A loosening level would read as a preference against a binding rule, which FR-V-07 forbids. |
 
 **Evidence.**
 
