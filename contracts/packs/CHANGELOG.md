@@ -21,6 +21,17 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
 
 ### Breaking
 
+- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; ADR-0070; operator ruling A1 of
+  2026-12-12).
+  - **Facets:** a pack may hold `facets.yaml` (`facets.schema.json`, file kind `facets`): facets with an id,
+    cardinality `one` or `many` and declared values, or `extends` of another pack's facet adding values.
+  - **Language is a facet:** `applies_to_languages` is removed from the tactic, styleguide, toolguide, procedure and
+    agent-profile schemas, and a file that carries it no longer validates. All six doctrine kinds take `applicability`,
+    a list of conditions `{facet, any_of | none_of}` over declared facets, bare or `<pack>::`-qualified.
+  - **Guidance:** tactics, directives, styleguides, toolguides and procedures take `considerations` (ten optional
+    sections, `contraindications` among them); a directive's `explicit_allowances` is a list or
+    `{none_declared: {note, ref}}`.
+
 - An agent profile's references are patterned (#673; operator rulings of 2026-11-26), in `agent-profile.schema.json`.
   - **Directive codes:** a `directive-references` `code` is the directive's id, written
     `^([a-z0-9]+(-[a-z0-9]+)*::)?(directive:)?[A-Z][A-Z0-9_-]*$`. A short code such as `001` no longer validates.
