@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -98,6 +99,9 @@ final class PackFileKind {
      * kind fails when the table loads; a new one is one entry here plus where the store holds it.
      */
     static final Set<String> BYTES_KINDS = Set.of(ASSET_PAYLOAD, TEMPLATE);
+
+    /** The most paths {@link #memo} holds; past it a path is classified afresh, so the memo cannot grow unbounded. */
+    static final int MEMO_LIMIT = 65_536;
 
     private static final PackFileKind BUNDLED = load();
 
@@ -260,6 +264,14 @@ final class PackFileKind {
     private final List<Compiled> payloadsCompiled;
 
     /**
+     * The classifications already worked out, by path. A classification depends only on the path and this immutable
+     * table, never on a file's content, so a remembered one can never be stale: a changed file keeps its path and is
+     * still re-read and re-digested by every caller. The verified read classifies every configured pack file twice
+     * per request (J5), so remembering saves the regex run that dominated a read. Bounded by {@link #MEMO_LIMIT}.
+     */
+    private final Map<String, Classification> memo = new ConcurrentHashMap<>();
+
+    /**
      * A table read from the text of a {@code file-kinds.yaml}, which the tests use to classify with a changed copy.
      *
      * @param yaml the table's YAML text
@@ -398,6 +410,19 @@ final class PackFileKind {
      * @return how the path is handled
      */
     Classification classify(String path) {
+        Classification known = memo.get(path);
+        if (known != null) {
+            return known;
+        }
+        Classification classification = classifyAfresh(path);
+        if (memo.size() < MEMO_LIMIT) {
+            memo.putIfAbsent(path, classification);
+        }
+        return classification;
+    }
+
+    /** Classifies {@code path} without the memo: the precedence {@link #classify(String)} documents. */
+    private Classification classifyAfresh(String path) {
         Classification exact = classify(path, Compiled::pattern);
         // A letter-case variant (#661; operator rulings 2026-11-25 and 2026-11-26): the same precedence, run with the
         // path and the globs in lower case, decides where it reaches another rule. An exclusion takes its file in any
