@@ -1,0 +1,9 @@
+schema_version: '1.0'
+id: book-inherited
+name: Book organisation, inherited statements
+description: Organisation material a project inherits (CR-6 class "inherited"). Each term is one statement, verbatim.
+terms:
+- id: pref-maintainable
+  name: "preference: maintainable +0.5"
+  definition: "Maintainable: +0.5. Our examples outlive the engagement that produced them."
+  status: active
