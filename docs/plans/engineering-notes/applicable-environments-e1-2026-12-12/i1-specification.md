@@ -15,7 +15,7 @@ audience:
     guidance_text: Read the status column and the plan; the rest is the build specification.
 ---
 
-<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired -->
+<!-- cspell:ignore COBOL Kira Unauthorised artefacts authorisation authorise authorised behaviour stabilisation unwired goldens -->
 
 # Applicable environments (E1): the I-1 specification
 
@@ -268,19 +268,49 @@ Also:
 
 ### Reconciled estimate
 
-Effort is in agent-days or implementer-days, and is [interpretation].
+Agreed by E1, E2 and E3 on 2026-12-12, under the breaking posture (wayfinder `c9e2bda`). The units are implementer-days:
+one agent session is about one day of focused work. All figures are [interpretation].
 
-| Part | Owner | Days |
-| --- | --- | --- |
-| This specification | E1 | 1 (done) |
-| B core: applicability on 3 kinds, marking evaluation, `env`, considerations, `enforcement` pass-through, example packs, scenarios, demonstration | E2 | 6 to 8 |
-| Markers (a) to (d) | E2 | 0.5 to 1 |
-| D5 identity, references, extension and conflicts, request-side resolution | E2 | 2.5 to 3.5 |
-| D10 three states | E2 | 0.25 (on top of 0.5 in the core) |
-| Established facts for the new facets, and classification and contradiction | E2 | 1 to 1.5, E1's estimate, to be confirmed by E2 |
-| Foundation facets, five artefacts, pairing; labelled copies | E3 | 3.5 |
-| Confirming the derived conditions | Architect | About 1 hour |
-| **Total** | | **About 15 to 19** |
+**I-1 as authorised (staging B):**
+
+| Part | Owner | Total | Done | Remaining |
+| --- | --- | --- | --- | --- |
+| Specification | E1 | 1 | 1 | 0 |
+| WP01: facets, catalogue, per-compose conflicts, references | E2 | ┐ | ┐ | — |
+| WP02: conditions, considerations, allowances on 3 kinds | E2 | ┘ 2.75 to 3 | ┘ about 2 | 0.75 to 1 |
+| WP03: environment, classification, marking, `env` and `include`, tag v5, the I1-1 property test | E2 | 2.5 to 3.5 | — | 2.5 to 3.5 |
+| WP04: markers (a), (c), (d) and context edges | E2 | 1 to 1.5 | — | 1 to 1.5 |
+| WP05: example packs and the book pack, `@contract` scenarios, journey 13, the demo script, ADR-0087 and ADR-0088, docs | E2 | 2 to 2.5 | — | 2 to 2.5 |
+| Qualification: `verifyAll`, the pre-merge adversarial review, CI rounds | E2 | 0.75 to 1 | — | 0.75 to 1 |
+| Open-Packs: foundation facets, six artefacts (DIRECTIVE_034 added), validation, pin pairing | E3 | 3.5 to 3.75 | staged | about 1.5, after the rc.4 `pack-doctor` |
+| Confirming the derived conditions | Architect | about 1 hour | — | about 1 hour |
+| **Total** | | **about 13.5 to 16.75** | **about 3** | **about 10.5 to 13.75** |
+
+**Converging language inside I-1 (staging A, as WP06; referred to the Architect):**
+
+- Charter: +4.5 to 6.5. That covers:
+  - conditions on toolguide, procedure and agent profile;
+  - replacing `applies_to_languages` without a dual reader;
+  - the activation's `languages` becoming established facts, with a stored `languages` refused by a clear code;
+  - language leaving in-force resolution;
+  - profile fit;
+  - the extra markers and the docs.
+
+  Placing WP06 before WP05 saves 0.5 to 1.
+- Open-Packs: +1.5. That covers the lift of 27 artefacts and 6 fragments, the vocabulary guard, a `language` facet, and
+  7 routine major bumps under DIRECTIVE_018.
+- With compatibility no longer required, three or four days drop out of the earlier staging-A figure: the dual reader,
+  the stored-activation migration, an alias for `language_filtered`, and a breaking-check exemption.
+- One semantic question is open: profile selection. Today a language misfit removes a profile from selection. Under
+  D4, is an inapplicable profile still selectable and only marked, or is it not selected?
+
+### Critical path
+
+- **I-1 (B):** E2 works sequentially through WP02, WP03, WP04, WP05 and qualification. That is about 7 to 9.5 sessions
+  from now. Then a `pack-doctor` build at the release head, then E3's validation and pin pairing (about 1 session).
+  E3's content is staged in parallel and is off the path. The whole is about 8 to 10.5 sessions.
+- **I-1 with convergence (A):** WP06 is placed before WP05, so the example packs, goldens, demo and docs are written
+  once. That is about 11 to 15 sessions, plus about 1 for E3.
 
 ### Sequence
 
