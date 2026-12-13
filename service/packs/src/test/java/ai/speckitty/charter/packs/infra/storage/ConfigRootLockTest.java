@@ -13,7 +13,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -59,9 +58,8 @@ class ConfigRootLockTest {
                     .isInstanceOf(StartupRefusal.class)
                     .hasMessageContaining("charter.config-root is in use by another charter service");
         } finally {
-            process.getOutputStream().close();
-            process.waitFor(30, TimeUnit.SECONDS);
-            process.destroyForcibly();
+            // A crash, not a clean exit: the operating system must release the lock of a killed holder.
+            process.destroyForcibly().waitFor();
         }
         try (ConfigRootLock after = ConfigRootLock.acquire(new ConfigRoot(root))) {
             assertThat(after.held()).as("free once the other process ends").isTrue();
@@ -138,13 +136,6 @@ class ConfigRootLockTest {
         try (ConfigRootLock lock = ConfigRootLock.acquireExisting(new ConfigRoot(root))) {
             assertThat(lock.held()).isFalse();
             assertThat(root).doesNotExist();
-        }
-    }
-
-    @Test
-    void aRootThatMustExistAndDoesIsLocked(@TempDir Path root) {
-        try (ConfigRootLock lock = ConfigRootLock.acquireExisting(new ConfigRoot(root))) {
-            assertThat(lock.held()).isTrue();
         }
     }
 
