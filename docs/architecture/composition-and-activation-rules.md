@@ -1017,11 +1017,16 @@ condition, a **replacement**. An overrider that writes conditions is a **conditi
 and satisfies no requirement (E5), so a floor item it overrides stays in force; an `open` target of it in force has the
 reason `conditionally_overridden` (E9), naming it. Adoption still never reads the environment (D4): the read's marking
 decides whether the specialization replaces its target there (`EnvironmentMarking`). Its edges still count for C28,
-and C27 holds for it as for a replacement. Two chains follow from judging each overrider by its own final mark: in
-`T ← R ← C`, with `R` a replacement of `T` and `C` a specialization of `R`, `T` stays hidden by `R` at adoption, and
-when `C` applies the read marks `R` replaced, so neither `T` nor `R` applies there; in `T ← O ← P`, both
-specializations, when `P` replaces `O` the read judges `T` on its own conditions, so `T` applies alongside `P` when
-they hold. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
+and C27 holds for it as for a replacement. Chains follow two rules. (1) An overrider replaces its target by its own
+conditions, not by its final mark: in `T ← O ← P`, all conditional, `T` is replaced by `O` wherever `O`'s own
+conditions hold (undetermined where they are open), and `O` is replaced by `P` where `P` holds, so the chain leaves only
+`P` applicable, as `F → E → T` leaves only `F`. This is a provisional resolution that conforms to the I-1 rulings; the
+question of replacement versus conditional specialisation stays open for the Architect's relationship-semantics
+discussion (E8 R1). (2) A replacement of an overrider takes over that overrider's edges with its own conditionality: in
+`T ← O ← R`, with `O` a specialization of `T` and `R` a replacement of `O`, `R` hides `O` at adoption and so hides `T`
+(as before L22), and `T` is not conditionally overridden; were the replacer itself a specialization, it would hide
+nothing. In `T ← R ← C`, with `R` a replacement of `T` and `C` a specialization of `R`, `T` stays hidden by `R` at
+adoption, and when `C` applies the read marks `R` replaced. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
 (I1-7) and the L22 scenario of `applicable-environments.feature`.
 
 **E5 Requirement.** `Unsat(A) = {T ∈ Req ∖ Lk | T ∉ A ∧ ¬∃E ∈ A. ov⁺(E, T)}`;
