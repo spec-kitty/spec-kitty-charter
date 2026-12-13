@@ -7,11 +7,12 @@
 # charter's example packs book-facets and book-project, adopts the guidance once (with the established facts
 # medium: [human-facing-text, source-code] and language: [cobol, java]) and reads it as the journey goes: a COBOL
 # specialist analyses, a Java specialist implements, the Architect reviews, an editorial specialist drafts and revises
-# the chapter. It shows, against the built jar:
+# the chapter. It shows, against the built jar, for these five stated environments:
 #   - changing the environment changes what applies; adoption stays the same (the in-force set and the revision);
-#   - the actor gets considerations, alternatives and allowances to weigh, and keeps its discretion;
+#   - the actor is served considerations, an alternative and allowances to weigh, with no verdict;
 #   - inapplicable guidance is reported with its deciding fact, not hidden.
-# Not shown: specification §5's conditional overrider (L22), which joins once conditional overrides land.
+# Undetermined facts, refinement and contradiction are proved by @contract scenarios, not here. Not shown:
+# specification §5's conditional overrider (L22), which joins once conditional overrides land.
 # It exits 0 only when every check holds. The last line is a one-line summary.
 set -euo pipefail
 
@@ -149,8 +150,9 @@ jq -r '.considerations.contraindications[]? | "     contraindication \(.id // "-
 jq -r '.considerations.resistingForces[]? | select(.id == "rf-legacy") | "     resisting force \(.id): \(.text)"' <<<"$ETC"
 CI_LEGACY=$(jq -r '[.considerations.contraindications[]? | select(.id == "ci-legacy")] | length' <<<"$ETC")
 
-read_list "read 4, the editorial specialist drafts the chapter" "env=activity:drafting"
+read_list "read 4, the editorial specialist drafts the chapter" "env=activity:drafting&env=medium:human-facing-text"
 SET4=$SET; O4_047=$(outcome DIRECTIVE_047); O4_SAFE=$(outcome safe-to-fail-experiment)
+O4_CODE="$(outcome cobol-characterisation) $(outcome java-migration-style)"
 echo "   DIRECTIVE_047, what the writer can weigh (served, not evaluated):"
 D047=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_047?include=considerations&env=activity:drafting")
 jq -r '.considerations | to_entries[] | select(.value | length > 0) | "     \(.key): \(.value | length)"' <<<"$D047"
@@ -167,7 +169,7 @@ jq -r '.explicitAllowances.allowances[] | "     allowance: \(.)"' <<<"$DBL"
 SPECIFIED=$(jq -r '[.applicability.outcome, .explicitAllowances.state, (.explicitAllowances.allowances | length | tostring)]
     | join(" ")' <<<"$DBL")
 
-read_list "read 5, the editorial specialist revises the chapter" "env=activity:revision"
+read_list "read 5, the editorial specialist revises the chapter" "env=activity:revision&env=medium:human-facing-text"
 SET5=$SET; O5_047=$(outcome DIRECTIVE_047)
 
 echo
@@ -184,7 +186,8 @@ D050=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_050?include=consider
 jq -r '"   applicability \(.applicability.outcome // "unconditioned"); allowances \(.explicitAllowances.state)"' <<<"$D050"
 jq -r '"   note: \(.explicitAllowances.note)"' <<<"$D050"
 NONE_DECLARED=$(jq -r '.explicitAllowances.state' <<<"$D050")
-NOT_A_BAN=$(jq -r '.explicitAllowances.note | contains("None declared is not a statement about what a governing authority may authorise")' <<<"$D050")
+NOT_A_BAN=$(jq -r '(.explicitAllowances.allowances | length) == 0
+    and ([.explicitAllowances | keys[]] - ["allowances", "note", "ref", "state"] | length) == 0' <<<"$D050")
 
 echo
 echo "== alternatives are served too (safe-to-fail-experiment, env=activity:exploration)"
@@ -208,7 +211,7 @@ check "review: easy-to-change applies, with its contraindication ci-legacy" \
     "$([[ $O3_ETC == applicable && $CI_LEGACY == 1 ]] && echo true || echo false)"
 check "drafting: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)" \
     "$(holds "$D034_MARK" "active inapplicable required")"
-check "DIRECTIVE_050 shows allowances none declared, and does not read it as a ban" \
+check "DIRECTIVE_050 shows allowances none declared, with no allowance and no prohibition member" \
     "$([[ $NONE_DECLARED == none_declared && $NOT_A_BAN == true ]] && echo true || echo false)"
 check "drafting: BOOK_LISTINGS applies and shows its two specified allowances" \
     "$(holds "$SPECIFIED" "applicable specified 2")"
@@ -218,6 +221,8 @@ check "analysis in COBOL: the COBOL tactic applies, the Java styleguide does not
     "$([[ $O1_COBOL == applicable && $O1_JAVA == inapplicable ]] && echo true || echo false)"
 check "implementation in Java: the reverse, and avoid-gold-plating applies" \
     "$([[ $O2_COBOL == inapplicable && $O2_JAVA == applicable && $O2_AGP == applicable ]] && echo true || echo false)"
+check "drafting the chapter's text: the code guidance (COBOL tactic, Java styleguide) is inapplicable" \
+    "$(holds "$O4_CODE" "inapplicable inapplicable")"
 check "analysis in COBOL proposes cobol-colette; java-jules considered, inapplicable" \
     "$([[ $P1 == cobol-colette && $C1 == *"java-jules:inapplicable/inapplicable"* ]] && echo true || echo false)"
 check "implementation in Java proposes java-jules; cobol-colette considered, inapplicable" \

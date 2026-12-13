@@ -1,4 +1,4 @@
-# LABELLED COPY of packs/foundation/facets.yaml from spec-kitty-open-packs pull request #394 at 11efbb1, for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/facets.yaml from spec-kitty-open-packs pull request #394 at 68ff731, for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs file is. Example packs cannot depend on Open-Packs (ADR-0070).
 schema_version: '1.0'
 facets:

@@ -7,7 +7,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
 ```text
 == start the service (service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar)
 == adopt the guidance once (packs: book-project)
-   activation 01M9PJVWMT61XDV4SMV728EBBG, revision sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470
+   activation 01M9PTZVNNMD9FP70JMDGW0WKW, revision sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470
    established: book-facets::language = cobol, java
    established: book-facets::medium = human-facing-text, source-code
 
@@ -55,15 +55,15 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
      contraindication ci-legacy: Some legacy systems cannot be made nimble overnight: use strangler or facade patterns to carve out change-friendly fronts incrementally while the core stabilises
      resisting force rf-legacy: Legacy monoliths with deep coupling between UI, logic and persistence
 
-== read 4, the editorial specialist drafts the chapter: env=activity:drafting
+== read 4, the editorial specialist drafts the chapter: env=activity:drafting&env=medium:human-facing-text
    applies       agent_profile:cobol-colette
    applies       agent_profile:java-jules
    applies       directive:BOOK_LISTINGS
    applies       directive:DIRECTIVE_047
-   applies       styleguide:java-migration-style
-   applies       tactic:cobol-characterisation
    inapplicable  directive:DIRECTIVE_034  (book-facets::activity is drafting (request))
+   inapplicable  styleguide:java-migration-style  (book-facets::medium is human-facing-text (request))
    inapplicable  tactic:avoid-gold-plating  (book-facets::activity is drafting (request))
+   inapplicable  tactic:cobol-characterisation  (book-facets::medium is human-facing-text (request))
    inapplicable  tactic:easy-to-change  (book-facets::activity is drafting (request))
    inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is drafting (request))
    unconditioned directive:DIRECTIVE_050
@@ -83,15 +83,15 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
      allowance: A listing may be shortened with an elision marker where the omitted lines do not change its meaning.
      allowance: Pseudocode may stand in for a COBOL paragraph whose source the project may not publish, labelled as pseudocode.
 
-== read 5, the editorial specialist revises the chapter: env=activity:revision
+== read 5, the editorial specialist revises the chapter: env=activity:revision&env=medium:human-facing-text
    applies       agent_profile:cobol-colette
    applies       agent_profile:java-jules
    applies       directive:BOOK_LISTINGS
    applies       directive:DIRECTIVE_047
-   applies       styleguide:java-migration-style
-   applies       tactic:cobol-characterisation
    inapplicable  directive:DIRECTIVE_034  (book-facets::activity is revision (request))
+   inapplicable  styleguide:java-migration-style  (book-facets::medium is human-facing-text (request))
    inapplicable  tactic:avoid-gold-plating  (book-facets::activity is revision (request))
+   inapplicable  tactic:cobol-characterisation  (book-facets::medium is human-facing-text (request))
    inapplicable  tactic:easy-to-change  (book-facets::activity is revision (request))
    inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is revision (request))
    unconditioned directive:DIRECTIVE_050
@@ -102,7 +102,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
 
 == the discretion DIRECTIVE_050 leaves (env=activity:drafting)
    applicability unconditioned; allowances none_declared
-   note: The author's integrity rule names one practice it excludes: "Never write a working credential into a durable artifact (file, commit, log) even temporarily 'to debug and remove later.'" None declared is not a statement about what a governing authority may authorise (D10).
+   note: The author's integrity rule names one practice it excludes: "Never write a working credential into a durable artifact (file, commit, log) even temporarily 'to debug and remove later.'"
 
 == alternatives are served too (safe-to-fail-experiment, env=activity:exploration)
    applicability applicable
@@ -115,12 +115,13 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    ok   drafting: DIRECTIVE_047 serves forces, disadvantages, mitigations and qualifications
    ok   review: easy-to-change applies, with its contraindication ci-legacy
    ok   drafting: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)
-   ok   DIRECTIVE_050 shows allowances none declared, and does not read it as a ban
+   ok   DIRECTIVE_050 shows allowances none declared, with no allowance and no prohibition member
    ok   drafting: BOOK_LISTINGS applies and shows its two specified allowances
    ok   safe-to-fail-experiment serves an alternative, and is inapplicable while drafting
    ok   analysis in COBOL: the COBOL tactic applies, the Java styleguide does not
    ok   implementation in Java: the reverse, and avoid-gold-plating applies
+   ok   drafting the chapter's text: the code guidance (COBOL tactic, Java styleguide) is inapplicable
    ok   analysis in COBOL proposes cobol-colette; java-jules considered, inapplicable
    ok   implementation in Java proposes java-jules; cobol-colette considered, inapplicable
-summary: 13/13 checks hold; in-force items: 11
+summary: 14/14 checks hold; in-force items: 11
 ```

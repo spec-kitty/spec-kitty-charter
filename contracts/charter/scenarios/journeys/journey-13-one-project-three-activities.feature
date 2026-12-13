@@ -92,18 +92,21 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
       DIRECTIVE_047
       safe-to-fail-experiment
       """
-    # 4. and 5. The editorial specialist drafts and revises the chapter.
-    When I GET "/activations/book/artifacts?env=activity:drafting&pageSize=200"
+    # 4. and 5. The editorial specialist drafts and revises the chapter, stating its medium: the code guidance, written
+    # for source code, does not apply to the chapter's text.
+    When I GET "/activations/book/artifacts?env=activity:drafting&env=medium:human-facing-text&pageSize=200"
     Then the response status is 200
     And the fields "kind,artifactId,state,reason" of the elements of "items" are the remembered ones
     And the field "artifactId" of the elements of "inapplicable" is, in order:
       """
       DIRECTIVE_034
+      java-migration-style
       avoid-gold-plating
+      cobol-characterisation
       easy-to-change
       safe-to-fail-experiment
       """
-    When I GET "/activations/book/artifacts?env=activity:revision&pageSize=200"
+    When I GET "/activations/book/artifacts?env=activity:revision&env=medium:human-facing-text&pageSize=200"
     Then the fields "kind,artifactId,state,reason" of the elements of "items" are the remembered ones
     When I GET "/activations/book/artifacts/directive/DIRECTIVE_047?env=activity:revision"
     Then the field at "/state" is "active"

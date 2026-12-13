@@ -16,6 +16,9 @@ applicability:
 - facet: book-facets::language
   any_of:
   - cobol
+- facet: book-facets::medium
+  any_of:
+  - source-code
 considerations:
   disadvantages:
   - id: dis-dead-code

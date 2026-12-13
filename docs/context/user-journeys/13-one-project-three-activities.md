@@ -56,8 +56,9 @@ information and legitimate discretion, not about storage and retrieval.
 4. The Architect reviews: `env=activity:review`. `easy-to-change` applies, and its contraindication
    `ci-legacy` says that some legacy systems cannot be made nimble overnight and names the strangler
    and facade patterns. The reviewer weighs them; the service gives no verdict.
-5. The editorial specialist drafts the chapter (`env=activity:drafting`) and revises it
-   (`env=activity:revision`). `DIRECTIVE_047`, Audience-Oriented Writing, applies only now: its
+5. The editorial specialist drafts the chapter (`env=activity:drafting&env=medium:human-facing-text`)
+   and revises it (`env=activity:revision&env=medium:human-facing-text`). The COBOL tactic and the Java
+   styleguide pertain to source code, so they are inapplicable to the chapter's text, with the deciding fact. `DIRECTIVE_047`, Audience-Oriented Writing, applies only now: its
    activity condition is drafting or revision, and its medium condition is met by the project's
    established human-facing text in every read. Its forces, disadvantages, mitigations
    and qualifications are served, so the writer can weigh segmenting the audience into personas.
@@ -111,7 +112,7 @@ prose in Open-Packs artifacts and in the practice sources they quote.
   (L22), is not in the example yet. It joins once conditional overrides land.
 - The specification sketches two facet packs (activity and medium; language). The example has one,
   `book-facets`, because the Open-Packs file it copies declares all three facets.
-- The copies in `book-project` follow Open-Packs pull request #394 at `11efbb1`. They are not kept in
+- The copies in `book-project` follow Open-Packs pull request #394 at `68ff731`. They are not kept in
   sync; the facet conditions are E3's derivations, awaiting the author's confirmation.
 
 ## Scenarios

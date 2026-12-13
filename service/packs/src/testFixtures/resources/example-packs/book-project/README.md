@@ -20,15 +20,15 @@ example pack, which declares the facets `activity`, `medium` and `language`, and
 | tactic `avoid-gold-plating` | `activity` design, implementation or review | copy |
 | tactic `easy-to-change` | `activity` design, design-review or review | copy |
 | tactic `safe-to-fail-experiment` | `activity` exploration | copy |
-| tactic `cobol-characterisation` | `language` cobol | charter |
-| styleguide `java-migration-style` | `language` java | charter |
+| tactic `cobol-characterisation` | `language` cobol; `medium` source-code | charter |
+| styleguide `java-migration-style` | `language` java; `medium` source-code | charter |
 | agent profile `cobol-colette`, role implementer | `language` cobol | charter |
 | agent profile `java-jules`, role implementer | `language` java | charter |
 
 ## Provenance
 
 The six artefacts marked "copy", and `book-facets/facets.yaml` (a copy of Open-Packs' `packs/foundation/facets.yaml`),
-are **labelled copies** of Open-Packs artefacts from spec-kitty-open-packs pull request #394 at `11efbb1`. Each file
+are **labelled copies** of Open-Packs artefacts from spec-kitty-open-packs pull request #394 at `68ff731`. Each file
 says so in its header. They are not authoritative and are not kept in sync: the Open-Packs artefacts are. Example
 packs cannot depend on Open-Packs (ADR-0070), so the example carries copies. The only change to a copy is the
 qualifier of its facets: `book-facets::activity` and `book-facets::medium`, the copies' own facet pack, in place of a
