@@ -1024,7 +1024,8 @@ public record ClosureView(
      * copies (never from the merge's override records, which keep no record of a same-level contest a distribution
      * pack settles): of the given packs that hold the artifact, the copies at the most derived level, in closure order.
      * It is how a pack sees an artifact its own closure holds when another pack of this closure overrides it (#717: the
-     * version a pinning pack pinned).
+     * version a pinning pack pinned). If the packs' closure holds two copies at one level, one human and one agent,
+     * the pinner counts as a human author and the pin read refuses: deliberately erring toward refusal.
      *
      * @param kind the artifact's kind
      * @param id the artifact's id
