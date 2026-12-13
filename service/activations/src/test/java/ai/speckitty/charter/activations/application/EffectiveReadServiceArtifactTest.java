@@ -105,10 +105,10 @@ class EffectiveReadServiceArtifactTest {
     /** A is held by main and replaced by house at the project level; B is held by main; C and P are held by main. */
     private static MergedSnapshot merged() {
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
-        winners.put(A, new MergedSnapshot.Winner("house", PackLevel.PROJECT, Policy.EXTENDABLE));
-        winners.put(B, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN));
-        winners.put(C, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN));
-        winners.put(P, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN));
+        winners.put(A, new MergedSnapshot.Winner("house", PackLevel.PROJECT, Policy.EXTENDABLE, Optional.empty()));
+        winners.put(B, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty()));
+        winners.put(C, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty()));
+        winners.put(P, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty()));
         MergedSnapshot.LayerOverride override = new MergedSnapshot.LayerOverride(
                 NodeRef.of(A),
                 new MergedSnapshot.LayerOverride.Side("house", PackLevel.PROJECT),

@@ -111,7 +111,7 @@ It **amends**, each with a dated note where it stands:
      Through a pin, the pinned profile and its specializations are ranked alike; when the pinned profile and every
      specialization that takes the role are inapplicable, no suitable allocation exists under the pin: the answer holds no candidate and
      reports the pin, with its inapplicable mark, as the role's constraint, so a pin in force never falls through and
-     is never presented as suitable (the Architect's ruling on #747, 2026-12-13); the fallback is marked as the effective reads mark it and is never answered inapplicable; where an applicable, agent-performed conditional overrider replaces it, that overrider is answered as the fallback (provisional, 2026-12-13). `specialization-context` loses `languages` and `frameworks`, which a profile
+     is never presented as suitable (the Architect's ruling on #747, 2026-12-13); the fallback is marked as the effective reads mark it and is never answered inapplicable; where an applicable, agent-performed conditional overrider replaces it, that overrider is answered as the fallback (confirmed by the Architect, 2026-12-13). `specialization-context` loses `languages` and `frameworks`, which a profile
      states as `applicability`. The answer names the environment and every candidate considered. On the example
      packs: `implementer` answers `implementer-ivan` (java-jenny and python-pedro are undetermined); with
      `env=activity:implementation&env=language:java`, `java-jenny`; with `env=language:shell`, `implementer-ivan`. This

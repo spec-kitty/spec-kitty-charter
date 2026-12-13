@@ -53,7 +53,8 @@ class EffectiveContextTest {
                 reason,
                 reason == Reason.NOT_SELECTED
                         ? Optional.of(new Suggestion(Optional.empty(), Optional.empty()))
-                        : Optional.empty());
+                        : Optional.empty(),
+                Optional.empty());
     }
 
     private static EffectiveSet set(EffectiveSkippedReport skipped, EffectiveArtifact... artifacts) {

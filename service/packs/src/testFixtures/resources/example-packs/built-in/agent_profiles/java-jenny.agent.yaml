@@ -147,9 +147,6 @@ directive-references:
   - code: DIRECTIVE_030
     name: Test and Typecheck Quality Gate
     rationale: Code must pass compilation and all tests before handoff — regressions caught early
-  - code: DIRECTIVE_034
-    name: Test-First Development
-    rationale: Tests define the contract before production code — ATDD/TDD red-green-refactor is the default implementation rhythm
   - code: DIRECTIVE_051
     name: Supply-Chain Install Safety
     rationale: >-

@@ -93,6 +93,7 @@ public class EffectiveArtifactMapper {
             suggestion.reason().ifPresent(carrier::setReason);
             wire.setSuggestion(carrier);
         });
+        winner.enforcement().ifPresent(wire::setEnforcement);
         answer.applicability().map(EnvironmentDtos::applicability).ifPresent(wire::setApplicability);
         includes.serve(
                 answer.includes(),

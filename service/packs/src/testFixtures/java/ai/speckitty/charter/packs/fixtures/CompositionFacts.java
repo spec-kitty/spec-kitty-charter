@@ -41,6 +41,7 @@ public final class CompositionFacts {
                 List.of(),
                 List.of(),
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 
@@ -74,6 +75,7 @@ public final class CompositionFacts {
                 List.of(),
                 List.of(),
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 
@@ -109,6 +111,7 @@ public final class CompositionFacts {
                 List.of(),
                 List.of(),
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 
@@ -146,6 +149,7 @@ public final class CompositionFacts {
                 List.of(),
                 List.of(),
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 
@@ -185,6 +189,7 @@ public final class CompositionFacts {
                 terms,
                 List.of(),
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 }

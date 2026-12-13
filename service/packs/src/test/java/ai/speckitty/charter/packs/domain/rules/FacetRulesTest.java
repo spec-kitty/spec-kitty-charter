@@ -300,7 +300,8 @@ class FacetRulesTest {
                 List.of(),
                 List.of(),
                 facets,
-                conditions);
+                conditions,
+                Map.of());
     }
 
     private static FacetsDocument declares(String facet, String... values) {

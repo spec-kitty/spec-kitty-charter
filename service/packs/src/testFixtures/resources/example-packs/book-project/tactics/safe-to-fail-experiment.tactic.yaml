@@ -1,0 +1,127 @@
+# LABELLED COPY of packs/foundation/tactics/analysis/safe-to-fail-experiment.tactic.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
+# Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
+# Verbatim: it states no condition, so no facet needs qualifying.
+id: safe-to-fail-experiment
+schema_version: '1.0'
+name: Safe-to-Fail Experiment
+purpose: |
+  Reframe a learning or exploration goal as a deliberately low-stakes experiment so that failure produces signal rather than shame. Running time-boxed, isolated experiments with pre-defined hypotheses accelerates skill development, surfaces assumptions early, and normalises sharing what was learned — including negative results.
+steps:
+- title: Define the hypothesis and learning goal
+  description: |
+    Reframe the goal from "make it work" to "learn whether X is true under conditions Y." State the hypothesis explicitly. A clear hypothesis turns an experiment from "messing around" into traceable evidence.
+  examples:
+  - 'Hypothesis: this new framework reduces boilerplate enough to justify the migration cost for our module size.'
+  - 'Hypothesis: replacing the current polling loop with a webhook pattern will reduce server load under peak traffic.'
+- title: Scope the experiment (timebox and isolate)
+  description: |
+    Define the maximum time budget and the scope boundary. The experiment must not touch production data or critical paths. Set a concrete stop condition — a date or a result threshold — before starting. Unconstrained experiments tend to grow until they become the thing they were meant to evaluate.
+- title: Set up guardrails and accountability
+  description: |
+    Define what "done" and "failed" look like before running the experiment. Communicate intent to any affected stakeholders. "Safe to fail" does not mean no accountability — define resource limits and review points upfront.
+- title: Run the experiment and collect evidence
+  description: |
+    Execute the minimum work that tests the hypothesis. Do not optimise or over-engineer the experiment itself. Collect observable evidence against the stated hypothesis.
+- title: Capture and share findings
+  description: |
+    Document both what was learned and whether the hypothesis held. Share the findings with the team regardless of outcome. Negative results — approaches that didn't work — are valuable; archive them so future teams don't repeat the same dead ends.
+  examples:
+  - 'Experiment result: the framework reduces boilerplate by 35%, but type inference errors make it slower to debug. Recommendation: pilot on a non-critical service before committing to migration.'
+failure_modes:
+- Running experiments on production data or critical paths.
+- Not archiving negative results, so future teams repeat the experiment blindly.
+notes: |
+  Provenance: imported into Spec Kitty core from the Penguin Pragmatic Patterns article "Safe to fail experiments". The import ledger, spec-kitty/spec-kitty@623057f97 src/doctrine/_reference/penguin-pragmatic-patterns/candidates/safe-to-fail-experiment.import.yaml, records only a local path (content/practices/safe_to_fail.md) and the adaptation intent at import as "Extract the solution steps (form hypothesis, scope and isolate, set guardrails, run, share findings) into a tactic. Preserve the emphasis on archiving negative results as equally valuable outcomes." The public repository sddevelopment-be/penguin-pragmatic-patterns holds an article at that path on its default branch, develop, at commit fbffe04ace4a6acb9187f2c4949711cd8fdefcd4 (2026-02-08), which predates the import, so whether that is the imported revision is not established. The article is published at https://patterns.sddevelopment.be/practices/safe_to_fail/.
+considerations:
+  enabling_forces:
+  - text: Learning goals are clear and motivating
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Enablers
+  - text: The environment values gaining and sharing knowledge
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Enablers
+  - text: A safe environment where failure is not punished
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Enablers
+  - text: Results from learning experiments can be applied to the work
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Enablers
+  - text: Learning goals can be broken down into small, achievable steps
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Enablers
+  resisting_forces:
+  - text: Lack of interest in learning new things
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Deterrents
+  - text: The environment devalues learning or is unwilling to invest in it
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Deterrents
+  - text: An expert in the subject is present, so the work drifts to them instead of the learner
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Deterrents (footnote 1)
+  - text: The environment prioritises optics over results, punishing failure
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Deterrents
+  contraindications:
+  - id: ci-domain
+    text: 'Some domains (safety-critical, regulatory) cannot absorb repeated failures: adapt the pattern with simulations or sandboxes instead of the real system'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Criticism; spec-kitty@623057f97 _reference/penguin-pragmatic-patterns/candidates/safe-to-fail-experiment.import.yaml
+  benefits:
+  - text: Reframes failure as signal instead of shame; surfaces assumptions earlier, collects evidence faster and normalises sharing
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Rationale
+  disadvantages:
+  - id: dis-results
+    text: No immediate results
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Consequences
+  - id: dis-resources
+    text: Increased consumption of time, resources and effort
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Consequences
+  - id: dis-thin
+    text: Focus spread too thin across many experiments
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Consequences
+  - id: dis-align
+    text: Possible misalignment with organisational goals
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Consequences
+  - id: dis-morale
+    text: The psychological impact of repeated failures
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Consequences
+  mitigations:
+  - text: Set clear expectations that the goal is learning
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Mitigation
+    addresses:
+    - dis-results
+  - text: Plan resources and keep a manageable number of key experiments
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Mitigation
+    addresses:
+    - dis-resources
+    - dis-thin
+  - text: Align experiments with organisational goals
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Mitigation
+    addresses:
+    - dis-align
+  - text: Promote a culture that values learning from mistakes
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Mitigation
+    addresses:
+    - dis-morale
+  qualifications:
+  - text: 'Safe-to-fail does not mean low accountability: define guardrails, budgets and review points before starting'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Criticism
+  - text: Typically applied to exploration and learning. Experimentation is a technique available in any activity, so exploration is a typical application, not a boundary.
+    basis: derived
+    ref: purpose
+  alternatives:
+  - text: Balance experimentation with proven, tried-and-tested approaches
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Mitigation

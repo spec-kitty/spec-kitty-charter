@@ -47,17 +47,31 @@ class ProfileGovernanceCorpusTest {
     @Test
     @DisplayName("each example profile is walked, pack-scoped, and lists neither itself nor a dangling parent")
     void everyProfileOfTheProjectClosureIsWalked() throws IOException {
+        int listed = walkEveryProfile(
+                ExamplePacks.PROJECT,
+                List.of(ExamplePacks.BUILT_IN, ExamplePacks.ORG, ExamplePacks.ORG_ALT, ExamplePacks.PROJECT));
+        assertThat(listed).as("the example profiles carry governance").isPositive();
+    }
+
+    @Test
+    @DisplayName("the book project's profiles are walked too, in their own closure (I-1 §5)")
+    void everyProfileOfTheBookProjectClosureIsWalked() throws IOException {
+        walkEveryProfile(ExamplePacks.BOOK_PROJECT, List.of(ExamplePacks.BOOK_FACETS, ExamplePacks.BOOK_PROJECT));
+    }
+
+    /** Walks every profile the closure of {@code root} holds, which must be exactly those of {@code packs} on disk. */
+    private static int walkEveryProfile(String root, List<String> packs) throws IOException {
         ClosureQueries queries = queries();
-        ClosureView view = queries.snapshotWithin(List.of(new PackIdentifier(ExamplePacks.PROJECT)));
+        ClosureView view = queries.snapshotWithin(List.of(new PackIdentifier(root)));
         List<String> profiles = new ArrayList<>(new TreeSet<>(view.heldIds().get(ArtifactKind.AGENT_PROFILE)));
 
         List<String> onDisk = new ArrayList<>();
-        for (String pack : ExamplePacks.names()) {
+        for (String pack : packs) {
             PackFiles.filesEndingWith(ExamplePacks.pack(pack).resolve("agent_profiles"), ".agent.yaml")
                     .forEach(name -> onDisk.add(name.substring(0, name.length() - ".agent.yaml".length())));
         }
         assertThat(profiles)
-                .as("the project closure holds exactly the profile files of the three example packs on disk")
+                .as("the %s closure holds exactly the profile files of its packs on disk", root)
                 .isNotEmpty()
                 .containsExactlyInAnyOrderElementsOf(onDisk);
         int listed = 0;
@@ -79,7 +93,7 @@ class ProfileGovernanceCorpusTest {
                     .allSatisfy(entry -> assertThat(entry.held()).isTrue());
             listed += governance.entries().size();
         }
-        assertThat(listed).as("the example profiles carry governance").isPositive();
+        return listed;
     }
 
     @Test

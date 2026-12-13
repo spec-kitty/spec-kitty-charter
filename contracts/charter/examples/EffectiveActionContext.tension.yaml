@@ -18,6 +18,7 @@ value:
       required: false
       policy: open
       reason: selected
+      enforcement: advisory
       appliesThrough: project
       _links:
         effective-artifact:
@@ -32,6 +33,7 @@ value:
       required: false
       policy: open
       reason: selected
+      enforcement: advisory
       appliesThrough: project
       _links:
         effective-artifact:

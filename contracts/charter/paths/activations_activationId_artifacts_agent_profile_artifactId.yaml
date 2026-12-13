@@ -42,6 +42,13 @@ get:
     reported on the read. An entry that is listed links, for the kinds the generic artifact route serves,
     effective-artifact (its read under this activation) and artifact (the pack-scoped read of its winner).
 
+    This read judges no entry's applicability: it takes no env and sets no applicability mark on any governance entry.
+    An absent mark on a governance entry means not judged here, never applicable; a directive entry carries its
+    enforcement (its normative force as authored) and nothing else about where it pertains. The mark comes from the
+    entry's effective-artifact link, which takes env. An inapplicable binding directive stays part of established
+    governance without an obligation to fulfil it under inapplicable circumstances (I-1, D1); undetermined is not
+    applicable (D3).
+
     Where this read differs from the pack-scoped read of the same profile (getPackAgentProfile): a requires target of a
     kind that cannot be activated (a template or an asset) is listed there and is omitted here, because an activation
     holds no state for it; and a specializes_from, requires or vocabulary target that is not in force is omitted here

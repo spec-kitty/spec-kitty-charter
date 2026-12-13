@@ -91,8 +91,11 @@ An actor gets the intellectual material to weigh a practice, and keeps the discr
 1. **Given** read 3 (`drafting`), **Then** `DIRECTIVE_047` is applicable, and its forces, disadvantages, mitigations and
    qualifications are served when `include=considerations` is asked.
 2. **Given** read 2 (`implementation`), **Then** `easy-to-change` serves its `alternatives`.
-3. **Given** `DIRECTIVE_050`, **Then** its allowances read `none_declared` with the author's note. A directive with
-   specified allowances shows them, and neither suggests that no exception can be authorised (D10).
+3. **Given** `BOOK_FIXTURE_NO_ALLOWANCE`, a charter test fixture, **Then** its allowances read `none_declared` with
+   the author's note; **given** `DIRECTIVE_050`, which as Open-Packs publishes it (main `7bb23fb`) says nothing of
+   allowances, they read `unspecified`. A directive with specified allowances shows them, and none of the three
+   suggests that no exception can be authorised (D10). *Amended 2026-12-13: 050 was `none_declared` in the staged
+   copies; the merged Open-Packs artefact declares none.*
 4. **Given** an inapplicable binding item, **Then** it is shown as inapplicable with its `enforcement` and allowances,
    never as exempt (D1).
 

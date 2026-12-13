@@ -449,6 +449,35 @@ public class CharterSteps {
                         .isTrue());
     }
 
+    /**
+     * Remembers, for every element of an array of the answer, the named fields (comma-separated), so a later read can
+     * be compared with it: the same elements, in the same order, with the same values (journey 13).
+     */
+    @When("I remember the fields {string} of the elements of {string}")
+    public void rememberFieldsOfElements(String fields, String member) throws Exception {
+        remembered.put(member + "#" + fields, projection(fields, member));
+    }
+
+    @Then("the fields {string} of the elements of {string} are the remembered ones")
+    public void fieldsOfElementsAreRemembered(String fields, String member) throws Exception {
+        assertThat(projection(fields, member))
+                .as("the %s of every element of %s, against the remembered read", fields, member)
+                .isEqualTo(remembered.get(member + "#" + fields));
+    }
+
+    private String projection(String fields, String member) throws Exception {
+        JsonNode elements = JSON.readTree(http.body()).path(member);
+        assertThat(elements.isArray() && !elements.isEmpty())
+                .as("the answer has elements in %s: %s", member, http.body())
+                .isTrue();
+        List<String> names = List.of(fields.split(","));
+        return elements.valueStream()
+                .map(element -> names.stream()
+                        .map(name -> name + "=" + element.path(name))
+                        .collect(Collectors.joining(" ")))
+                .collect(Collectors.joining("\n"));
+    }
+
     @When("I remember the response body")
     public void rememberBody() throws Exception {
         remembered.put(BODY, http.body());

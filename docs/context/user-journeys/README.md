@@ -1,6 +1,6 @@
 ---
 title: User journeys
-description: Twelve journeys through the charter, one per persona goal, each with its steps, the service operations it needs, how core does it today, and its scenarios.
+description: Thirteen journeys through the charter, one per persona goal, each with its steps, the service operations it needs, how core does it today, and its scenarios.
 doc_status: active
 updated: 2026-10-26T00:00:00Z
 type: Context
@@ -48,3 +48,4 @@ chain is: concept, then journey, then scenario, then contract.
 | [10 Host centrally](/context/user-journeys/10-host-centrally/) | [Governance lead](/context/audience/governance-lead/) | Host the service for a team, with local and hosted options |
 | [11 Human reviews](/context/user-journeys/11-human-reviews/) | [Governance lead](/context/audience/governance-lead/) | Have every review done by a human, through a role pin |
 | [12 A mission walk under one activation](/context/user-journeys/12-a-mission-walk-under-one-activation/) | [Contract consumer](/context/audience/contract-consumer/) | Walk every step of a mission, with its governance and prompt, and find the review squad, by links from the root |
+| [13 One project, three activities](/context/user-journeys/13-one-project-three-activities/) | [Contract consumer](/context/audience/contract-consumer/), [Governance lead](/context/audience/governance-lead/) | Adopt guidance once for COBOL analysis, Java implementation and a book chapter, and learn per activity what applies and what to weigh |
