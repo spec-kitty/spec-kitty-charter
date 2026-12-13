@@ -3,22 +3,36 @@ description: >-
   The packs the service is configured with (ADR-0020 D1), in the merge order: dependencies before the
   packs that need them, each level contiguous (built-in, then org, then project), and the packs no
   dependency relates in configured-level, then pack-id code-point order, so a-zeta comes before alpha.
-  Merging is not applied yet (#10, #11): the offering lists the packs, not a merged result.
+  Merging is not applied yet (#10, #11): the offering lists the packs, not a merged result. Each pack is judged over
+  its own depends_on and parent_pack closure (ruling B3-3, #704): packs lists the packs whose closure composes, and
+  refusedClosures the packs whose closure does not, so two packs that cannot compose together never refuse a pack that
+  holds neither in its closure.
   _links holds self and kinds, the model's kind taxonomy (getKindTaxonomy). The list and its fingerprint come from one verified read.
 type: object
 additionalProperties: false
 required:
   - packs
+  - refusedClosures
   - _links
 properties:
   packs:
     type: array
     description: >-
-      Every configured pack, in the merge order; empty when no pack is configured.
+      Every configured pack whose own closure composes, in the merge order; empty when no pack is configured.
     items:
       $ref: OfferingPack.yaml
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
       symbol: OfferingReadService.offering
+  refusedClosures:
+    type: array
+    description: >-
+      The configured packs whose own closure does not compose, in the merge order, each with the refusal a read of
+      that closure answers; [] when every closure composes.
+    items:
+      $ref: OfferingRefusedClosure.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
+      symbol: OfferingReadService.Offering.refused
   _links:
     $ref: Links.yaml

@@ -2,6 +2,7 @@ package ai.speckitty.charter.activations.infra.api;
 
 import ai.speckitty.charter.activations.application.ActivationService;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
+import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.PackRef;
@@ -18,6 +19,8 @@ import ai.speckitty.charter.api.OfferingApi;
 import ai.speckitty.charter.api.VocabularyApi;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.ActivationList;
+import ai.speckitty.charter.api.model.ActivationListEntry;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.api.model.OfferingPack;
@@ -82,10 +85,7 @@ public class ActivationMapper {
      */
     public ActivationDocument.Built toDocument(ActivationConfig config) {
         ActivationDocument.Builder builder = ActivationDocument.builder().schemaVersion(config.getSchemaVersion());
-        ifPresent(
-                config.getPacks(),
-                packs -> builder.packs(
-                        packs.stream().map(ActivationMapper::packRef).toList()));
+        builder.packs(config.getPacks().stream().map(ActivationMapper::packRef).toList());
         ifPresent(
                 config.getEnvironment(),
                 environment -> environment
@@ -119,7 +119,7 @@ public class ActivationMapper {
 
     /**
      * The links of an activation answer (#409, ruling {@code DM-01M78RKM6Q23PA9QAC80QJKQFF}): its reads ({@code self},
-     * {@code artifacts}, {@code packs}, {@code graph}, {@code skipped}, {@code tensions}, {@code effective-context}, the
+     * {@code collection}, the list of activations it belongs to, {@code artifacts}, {@code packs}, {@code graph}, {@code skipped}, {@code tensions}, {@code effective-context}, the
      * held assets,
      * skills and glossary contexts: {@code assets}, the templated {@code asset}, {@code skills} and {@code glossaries},
      * and the vocabulary: {@code vocabulary-terms}, {@code vocabulary-contextive} and {@code vocabulary-taboos}), the
@@ -135,6 +135,7 @@ public class ActivationMapper {
         String self = under(ActivationApi.PATH_GET_ACTIVATION, activationId);
         Map<String, Link> links = new LinkedHashMap<>();
         links.put("self", link(self));
+        links.put("collection", link(basePath + ActivationApi.PATH_LIST_ACTIVATIONS));
         links.put(
                 "artifacts",
                 templated(under(ActivationApi.PATH_LIST_EFFECTIVE_ARTIFACTS, activationId) + "{?kind,state}"));
@@ -232,6 +233,33 @@ public class ActivationMapper {
      */
     public String self(String activationId) {
         return under(ActivationApi.PATH_GET_ACTIVATION, activationId);
+    }
+
+    /**
+     * The list of activations ({@code listActivations}, #723): each readable one with its revision and its {@code self},
+     * and the ids of the unreadable ones.
+     *
+     * @param listed the stored activations, as the service listed them
+     * @return the answer
+     */
+    public ActivationList toList(ActivationService.Listed listed) {
+        List<ActivationListEntry> items = listed.readable().stream()
+                .map(stored -> new ActivationListEntry(
+                        stored.id().value(),
+                        stored.revision().token(),
+                        listEntryLinks(stored.id().value())))
+                .toList();
+        List<String> unreadable =
+                listed.unreadable().stream().map(ActivationId::value).toList();
+        return new ActivationList(
+                items, unreadable, Map.of("self", link(basePath + ActivationApi.PATH_LIST_ACTIVATIONS)));
+    }
+
+    private Map<String, Link> listEntryLinks(String activationId) {
+        Map<String, Link> links = new LinkedHashMap<>();
+        links.put("self", link(self(activationId)));
+        links.put("collection", link(basePath + ActivationApi.PATH_LIST_ACTIVATIONS));
+        return links;
     }
 
     /**

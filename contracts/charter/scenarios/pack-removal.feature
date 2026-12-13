@@ -802,9 +802,8 @@ Feature: One artifact or one registered relationship is removed from a pack
     And the problem code is "relationship_not_found"
 
   # bound by: WP19 (decision DM-01M6TQ67C9ZTNGZB9CY28JS54F: PR A is strict, a removal that leaves a closure broken is a
-  # 422). The activation lists no pack, so it roots at every configured pack, and the pack rival that is installed after
-  # it holds D1 as qa does: its closure does not compose (two packs of one level hold one id), so no removal from qa
-  # repairs it. A removal cannot break a closure that composes:
+  # 422). The activation names qa and the pack rival, and rival comes to hold D1 as qa does once the activation is
+  # stored: its closure does not compose (two packs of one level hold one id), so no removal from qa repairs it. A removal cannot break a closure that composes:
   # an enhancer chain over held artifacts always ends at an artifact that enhances nothing, and a held target is never
   # removed while something refers to it (409).
   Scenario: A removal that leaves a closure of a stored activation broken is refused 422, and is accepted once the closure is whole
@@ -823,10 +822,6 @@ Feature: One artifact or one registered relationship is removed from a pack
         target: directive:D3
         relation: requires
       """
-    And the activation "a-1" holds:
-      """
-      {"schemaVersion": 2}
-      """
     And the org pack "rival" with the file "pack.yaml":
       """
       pack_id: 01M4P01D5TWB5FKZGNNQG3943S
@@ -834,6 +829,10 @@ Feature: One artifact or one registered relationship is removed from a pack
       parent_pack: null
       name: rival
       pack_level: org
+      """
+    And the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "qa"}, {"packId": "rival"}]}
       """
     And the org pack "rival" with the file "directives/D1.directive.yaml":
       """

@@ -545,9 +545,11 @@ public final class ArtifactReadService {
 
     /**
      * The references one artifact writes, each resolved through the compose, in the order it writes them and without
-     * repeats, with the digest of the inputs they were read from. A composed read: the compose is resolved once,
-     * inside the read, so a compose the resolver cannot serve refuses it with the composition code the offering is
-     * refused with, and every hop resolves against that one closure. A reference naming no URN of a known kind is not
+     * repeats, with the digest of the inputs they were read from. A composed read over the pack's own closure (ruling
+     * B3-2, #704): the pack and what it reaches over {@code depends_on} and {@code parent_pack}, which is what its
+     * qualified references may name, is resolved once, inside the read, so a closure the resolver cannot serve refuses
+     * it with the composition code the offering reports for it, and every hop resolves against that one closure. A
+     * pack outside the closure never changes the answer. A reference naming no URN of a known kind is not
      * listed.
      *
      * @param pack the referring pack's identity
@@ -572,8 +574,10 @@ public final class ArtifactReadService {
         String stale = "The inputs changed while the references were read; read them again.";
         ConsistentRead.Verified<ConsistentRead.Verified<List<Reference>>> judged = read.read(stale, () -> {
             String packName = judgeDescriptor(pack).name();
-            // The compose is resolved once, inside this read, before the artifact: a broken compose refuses the read.
-            CompositeComponentResolver.Composed composed = components.over(offerings.composed());
+            // The pack's own closure is resolved once, inside this read, before the artifact (ruling B3-2, #704): a
+            // pack
+            // outside it never changes the answer, and a closure that does not compose refuses the read.
+            CompositeComponentResolver.Composed composed = components.over(offerings.composed(List.of(pack)));
             ConsistentRead.Verified<CharterArtifact> referrer = referrer(pack, kind.get(), id);
             return new ConsistentRead.Verified<>(
                     resolved(composed, pack, packName, referrer.value(), graphs.edges(pack)), referrer.fingerprint());

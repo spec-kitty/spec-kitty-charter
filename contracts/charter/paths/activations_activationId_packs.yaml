@@ -4,12 +4,12 @@ get:
   operationId: listActivationPacks
   summary: List the packs an activation builds on.
   description: >-
-    The composition closure of the activation: the depends_on and parent_pack closure rooted at the packs its document names, or at
-    every configured pack when the document has no packs member, in dependency order, dependencies and parent_pack parents before the packs that need them (#360). Each pack is listed in
+    The composition closure of the activation: the depends_on and parent_pack closure rooted at the packs its document names,
+    in dependency order, dependencies and parent_pack parents before the packs that need them (#360). Each pack is listed in
     the offering's pack shape, with the dependencies the compose resolved for it, so a pinned pack's dependency facts
     are read here (#359). Only the packs of the closure are read and judged: a configured pack outside it, readable
     or not, changes nothing in the answer. An unknown activation is 404 activation_not_found, and an id outside the declared pattern is 400. A closure that cannot
-    be read or does not compose is refused whole with a 500, as the offering refuses it: pack_unreadable (a pack of
+    be read or does not compose is refused whole with a 500, with the code the offering reports for it: pack_unreadable (a pack of
     the closure whose directory, pack.yaml or named policy file is missing or invalid, or a pack the stored document
     names that is no longer configured, since the request names only the activation), one of the composition codes
     (pack_dependency_out_of_range, pack_reference_pack_missing among them) or stale_input. The ETag covers the

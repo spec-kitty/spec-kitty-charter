@@ -16,9 +16,9 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -99,7 +99,7 @@ class ClosureComposeMemoTest {
     }
 
     private ClosureView snapshot() {
-        return queries.snapshot(Optional.empty());
+        return queries.snapshot(List.of(new PackIdentifier("pack-a")));
     }
 
     @Test
@@ -181,18 +181,35 @@ class ClosureComposeMemoTest {
     }
 
     @Test
-    void aReadRootedAtAPackIsRememberedApartFromTheReadOfEveryPack() {
-        Optional<List<PackIdentifier>> rooted = Optional.of(List.of(new PackIdentifier("pack-a")));
-        ClosureView all = snapshot();
+    void aReadRootedAtOtherPacksIsRememberedApart() throws IOException {
+        Path other = root.resolve("pack-b");
+        Files.createDirectories(other);
+        try (Stream<Path> files = Files.list(pack)) {
+            for (Path file : files.toList()) {
+                Files.copy(file, other.resolve(file.getFileName().toString()));
+            }
+        }
+        Path descriptor = other.resolve("pack.yaml");
+        write(
+                descriptor,
+                Files.readString(descriptor, StandardCharsets.UTF_8)
+                        .replace("01M5DEH8R0VNDTR1PF1XTVRE0A", "01M5DEH8R0VNDTR1PF1XTVRE0B")
+                        .replace("name: roundtrip-a", "name: roundtrip-b"));
+        locations.set(List.of(
+                new PackLocation("pack-a", PackLevel.ORG, pack), new PackLocation("pack-b", PackLevel.ORG, other)));
+        List<PackIdentifier> rooted = List.of(new PackIdentifier("pack-b"));
+        ClosureView fromA = snapshot();
         int composed = composeReads.get();
 
         ClosureView first = queries.snapshot(rooted);
         int afterRooted = composeReads.get();
-        ClosureView again = queries.snapshot(rooted);
+        ClosureView again = queries.snapshot(new ArrayList<>(rooted));
+        ClosureView fromAAgain = snapshot();
 
         assertThat(afterRooted).as("other roots compose on their own").isGreaterThan(composed);
-        assertThat(composeReads.get()).as("the same roots are remembered").isEqualTo(afterRooted);
-        assertThat(again.heldIds()).isEqualTo(first.heldIds()).isEqualTo(all.heldIds());
+        assertThat(composeReads.get()).as("each set of roots is remembered").isEqualTo(afterRooted);
+        assertThat(again.heldIds()).isEqualTo(first.heldIds());
+        assertThat(fromAAgain.heldIds()).isEqualTo(fromA.heldIds());
     }
 
     private static void write(Path file, String content) {

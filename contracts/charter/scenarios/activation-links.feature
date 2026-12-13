@@ -111,6 +111,7 @@ Feature: An activation is discoverable by links
     Examples:
       | relation              |
       | self                  |
+      | collection            |
       | offering              |
       | packs                 |
       | graph                 |

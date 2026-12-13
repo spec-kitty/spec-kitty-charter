@@ -150,7 +150,8 @@ the tag, so a refusal (the prompt read's `409 mission_type_not_in_force` among t
 Built: the activation resources (ADR-0020) use HTTP preconditions so two writers cannot lose each other's
 changes:
 
-- **`ETag`** on every activation answer: a strong validator. A write's answer sends the document's `revision`; `getActivation` and the effective reads send a tag that covers the revision and the closure's packs (decision `01M6Y11E55YP5TG1EJ1MDKCFRP`).
+- **`ETag`** on every answer about one activation: a strong validator. The list of activations (`listActivations`)
+  carries none; each entry's `revision` is the token its writes answer as their `ETag`. A write's answer sends the document's `revision`; `getActivation` and the effective reads send a tag that covers the revision and the closure's packs (decision `01M6Y11E55YP5TG1EJ1MDKCFRP`).
 - **`If-Match`** on a write: apply only if the document is still at that revision, or the current `getActivation` tag names it (decision `01M6Y3GZFRC5WEQQ7G6GT0YMW3`); otherwise 412.
   Required on sub-resource writes, so a missing one is a 428.
 - **`If-None-Match: *`** on `PUT`: create only; an existing document is a 412.

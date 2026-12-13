@@ -6,7 +6,7 @@ Run as ``python3 -I scripts/usability/context-walk-latency.py`` (standard librar
     BASE_URL           the service, e.g. http://127.0.0.1:8080
     TOKEN_FILE         a file that holds the service token (read, never printed)
     MISSION_TYPE       the mission type to walk, e.g. software-dev
-    --packs A,B        the activation's packs (default: none, so every configured pack)
+    --packs A,B        the activation's root packs (default: built-in); an activation always names its packs
     --preset PACK/ID   a preset to apply to the activation before the walk, e.g. built-in/default
 
 It creates one activation, reads the mission type's steps, and per action reads the action context, then each in-force
@@ -85,14 +85,16 @@ def main() -> int:
     parser.add_argument("base_url")
     parser.add_argument("token_file", type=Path)
     parser.add_argument("mission_type")
-    parser.add_argument("--packs", default="")
+    parser.add_argument("--packs", default="built-in")
     parser.add_argument("--preset", default="")
     args = parser.parse_args()
 
     client = Client(args.base_url, args.token_file.read_text(encoding="utf-8").strip())
-    config: dict[str, object] = {"schemaVersion": 2, "selected": {"mission_type": [args.mission_type]}}
-    if args.packs:
-        config["packs"] = [{"packId": pack} for pack in args.packs.split(",")]
+    config: dict[str, object] = {
+        "schemaVersion": 2,
+        "packs": [{"packId": pack} for pack in args.packs.split(",")],
+        "selected": {"mission_type": [args.mission_type]},
+    }
     status, activation = client.call("POST", "/activations", config, "setup")
     if status != 201:
         print("createActivation", status, json.dumps(activation)[:600])

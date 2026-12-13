@@ -75,7 +75,9 @@ another option in its place, exits 2 with the usage text.
    spec-kitty/spec-kitty-open-packs#242 (the org charter as a governing preset).
 3. **The activation document.** `charter-to-activation.py` turns `.kittify/charter/charter.yaml` into an activation
    document and adds the profile. It maps the directive slugs to the ids the service holds
-   (`001-project-intent-directive` is `PROJECT_001`).
+   (`001-project-intent-directive` is `PROJECT_001`). An activation names its root packs (ruling B3-4, #704), so the
+   run reads the offering through the root's `offering` link and passes every pack it serves as `--pack`, in merge
+   order.
 4. **The walk** (hop ids in the output):
    - pack-scoped: root `artifacts` (`packId=` the pack holding the profile, `kind=agent_profile`) → the profile's list item `self` → body and
      `governance` → each held entry's `artifact`;

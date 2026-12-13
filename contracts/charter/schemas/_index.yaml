@@ -16,6 +16,7 @@ files:
   - HoldingPack.yaml
   - Offering.yaml
   - OfferingPack.yaml
+  - OfferingRefusedClosure.yaml
   - PackDoctorReport.yaml
   - PackLevel.yaml
   - PackQualifiedReference.yaml
@@ -36,6 +37,8 @@ files:
   - ActivationChange.yaml
   - ActivationConfig.yaml
   - ActivationId.yaml
+  - ActivationList.yaml
+  - ActivationListEntry.yaml
   - ActivationPackList.yaml
   - ActivationSkippedReport.yaml
   - ActivationSummary.yaml

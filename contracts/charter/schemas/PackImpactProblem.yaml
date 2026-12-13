@@ -1,7 +1,7 @@
 title: PackImpactProblem
 description: >-
   Only in a PackImpact whose outcome is refused: the refusal the removal itself answers (ADR-0081 D5), in the Problem
-  shape of every other refusal, with its status, its code (409 pack_has_dependents or a 422 of the strict compose) and
+  shape of every other refusal, with its status, its code (409 pack_has_dependents) and
   the packs and violations the code carries.
 allOf:
   - $ref: ../../_shared/schemas/Problem.yaml

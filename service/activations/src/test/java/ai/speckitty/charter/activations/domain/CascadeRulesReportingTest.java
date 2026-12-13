@@ -9,6 +9,7 @@ import static ai.speckitty.charter.kernel.domain.RelationType.REQUIRES;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class CascadeRulesReportingTest {
     private static final ArtifactRef T2 = ref("tactic:T2");
 
     private static final ActivationDocument X_DENIED = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("main"))))
             .deactivated(TACTIC, List.of("X"))
             .build()
             .document();
@@ -39,7 +41,10 @@ class CascadeRulesReportingTest {
     }
 
     private static ActivationDocument selecting(String... urns) {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         for (ArtifactRef ref : refs(urns)) {
             document = document.withSelected(ref.kind(), ref.id());
         }

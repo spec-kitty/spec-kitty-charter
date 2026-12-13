@@ -88,7 +88,7 @@ class ClosureViewHeldWinnersTest {
         PackCatalogRepository catalog = () -> List.copyOf(configured);
         OfferingReadService offering =
                 new OfferingReadService(catalog, repository, pack -> facts.get(pack.value()), read);
-        return new ClosureQueries(offering, catalog, read).snapshot(Optional.empty());
+        return new ClosureQueries(offering, catalog, read).snapshot(everyPack());
     }
 
     private static String described(MergedClosure.Winner winner) {
@@ -163,5 +163,10 @@ class ClosureViewHeldWinnersTest {
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.OVERRIDE_NOT_PERMITTED));
+    }
+
+    /** Every configured pack, as the roots of a closure that holds them all. */
+    private List<PackIdentifier> everyPack() {
+        return configured.stream().map(ConfiguredPack::id).toList();
     }
 }

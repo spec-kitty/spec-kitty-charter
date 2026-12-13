@@ -1,14 +1,18 @@
 summary: >-
-  A stored activation with the minimal document. self is the activation; the links lead to its reads, its held assets, skills, routing catalogs and glossary contexts, its vocabulary, the offering
+  A stored activation with the minimal document. self is the activation and collection the list it belongs to; the links lead to its reads, its held assets, skills, routing catalogs and glossary contexts, its vocabulary, the offering
   and its writes, each write with its method.
 value:
   activationId: a-1
   revision: sha256:3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
   config:
     schemaVersion: 2
+    packs:
+      - packId: built-in
   _links:
     self:
       href: /api/v1/activations/a-1
+    collection:
+      href: /api/v1/activations
     artifacts:
       href: /api/v1/activations/a-1/artifacts{?kind,state}
       templated: true

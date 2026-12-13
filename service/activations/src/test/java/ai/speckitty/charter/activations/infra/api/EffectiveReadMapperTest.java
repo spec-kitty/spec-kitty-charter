@@ -38,6 +38,7 @@ import ai.speckitty.charter.activations.domain.EnvironmentMarking;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.SkippedReport.SkippedDeactivated;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
@@ -87,7 +88,11 @@ class EffectiveReadMapperTest {
     private final EffectiveReadMapper mapper = new EffectiveReadMapper(
             activations, () -> List.of(ArtifactKind.DIRECTIVE, ArtifactKind.TACTIC, ArtifactKind.AGENT_PROFILE));
     private final StoredActivation stored = StoredActivation.of(
-            new ActivationId("a-1"), ActivationDocument.builder().build().document());
+            new ActivationId("a-1"),
+            ActivationDocument.builder()
+                    .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                    .build()
+                    .document());
 
     private static EffectiveArtifact item(
             ArtifactRef ref, List<ArtifactRef> satisfiedBy, Optional<Suggestion> suggestion) {
