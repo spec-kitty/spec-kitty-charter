@@ -223,16 +223,12 @@ record AgentProfileDso(
     /**
      * The {@code specialization-context}, carried verbatim; every list empty when none is declared.
      *
-     * @param languages the {@code languages}
-     * @param frameworks the {@code frameworks}
      * @param filePatterns the {@code file-patterns}
      * @param domainKeywords the {@code domain-keywords}
      * @param writingStyle the {@code writing-style}
      * @param complexityPreference the {@code complexity-preference}
      */
     record SpecializationContext(
-            List<String> languages,
-            List<String> frameworks,
             List<String> filePatterns,
             List<String> domainKeywords,
             List<String> writingStyle,
@@ -240,16 +236,12 @@ record AgentProfileDso(
         /**
          * Copies the lists.
          *
-         * @param languages the languages
-         * @param frameworks the frameworks
          * @param filePatterns the file patterns
          * @param domainKeywords the domain keywords
          * @param writingStyle the writing styles
          * @param complexityPreference the complexity preferences
          */
         SpecializationContext {
-            languages = List.copyOf(languages);
-            frameworks = List.copyOf(frameworks);
             filePatterns = List.copyOf(filePatterns);
             domainKeywords = List.copyOf(domainKeywords);
             writingStyle = List.copyOf(writingStyle);

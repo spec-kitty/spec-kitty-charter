@@ -2,7 +2,7 @@ summary: >-
   The step specify of software-dev names no role, so any role may act on it and the fallback in force answers; the
   answer carries no role.
 value:
-  context: {}
+  environment: []
   candidates:
   - id: generic-agent
     pack: built-in
@@ -10,6 +10,7 @@ value:
     _links:
       effective-artifact:
         href: /api/v1/activations/a-1/artifacts/agent_profile/generic-agent
+  considered: []
   tie: false
   _links:
     self:

@@ -88,15 +88,6 @@ initialization-declaration: >
   understand constraints. I do not make architectural or product decisions.
 
 specialization-context:
-  languages:
-    - java
-  frameworks:
-    - junit5
-    - assertj
-    - spring
-    - hibernate
-    - maven
-    - archunit
   file-patterns:
     - "src/main/java/**/*.java"
     - "src/test/java/**/*.java"

@@ -231,14 +231,12 @@ public class ProfileDtos {
         return new AgentProfileModeDefault(mode.mode(), mode.description(), mode.useCase());
     }
 
-    /** The context, or {@code null} when it has nothing to say: an absent one and one of six empty lists are one. */
+    /** The context, or {@code null} when it has nothing to say: an absent one and one of four empty lists are one. */
     private static @Nullable AgentProfileSpecializationContext specializationContext(SpecializationContext context) {
         if (context.equals(SpecializationContext.NONE)) {
             return null;
         }
         return new AgentProfileSpecializationContext(
-                context.languages(),
-                context.frameworks(),
                 context.filePatterns(),
                 context.domainKeywords(),
                 context.writingStyle(),
