@@ -441,8 +441,8 @@ class EffectiveTagTest {
                 .isNotEqualTo(EffectiveTag.stepSelection(
                         REVISION,
                         closure,
-                        new EffectiveTag.StepSelectionQuery(
-                                "software-dev", "review", Optional.empty(), Optional.empty())));
+                        new EffectiveTag.StepSelectionQuery("software-dev", "review"),
+                        EnvironmentLens.normalized(java.util.Map.of(), false)));
     }
 
     /**

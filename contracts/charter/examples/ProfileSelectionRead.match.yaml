@@ -1,18 +1,43 @@
 summary: >-
-  java-jenny fills implementer for Java work: she and python-pedro specialize implementer-ivan, she declares java, and
-  the deeper specialization wins within the primary tier.
+  java-jenny fills implementer for Java implementation work: her conditions (language any of java, activity none of
+  analysis) hold, implementer-ivan writes none and is applicable too, and the deeper specialization wins; python-pedro
+  is considered and inapplicable.
 value:
   role: implementer
-  context:
-    language: java
+  environment:
+  - facet: built-in::activity
+    values: [implementation]
+    origin: request
+    classification: supplement
+  - facet: built-in::language
+    values: [java]
+    origin: request
+    classification: supplement
   candidates:
   - id: java-jenny
     pack: built-in
     fit: primary
+    applicability:
+      outcome: applicable
+      failed: []
+      open: []
     _links:
       effective-artifact:
         href: /api/v1/activations/a-1/artifacts/agent_profile/java-jenny
+  considered:
+  - id: implementer-ivan
+    pack: built-in
+    outcome: applicable
+    selection: outranked
+  - id: java-jenny
+    pack: built-in
+    outcome: applicable
+    selection: picked
+  - id: python-pedro
+    pack: built-in
+    outcome: inapplicable
+    selection: inapplicable
   tie: false
   _links:
     self:
-      href: /api/v1/activations/a-1/roles/implementer/profile-selection?language=java
+      href: /api/v1/activations/a-1/roles/implementer/profile-selection?env=activity:implementation&env=language:java

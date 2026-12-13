@@ -11,13 +11,16 @@ import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Performer;
 import ai.speckitty.charter.profiles.domain.Specialization;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
 import ai.speckitty.charter.profiles.domain.selection.Candidates;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
 import ai.speckitty.charter.profiles.domain.selection.Fit;
 import ai.speckitty.charter.profiles.domain.selection.Pick;
 import ai.speckitty.charter.profiles.domain.selection.SelectionCandidate;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
+import ai.speckitty.charter.profiles.domain.selection.StatedFact;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -42,7 +45,7 @@ class ProfileSelectionServiceTest {
                 .role(role)
                 .specialization(new Specialization("Focus", Optional.empty(), Optional.empty(), Optional.empty()))
                 .build();
-        return new SelectionCandidate(profile, pack, position, 0);
+        return new SelectionCandidate(profile, pack, position, 0, Applicable.APPLICABLE);
     }
 
     private SelectionCandidates port(Candidates candidates) {
@@ -53,32 +56,41 @@ class ProfileSelectionServiceTest {
     private SelectionCandidates port(Candidates candidates, Optional<String> stepRole) {
         return new SelectionCandidates() {
             @Override
-            public Read read(String activationId, String role, SelectionContext context) {
-                asked.add(activationId + "/" + role + "/" + context.language().orElse("-"));
-                return new Read(activationId, candidates, "sha256:source", TAG);
+            public Read read(String activationId, String role, List<String> env) {
+                asked.add(activationId + "/" + role + "/" + String.join(";", env));
+                return readOf(activationId, candidates, env);
             }
 
             @Override
-            public StepRead readForStep(
-                    String activationId, String missionType, String action, SelectionContext context) {
-                asked.add(activationId + "/" + missionType + "/" + action + "/"
-                        + context.language().orElse("-"));
-                return new StepRead(stepRole, new Read(activationId, candidates, "sha256:source", TAG));
+            public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
+                asked.add(activationId + "/" + missionType + "/" + action + "/" + String.join(";", env));
+                return new StepRead(stepRole, readOf(activationId, candidates, env));
             }
         };
+    }
+
+    /** What the port reads: the candidates as given, the env echoed and stated as a request fact, no marks. */
+    private static SelectionCandidates.Read readOf(String activationId, Candidates candidates, List<String> env) {
+        List<StatedFact> environment = env.stream()
+                .map(entry -> new StatedFact(
+                        "built-in::" + entry.substring(0, entry.indexOf(':')),
+                        List.of(entry.substring(entry.indexOf(':') + 1)),
+                        "request",
+                        "supplement"))
+                .toList();
+        return new SelectionCandidates.Read(activationId, candidates, env, environment, Map.of(), "sha256:source", TAG);
     }
 
     /** A port that refuses every read as the activations slice refuses an unknown activation. */
     private static SelectionCandidates refusing() {
         return new SelectionCandidates() {
             @Override
-            public Read read(String activationId, String role, SelectionContext context) {
+            public Read read(String activationId, String role, List<String> env) {
                 throw new CharterRefusal(RefusalCode.ACTIVATION_NOT_FOUND, "no such activation");
             }
 
             @Override
-            public StepRead readForStep(
-                    String activationId, String missionType, String action, SelectionContext context) {
+            public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
                 throw new CharterRefusal(RefusalCode.ACTION_NOT_FOUND, "no such step");
             }
         };
@@ -96,7 +108,7 @@ class ProfileSelectionServiceTest {
     void theSelectionIsTheDomainsAnswerWithThePortsFingerprintAndTag() {
         ProfileSelectionService service = new ProfileSelectionService(port(tie()));
 
-        ProfileSelectionService.Outcome outcome = service.select("a-1", "reviewer", SelectionContext.NONE, null);
+        ProfileSelectionService.Outcome outcome = service.select("a-1", "reviewer", List.of(), null);
 
         assertThat(outcome).isInstanceOfSatisfying(ProfileSelectionService.Outcome.Found.class, found -> {
             assertThat(found.etag()).isEqualTo(TAG);
@@ -107,29 +119,30 @@ class ProfileSelectionServiceTest {
             assertThat(found.selection().answer().tie()).isTrue();
             assertThat(found.selection().answer().picks())
                     .containsExactly(
-                            new Pick("reviewer-renata", "built-in", Fit.PRIMARY),
-                            new Pick("reviewer-rita", "org-base", Fit.PRIMARY));
+                            new Pick("reviewer-renata", "built-in", Fit.PRIMARY, Applicable.APPLICABLE),
+                            new Pick("reviewer-rita", "org-base", Fit.PRIMARY, Applicable.APPLICABLE));
         });
-        assertThat(asked).containsExactly("a-1/reviewer/-");
+        assertThat(asked).containsExactly("a-1/reviewer/");
     }
 
     @Test
     void aRoleNothingFillsIsTheFallbackAndOperatorIsNoProfileMatchedEvenAgainstAMatchingTag() {
         ProfileSelectionService service = new ProfileSelectionService(port(tie()));
 
-        assertThat(service.select("a-1", "facilitator", SelectionContext.NONE, null))
+        assertThat(service.select("a-1", "facilitator", List.of(), null))
                 .isInstanceOfSatisfying(
                         ProfileSelectionService.Outcome.Found.class,
                         found -> assertThat(found.selection().answer().picks())
-                                .containsExactly(new Pick("generic-agent", "built-in", Fit.FALLBACK)));
-        assertThatThrownBy(() -> service.select("a-1", "operator", SelectionContext.NONE, "*"))
+                                .containsExactly(
+                                        new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE)));
+        assertThatThrownBy(() -> service.select("a-1", "operator", List.of(), "*"))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
                     assertThat(refused.getMessage()).contains("a-1").contains("never falls back");
                 });
         ProfileSelectionService unfallen =
                 new ProfileSelectionService(port(Candidates.unpinned(List.of(), Optional.empty())));
-        assertThatThrownBy(() -> unfallen.select("a-1", "facilitator", SelectionContext.NONE, null))
+        assertThatThrownBy(() -> unfallen.select("a-1", "facilitator", List.of(), null))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
                     assertThat(refused.getMessage()).contains("no fallback profile is in force");
@@ -154,7 +167,7 @@ class ProfileSelectionServiceTest {
                 tie().fallback());
         ProfileSelectionService service = new ProfileSelectionService(port(pinnedToHuman));
 
-        assertThatThrownBy(() -> service.select("a-1", "reviewer", SelectionContext.NONE, "*"))
+        assertThatThrownBy(() -> service.select("a-1", "reviewer", List.of(), "*"))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
                     assertThat(refused.getMessage())
@@ -169,11 +182,11 @@ class ProfileSelectionServiceTest {
     void aMatchingIfNoneMatchIs304AndAnotherTagIsTheAnswer() {
         ProfileSelectionService service = new ProfileSelectionService(port(tie()));
 
-        assertThat(service.select("a-1", "reviewer", SelectionContext.NONE, EntityTags.quote(TAG)))
+        assertThat(service.select("a-1", "reviewer", List.of(), EntityTags.quote(TAG)))
                 .isEqualTo(new ProfileSelectionService.Outcome.NotModified(TAG));
-        assertThat(service.select("a-1", "reviewer", SelectionContext.NONE, "*"))
+        assertThat(service.select("a-1", "reviewer", List.of(), "*"))
                 .isEqualTo(new ProfileSelectionService.Outcome.NotModified(TAG));
-        assertThat(service.select("a-1", "reviewer", SelectionContext.NONE, "\"sha256:other\""))
+        assertThat(service.select("a-1", "reviewer", List.of(), "\"sha256:other\""))
                 .isInstanceOf(ProfileSelectionService.Outcome.Found.class);
     }
 
@@ -181,8 +194,8 @@ class ProfileSelectionServiceTest {
     void aStepAnswersTheSelectionOfTheRoleItNamesWithTheStepAsItsSubject() {
         ProfileSelectionService service = new ProfileSelectionService(port(tie(), Optional.of("reviewer")));
 
-        ProfileSelectionService.Outcome outcome = service.selectForStep(
-                "a-1", "software-dev", "review", new SelectionContext(Optional.of("java"), Optional.empty()), null);
+        ProfileSelectionService.Outcome outcome =
+                service.selectForStep("a-1", "software-dev", "review", List.of("language:java"), null);
 
         assertThat(outcome).isInstanceOfSatisfying(ProfileSelectionService.Outcome.Found.class, found -> {
             assertThat(found.etag()).isEqualTo(TAG);
@@ -191,14 +204,17 @@ class ProfileSelectionServiceTest {
                             "software-dev", "review", Optional.of("reviewer")));
             assertThat(found.selection().answer().picks())
                     .as("what the role read answers for reviewer")
-                    .isEqualTo(((ProfileSelectionService.Outcome.Found)
-                                    service.select("a-1", "reviewer", SelectionContext.NONE, null))
-                            .selection()
-                            .answer()
-                            .picks());
+                    .isEqualTo(
+                            ((ProfileSelectionService.Outcome.Found) service.select("a-1", "reviewer", List.of(), null))
+                                    .selection()
+                                    .answer()
+                                    .picks());
         });
-        assertThat(asked).startsWith("a-1/software-dev/review/java");
-        assertThat(service.selectForStep("a-1", "software-dev", "review", SelectionContext.NONE, "*"))
+        assertThat(asked).startsWith("a-1/software-dev/review/language:java");
+        assertThat(((ProfileSelectionService.Outcome.Found) outcome).selection().env())
+                .as("the env is kept for the links that repeat the read")
+                .containsExactly("language:java");
+        assertThat(service.selectForStep("a-1", "software-dev", "review", List.of(), "*"))
                 .isEqualTo(new ProfileSelectionService.Outcome.NotModified(TAG));
     }
 
@@ -206,15 +222,16 @@ class ProfileSelectionServiceTest {
     void aStepThatNamesNoRoleAnswersTheFallbackAndWithNoneIsNoProfileMatchedEvenAgainstAMatchingTag() {
         ProfileSelectionService service = new ProfileSelectionService(port(tie(), Optional.empty()));
 
-        assertThat(service.selectForStep("a-1", "software-dev", "specify", SelectionContext.NONE, null))
+        assertThat(service.selectForStep("a-1", "software-dev", "specify", List.of(), null))
                 .isInstanceOfSatisfying(ProfileSelectionService.Outcome.Found.class, found -> {
                     assertThat(found.selection().answer().picks())
-                            .containsExactly(new Pick("generic-agent", "built-in", Fit.FALLBACK));
+                            .containsExactly(
+                                    new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE));
                     assertThat(found.selection().subject().role()).isEmpty();
                 });
         ProfileSelectionService unfallen = new ProfileSelectionService(
                 port(Candidates.unpinned(tie().candidates(), Optional.empty()), Optional.empty()));
-        assertThatThrownBy(() -> unfallen.selectForStep("a-1", "software-dev", "specify", SelectionContext.NONE, "*"))
+        assertThatThrownBy(() -> unfallen.selectForStep("a-1", "software-dev", "specify", List.of(), "*"))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
                     assertThat(refused.getMessage())
@@ -223,7 +240,7 @@ class ProfileSelectionServiceTest {
                             .contains("no fallback profile is in force");
                 });
         ProfileSelectionService operator = new ProfileSelectionService(port(tie(), Optional.of("operator")));
-        assertThatThrownBy(() -> operator.selectForStep("a-1", "software-dev", "sign-off", SelectionContext.NONE, null))
+        assertThatThrownBy(() -> operator.selectForStep("a-1", "software-dev", "sign-off", List.of(), null))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.getMessage())
@@ -232,14 +249,56 @@ class ProfileSelectionServiceTest {
     }
 
     @Test
+    void anInapplicableFallbackIsNoProfileMatchedNamingItAndTheMarksReachTheSelection() {
+        SelectionCandidate inapplicableFallback = new SelectionCandidate(
+                tie().fallback().orElseThrow().profile(), "built-in", 0, 0, Applicable.INAPPLICABLE);
+        ProfileSelectionService service = new ProfileSelectionService(
+                port(Candidates.unpinned(tie().candidates(), Optional.of(inapplicableFallback))));
+
+        assertThatThrownBy(() -> service.select("a-1", "facilitator", List.of("language:cobol"), "*"))
+                .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
+                    assertThat(refused.code()).isEqualTo(RefusalCode.NO_PROFILE_MATCHED);
+                    assertThat(refused.getMessage())
+                            .contains("the fallback profile generic-agent is inapplicable in the stated environment");
+                });
+
+        ConditionMark undetermined = new ConditionMark(
+                Applicable.UNDETERMINED,
+                List.of(),
+                List.of(new ConditionMark.Open("built-in::language", "unstated", List.of("java"))));
+        ProfileSelectionService marked = new ProfileSelectionService(new SelectionCandidates() {
+            @Override
+            public Read read(String activationId, String role, List<String> env) {
+                return new Read(
+                        activationId,
+                        tie(),
+                        env,
+                        List.of(),
+                        Map.of("reviewer-renata", undetermined),
+                        "sha256:source",
+                        TAG);
+            }
+
+            @Override
+            public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
+                throw new AssertionError("not asked");
+            }
+        });
+        assertThat(marked.select("a-1", "reviewer", List.of(), null))
+                .isInstanceOfSatisfying(
+                        ProfileSelectionService.Outcome.Found.class,
+                        found -> assertThat(found.selection().marks()).containsEntry("reviewer-renata", undetermined));
+    }
+
+    @Test
     void thePortsRefusalIsTheAnswer() {
         ProfileSelectionService service = new ProfileSelectionService(refusing());
 
-        assertThatThrownBy(() -> service.select("nope", "reviewer", SelectionContext.NONE, "*"))
+        assertThatThrownBy(() -> service.select("nope", "reviewer", List.of(), "*"))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
-        assertThatThrownBy(() -> service.selectForStep("a-1", "software-dev", "deploy", SelectionContext.NONE, "*"))
+        assertThatThrownBy(() -> service.selectForStep("a-1", "software-dev", "deploy", List.of(), "*"))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTION_NOT_FOUND));

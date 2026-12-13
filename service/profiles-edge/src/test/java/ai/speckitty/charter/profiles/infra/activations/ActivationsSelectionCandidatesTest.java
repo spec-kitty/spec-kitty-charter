@@ -13,18 +13,23 @@ import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.PackRef;
+import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.profiles.application.SelectionCandidates;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
 import ai.speckitty.charter.profiles.domain.selection.Candidates;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
 import ai.speckitty.charter.profiles.domain.selection.SelectionCandidate;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -38,7 +43,7 @@ import org.junit.jupiter.api.Test;
 class ActivationsSelectionCandidatesTest {
 
     private static final ActivationId ID = new ActivationId("a-1");
-    private static final SelectionContext JAVA = new SelectionContext(Optional.of("java"), Optional.empty());
+    private static final List<String> JAVA = List.of("language:java");
 
     private final EffectiveReadService service = mock(EffectiveReadService.class);
     private final ActivationsSelectionCandidates adapter = new ActivationsSelectionCandidates(service);
@@ -49,6 +54,11 @@ class ActivationsSelectionCandidatesTest {
     }
 
     private static EffectiveReadService.SelectionRead read(ProfileCandidates candidates) {
+        return read(candidates, Map.of());
+    }
+
+    private static EffectiveReadService.SelectionRead read(
+            ProfileCandidates candidates, Map<String, Applicability> marks) {
         StoredActivation stored = StoredActivation.of(
                 ID,
                 ActivationDocument.builder()
@@ -61,6 +71,8 @@ class ActivationsSelectionCandidatesTest {
                 "sha256:closure",
                 Optional.of("implementer"),
                 candidates,
+                StatedEnvironment.NONE,
+                marks,
                 "sha256:" + "a".repeat(64));
     }
 
@@ -68,19 +80,15 @@ class ActivationsSelectionCandidatesTest {
     void aStepsReadIsTheActivationsStepSelectionWithTheRoleItNames() {
         when(service.stepProfileSelection(
                         eq(ID),
-                        eq(new EffectiveTag.StepSelectionQuery(
-                                "software-dev", "implement", Optional.of("java"), Optional.empty()))))
+                        eq(new EffectiveTag.StepSelectionQuery("software-dev", "implement")),
+                        eq(EnvironmentLens.of(JAVA, false))))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(candidate("implementer-ivan", "built-in", 0)),
                         new ProfileCandidates.Pin.None(),
                         new ProfileCandidates.Fallback.None())));
 
-        SelectionCandidates.StepRead read = new ActivationsSelectionCandidates(service)
-                .readForStep(
-                        ID.value(),
-                        "software-dev",
-                        "implement",
-                        new SelectionContext(Optional.of("java"), Optional.empty()));
+        SelectionCandidates.StepRead read =
+                new ActivationsSelectionCandidates(service).readForStep(ID.value(), "software-dev", "implement", JAVA);
 
         assertThat(read.role()).contains("implementer");
         assertThat(read.read().activationId()).isEqualTo(ID.value());
@@ -94,7 +102,8 @@ class ActivationsSelectionCandidatesTest {
     void eachCandidateKeepsTheRealPackThatHoldsItWithItsPositionAndDepth() {
         when(service.profileSelection(
                         eq(ID),
-                        eq(new EffectiveTag.SelectionQuery("implementer", Optional.of("java"), Optional.empty()))))
+                        eq(new EffectiveTag.SelectionQuery("implementer")),
+                        eq(EnvironmentLens.of(JAVA, false))))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(
                                 candidate("implementer-ivan", "built-in", 0),
@@ -127,9 +136,57 @@ class ActivationsSelectionCandidatesTest {
     }
 
     @Test
+    void eachMarkReachesItsCandidateAndTheFallbackInTheProfilesOwnWordsAndAnUnmarkedOneIsApplicable() {
+        Applicability.Condition java =
+                new Applicability.Condition("built-in::language", Applicability.Mode.ANY_OF, List.of("java"));
+        Applicability inapplicable = new Applicability(
+                Applicability.Outcome.INAPPLICABLE,
+                List.of(new Applicability.Failed(
+                        "built-in::language",
+                        java,
+                        new java.util.TreeSet<>(Set.of("python")),
+                        StatedEnvironment.Origin.REQUEST)),
+                List.of());
+        Applicability undetermined = new Applicability(
+                Applicability.Outcome.UNDETERMINED,
+                List.of(),
+                List.of(new Applicability.Open(
+                        "built-in::language", Applicability.Reason.UNSTATED, List.of("java", "python"))));
+        when(service.profileSelection(any(), any(), any()))
+                .thenReturn(read(
+                        new ProfileCandidates(
+                                List.of(
+                                        candidate("implementer-ivan", "built-in", 0),
+                                        candidate("java-jenny", "built-in", 0, "implementer-ivan")),
+                                new ProfileCandidates.Pin.None(),
+                                new ProfileCandidates.Fallback.Held(
+                                        candidate("generic-agent", "built-in", 0), "built-in")),
+                        Map.of("java-jenny", inapplicable, "generic-agent", undetermined)));
+
+        SelectionCandidates.Read read = adapter.read("a-1", "implementer", List.of("language:python"));
+
+        assertThat(read.candidates().candidates())
+                .extracting(SelectionCandidate::profileId, SelectionCandidate::applicable)
+                .containsExactly(
+                        tuple("implementer-ivan", Applicable.APPLICABLE), tuple("java-jenny", Applicable.INAPPLICABLE));
+        assertThat(read.candidates().fallback())
+                .hasValueSatisfying(
+                        fallback -> assertThat(fallback.applicable()).isEqualTo(Applicable.UNDETERMINED));
+        assertThat(read.marks().get("java-jenny"))
+                .isEqualTo(new ConditionMark(
+                        Applicable.INAPPLICABLE,
+                        List.of(new ConditionMark.Failed(
+                                "built-in::language", "any_of", List.of("java"), List.of("python"), "request")),
+                        List.of()));
+        assertThat(read.marks().get("generic-agent").open())
+                .containsExactly(new ConditionMark.Open("built-in::language", "unstated", List.of("java", "python")));
+        assertThat(read.env()).as("the env as the links repeat it").containsExactly("language:python");
+    }
+
+    @Test
     void aPinCarriesThePinnedProfileAndItsInForceSpecializations() {
         ProfileCandidates.Candidate ivan = candidate("implementer-ivan", "built-in", 0);
-        when(service.profileSelection(any(), any()))
+        when(service.profileSelection(any(), any(), any()))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(
                                 ivan,
@@ -153,7 +210,7 @@ class ActivationsSelectionCandidatesTest {
 
     @Test
     void aConflictTheServiceAnsweredIsAFault() {
-        when(service.profileSelection(any(), any()))
+        when(service.profileSelection(any(), any(), any()))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(),
                         new ProfileCandidates.Pin.Conflict(List.of("a", "b")),
@@ -173,10 +230,10 @@ class ActivationsSelectionCandidatesTest {
 
     @Test
     void theServicesRefusalPassesUnchanged() {
-        when(service.profileSelection(any(), any()))
+        when(service.profileSelection(any(), any(), any()))
                 .thenThrow(new CharterRefusal(RefusalCode.ROLE_PIN_CONFLICT, "pinned differently"));
 
-        assertThatThrownBy(() -> adapter.read("a-1", "reviewer", SelectionContext.NONE))
+        assertThatThrownBy(() -> adapter.read("a-1", "reviewer", List.of()))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ROLE_PIN_CONFLICT));

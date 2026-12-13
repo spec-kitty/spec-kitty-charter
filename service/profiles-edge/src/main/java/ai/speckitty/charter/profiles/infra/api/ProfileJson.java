@@ -17,7 +17,7 @@ import ai.speckitty.charter.api.model.GovernanceEdgeWords;
 import ai.speckitty.charter.api.model.LineageLink;
 import ai.speckitty.charter.api.model.PackGovernanceEntry;
 import ai.speckitty.charter.api.model.ProfileSelectionCandidate;
-import ai.speckitty.charter.api.model.ProfileSelectionContext;
+import ai.speckitty.charter.api.model.ProfileSelectionConsidered;
 import ai.speckitty.charter.api.model.ProfileSelectionRead;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
@@ -63,7 +63,7 @@ public class ProfileJson {
                 .setMixInAnnotation(GovernanceEdgeWords.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveAgentProfileRead.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveGovernanceEntry.class, OmitAbsentMembers.class)
-                .setMixInAnnotation(ProfileSelectionContext.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ProfileSelectionCandidate.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ProfileSelectionRead.class, OmitAbsentMembers.class);
     }
 
@@ -138,8 +138,8 @@ public class ProfileJson {
                             EffectiveGovernanceEntry.class,
                             LineageLink.class,
                             ProfileSelectionRead.class,
-                            ProfileSelectionContext.class,
-                            ProfileSelectionCandidate.class);
+                            ProfileSelectionCandidate.class,
+                            ProfileSelectionConsidered.class);
             hints.reflection()
                     .registerType(OptionalProfileMembers.class)
                     .registerType(OptionalSpecializationMembers.class)

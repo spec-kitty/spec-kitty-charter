@@ -92,8 +92,6 @@ Feature: A pack's agent profile is read with its governance
       initialization-declaration: I am Java Jenny.
       performer: agent
       specialization-context:
-        languages:
-          - java
         writing-style:
           - pragmatic
         complexity-preference:

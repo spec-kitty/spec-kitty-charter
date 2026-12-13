@@ -11,7 +11,8 @@
 #
 # Steps this file adds to the vocabulary of README.md (bound in ProfileSteps):
 # - `Then the selection answers exactly:` followed by a doc string, one candidate of the answer per line, in the
-#   answer's order: `<id> in <pack> as <fit>`. Each candidate's `effective-artifact` link must be the read of that
+#   answer's order: `<id> in <pack> as <fit>`. I-1 A2 replaced the language and framework parameters with env, and the
+#   answer's context with environment and considered. Each candidate's `effective-artifact` link must be the read of that
 #   profile under the activation of the request.
 
 @contract @activations @agent-profiles
@@ -19,15 +20,20 @@ Feature: The profile that fills a role is selected under an activation
   GET /activations/{activationId}/roles/{role}/profile-selection answers which agent profile in force fills the role:
   the pin narrows the candidates first, then a human-performed profile serves only operator or a role through a pin,
   as the pinned profile or a specialization of it, and a role pinned to a human keeps human-performed profiles only;
-  then role fit, the context of a specialization, the tier, the longest specializes_from chain and routing-priority;
-  every candidate left is answered, marked a tie when there is more than one; with none left, the fallback in force,
-  never for operator or a role pinned to a human.
+  then role fit, applicability in the stated environment (I-1 A2: an inapplicable profile is never selected, and an
+  applicable one is preferred to an undetermined one; a pinned profile is answered whatever its mark), the tier, the
+  longest specializes_from chain and routing-priority; every candidate left is answered, marked a tie when there is
+  more than one; with none left, the fallback in force, never for operator, a role pinned to a human or an
+  inapplicable fallback. The answer names the environment and every profile it considered, the inapplicable ones
+  included.
   An enhancer is never a candidate. The refusals come in one order: the activation, the conflicts
   of the closure (the fallback's, then the pin's), then no_profile_matched, each before any If-None-Match.
 
-  Scenario: Built-in - implementer is implementer-ivan, a primary fit; his language specializations do not fit an unasked context
-    US1.1, ADR-0069 decision 4: implementer-ivan takes implementer as his primary role. java-jenny and python-pedro
-    specialize him and declare languages, so with no language asked neither fits (ruling D2), and the root answers.
+  Scenario: Built-in - implementer is implementer-ivan, applicable; his specializations are undetermined with no language stated
+    US1.1, ADR-0069 decision 4, I-1 A2: implementer-ivan takes implementer as his primary role and writes no
+    conditions, so he is applicable. java-jenny and python-pedro specialize him, each confined to a language, so with no
+    language stated each is undetermined, and an applicable profile is preferred to an undetermined one. Both are
+    listed as considered and outranked.
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
       """
@@ -39,10 +45,15 @@ Feature: The profile that fills a role is selected under an activation
       """
       {
         "role": "implementer",
-        "context": {},
+        "environment": [],
         "candidates": [
           {"id": "implementer-ivan", "pack": "built-in", "fit": "primary",
            "_links": {"effective-artifact": {"href": "/api/v1/activations/b/artifacts/agent_profile/implementer-ivan"}}}
+        ],
+        "considered": [
+          {"id": "implementer-ivan", "pack": "built-in", "outcome": "applicable", "selection": "picked"},
+          {"id": "java-jenny", "pack": "built-in", "outcome": "undetermined", "selection": "outranked"},
+          {"id": "python-pedro", "pack": "built-in", "outcome": "undetermined", "selection": "outranked"}
         ],
         "tie": false,
         "_links": {"self": {"href": "/api/v1/activations/b/roles/implementer/profile-selection"}}
@@ -51,40 +62,60 @@ Feature: The profile that fills a role is selected under an activation
     And the response header "Charter-Source-Fingerprint" is a sha256 digest
     And the response header "ETag" appears once
 
-  Scenario: Built-in - implementer for Java work is java-jenny, the deeper specialization within the tier
-    US1.2, ruling D2: java-jenny declares java and specializes implementer-ivan, so she is one specializes_from hop
-    deeper than him; python-pedro declares python and does not fit.
+  Scenario: Built-in - implementer for Java implementation is java-jenny, the deeper applicable specialization
+    US1.2, I-1 A2: java-jenny is confined to java and to every activity but analysis. For Java implementation both her
+    conditions hold, as implementer-ivan's do (he writes none), and she is one specializes_from hop deeper than him;
+    python-pedro is confined to python, so he is inapplicable and never selected. With the activity left unstated,
+    her activity condition is open, so she is undetermined and implementer-ivan, applicable, is selected.
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "built-in"}], "selected": {"agent_profile": ["implementer-ivan", "java-jenny", "python-pedro", "reviewer-renata"]}}
       """
-    When I GET "/activations/b/roles/implementer/profile-selection?language=java"
+    When I GET "/activations/b/roles/implementer/profile-selection?env=activity:implementation&env=language:java"
     Then the response status is 200
     And the selection answers exactly:
       """
       java-jenny in built-in as primary
       """
     And the field at "/tie" is false
-    And the field at "/context/language" is "java"
-    And the field at "/context/framework" is absent
-    And the field at "/_links/self/href" is "/api/v1/activations/b/roles/implementer/profile-selection?language=java"
-
-  Scenario: Built-in - implementer for Kotlin work is implementer-ivan: a root fits any context
-    Ruling D2: both specializations declare a language other than kotlin, so neither fits; the root declares languages
-    too, and a root is never judged by the context.
-    Given the example pack "built-in" of the charter
-    And the activation "b" holds:
-      """
-      {"schemaVersion": 2, "packs": [{"packId": "built-in"}], "selected": {"agent_profile": ["implementer-ivan", "java-jenny", "python-pedro", "reviewer-renata"]}}
-      """
-    When I GET "/activations/b/roles/implementer/profile-selection?language=kotlin"
+    And the field at "/candidates/0/applicability/outcome" is "applicable"
+    And the field at "/environment/0/facet" is "built-in::activity"
+    And the field at "/environment/0/origin" is "request"
+    And the field at "/environment/1/facet" is "built-in::language"
+    And the field at "/considered/2/id" is "python-pedro"
+    And the field at "/considered/2/outcome" is "inapplicable"
+    And the field at "/considered/2/selection" is "inapplicable"
+    And the field at "/_links/self/href" is "/api/v1/activations/b/roles/implementer/profile-selection?env=activity:implementation&env=language:java"
+    When I GET "/activations/b/roles/implementer/profile-selection?env=language:java"
     Then the response status is 200
     And the selection answers exactly:
       """
       implementer-ivan in built-in as primary
       """
-    And the field at "/context/language" is "kotlin"
+    And the field at "/considered/1/id" is "java-jenny"
+    And the field at "/considered/1/outcome" is "undetermined"
+
+  Scenario: Built-in - implementer for Shell work is implementer-ivan: both specializations are inapplicable
+    I-1 A2: java-jenny and python-pedro are each confined to another language, so for shell both are inapplicable and
+    shown as such; implementer-ivan writes no conditions and is applicable. A language the closure does not declare is
+    refused as the effective reads refuse it.
+    Given the example pack "built-in" of the charter
+    And the activation "b" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "built-in"}], "selected": {"agent_profile": ["implementer-ivan", "java-jenny", "python-pedro", "reviewer-renata"]}}
+      """
+    When I GET "/activations/b/roles/implementer/profile-selection?env=language:shell"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      implementer-ivan in built-in as primary
+      """
+    And the field at "/considered/1/selection" is "inapplicable"
+    And the field at "/considered/2/selection" is "inapplicable"
+    When I GET "/activations/b/roles/implementer/profile-selection?env=language:kotlin"
+    Then the response status is 422
+    And the problem code is "validation_failed"
 
   Scenario: Built-in - facilitator, a role no profile fills, is the fallback generic-agent
     US1.4, ADR-0068: no profile in force takes facilitator, so the fallback in force answers, marked fallback. built-in
@@ -133,12 +164,16 @@ Feature: The profile that fills a role is selected under an activation
       """
       {
         "role": "reviewer",
-        "context": {},
+        "environment": [],
         "candidates": [
           {"id": "reviewer-renata", "pack": "built-in", "fit": "primary",
            "_links": {"effective-artifact": {"href": "/api/v1/activations/o/artifacts/agent_profile/reviewer-renata"}}},
           {"id": "reviewer-rita", "pack": "org-base", "fit": "primary",
            "_links": {"effective-artifact": {"href": "/api/v1/activations/o/artifacts/agent_profile/reviewer-rita"}}}
+        ],
+        "considered": [
+          {"id": "reviewer-renata", "pack": "built-in", "outcome": "applicable", "selection": "picked"},
+          {"id": "reviewer-rita", "pack": "org-base", "outcome": "applicable", "selection": "picked"}
         ],
         "tie": true,
         "_links": {"self": {"href": "/api/v1/activations/o/roles/reviewer/profile-selection"}}
@@ -217,9 +252,10 @@ Feature: The profile that fills a role is selected under an activation
       project-reviewer in project as alt
       """
 
-  Scenario: A matching If-None-Match is a 304 with the same tag, and the tag of another role or context never matches
+  Scenario: A matching If-None-Match is a 304 with the same tag, and the tag of another role or env never matches
     The first answer, 200, is the positive control. The same request with its own ETag is a 304 without a body; the tag
-    names the role and the asked context, so another role and another language each answer 200 under another tag.
+    names the role and the resolved env, so another role and another stated language each answer 200 under another
+    tag.
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
       """
@@ -232,7 +268,7 @@ Feature: The profile that fills a role is selected under an activation
     Then the response status is 304
     And the response body is empty
     And the response header "ETag" is the remembered header
-    When I GET "/activations/b/roles/implementer/profile-selection?language=java" with If-None-Match the remembered header "ETag"
+    When I GET "/activations/b/roles/implementer/profile-selection?env=language:java" with If-None-Match the remembered header "ETag"
     Then the response status is 200
     And the response header "ETag" differs from the remembered header
     When I GET "/activations/b/roles/reviewer/profile-selection" with If-None-Match the remembered header "ETag"
@@ -259,6 +295,85 @@ Feature: The profile that fills a role is selected under an activation
     When I GET "/activations/b/roles/operator/profile-selection" with the header "If-None-Match": "*"
     Then the response status is 404
     And the problem code is "no_profile_matched"
+
+  Scenario: A pinned profile is answered with its mark, inapplicable included; an inapplicable fallback is never answered
+    I-1 A2, E1's ruling: a pin is the adopter's established allocation, not an operational candidate, so the pinned
+    java-reviewer is answered for Python work, marked inapplicable, and selection never falls through to another
+    profile or the fallback. The fallback is answered with its own mark: fallback-java applies to Java work, is
+    undetermined with no language stated, and for Python work it is inapplicable, so it is never answered and the read
+    is no_profile_matched.
+    Given the example pack "built-in" of the charter
+    And the org pack "java-team" with the file "pack.yaml":
+      """
+      pack_id: 01M9A2J0000000000000000JT1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: java-team
+      pack_level: org
+      mutability_policy: policy.yaml
+      fallback_profile: fallback-java
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "java-team" with the file "policy.yaml":
+      """
+      schema_version: 1
+      role_pins:
+        reviewer: java-reviewer
+      """
+    And the org pack "java-team" with the file "agent_profiles/java-reviewer.agent.yaml":
+      """
+      profile-id: java-reviewer
+      name: Java Reviewer
+      role: reviewer
+      purpose: Review the team's Java.
+      specialization:
+        primary-focus: Review of Java
+      applicability:
+        - facet: built-in::language
+          any_of: [java]
+      """
+    And the org pack "java-team" with the file "agent_profiles/fallback-java.agent.yaml":
+      """
+      profile-id: fallback-java
+      name: Fallback Java
+      role: generic
+      purpose: Serve the team's Java work when no profile fits.
+      specialization:
+        primary-focus: Any Java work
+      applicability:
+        - facet: built-in::language
+          any_of: [java]
+      """
+    And the activation "j" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "java-team"}], "selected": {"agent_profile": ["java-reviewer", "fallback-java", "reviewer-renata"]}}
+      """
+    When I GET "/activations/j/roles/reviewer/profile-selection?env=language:python"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      java-reviewer in java-team as primary
+      """
+    And the field at "/candidates/0/applicability/outcome" is "inapplicable"
+    And the field at "/candidates/0/applicability/failed/0/facet" is "built-in::language"
+    And the field at "/considered/0/selection" is "picked"
+    When I GET "/activations/j/roles/facilitator/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      fallback-java in java-team as fallback
+      """
+    And the field at "/candidates/0/applicability/outcome" is "undetermined"
+    And the field at "/candidates/0/applicability/open/0/reason" is "unstated"
+    When I GET "/activations/j/roles/facilitator/profile-selection?env=language:java"
+    Then the response status is 200
+    And the field at "/candidates/0/applicability/outcome" is "applicable"
+    When I GET "/activations/j/roles/facilitator/profile-selection?env=language:python"
+    Then the response status is 404
+    And the problem code is "no_profile_matched"
+    And the field at "/detail" contains "fallback-java is inapplicable"
 
   Scenario: Two unrelated packs that declare different fallbacks are fallback_profile_conflict, even when a profile matches
     US1.6, ADR-0068 decision 5: team-a and team-b build on nothing, so neither is derived from the other, and each
@@ -408,10 +523,11 @@ Feature: The profile that fills a role is selected under an activation
       implementer-ida in team-a as primary
       """
 
-  Scenario: A role pinned to a human stays with a human: a human specialization answers in its context, the pin elsewhere
-    #707, ADR-0078 decisions 3 and 4, ADR-0032 decision 4: the pin keeps the pinned profile and its specializations,
-    and a human-performed specialization serves through the pin. human-java-reviewer specializes the pinned
-    human-reviewer for Java work, so it answers for Java; for Go its context does not fit, and the pinned profile serves.
+  Scenario: A role pinned to a human stays with a human: a human specialization answers where it applies, the pin elsewhere
+    #707, ADR-0078 decisions 3 and 4, ADR-0032 decision 4, I-1 A2: the pin keeps the pinned profile and its
+    specializations, and a human-performed specialization serves through the pin. human-java-reviewer specializes the
+    pinned human-reviewer and is confined to Java, so it answers for Java; for Python it is inapplicable, and the
+    pinned profile serves.
     Given the example pack "built-in" of the charter
     And the org pack "suspicious" with the file "pack.yaml":
       """
@@ -454,9 +570,9 @@ Feature: The profile that fills a role is selected under an activation
       purpose: A human reviews Java changes.
       specialization:
         primary-focus: Review of Java by a human.
-      specialization-context:
-        languages:
-          - java
+      applicability:
+        - facet: built-in::language
+          any_of: [java]
       """
     And the org pack "suspicious" with the file "lineage.graph.yaml":
       """
@@ -472,13 +588,13 @@ Feature: The profile that fills a role is selected under an activation
       """
       {"schemaVersion": 2, "packs": [{"packId": "suspicious"}], "selected": {"agent_profile": ["human-reviewer", "human-java-reviewer", "reviewer-renata"]}}
       """
-    When I GET "/activations/s/roles/reviewer/profile-selection?language=java"
+    When I GET "/activations/s/roles/reviewer/profile-selection?env=language:java"
     Then the response status is 200
     And the selection answers exactly:
       """
       human-java-reviewer in suspicious as alt
       """
-    When I GET "/activations/s/roles/reviewer/profile-selection?language=go"
+    When I GET "/activations/s/roles/reviewer/profile-selection?env=language:python"
     Then the response status is 200
     And the selection answers exactly:
       """

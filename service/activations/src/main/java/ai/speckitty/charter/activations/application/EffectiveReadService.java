@@ -37,6 +37,7 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.TermHolder;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.transport.EntityTags;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -312,6 +313,9 @@ public class EffectiveReadService {
      * @param role the role selection reads: the asked role, or the role the asked step names; empty for a step that
      *     names none, which any role may act
      * @param candidates the profiles in force, the pin and the fallback, with no conflict among them
+     * @param environment the environment the activation establishes and the request states, each fact classified
+     * @param marks the mark of each candidate and of the fallback that writes conditions, by profile id, evaluated in
+     *     that environment (I-1 A2); a profile without one is unconditioned, and applicable
      * @param etag the tag of the representation, unquoted
      */
     public record SelectionRead(
@@ -320,6 +324,8 @@ public class EffectiveReadService {
             String governanceFingerprint,
             Optional<String> role,
             ProfileCandidates candidates,
+            StatedEnvironment environment,
+            Map<String, Applicability> marks,
             String etag) {
 
         /**
@@ -330,6 +336,8 @@ public class EffectiveReadService {
          * @param governanceFingerprint the closure's digest
          * @param role the role
          * @param candidates the candidates
+         * @param environment the stated environment
+         * @param marks the marks, by profile id
          * @param etag the tag
          */
         public SelectionRead {
@@ -338,6 +346,8 @@ public class EffectiveReadService {
             Objects.requireNonNull(governanceFingerprint, "governanceFingerprint");
             Objects.requireNonNull(role, "role");
             Objects.requireNonNull(candidates, "candidates");
+            Objects.requireNonNull(environment, "environment");
+            marks = Map.copyOf(marks);
             Objects.requireNonNull(etag, "etag");
         }
     }
@@ -730,24 +740,30 @@ public class EffectiveReadService {
      * {@code no_profile_matched}, and compares {@code If-None-Match}.
      *
      * @param id the activation's id
-     * @param query the role and the asked context
-     * @return the candidates, conflict-free, and the tag
-     * @throws CharterRefusal with {@code activation_not_found}; as {@link #activation} does; then
+     * @param query the role
+     * @param lens the facts the request states ({@code env})
+     * @return the candidates, conflict-free, each marked in the stated environment, and the tag
+     * @throws CharterRefusal with {@code activation_not_found}; as {@link #activation} does; {@code validation_failed}
+     *     with an {@code environment_*} violation for each {@code env} statement the closure cannot resolve; then
      *     {@code fallback_profile_conflict} when two packs of the closure, neither derived from the other, declare
      *     different fallbacks, or {@code role_pin_conflict} when two packs pin the role to different profiles, each
      *     naming the packs; {@code stale_input} when the packs changed since the session was verified
      */
-    public SelectionRead profileSelection(ActivationId id, EffectiveTag.SelectionQuery query) {
+    public SelectionRead profileSelection(ActivationId id, EffectiveTag.SelectionQuery query, EnvironmentLens lens) {
         Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(lens, "lens");
         StoredActivation stored = found(id);
         PacksSession session = open(stored);
         ClosureSnapshot closure = session.snapshot();
+        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
         return selectionOf(
                 id,
                 stored,
                 session,
                 Optional.of(query.role()),
-                EffectiveTag.selection(stored.revision(), closure, query));
+                requested,
+                EffectiveTag.selection(
+                        stored.revision(), closure, query, EnvironmentLens.normalized(requested, false)));
     }
 
     /**
@@ -758,15 +774,18 @@ public class EffectiveReadService {
      * no pin: any role may act, so the profiles slice answers the fallback in force.
      *
      * @param id the activation's id
-     * @param query the step and the asked context
-     * @return the step's role, the candidates, conflict-free, and the tag
+     * @param query the step
+     * @param lens the facts the request states ({@code env})
+     * @return the step's role, the candidates, conflict-free, each marked in the stated environment, and the tag
      * @throws CharterRefusal with {@code activation_not_found}; {@code mission_type_not_found} or
      *     {@code action_not_found} when the merged closure holds no such mission type or step, and
      *     {@code action_not_found} when it holds the step and no version of the mission type at its place declares it;
      *     then as {@link #profileSelection} does
      */
-    public SelectionRead stepProfileSelection(ActivationId id, EffectiveTag.StepSelectionQuery query) {
+    public SelectionRead stepProfileSelection(
+            ActivationId id, EffectiveTag.StepSelectionQuery query, EnvironmentLens lens) {
         Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(lens, "lens");
         StoredActivation stored = found(id);
         PacksSession session = open(stored);
         ClosureSnapshot closure = session.snapshot();
@@ -777,22 +796,53 @@ public class EffectiveReadService {
                     "No version of the mission type " + query.missionType()
                             + " in the activation's closure declares the step " + query.action() + ".");
         }
+        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
         return selectionOf(
                 id,
                 stored,
                 session,
                 session.stepRole(query.missionType(), query.action()),
-                EffectiveTag.stepSelection(stored.revision(), closure, query));
+                requested,
+                EffectiveTag.stepSelection(
+                        stored.revision(), closure, query, EnvironmentLens.normalized(requested, false)));
     }
 
-    /** The candidates of a role from one session, judged for conflicts, then tagged (research R10's order). */
+    /**
+     * The candidates of a role from one session, judged for conflicts, then marked in the stated environment (I-1 A2)
+     * and tagged (research R10's order).
+     */
     private static SelectionRead selectionOf(
-            ActivationId id, StoredActivation stored, PacksSession session, Optional<String> role, EffectiveTag tag) {
+            ActivationId id,
+            StoredActivation stored,
+            PacksSession session,
+            Optional<String> role,
+            SortedMap<String, SortedSet<String>> requested,
+            EffectiveTag tag) {
         ClosureSnapshot closure = session.snapshot();
         ProfileCandidates candidates = session.profileCandidates(role, EffectiveSet.queryOf(stored.document()));
         requireNoConflict(id, role.orElse(""), candidates);
+        StatedEnvironment environment = StatedEnvironment.of(stored.document().facts(), requested, closure.facets());
+        Map<String, Applicability> marks = new LinkedHashMap<>();
+        List<ProfileCandidates.Candidate> marked = new ArrayList<>(candidates.candidates());
+        if (candidates.fallback() instanceof ProfileCandidates.Fallback.Held held) {
+            marked.add(held.profile());
+        }
+        for (ProfileCandidates.Candidate candidate : marked) {
+            List<Applicability.Condition> conditions =
+                    session.conditions(new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id()), candidate.pack());
+            if (!conditions.isEmpty()) {
+                marks.put(candidate.id(), Applicability.evaluate(conditions, environment, closure.facets()));
+            }
+        }
         return new SelectionRead(
-                stored, closure.fingerprint(), closure.closureFingerprint(), role, candidates, tag.token());
+                stored,
+                closure.fingerprint(),
+                closure.closureFingerprint(),
+                role,
+                candidates,
+                environment,
+                marks,
+                tag.token());
     }
 
     /**

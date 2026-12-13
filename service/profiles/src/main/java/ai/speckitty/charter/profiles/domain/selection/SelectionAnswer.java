@@ -2,26 +2,40 @@ package ai.speckitty.charter.profiles.domain.selection;
 
 import java.util.List;
 
-/** What selection answers for a role (ADR-0069 decision 4, ADR-0078): the picked profiles, or no match. */
+/**
+ * What selection answers for a role (ADR-0069 decision 4, ADR-0078, I-1 §3.1): the picked profiles, or no match, and
+ * every profile it judged for the role.
+ */
 public sealed interface SelectionAnswer permits SelectionAnswer.Matched, SelectionAnswer.NoMatch {
+
+    /**
+     * Every profile that took the role (after the pin, the performer and the role fit), with what became of it, sorted by closure
+     * position then id; empty for a step that names no role.
+     *
+     * @return the considered profiles
+     */
+    List<Considered> considered();
 
     /**
      * One or more profiles fill the role.
      *
      * @param picks the picked profiles: one, or every tied one sorted by closure position then id
      * @param tie whether more than one profile is answered
+     * @param considered every profile judged for the role
      */
-    record Matched(List<Pick> picks, boolean tie) implements SelectionAnswer {
+    record Matched(List<Pick> picks, boolean tie, List<Considered> considered) implements SelectionAnswer {
 
         /**
          * Copies the picks.
          *
          * @param picks the picked profiles
          * @param tie whether more than one is answered
+         * @param considered every profile judged for the role
          * @throws IllegalArgumentException when there is no pick, or {@code tie} disagrees with their number
          */
         public Matched {
             picks = List.copyOf(picks);
+            considered = List.copyOf(considered);
             if (picks.isEmpty() || tie != (picks.size() > 1)) {
                 throw new IllegalArgumentException("A match holds one pick, or a tie of more than one.");
             }
@@ -32,16 +46,19 @@ public sealed interface SelectionAnswer permits SelectionAnswer.Matched, Selecti
      * No profile fills the role and no fallback is answered.
      *
      * @param reason why no fallback is answered
+     * @param considered every profile judged for the role, none of them answered
      */
-    record NoMatch(Reason reason) implements SelectionAnswer {
+    record NoMatch(Reason reason, List<Considered> considered) implements SelectionAnswer {
 
         /**
          * Checks the reason.
          *
          * @param reason why no fallback is answered
+         * @param considered every profile judged for the role
          */
         public NoMatch {
             java.util.Objects.requireNonNull(reason, "reason");
+            considered = List.copyOf(considered);
         }
 
         /** Why no fallback is answered (ADR-0068, ADR-0078 decision 4). */
@@ -51,7 +68,9 @@ public sealed interface SelectionAnswer permits SelectionAnswer.Matched, Selecti
             /** The role is operator, which never falls back: the fallback is agent-performed. */
             OPERATOR,
             /** The role is pinned to a human-performed profile, which never falls back. */
-            PINNED_TO_HUMAN
+            PINNED_TO_HUMAN,
+            /** The fallback in force is inapplicable in the asked environment, so it is never answered (I-1 §3.1). */
+            FALLBACK_INAPPLICABLE
         }
     }
 }

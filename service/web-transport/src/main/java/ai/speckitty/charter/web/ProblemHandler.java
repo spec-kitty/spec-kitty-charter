@@ -165,12 +165,18 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         return refusedParameter(InvalidParameter.missing(InvalidParameter.In.QUERY, ex.getParameterName()));
     }
 
+    // A violation on a parameter, or on an element of a list parameter (a repeated query value such as env, I-1 A2), is
+    // the request's; one on a return value is the service's own.
     private static boolean onParameter(ConstraintViolation<?> violation) {
         ElementKind last = null;
+        boolean parameter = false;
         for (Path.Node node : violation.getPropertyPath()) {
             last = node.getKind();
+            parameter |= last == ElementKind.PARAMETER;
         }
-        return last == ElementKind.PARAMETER || last == ElementKind.CROSS_PARAMETER;
+        return last == ElementKind.PARAMETER
+                || last == ElementKind.CROSS_PARAMETER
+                || (last == ElementKind.CONTAINER_ELEMENT && parameter);
     }
 
     /**

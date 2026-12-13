@@ -3,7 +3,7 @@ summary: >-
   answered, built-in's first, and the client chooses.
 value:
   role: reviewer
-  context: {}
+  environment: []
   candidates:
   - id: reviewer-renata
     pack: built-in
@@ -17,6 +17,15 @@ value:
     _links:
       effective-artifact:
         href: /api/v1/activations/a-1/artifacts/agent_profile/reviewer-rita
+  considered:
+  - id: reviewer-renata
+    pack: built-in
+    outcome: applicable
+    selection: picked
+  - id: reviewer-rita
+    pack: org-base
+    outcome: applicable
+    selection: picked
   tie: true
   _links:
     self:

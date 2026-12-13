@@ -183,22 +183,8 @@
       "additionalProperties": false
     },
     "SpecializationContext": {
-      "description": "Declarative conditions defining when a specialist is preferred.",
+      "description": "Declarative hints about where a specialist works. The languages and frameworks it pertains to are its applicability, on the language and framework facets (I-1 section 3.1, A1); nothing selects on these members.",
       "properties": {
-        "languages": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Languages",
-          "type": "array"
-        },
-        "frameworks": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Frameworks",
-          "type": "array"
-        },
         "file-patterns": {
           "items": {
             "type": "string"

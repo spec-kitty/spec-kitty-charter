@@ -3,42 +3,50 @@ package ai.speckitty.charter.profiles.infra.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.ProfileSelectionCandidate;
+import ai.speckitty.charter.api.model.ProfileSelectionConsidered;
 import ai.speckitty.charter.api.model.ProfileSelectionRead;
 import ai.speckitty.charter.profiles.application.ProfileSelectionService.Selection;
 import ai.speckitty.charter.profiles.application.ProfileSelectionService.Subject;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
+import ai.speckitty.charter.profiles.domain.selection.Considered;
 import ai.speckitty.charter.profiles.domain.selection.Fit;
 import ai.speckitty.charter.profiles.domain.selection.Pick;
 import ai.speckitty.charter.profiles.domain.selection.SelectionAnswer;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
+import ai.speckitty.charter.profiles.domain.selection.StatedFact;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * {@link ProfileSelectionDtos}: the wire form of a selection. Each pick keeps its own pack and fit, the order of the
- * picks is the selection's, a candidate links its read under the activation, {@code self} repeats exactly the context
- * the request asked, and an unasked dimension is absent from {@code context}.
+ * picks is the selection's, a candidate links its read under the activation and carries its mark, {@code self} repeats
+ * exactly the {@code env} the request stated, and the environment and every considered profile are answered (I-1 A2).
  */
 class ProfileSelectionDtosTest {
 
     private final ProfileSelectionDtos dtos = new ProfileSelectionDtos("/api/v1/");
 
-    private static Selection selection(SelectionContext context, Pick... picks) {
+    private static Selection selection(List<String> env, Pick... picks) {
         return new Selection(
                 "a-1",
                 new Subject.Role("reviewer"),
-                context,
-                new SelectionAnswer.Matched(List.of(picks), picks.length > 1));
+                env,
+                List.of(),
+                Map.of(),
+                new SelectionAnswer.Matched(List.of(picks), picks.length > 1, List.of()));
     }
 
     @Test
     void aTieListsEveryPickInOrderWithItsOwnPackFitAndLink() {
         ProfileSelectionRead read = dtos.read(selection(
-                SelectionContext.NONE,
-                new Pick("reviewer-renata", "built-in", Fit.PRIMARY),
-                new Pick("reviewer-rita", "org-base", Fit.PRIMARY)));
+                List.of(),
+                new Pick("reviewer-renata", "built-in", Fit.PRIMARY, Applicable.APPLICABLE),
+                new Pick("reviewer-rita", "org-base", Fit.PRIMARY, Applicable.APPLICABLE)));
 
         assertThat(read.getRole()).isEqualTo("reviewer");
         assertThat(read.getTie()).isTrue();
@@ -54,28 +62,76 @@ class ProfileSelectionDtosTest {
         assertThat(read.getLinks().get("self").getHref())
                 .as("the trailing / of the base path is ignored, and nothing was asked")
                 .isEqualTo("/api/v1/activations/a-1/roles/reviewer/profile-selection");
-        assertThat(read.getContext().getLanguage()).isNull();
-        assertThat(read.getContext().getFramework()).isNull();
+        assertThat(read.getEnvironment()).isEmpty();
+        assertThat(read.getConsidered()).isEmpty();
+        assertThat(read.getCandidates())
+                .as("a pick without conditions carries no mark")
+                .allSatisfy(
+                        candidate -> assertThat(candidate.getApplicability()).isNull());
     }
 
     @Test
-    void theSelfLinkRepeatsTheAskedContextLanguageFirstAndEncoded() {
+    void theSelfLinkRepeatsTheEnvEntryByEntryEncoded() {
         ProfileSelectionRead read = dtos.read(selection(
-                new SelectionContext(Optional.of("c#"), Optional.of("spring")),
-                new Pick("project-reviewer", "project", Fit.ALT)));
+                List.of("activity:implementation", "language:java,python"),
+                new Pick("project-reviewer", "project", Fit.ALT, Applicable.APPLICABLE)));
 
         assertThat(read.getTie()).isFalse();
-        assertThat(read.getContext().getLanguage()).isEqualTo("c#");
-        assertThat(read.getContext().getFramework()).isEqualTo("spring");
         assertThat(read.getLinks().get("self").getHref())
-                .isEqualTo("/api/v1/activations/a-1/roles/reviewer/profile-selection?language=c%23&framework=spring");
-        assertThat(dtos.read(selection(
-                                new SelectionContext(Optional.empty(), Optional.of("spring")),
-                                new Pick("project-reviewer", "project", Fit.ALT)))
-                        .getLinks()
-                        .get("self")
-                        .getHref())
-                .endsWith("/profile-selection?framework=spring");
+                .isEqualTo("/api/v1/activations/a-1/roles/reviewer/profile-selection"
+                        + "?env=activity:implementation&env=language:java,python");
+    }
+
+    @Test
+    void theEnvironmentTheMarkOfEachPickAndEveryConsideredProfileAreAnswered() {
+        ConditionMark undetermined = new ConditionMark(
+                Applicable.UNDETERMINED,
+                List.of(),
+                List.of(new ConditionMark.Open("built-in::activity", "unstated", List.of("analysis", "review"))));
+        ProfileSelectionRead read = dtos.read(new Selection(
+                "a-1",
+                new Subject.Role("implementer"),
+                List.of("language:java"),
+                List.of(new StatedFact("built-in::language", List.of("java"), "request", "supplement")),
+                Map.of("java-jenny", undetermined),
+                new SelectionAnswer.Matched(
+                        List.of(new Pick("java-jenny", "built-in", Fit.PRIMARY, Applicable.UNDETERMINED)),
+                        false,
+                        List.of(
+                                new Considered(
+                                        "java-jenny", "built-in", Applicable.UNDETERMINED, Considered.Outcome.PICKED),
+                                new Considered(
+                                        "python-pedro",
+                                        "built-in",
+                                        Applicable.INAPPLICABLE,
+                                        Considered.Outcome.INAPPLICABLE)))));
+
+        assertThat(read.getEnvironment()).singleElement().satisfies(fact -> {
+            assertThat(fact.getFacet()).isEqualTo("built-in::language");
+            assertThat(fact.getValues()).containsExactly("java");
+            assertThat(fact.getOrigin().getValue()).isEqualTo("request");
+            assertThat(fact.getClassification().getValue()).isEqualTo("supplement");
+        });
+        assertThat(read.getCandidates().getFirst().getApplicability()).satisfies(mark -> {
+            assertThat(mark.getOutcome()).isEqualTo(EffectiveApplicability.OutcomeEnum.UNDETERMINED);
+            assertThat(mark.getOpen())
+                    .singleElement()
+                    .satisfies(open -> assertThat(open.getValues()).containsExactly("analysis", "review"));
+        });
+        assertThat(read.getConsidered())
+                .extracting(
+                        ProfileSelectionConsidered::getId,
+                        ProfileSelectionConsidered::getOutcome,
+                        ProfileSelectionConsidered::getSelection)
+                .containsExactly(
+                        tuple(
+                                "java-jenny",
+                                ProfileSelectionConsidered.OutcomeEnum.UNDETERMINED,
+                                ProfileSelectionConsidered.SelectionEnum.PICKED),
+                        tuple(
+                                "python-pedro",
+                                ProfileSelectionConsidered.OutcomeEnum.INAPPLICABLE,
+                                ProfileSelectionConsidered.SelectionEnum.INAPPLICABLE));
     }
 
     @Test
@@ -83,18 +139,28 @@ class ProfileSelectionDtosTest {
         ProfileSelectionRead review = dtos.read(new Selection(
                 "a-1",
                 new Subject.Step("software-dev", "review", Optional.of("reviewer")),
-                new SelectionContext(Optional.of("java"), Optional.empty()),
-                new SelectionAnswer.Matched(List.of(new Pick("reviewer-renata", "built-in", Fit.PRIMARY)), false)));
+                List.of("language:java"),
+                List.of(),
+                Map.of(),
+                new SelectionAnswer.Matched(
+                        List.of(new Pick("reviewer-renata", "built-in", Fit.PRIMARY, Applicable.APPLICABLE)),
+                        false,
+                        List.of())));
         ProfileSelectionRead specify = dtos.read(new Selection(
                 "a-1",
                 new Subject.Step("software-dev", "specify", Optional.empty()),
-                SelectionContext.NONE,
-                new SelectionAnswer.Matched(List.of(new Pick("generic-agent", "built-in", Fit.FALLBACK)), false)));
+                List.of(),
+                List.of(),
+                Map.of(),
+                new SelectionAnswer.Matched(
+                        List.of(new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE)),
+                        false,
+                        List.of())));
 
         assertThat(review.getRole()).isEqualTo("reviewer");
         assertThat(review.getLinks().get("self").getHref())
                 .isEqualTo("/api/v1/activations/a-1/mission-types/software-dev/actions/review/profile-selection"
-                        + "?language=java");
+                        + "?env=language:java");
         assertThat(specify.getRole()).as("a step that names no role").isNull();
         assertThat(specify.getLinks().get("self").getHref())
                 .isEqualTo("/api/v1/activations/a-1/mission-types/software-dev/actions/specify/profile-selection");
@@ -109,26 +175,30 @@ class ProfileSelectionDtosTest {
     }
 
     @Test
-    void anUnaskedDimensionIsAbsentOnTheWireAndAnEmptyContextIsAnEmptyObject() {
+    void anUnmarkedPickHasNoApplicabilityOnTheWireAndAnEmptyEnvironmentIsAnEmptyArray() {
         JsonMapper json = JsonMapper.builder()
                 .addModule(new ProfileJson().profileJsonModule())
                 .build();
 
-        String none = json.writeValueAsString(
-                dtos.read(selection(SelectionContext.NONE, new Pick("generic-agent", "built-in", Fit.FALLBACK))));
-        String java = json.writeValueAsString(dtos.read(selection(
-                new SelectionContext(Optional.of("java"), Optional.empty()),
-                new Pick("java-jenny", "built-in", Fit.PRIMARY))));
+        String none = json.writeValueAsString(dtos.read(
+                selection(List.of(), new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE))));
 
-        assertThat(none).contains("\"context\":{}").contains("\"fit\":\"fallback\"");
+        assertThat(none)
+                .contains("\"environment\":[]")
+                .contains("\"considered\":[]")
+                .contains("\"fit\":\"fallback\"")
+                .doesNotContain("applicability");
         assertThat(json.writeValueAsString(dtos.read(new Selection(
                         "a-1",
                         new Subject.Step("software-dev", "specify", Optional.empty()),
-                        SelectionContext.NONE,
+                        List.of(),
+                        List.of(),
+                        Map.of(),
                         new SelectionAnswer.Matched(
-                                List.of(new Pick("generic-agent", "built-in", Fit.FALLBACK)), false)))))
+                                List.of(new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE)),
+                                false,
+                                List.of())))))
                 .as("a step that names no role leaves the role out")
                 .doesNotContain("\"role\"");
-        assertThat(java).contains("\"context\":{\"language\":\"java\"}");
     }
 }
