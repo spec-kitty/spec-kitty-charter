@@ -375,6 +375,27 @@ class DoctrineRoundTripTest {
     }
 
     @Test
+    void aConsiderationWithNoTextIsUnreadableNotAnException() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                considerations:
+                  rationale:
+                """;
+
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Because}\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        // a blank text, and one of Unicode spaces that the schema's \S lets through and the model refuses
+        for (String text : List.of("'  '", "'\u2003'")) {
+            assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: " + text + "}\n", FILE))
+                    .isInstanceOf(FileRead.Unreadable.class);
+        }
+    }
+
+    @Test
     void allowancesAreAListOrADeclarationOfNoneNeverBoth() {
         String head = """
                 id: D

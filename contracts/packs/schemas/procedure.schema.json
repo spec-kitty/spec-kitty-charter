@@ -56,7 +56,7 @@
         "facet": {
           "description": "The facet: bare for the pack's own facet, <pack>::<id> for a facet of a pack in its depends_on closure.",
           "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
-          "maxLength": 194,
+          "maxLength": 129,
           "title": "Facet",
           "type": "string"
         },
@@ -100,6 +100,7 @@
         "text": {
           "description": "The statement.",
           "minLength": 1,
+          "pattern": "\\S",
           "title": "Text",
           "type": "string"
         },
