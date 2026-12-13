@@ -11,6 +11,10 @@ example pack, which declares the facets `activity`, `medium` and `language`, and
 (`contracts/charter/scenarios/journeys/journey-13-one-project-three-activities.feature`) and
 `scripts/usability/book-project-demo.sh` read it through one activation.
 
+The book project is an installation of its own: a config root holds `book-facets` and `book-project` and no other
+example pack. Built-in's profiles name `DIRECTIVE_034` bare without holding it, so one offering that held built-in
+and this pack would be refused for a cross-pack reference written bare, as it should be.
+
 | Artifact | Conditioned on | Origin |
 | --- | --- | --- |
 | directive `DIRECTIVE_047` Audience-Oriented Writing | `medium` human-facing-text, `activity` drafting or revision | copy |

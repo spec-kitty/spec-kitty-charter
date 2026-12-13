@@ -120,6 +120,28 @@ public final class ExamplePacks {
     }
 
     /**
+     * The charter's installation: the six packs one config root holds together, in {@link #names()} order. The book
+     * project is an installation of its own ({@link #bookInstallation()}): its copies hold ids, such as
+     * {@code DIRECTIVE_034}, that built-in's profiles name bare without holding them, so one offering that held both
+     * would be refused, rightly, for a cross-pack reference written bare.
+     *
+     * @return {@link #BUILT_IN}, {@link #ORG_ALT}, {@link #ORG}, {@link #ORG_MANDATE}, {@link #TENSIONS},
+     *     {@link #PROJECT}
+     */
+    public static List<String> charterInstallation() {
+        return List.of(BUILT_IN, ORG_ALT, ORG, ORG_MANDATE, TENSIONS, PROJECT);
+    }
+
+    /**
+     * The book project's installation (I-1 §5): the packs its config root holds, in {@link #names()} order.
+     *
+     * @return {@link #BOOK_FACETS}, {@link #BOOK_PROJECT}
+     */
+    public static List<String> bookInstallation() {
+        return List.of(BOOK_FACETS, BOOK_PROJECT);
+    }
+
+    /**
      * The level one example pack is configured at.
      *
      * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE},

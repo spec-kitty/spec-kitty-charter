@@ -67,9 +67,14 @@ class ExamplePacksTest {
                 .isNotEmpty();
     }
 
-    /** The example packs as the store configures them, built-in first. */
+    /** The charter's installation of the example packs as the store configures them, built-in first. */
     static List<PackLocation> locations() {
-        return ExamplePacks.names().stream()
+        return locations(ExamplePacks.charterInstallation());
+    }
+
+    /** The named example packs as the store configures them. */
+    static List<PackLocation> locations(List<String> names) {
+        return names.stream()
                 .map(name -> new PackLocation(name, ExamplePacks.level(name), ExamplePacks.pack(name)))
                 .toList();
     }
@@ -87,7 +92,20 @@ class ExamplePacksTest {
 
         assertThat(read.offering().value())
                 .extracting(entry -> entry.name())
-                .containsExactlyElementsOf(ExamplePacks.names());
+                .containsExactlyElementsOf(ExamplePacks.charterInstallation());
+    }
+
+    /** The book project's installation composes on its own: book-project on book-facets (I-1 §5). */
+    @Test
+    void theBookInstallationComposesThroughTheOfferingRead() {
+        List<PackLocation> book = locations(ExamplePacks.bookInstallation());
+        DomainRepositoryService store = new DomainRepositoryService(() -> book, new YamlSerializationStrategy());
+        OfferingReadService read =
+                new OfferingReadService(store, store, store, new ConsistentRead(() -> "sha256:" + "a".repeat(64)));
+
+        assertThat(read.offering().value())
+                .extracting(entry -> entry.name())
+                .containsExactlyElementsOf(ExamplePacks.bookInstallation());
     }
 
     /** Every artifact file of every pack loads into the domain through the whole-pack load, with no violation. */

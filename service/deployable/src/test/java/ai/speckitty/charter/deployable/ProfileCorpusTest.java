@@ -52,7 +52,8 @@ import tools.jackson.databind.ObjectMapper;
 class ProfileCorpusTest {
 
     static final String TOKEN = "0123456789abcdef0123456789abcdef0123";
-    private static final List<String> PACKS = ExamplePacks.names();
+    /** The charter's installation: one config root holds these packs together (the book project is its own). */
+    private static final List<String> PACKS = ExamplePacks.charterInstallation();
 
     private static @Nullable Path configRoot;
     private static final Path CORPUS = ExamplePacks.packsDirectory();

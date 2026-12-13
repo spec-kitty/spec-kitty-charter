@@ -717,7 +717,7 @@ class ClosureViewTest {
 
     /** The closure of charter's three example packs (ADR-0070), read through the real store. */
     private static ClosureView examplePacks() {
-        List<PackLocation> locations = ExamplePacks.names().stream()
+        List<PackLocation> locations = ExamplePacks.charterInstallation().stream()
                 .map(name -> new PackLocation(name, ExamplePacks.level(name), ExamplePacks.pack(name)))
                 .toList();
         DomainRepositoryService store = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
