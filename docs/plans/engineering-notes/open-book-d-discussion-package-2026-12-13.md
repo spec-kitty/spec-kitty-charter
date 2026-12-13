@@ -475,14 +475,14 @@ question is added to the logical architecture, and DA-R1 to DA-R8 stand on their
 
 ## 7. Wayfinder #40: the exchanges
 
-*Supplied by E5*, from `docs/architecture/domain/charter-domain.md`, "Charter composition exchanges"; historical
+*Supplied by E5* (wayfinder PR #45 at `7e74964`), from `docs/architecture/domain/charter-domain.md`, "Charter composition exchanges"; historical
 wording from wayfinder `main` at `5722e8f`.
 
 | Item | Historical | Documented, Candidate | Alternatives | E5's recommendation |
 |---|---|---|---|---|
 | W40-1. X-37 | "Candidate Charter", "Query: the answer, as advice": "A proposed selection with rationale, alternatives, conflicts and what it would bring into force. Inspectable, not in force." | "Consequences of a selection": "For a selection the asker proposes: what it would bring into force, what it requires, which stated tensions and exclusions it contains, and what would change against what is in force. Deterministic. Inspectable, not in force. The proposal and its rationale are the selector's." | (a) confirm: Charter never proposes; (b) add a deterministic enumeration of the compositions that satisfy stated constraints, for example "every selection that includes the security floor and excludes nothing I named"; (c) keep the old name, narrowed, which reads as judgement | (a) now; (b) as a separate exchange if a consumer needs it. K-2 depends on it |
-| W40-2. X-38 | "Approach recommendation", "as advice": "Which applicable approaches suit the situation, and why, with trade-offs." | "Applicable approaches, with their authors' accounts": "[…] Not ranked, and not a recommendation. Which suits is the actor's judgement." | (a) unranked always; (b) unranked by default, ordered by a formula the asker supplies, for example "order by my stated weights for speed and safety" | (b): under (a) the phrase is stricter than the boundary requires |
-| W40-3. X-39 | "Where selected elements compete, support or exclude one another, and what each choice would cost." | "[…] in the words their authors gave. What each choice would cost here is for the actor to weigh." | (a) confirm; (b) also say what may still be returned: a cost an author stated, and what a selection deters per declared value | (b): bears on V-C and on calculation C2 |
+| W40-2. X-38 | "Approach recommendation", "as advice": "Which applicable approaches suit the situation, and why, with trade-offs." | "Applicable approaches, with their authors' accounts": "The approaches that pertain to the circumstances the asker stated, each with what its author says of where it serves: favourable and unfavourable circumstances, benefits, costs, alternatives and stated relationships. Not ranked, and not a recommendation. Which suits is the actor's judgement." | (a) unranked always; (b) unranked by default, ordered by a formula the asker supplies, for example "order by my stated weights for speed and safety" | (b): under (a) the phrase is stricter than the boundary requires |
+| W40-3. X-39 | "Where selected elements compete, support or exclude one another, and what each choice would cost." | "[…] in the words their authors gave. What each choice would cost here is for the actor to weigh." | (a) confirm; (b) also say what may still be returned: a cost an author stated, and what a selection deters per declared value | (b): bears on V-C |
 | W40-4. X-40 | "A relevant change may make a selection or activation unsuitable. A request for attention." | "Something a selection or activation draws on has changed, and what changed. A request for attention. Whether the selection still suits is the holder's judgement." | (a) every change notifies; (b) filtered by a declared interest, for example "changed force or withdrawn items, not rewording" | (a) now; record (b) as a need under N3 |
 | W40-5. X-42 | "Selection advice request": "Which ways of working suit this context?" | "Selection information request": "What is offered that pertains to these circumstances, and what do its authors say of it?" | (a) confirm; (b) merge with X-38's request side | (a) |
 | W40-6. X-75, withdrawn | Branch `claude/wayfinder-charter-domain-evolution` at `3421071`: X-37 restated, plus "Where values are declared, it may add […] per value, what the selection enables, deters, leaves neutral or leaves unknown." | "X-75 […] is withdrawn as a separate exchange: it is the same exchange as X-37 (restated) […] Its id stays so that references to it remain stable." | (a) confirm, and move the value-calculation note into X-37's row; (b) reinstate X-75 for the value calculation only | (a) |
@@ -492,7 +492,7 @@ wording from wayfinder `main` at `5722e8f`.
 **Consequences.** Recommending a composition is a consumer's act with no Charter exchange (W40-1 (a) and (b)). K-3
 uses X-38 for discretion; K-5 opens with X-40's notice, which N3 relies on being a notice, not an update. W40-6 (a)
 adds one sentence to X-37's row. [interpretation, E4] W40-2 (b), W40-3 (b) and W40-6 (a) are where the value
-calculations of the E4 note (C2, alignment) would surface; they hold to VA-4 and VA-6.
+calculations of the E4 note (C2, alignment) would surface, and W40-3 (b) bears on C2 in particular; they hold to VA-4 and VA-6.
 
 **E5's limits.** Prepared by one session from the landed pages and its own earlier branch; nothing was executed. The
 rationale for withdrawing X-75 and for renaming DA-R5 is reconstructed from the landed pages, since both changes were made
@@ -508,6 +508,6 @@ at landing by another session.
 | I-A (b) | a tactic or procedure whose steps are questions; glossary term ids as question ids | Shown in #731 |
 | D.1 option 1 | `kind:artifact-id#name` | A citation convention, no schema change |
 | D.1 option 3 | a term reference on a principle entry | One optional field |
-| D.2-4 (a) | the DA-R to logical-architecture table below, as a mapping | Only if D.2-4 (a) is chosen |
+| D.2-4 (a) | D.2-4's wording, recorded as a mapping (in full in E5's input, annex B) | Only if D.2-4 (a) is chosen |
 | U1-R4 (b) | `tension` and `reconciles_tension` edges | Existing relations |
 
