@@ -106,7 +106,7 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 List.of(),
                 List.of(),
-                new Allowances.NoneDeclared(Optional.of("Nothing waivable"), Optional.empty()),
+                new Allowances.NoneDeclared(Optional.of("No case known that warrants one"), Optional.empty()),
                 fullGuidance());
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
