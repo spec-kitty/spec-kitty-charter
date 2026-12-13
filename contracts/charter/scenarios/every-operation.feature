@@ -237,6 +237,7 @@ Feature: The guard answers in front of every operation
       | deletePackArtifact                | DELETE | /packs/qa/artifacts/directive/rehearse                                                                 | reader    | offering:publish   |
       | listArtifactReferences            | GET    | /packs/qa/artifacts/directive/rehearse/references                                                      | modifier  | offering:read      |
       | createActivation                  | POST   | /activations                                                                                           | modifier  | activation:compose |
+      | listActivations                   | GET    | /activations                                                                                           | publisher | activation:read    |
       | getActivation                     | GET    | /activations/01ARWG13C000000000000000AC                                                                | publisher | activation:read    |
       | replaceActivation                 | PUT    | /activations/01ARWG13C000000000000000AC                                                                | modifier  | activation:compose |
       | deleteActivation                  | DELETE | /activations/01ARWG13C000000000000000AC                                                                | modifier  | activation:compose |
