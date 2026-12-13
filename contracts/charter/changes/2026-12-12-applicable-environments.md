@@ -1,7 +1,7 @@
 ### Breaking
 
-- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; operator rulings of
-  2026-12-12, A1). A doctrine item states where it applies, an activation states the environment it serves, and a read
+- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; Architect ruling A1
+  (revised), 2026-12-12). A doctrine item states where it applies, an activation states the environment it serves, and a read
   marks each in-force item applicable, inapplicable or undetermined in that environment, without changing what is in
   force.
   - **Language is a facet:** `appliesToLanguages` is removed from `Tactic`, `Styleguide`, `Toolguide`, `Procedure`,
