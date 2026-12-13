@@ -311,9 +311,9 @@ Feature: Applying a preset to an activation
       {}
       """
     Then the response status is 200
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:B
+      added directive:B
       """
     And the field at "/cleared" holds exactly 0 items
     When I GET "/activations/a-1"
@@ -725,9 +725,9 @@ Feature: Applying a preset to an activation
       {}
       """
     Then the response status is 200
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      step_enhancement:spdd-plan
+      added step_enhancement:spdd-plan
       """
     When I PUT "/activations/a-1" with the body:
       """

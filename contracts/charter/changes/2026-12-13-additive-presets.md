@@ -1,8 +1,8 @@
 ### Breaking
 
 - **A preset is additive by default; a replacing preset needs `activation:compose`; every applied entry says what the
-  write did** (journey J3, ADR-0087 amendment of 2026-12-13). `PresetApplication` gains `replace` (boolean, default
-  `false`). Without it, `applyActivationPreset` adds the preset's members to each `selected.<kind>` it lists and keeps
+  write did** (journey J3, ADR-0087 amendment of 2026-12-13). `PresetApplication` gains `replace` (boolean; absent
+  means `false`). Without it, `applyActivationPreset` adds the preset's members to each `selected.<kind>` it lists and keeps
   every selection the activation holds; until now each listed kind became exactly the preset's members, which is what
   `replace: true` does now. In both modes a kind the preset does not list is untouched, `force` keeps its meaning and
   the packs never change. `replace: true` also needs the scope `activation:compose` beside `activation:modify`: a token

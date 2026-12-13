@@ -62,9 +62,9 @@ Feature: Journey 04 — a governance lead sets the organisation's house rules
       {}
       """
     Then the response status is 200
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:GUARD
+      added directive:GUARD
       """
     When I GET "/activations/project/artifacts/directive/GUARD"
     Then the response status is 200

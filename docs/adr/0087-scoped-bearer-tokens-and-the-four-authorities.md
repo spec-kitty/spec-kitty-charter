@@ -292,9 +292,7 @@ activation has established. It may never undo or undermine it.
   (decision DM-01M6TQ67C9ZTNGZB9CY28JS54F); whether such a refusal may name activations is not decided here.
 - **A1 still shapes composition.** A registration changes what every activation over the pack sees (ADR-0085), an
   `overrides` relationship (`putPackRelationship`, `offering:publish`) can settle a conflict between other packs'
-  compositions (ADR-0048). A third, that an activation which names no packs closes over every configured pack, so
-  registration recomposes it, is resolved by B3 (#745): `packs` is required with `minItems: 1`, so an activation always
-  names the packs it closes over. The identifier-collision decision B3-4 is not this record.
+  compositions (ADR-0048).
 - **A dropped version pin.** Decision 3 counts the drop of an unheld pin on an A3 write as reconciliation. If pins
   become honoured (ADR-0085 decision 2's gap closed), an A3 write must not drop a pin that still constrains the
   closure: that drop substitutes a revision, which the compose guarantee of the amendment of 2026-12-13 reserves to
