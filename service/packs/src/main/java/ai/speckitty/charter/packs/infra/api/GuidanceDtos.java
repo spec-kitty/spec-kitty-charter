@@ -201,13 +201,18 @@ final class GuidanceDtos {
     }
 
     private static Consideration entry(ai.speckitty.charter.api.model.Consideration wire, String where) {
-        return new Consideration(
-                wire.getText(),
-                Optional.ofNullable(wire.getBasis()).map(basis -> Consideration.Basis.valueOf(basis.name())),
-                Optional.ofNullable(wire.getRef()),
-                Optional.ofNullable(wire.getId()),
-                items(wire.getAddresses(), where + ".addresses"),
-                Optional.ofNullable(wire.getArtefact()));
+        List<String> addresses = items(wire.getAddresses(), where + ".addresses");
+        try {
+            return new Consideration(
+                    wire.getText(),
+                    Optional.ofNullable(wire.getBasis()).map(basis -> Consideration.Basis.valueOf(basis.name())),
+                    Optional.ofNullable(wire.getRef()),
+                    Optional.ofNullable(wire.getId()),
+                    addresses,
+                    Optional.ofNullable(wire.getArtefact()));
+        } catch (IllegalArgumentException blank) {
+            throw new CharterRefusal(RefusalCode.VALIDATION_FAILED, where + ".text: " + blank.getMessage(), blank);
+        }
     }
 
     /**
