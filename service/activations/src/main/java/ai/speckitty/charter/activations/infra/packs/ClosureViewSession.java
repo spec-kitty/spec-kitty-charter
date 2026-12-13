@@ -334,6 +334,8 @@ final class ClosureViewSession implements PacksSession {
     /**
      * The winner's conditions as its holding pack writes them, each facet resolved in that pack
      * ({@link FacetCatalog#resolveInContent}).
+     *
+     * @throws IllegalStateException when a condition names no facet of the closure, which registration makes unreachable
      */
     @Override
     public List<Applicability.Condition> conditions(ArtifactRef artifact, String packId) {
@@ -342,14 +344,18 @@ final class ClosureViewSession implements PacksSession {
         List<Applicability.Condition> out = new ArrayList<>();
         for (ApplicabilityCondition condition :
                 view.conditionsOf(holder, Urn.parse(artifact.urn()).orElseThrow())) {
-            if (catalog.resolveInContent(holder, condition.facet()) instanceof FacetCatalog.Resolution.Found found) {
-                out.add(new Applicability.Condition(
-                        found.id().qualified(),
-                        condition.mode() == ApplicabilityCondition.Mode.ANY_OF
-                                ? Applicability.Mode.ANY_OF
-                                : Applicability.Mode.NONE_OF,
-                        condition.values()));
+            if (!(catalog.resolveInContent(holder, condition.facet()) instanceof FacetCatalog.Resolution.Found found)) {
+                // Registration and validate mode refuse a condition that names no facet of the closure, so none reaches
+                // here.
+                throw new IllegalStateException("pack " + packId + " holds " + artifact.urn() + ", whose condition on '"
+                        + condition.facet().written() + "' names no facet of its closure");
             }
+            out.add(new Applicability.Condition(
+                    found.id().qualified(),
+                    condition.mode() == ApplicabilityCondition.Mode.ANY_OF
+                            ? Applicability.Mode.ANY_OF
+                            : Applicability.Mode.NONE_OF,
+                    condition.values()));
         }
         return out;
     }

@@ -195,6 +195,25 @@ class DirectiveControllerTest {
         assertThat(store.commits).as("a refused registration commits nothing").isZero();
     }
 
+    @ParameterizedTest(name = "{1}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "{\"rationale\":[{\"text\":\"  \"}]}|considerations.rationale[0].text",
+                "{\"mitigations\":[{\"text\":\"Fix\",\"addresses\":[\"nowhere\"]}]}|considerations.mitigations[0].addresses[0]"
+            })
+    void aConsiderationThatBreaksTheModelIsA422AtItsFieldAndWritesNothing(String considerations, String field)
+            throws Exception {
+        String bad = body("GUARD").replace("}", ",\"considerations\":" + considerations + "}");
+        mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bad))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.code").value("validation_failed"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(field)));
+        assertThat(store.commits).as("a refused registration commits nothing").isZero();
+    }
+
     @Test
     void anAbsentListIsEmptyAndANullScopeIsStillAccepted() throws Exception {
         // The positive controls of the matrix above: every list left out, and the one member typed nullable.

@@ -8,6 +8,28 @@
 (`c1767dd`), and the build specification by E1: Charter `claude/e1-applicable-environments` at `24ec4c3`,
 `docs/plans/engineering-notes/applicable-environments-e1-2026-12-12/i1-specification.md` (below: **the I-1 spec**).
 
+## Amendment (landing, 2026-12-13)
+
+This record is kept as written at the plan point. Where it differs from what PR #741 delivered, the delivered scope
+governs. The lines this amendment supersedes carry a "superseded: see Amendment" mark below.
+
+- **Staging B is superseded by Architect ruling A1, revised 2026-12-12.** The language filter did not stay. A language
+  is a facet. `applies_to_languages` / `appliesToLanguages`, `ActivationConfig.languages`, the language filter,
+  `languageFiltered` and the language reservation are removed outright, with no deprecation window and no second reader
+  (the charter's canonical model). A write that sends `languages` is `422 removed_member`, naming `environment.facts`;
+  a stored document that carries it is `422 activation_invalid`. In-force resolution takes no language or environment
+  input, and a read only marks.
+- **The change is breaking.** It is a breaking 0.x minor of both contracts (`### Breaking` in
+  `contracts/charter/changes/2026-12-12-applicable-environments.md` and `contracts/packs/CHANGELOG.md`), not additive.
+  NFR-001 is superseded, and NFR-003 holds only for answers that do not involve language.
+- **Deferred to later increments.** Markers (a) to (d) and L22 conditional overrides: PR #748. The book-project
+  demonstration and its example pack: PR #749. A2 profile selection, which closes #712: PR #747. The profile
+  `specialization-context` `languages` and `frameworks` stay until then.
+- **Delivered here.** Facets (`facets.yaml`); `applicability` on six kinds; `considerations` and the three-state
+  `explicit_allowances`; `environment.facts`; `env` and `include=considerations` on the effective reads, with marks and
+  the `inapplicable` index; tag domain v5; the `built-in` and `org-base` example content; the demonstration
+  `scripts/usability/applicable-environments-demo.sh`.
+
 ## Authority
 
 The I-1 spec is the **source of record** for every rule. Each rule carries a status:
@@ -31,6 +53,7 @@ Applicability is a pure marking step after adoption. It marks each conditioned i
 
 Staging B keeps today's language filter (`applies_to_languages`, inside adoption) unchanged, as a documented release
 compromise with a convergence item (#712). The new `applicability` carries the new, pack-declared facets.
+*Superseded: see Amendment.* Language converged onto facets in this PR.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -56,6 +79,8 @@ utility.
    declared activities (D3).
 4. **Given** the Java-only styleguide (`applies_to_languages: [java]`) and a Python-only item, **Then** the language
    filter behaves exactly as today across all reads, and the output names this as the staging-B exception (#712).
+   *Superseded: see Amendment.* Language is a facet: the two items carry `applicability` conditions on a language
+   facet and are marked like any other, and no filter exists.
 
 ### User Story 2 - Useful information, alternatives and discretion (Priority: P1)
 
@@ -113,7 +138,8 @@ gives the same verdicts as the service, offline.
 - An item without conditions carries no mark and is applicable.
 - `any_of` and `none_of` on a `many` facet test intersection.
 - An overlap of `any_of` and `none_of`, or an empty list, is unsatisfiable and refused at registration.
-- A `language` condition is refused under staging B.
+- A `language` condition is refused under staging B. *Superseded: see Amendment.* A language condition is an ordinary
+  condition on a language facet.
 - A condition on a `value-scoping` facet is refused.
 - An extension that removes values, or changes the cardinality or the use, is refused.
 
@@ -134,7 +160,7 @@ Each points to the I-1 spec section that holds the rule and its status.
 - **FR-006** `explicit_allowances` in three states: omitted, `{none_declared: {note?, ref?}}`, or a list (§1.5). The
   round trip keeps "omitted" and `none_declared` apart.
 - **FR-007** The activation gains an optional `environment: {facts: {...}}` for the new facets; `languages` is unchanged
-  (§2).
+  (§2). *Superseded: see Amendment.* `languages` is removed.
 - **FR-008** `env=<facet>:<value>[,<value>]`, repeatable, on the effective list, the effective item and the action
   context. Each request fact is classified as supplement, refinement or contradiction. A contradicted facet counts as
   undetermined (§2).
@@ -151,9 +177,11 @@ Each points to the I-1 spec section that holds the rule and its status.
 
 ### Non-Functional Requirements
 
-- **NFR-001** The contract change is additive only. The breaking-change check reports no break (I1-4).
+- **NFR-001** The contract change is additive only. The breaking-change check reports no break (I1-4). *Superseded: see
+  Amendment.* The change is a breaking 0.x minor.
 - **NFR-002** The marking step lives in the domain: pure, with no Spring, I/O or clock (ArchUnit).
-- **NFR-003** No change to any existing answer when no new field is used (staging B).
+- **NFR-003** No change to any existing answer when no new field is used (staging B). *Superseded in part: see Amendment.*
+  The language filter and `languageFiltered` are gone.
 - **NFR-004** Charter's code names no facet and no value (D5).
 - **NFR-005** `verifyAll` is green on Java 25, with strict dependency verification. No PIT runs in this Mission.
 
