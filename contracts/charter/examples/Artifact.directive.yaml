@@ -12,7 +12,44 @@ value:
     scope: null
     integrityRules: []
     validationCriteria: []
-    explicitAllowances: []
+    explicitAllowances:
+      state: none_declared
+      allowances: []
+      note: The author knows of no case that warrants an allowance.
+      ref: null
+    applicability:
+      - facet: foundation::activity
+        mode: any_of
+        values: [implementation, review]
+    considerations:
+      importance:
+        - text: A change that skips the gate reaches users unreviewed.
+          basis: source_stated
+          ref: QA handbook, section 2
+          id: null
+          addresses: null
+          artefact: null
+      enablingForces: null
+      resistingForces: null
+      contraindications: null
+      benefits: null
+      disadvantages:
+        - text: The gate slows a hotfix.
+          basis: current
+          ref: null
+          id: slow-hotfix
+          addresses: null
+          artefact: null
+      mitigations:
+        - text: A hotfix takes the expedited review path.
+          basis: null
+          ref: null
+          id: null
+          addresses: [slow-hotfix]
+          artefact: null
+      rationale: null
+      qualifications: null
+      alternatives: null
   _links:
     self:
       href: /api/v1/packs/qa/artifacts/directive/GUARD

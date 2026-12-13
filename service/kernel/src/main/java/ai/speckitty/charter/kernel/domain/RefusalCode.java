@@ -266,6 +266,13 @@ public enum RefusalCode {
      */
     ROLE_PIN_CONFLICT("role_pin_conflict"),
     /**
+     * A role is pinned to a profile the pinning pack holds as human-performed, and another pack of the activation's
+     * closure overrides that profile with a version that is not human-performed, so the role would leave the human
+     * (#717, ADR-0078 decision 4). Raised by the selection reads of the activation, never by a registration. Answered
+     * as 422, naming the profile and both packs.
+     */
+    ROLE_PIN_OVERRIDDEN("role_pin_overridden"),
+    /**
      * The {@code specializes_from} edges among the agent profiles of a closure form a cycle (ruling D2). Answered as
      * 422, naming the packs.
      */

@@ -165,3 +165,28 @@ error="insufficient_scope", scope="offering:publish"`, that the publisher regist
 consumer reads the offering, the pack and an activation, and that the modify-only token selects an artifact but cannot
 re-point the activation's packs. The last line is a summary; it exits 0 only when every check holds. It needs `bash`
 4, `curl`, `jq`, `tar`, `sha256sum` and a JDK 25.
+
+## Context walk latency
+
+`context-walk-latency.py` measures what a client pays to assemble one coherent context per action of a mission type
+(J5): it creates an activation, optionally applies a preset, then for each action reads the action context, each
+in-force item's `artifact` and `references` links, and the action prompt. It counts every call and its wall time and
+caches nothing on the client side, so the numbers are the service's. Use it for a before and an after with the same
+packs, mission type and preset; the last line is a JSON summary.
+
+```bash
+python3 -I scripts/usability/context-walk-latency.py http://127.0.0.1:8080 <token-file> software-dev \
+  --preset built-in/default
+```
+
+The J5 baseline and its after were taken with it over all 19 spec-kitty-open-packs packs at `8cdc2ea` (1,020 files),
+the `default` preset of `built-in`, and `software-dev` (13 actions, 65 calls). The median of three runs per jar on one
+machine:
+
+| Jar | Walk | Context | Artifact | Prompt | Bytes |
+| --- | --- | --- | --- | --- | --- |
+| main `7d75452` | 21.5 s | 0.356 s | 0.270 s | 0.489 s | 393,109 |
+| with the J5 memos | 8.7 s | 0.094 s | 0.121 s | 0.212 s | 393,109 |
+
+The per-kind columns are average seconds per call. The bytes are the same: the memos change the time a read takes,
+never what it answers.

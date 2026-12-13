@@ -1,0 +1,17 @@
+title: InapplicableItem
+description: An in-force item the read marks inapplicable, in the answer's index of the whole set.
+type: object
+additionalProperties: false
+required: [kind, artifactId]
+properties:
+  kind:
+    $ref: ActivatableKind.yaml
+  artifactId:
+    type: string
+    description: The artifact's declared id.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/ArtifactRef.java
+      symbol: ArtifactRef.id
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/EnvironmentMarking.java
+  symbol: EnvironmentMarking.inapplicable

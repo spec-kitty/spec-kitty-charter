@@ -2,7 +2,7 @@
 title: Generate your own client
 description: Fetch the published charter contract, verify its SHA-256, and generate a Java or Python client with the pinned generator and the options that tolerate additive 0.x changes.
 doc_status: draft
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -297,7 +297,7 @@ a `String`. A plain HTTP fetch works in any language (Step 1, "From a running se
 | Closed objects opened | the script | not needed | A member a later minor adds does not fail the decode |
 | `disallowAdditionalPropertiesIfNotPresent=false` | yes | yes | An object that declares nothing is open too |
 | `openApiNullable=false` | yes | n/a | Nullability comes from the 3.1 type arrays; no extra wrapper library |
-| `containerDefaultToNull=true` | yes | n/a | An absent list stays absent on the round trip: `[]` and absent differ for `languages` and `packs` |
+| `containerDefaultToNull=true` | yes | n/a | An absent list stays absent on the round trip: `[]` and absent differ for `packs` |
 | `dateLibrary=java8` | yes | n/a | `java.time` types; the contract has no date-time today |
 | `hideGenerationTimestamp=true` | yes | yes | Two generations from one contract are identical |
 

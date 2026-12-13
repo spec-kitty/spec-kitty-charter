@@ -29,3 +29,5 @@ files:
   - ModelRecommendationQueryMissionType.yaml
   - ModelRecommendationQueryStep.yaml
   - ModelRecommendationQueryModelTier.yaml
+  - EnvQuery.yaml
+  - IncludeQuery.yaml

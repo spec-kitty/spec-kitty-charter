@@ -1,6 +1,7 @@
 package ai.speckitty.charter.activations.application;
 
 import ai.speckitty.charter.activations.domain.ActionContext;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -242,6 +243,17 @@ public interface PacksSession {
      *     the session was verified
      */
     Optional<String> stepPlace(String missionType, String action);
+
+    /**
+     * The applicability conditions an in-force artifact writes in the pack that holds the winning copy (I-1, C18), each
+     * facet resolved to its qualified name in that pack. A condition whose facet the closure cannot resolve, which a
+     * pack that passed registration never writes, is left out.
+     *
+     * @param artifact the artifact
+     * @param packId the configured id of the pack that holds the winner
+     * @return its conditions, in authored order; empty when it writes none, and for a session that holds no closure
+     */
+    List<Applicability.Condition> conditions(ArtifactRef artifact, String packId);
 
     /**
      * What a profile selection for one role chooses from under a document's request (ADR-0069 decision 4, rulings D2

@@ -250,7 +250,6 @@ class EffectiveContextTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
                 List.of(ref("step_enhancement:other")),
                 List.of(),
                 List.of());
@@ -272,7 +271,6 @@ class EffectiveContextTest {
     void aMissionTypeInForceLeavesTheMissionTypeBucketEmptyAndTheOtherBucketsAsTheyAre() {
         EffectiveSkippedReport others = new EffectiveSkippedReport(
                 List.of(ref("directive:Gone")),
-                List.of(),
                 List.of(),
                 List.of(),
                 List.of(),

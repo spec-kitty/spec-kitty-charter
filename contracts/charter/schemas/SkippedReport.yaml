@@ -15,7 +15,6 @@ required:
 - skippedShared
 - staleIds
 - denyNotApplied
-- languageFiltered
 - overridden
 - missionTypeNotInForce
 - overrideNotApplied
@@ -89,17 +88,6 @@ properties:
       satisfies. The artifact stays in force.
     x-derived:
       rule: The entries of deactivated that name a locked artifact or a required artifact no active override satisfies.
-      inputs:
-      - schemas/ActivationConfig.yaml
-  languageFiltered:
-    type: array
-    items:
-      $ref: ArtifactReference.yaml
-    description: >-
-      The selected artifacts the language filter excludes. The filter applies at read only, and a document with no
-      languages filters nothing (#408 ruling 2).
-    x-derived:
-      rule: The selected artifacts whose applies_to_languages list holds none of the document's languages.
       inputs:
       - schemas/ActivationConfig.yaml
   overridden:

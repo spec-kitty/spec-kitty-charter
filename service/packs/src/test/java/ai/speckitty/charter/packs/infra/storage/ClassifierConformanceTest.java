@@ -77,6 +77,10 @@ class ClassifierConformanceTest {
     @MethodSource("cases")
     void theClassifierMeetsTheCase(Case c) {
         Classification actual = KINDS.classify(c.path());
+        // The memo answers the second ask: it must be the answer the regex run gave the first.
+        assertThat(KINDS.classify(c.path()))
+                .as("second classification of %s", c.path())
+                .isEqualTo(actual);
         switch (c.expect()) {
             case "mapped" -> {
                 assertThat(actual).as(c.path()).isInstanceOf(Mapped.class);

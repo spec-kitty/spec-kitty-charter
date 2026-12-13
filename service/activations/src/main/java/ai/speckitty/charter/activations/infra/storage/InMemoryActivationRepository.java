@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +35,7 @@ public final class InMemoryActivationRepository implements ActivationRepository 
         stored.forEach((id, bytes) -> {
             try {
                 listed.add(read(id, bytes));
-            } catch (ActivationStorageException unreadable) {
+            } catch (ActivationStorageException | CharterRefusal unreadable) {
                 // Left out, as the file store leaves out a document that does not read.
             }
         });

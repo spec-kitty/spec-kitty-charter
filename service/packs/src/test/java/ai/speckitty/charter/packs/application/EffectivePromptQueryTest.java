@@ -119,7 +119,6 @@ class EffectivePromptQueryTest {
                             MutabilityPolicySource.empty(),
                             List.of(),
                             edges.getOrDefault(pack, List.of()),
-                            Map.of(),
                             new PromptFacts(
                                     declared.getOrDefault(pack, Map.of()), fills.getOrDefault(pack, Map.of()))));
         }
@@ -127,7 +126,7 @@ class EffectivePromptQueryTest {
     }
 
     private MergedClosure merged() {
-        return new MergedClosure(winners, List.of(), Map.of(), Map.of(), new RequiredFloor(Map.of()));
+        return new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(Map.of()));
     }
 
     private EffectivePromptQuery.EffectivePrompt answer() {

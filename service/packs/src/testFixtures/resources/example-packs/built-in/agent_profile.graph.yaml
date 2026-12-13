@@ -35,7 +35,7 @@ edges:
 - source: agent_profile:java-jenny
   target: styleguide:java-conventions
   relation: requires
-  reason: A language-specialist profile requires the conventions styleguide of each of its applies_to_languages (java).
+  reason: A language-specialist profile requires the conventions styleguide of each language its applicability names (java).
 - source: agent_profile:java-jenny
   target: styleguide:boring-code-review
   relation: suggests

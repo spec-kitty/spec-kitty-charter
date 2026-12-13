@@ -153,7 +153,6 @@ class ClosureViewGovernanceTest {
                         plain.policy(),
                         plain.presets(),
                         plain.edges(),
-                        Map.of(),
                         PromptFacts.NONE,
                         terms));
     }
@@ -410,7 +409,6 @@ class ClosureViewGovernanceTest {
                         held.policy(),
                         held.presets(),
                         held.edges(),
-                        held.languages(),
                         new PromptFacts(Map.of(), Map.of(), Map.of(Urn.missionType("M"), List.of("s")))));
         stored.put(
                 "builtin",

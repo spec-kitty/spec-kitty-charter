@@ -38,10 +38,10 @@ abstract class ActivationRepositoryContract {
     static final int WRITERS = 8;
 
     private static final ActivationId ID = new ActivationId("01HZX3K9Q4M7N2P5R8S1T6V0W3");
-    private static final ActivationId OTHER = new ActivationId("other-activation");
+    static final ActivationId OTHER = new ActivationId("other-activation");
 
     /** A version 1 document, as the store kept it before version 2. */
-    private static final byte[] VERSION_ONE = ("{\"activatedKinds\":[\"tactic\"],\"languages\":[\"lang-1\"],"
+    private static final byte[] VERSION_ONE = ("{\"activatedKinds\":[\"tactic\"],"
                     + "\"missionTypes\":[\"mission-1\"],\"packs\":[{\"packId\":\"pack-1\",\"version\":\"1.1\"}],"
                     + "\"schemaVersion\":1,\"selected\":{\"tactic\":[\"tactic-1\"]}}")
             .getBytes(StandardCharsets.UTF_8);
@@ -84,7 +84,6 @@ abstract class ActivationRepositoryContract {
                 .packs(List.of(PackRef.pinned(new PackIdentifier("pack-" + n), "1." + n)))
                 .selected(ArtifactKind.TACTIC, List.of("tactic-" + n))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("mission-" + n))
-                .languages(List.of("lang-" + n))
                 .build()
                 .document();
     }
@@ -117,6 +116,14 @@ abstract class ActivationRepositoryContract {
     void aDocumentThatDoesNotReadIsLeftOutAndTheOthersAreListed() {
         repository.create(OTHER, document(2));
         storeBytes(repository, ID, "not an activation".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));
+    }
+
+    @Test
+    void aStoredDocumentThatCarriesTheRetiredLanguagesIsLeftOutAndTheOthersAreListed() {
+        repository.create(OTHER, document(2));
+        storeBytes(repository, ID, "{\"languages\":[\"java\"],\"schemaVersion\":2}".getBytes(StandardCharsets.UTF_8));
 
         assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));
     }

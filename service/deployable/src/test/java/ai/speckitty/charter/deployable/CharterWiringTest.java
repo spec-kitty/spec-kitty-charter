@@ -1,21 +1,28 @@
 package ai.speckitty.charter.deployable;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.config.StartupRefusal;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.packs.application.ServiceInfoQuery;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
+import ai.speckitty.charter.packs.infra.storage.ConfigRootLock;
 import ai.speckitty.charter.packs.infra.storage.Locations;
 import ai.speckitty.charter.packs.infra.storage.PackLocation;
 import ai.speckitty.charter.packs.infra.storage.config.StorageConfiguration;
 import ai.speckitty.charter.packvalidation.PackCheck;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.LazyInitializationBeanFactoryPostProcessor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -68,20 +75,62 @@ class CharterWiringTest {
     }
 
     @Test
-    void aRelativeRootIsFixedAgainstTheWorkingDirectory() {
-        runner.withPropertyValues("charter.config-root=relative/root")
-                .run(context -> assertThat(context.getBean(ConfigRoot.class).root())
-                        .isEqualTo(Path.of("relative/root").toAbsolutePath().normalize()));
+    void theServiceHoldsItsRootsWriterLockUntilItStopsEvenUnderLazyInitialization(@TempDir Path root)
+            throws IOException {
+        // The beans are never fetched while running: getBean would create a lazy lock and hide a skipped one.
+        runner.withBean(LazyInitializationBeanFactoryPostProcessor.class)
+                .withPropertyValues("charter.config-root=" + root)
+                .run(context -> {
+                    try (FileChannel channel = FileChannel.open(
+                            root.resolve(ConfigRootLock.FILE), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                        assertThatThrownBy(channel::tryLock)
+                                .as("the lock is held from startup, not when something first asks for it")
+                                .isInstanceOf(OverlappingFileLockException.class);
+                    }
+                });
+        try (FileChannel channel = FileChannel.open(root.resolve(ConfigRootLock.FILE), StandardOpenOption.WRITE);
+                FileLock lock = channel.tryLock()) {
+            assertThat(lock).as("released when the service stops").isNotNull();
+        }
     }
 
     @Test
-    void aRootThatDoesNotExistYetServesNoPacksAndIsNotCreated(@TempDir Path directory) {
+    void aRelativeRootIsFixedAgainstTheWorkingDirectory() {
+        // Under build/, which is ignored: the writer lock creates the root it names (#729).
+        String relative = "build/charter-wiring-test/relative/root";
+        runner.withPropertyValues("charter.config-root=" + relative)
+                .run(context -> assertThat(context.getBean(ConfigRoot.class).root())
+                        .isEqualTo(Path.of(relative).toAbsolutePath().normalize()));
+    }
+
+    @Test
+    void aRootThatDoesNotExistYetServesNoPacksAndOnlyTheRootIsCreatedToBeLocked(@TempDir Path directory) {
         Path missing = directory.resolve("not-yet");
 
         runner.withPropertyValues("charter.config-root=" + missing).run(context -> {
             assertThat(context.getBean(CharterWiring.PackLocations.class).get()).isEmpty();
-            assertThat(missing).doesNotExist();
+            assertThat(context.getBean(ConfigRootLock.class).held())
+                    .as("a fresh root is locked from the start (#729)")
+                    .isTrue();
+            try (var entries = Files.list(missing)) {
+                assertThat(entries.map(Path::getFileName).map(Path::toString))
+                        .as("the lock creates the root and nothing else; no domain directory is created")
+                        .containsExactly(ConfigRootLock.FILE);
+            }
         });
+    }
+
+    @Test
+    void underTheContainerProfileARootThatDoesNotExistIsNeitherCreatedNorLocked(@TempDir Path directory) {
+        Path missing = directory.resolve("unmounted");
+
+        // Whatever order the beans start in, the lock must not create the volume the container check requires.
+        runner.withPropertyValues(
+                        "charter.config-root=" + missing, "spring.profiles.active=" + ContainerProperties.PROFILE)
+                .run(context -> {
+                    assertThat(context.getBean(ConfigRootLock.class).held()).isFalse();
+                    assertThat(missing).doesNotExist();
+                });
     }
 
     @Test

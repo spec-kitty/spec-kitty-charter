@@ -1,0 +1,56 @@
+title: Consideration
+description: >-
+  One entry of an artifact's considerations (I-1, D7): actor-interpretable text that Charter never interprets.
+type: object
+additionalProperties: false
+required: [text]
+properties:
+  text:
+    type: string
+    minLength: 1
+    description: What the entry says.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+      symbol: Consideration.text
+  basis:
+    type: ['string', 'null']
+    enum: [source_stated, current, derived, null]
+    description: >-
+      Where the entry comes from: source_stated (the cited source says it), current (it holds now) or derived (a
+      curator derived it, unconfirmed by the author); null when not written.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+      symbol: Consideration.basis
+  ref:
+    type: ['string', 'null']
+    description: The source the entry cites; null when it cites none.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+      symbol: Consideration.ref
+  id:
+    type: ['string', 'null']
+    maxLength: 64
+    pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+    description: The entry's id within the artifact's considerations, which a mitigation's addresses can name.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+      symbol: Consideration.id
+  addresses:
+    type: ['array', 'null']
+    description: On a mitigation, the ids of the disadvantages or resisting forces it addresses.
+    items:
+      type: string
+      maxLength: 64
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+      symbol: Consideration.addresses
+  artefact:
+    type: ['string', 'null']
+    description: On an alternative, the artifact it names as an alternative.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+      symbol: Consideration.artefact
+x-source:
+  path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
+  symbol: Consideration

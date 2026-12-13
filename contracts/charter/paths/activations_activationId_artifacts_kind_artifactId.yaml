@@ -49,6 +49,8 @@ get:
   - Activation
   parameters:
   - $ref: ../parameters/IfNoneMatch.yaml
+  - $ref: ../parameters/EnvQuery.yaml
+  - $ref: ../parameters/IncludeQuery.yaml
   - $ref: ../parameters/Depth.yaml
   responses:
     '200':
@@ -108,6 +110,8 @@ get:
                 status: 404
                 code: artifact_not_found
                 detail: No pack of the activation's closure holds the directive DIRECTIVE_999.
+    '422':
+      $ref: ../responses/EnvironmentInvalid.yaml
     '500':
       $ref: ../responses/OfferingUnreadable.yaml
     default:

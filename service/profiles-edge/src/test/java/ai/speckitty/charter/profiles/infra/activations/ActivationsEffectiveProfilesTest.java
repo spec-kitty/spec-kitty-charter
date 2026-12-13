@@ -90,7 +90,8 @@ class ActivationsEffectiveProfilesTest {
                         .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                         .build()
                         .document());
-        return new EffectiveArtifactAnswer(stored, "sha256:source", "sha256:closure", winner, artifact, governance);
+        return new EffectiveArtifactAnswer(
+                stored, "sha256:source", "sha256:closure", winner, artifact, governance, Optional.empty(), false);
     }
 
     private static EffectiveArtifactAnswer.Governance governance() {

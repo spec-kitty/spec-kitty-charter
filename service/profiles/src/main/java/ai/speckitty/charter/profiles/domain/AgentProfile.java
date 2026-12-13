@@ -7,6 +7,7 @@ import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackQualifiedReference;
 import ai.speckitty.charter.kernel.domain.RoleBearer;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
 import java.util.ArrayList;
@@ -123,7 +124,7 @@ public final class AgentProfile implements CharterArtifact, RoleBearer, ModelBea
     private final Optional<String> initializationDeclaration;
     private final Optional<Performer> performer;
     private final SpecializationContext specializationContext;
-    private final List<String> appliesToLanguages;
+    private final List<ApplicabilityCondition> applicability;
     private final List<DirectiveReference> directiveReferences;
     private final List<ArtifactReference> tacticReferences;
     private final List<ArtifactReference> toolguideReferences;
@@ -152,7 +153,7 @@ public final class AgentProfile implements CharterArtifact, RoleBearer, ModelBea
         this.initializationDeclaration = builder.initializationDeclaration;
         this.performer = builder.performer;
         this.specializationContext = builder.specializationContext;
-        this.appliesToLanguages = List.copyOf(builder.appliesToLanguages);
+        this.applicability = List.copyOf(builder.applicability);
         this.directiveReferences = List.copyOf(builder.directiveReferences);
         this.tacticReferences = List.copyOf(builder.tacticReferences);
         this.toolguideReferences = List.copyOf(builder.toolguideReferences);
@@ -419,12 +420,18 @@ public final class AgentProfile implements CharterArtifact, RoleBearer, ModelBea
     }
 
     /**
-     * The {@code applies_to_languages}, in authored order.
+     * Where the profile pertains (I-1, A1, A2): its own {@code applicability} conditions, in authored order, never merged
+     * by an enhancer and never inherited (C18). A language is a facet like any other.
      *
-     * @return an immutable list
+     * @return an immutable list; empty when it pertains everywhere
      */
-    public List<String> appliesToLanguages() {
-        return appliesToLanguages;
+    public List<ApplicabilityCondition> applicability() {
+        return applicability;
+    }
+
+    @Override
+    public List<ApplicabilityCondition> writtenApplicability() {
+        return applicability();
     }
 
     /**
@@ -638,7 +645,7 @@ public final class AgentProfile implements CharterArtifact, RoleBearer, ModelBea
         private Optional<String> initializationDeclaration = Optional.empty();
         private Optional<Performer> performer = Optional.empty();
         private SpecializationContext specializationContext = SpecializationContext.NONE;
-        private final List<String> appliesToLanguages = new ArrayList<>();
+        private final List<ApplicabilityCondition> applicability = new ArrayList<>();
         private final List<DirectiveReference> directiveReferences = new ArrayList<>();
         private final List<ArtifactReference> tacticReferences = new ArrayList<>();
         private final List<ArtifactReference> toolguideReferences = new ArrayList<>();
@@ -869,13 +876,13 @@ public final class AgentProfile implements CharterArtifact, RoleBearer, ModelBea
         }
 
         /**
-         * Appends a language of {@code applies_to_languages}.
+         * Appends an {@code applicability} condition.
          *
-         * @param value the language
+         * @param value the condition
          * @return this builder
          */
-        public Builder appliesToLanguage(String value) {
-            this.appliesToLanguages.add(Objects.requireNonNull(value, "appliesToLanguage"));
+        public Builder applicability(ApplicabilityCondition value) {
+            this.applicability.add(Objects.requireNonNull(value, "applicability"));
             return this;
         }
 

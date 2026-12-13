@@ -156,6 +156,9 @@ tasks.test {
 // ProfileExamplesEdgeTest checks the contract's examples against the example packs' graph files (ADR-0070): the
 // contract directory is a declared input, handed over as charter.contractsDir, so the test never searches for it.
 tasks.test {
+    // A test that boots the whole service without a root of its own resolves the default root under user.home. Give
+    // the test JVM a home of its own, so no test reads, or locks (#349), a developer's real configuration root.
+    systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
     val contracts = rootProject.layout.projectDirectory.dir("contracts/charter")
     inputs.dir(contracts.dir("examples")).withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("contractExamples")

@@ -153,7 +153,7 @@ class DirectiveControllerTest {
     // ---- #292: an explicit null list is refused; an absent one is empty ------------------------------------------
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"integrityRules", "validationCriteria", "explicitAllowances"})
+    @ValueSource(strings = {"integrityRules", "validationCriteria", "applicability"})
     void anExplicitNullListIsA422OnPostAndPut(String list) throws Exception {
         String bad = body("GUARD").replace("}", ",\"" + list + "\":null}");
         mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
@@ -174,7 +174,7 @@ class DirectiveControllerTest {
     // ---- #309: a null item inside a list is refused, not a 500 --------------------------------------------------
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"integrityRules", "validationCriteria", "explicitAllowances"})
+    @ValueSource(strings = {"integrityRules", "validationCriteria", "applicability"})
     void aNullItemInAListIsA422OnPostAndPut(String list) throws Exception {
         String bad = body("GUARD").replace("}", ",\"" + list + "\":[null]}");
         mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
@@ -192,6 +192,25 @@ class DirectiveControllerTest {
                 .andExpect(jsonPath("$.code").value("validation_failed"))
                 .andExpect(jsonPath("$.detail")
                         .value("Item 0 of the " + list + " list is null; a list holds no null item."));
+        assertThat(store.commits).as("a refused registration commits nothing").isZero();
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "{\"rationale\":[{\"text\":\"  \"}]}|considerations.rationale[0].text",
+                "{\"mitigations\":[{\"text\":\"Fix\",\"addresses\":[\"nowhere\"]}]}|considerations.mitigations[0].addresses[0]"
+            })
+    void aConsiderationThatBreaksTheModelIsA422AtItsFieldAndWritesNothing(String considerations, String field)
+            throws Exception {
+        String bad = body("GUARD").replace("}", ",\"considerations\":" + considerations + "}");
+        mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bad))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.code").value("validation_failed"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(field)));
         assertThat(store.commits).as("a refused registration commits nothing").isZero();
     }
 
