@@ -36,6 +36,7 @@ import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.EnvironmentMarking;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
+import ai.speckitty.charter.activations.domain.Include;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
 import ai.speckitty.charter.activations.domain.PackRef;
@@ -45,6 +46,7 @@ import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationSkippedReport;
+import ai.speckitty.charter.api.model.Artifact;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.EffectiveActionContext;
 import ai.speckitty.charter.api.model.EffectiveArtifactList;
@@ -66,10 +68,12 @@ import ai.speckitty.charter.kernel.domain.guidance.Allowances;
 import ai.speckitty.charter.kernel.domain.guidance.Consideration;
 import ai.speckitty.charter.kernel.domain.guidance.Considerations;
 import ai.speckitty.charter.kernel.domain.guidance.Guidance;
+import ai.speckitty.charter.web.ArtifactBodies;
 import ai.speckitty.charter.web.InvalidParameter;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -85,8 +89,15 @@ class EffectiveReadMapperTest {
     private static final String SET_TAG = "sha256:" + "ab".repeat(32);
 
     private final ActivationMapper activations = new ActivationMapper("/api/v1");
+    /** The body the packs slice's mapper would answer, stood in by an envelope that names the pack and the entity. */
+    private static final ArtifactBodies BODIES = (packId, entity) -> Optional.of(new Artifact(
+                    entity.kind().token(), entity.localId(), entity.packId().value(), Map.of())
+            .directive(new ai.speckitty.charter.api.model.Directive().id(packId + "/" + entity.localId())));
+
     private final EffectiveReadMapper mapper = new EffectiveReadMapper(
-            activations, () -> List.of(ArtifactKind.DIRECTIVE, ArtifactKind.TACTIC, ArtifactKind.AGENT_PROFILE));
+            activations,
+            () -> List.of(ArtifactKind.DIRECTIVE, ArtifactKind.TACTIC, ArtifactKind.AGENT_PROFILE),
+            BODIES);
     private final StoredActivation stored = StoredActivation.of(
             new ActivationId("a-1"),
             ActivationDocument.builder()
@@ -118,7 +129,8 @@ class EffectiveReadMapperTest {
                 items,
                 next,
                 query,
-                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()));
+                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
+                Map.of());
     }
 
     // ---- the list
@@ -479,7 +491,8 @@ class EffectiveReadMapperTest {
     @Test
     void theItemLinksPercentEncodeAnIdAndFollowTheKindsTheServiceListsToday() {
         ArtifactRef spaced = new ArtifactRef(ArtifactKind.DIRECTIVE, "a b/c");
-        EffectiveReadMapper onlyTactics = new EffectiveReadMapper(activations, () -> List.of(ArtifactKind.TACTIC));
+        EffectiveReadMapper onlyTactics =
+                new EffectiveReadMapper(activations, () -> List.of(ArtifactKind.TACTIC), BODIES);
 
         EffectiveArtifactList wire = mapper.toList(
                 page(
@@ -552,8 +565,8 @@ class EffectiveReadMapperTest {
 
     // ---- the mission kinds and the steps (#99 WP06)
 
-    private final EffectiveReadMapper missions =
-            new EffectiveReadMapper(activations, () -> List.of(ArtifactKind.DIRECTIVE, ArtifactKind.MISSION_TYPE));
+    private final EffectiveReadMapper missions = new EffectiveReadMapper(
+            activations, () -> List.of(ArtifactKind.DIRECTIVE, ArtifactKind.MISSION_TYPE), BODIES);
 
     @Test
     void anItemOfAMissionKindLinksItsReadUnderTheActivationAndThePackRead() {
@@ -923,16 +936,96 @@ class EffectiveReadMapperTest {
                 plain.marking(),
                 Map.of(A, entity));
 
-        var served = mapper.toContext(asked, false).getArtifacts().getFirst();
+        var served = mapper.toContext(asked, false, lens(Include.CONSIDERATIONS))
+                .getArtifacts()
+                .getFirst();
         var unasked = mapper.toContext(plain, false).getArtifacts().getFirst();
+        var bodyOnly = mapper.toContext(asked, false, lens(Include.BODY))
+                .getArtifacts()
+                .getFirst();
 
         assertThat(served.getConsiderations()).isNotNull();
         assertThat(served.getConsiderations().getImportance())
                 .extracting(ai.speckitty.charter.api.model.Consideration::getText)
                 .containsExactly("Why it matters.");
         assertThat(served.getExplicitAllowances()).isNotNull();
+        assertThat(served.getBody()).as("a body only on include=body").isNull();
         assertThat(unasked.getConsiderations()).isNull();
         assertThat(unasked.getExplicitAllowances()).isNull();
+        assertThat(bodyOnly.getConsiderations())
+                .as("the entity fetched for a body serves no considerations unasked")
+                .isNull();
+        assertThat(bodyOnly.getExplicitAllowances()).isNull();
+    }
+
+    @Test
+    void aContextReadThatAsksBodiesServesEachItemTheBodyOfItsArtifactLinkAndRepeatsBothIncludesInSelf() {
+        EffectiveContext context = new EffectiveContext(
+                List.of(
+                        new EffectiveContext.Item(item(A, List.of(), Optional.empty()), AppliesThrough.ACTION),
+                        new EffectiveContext.Item(item(B, List.of(), Optional.empty()), AppliesThrough.ACTION)),
+                List.of(),
+                List.of(),
+                EffectiveSkippedReport.empty());
+        CharterArtifact entity = new GuidedArtifact(
+                new Guidance(List.of(), new Considerations(Map.of())), new Allowances.Specified(List.of("x")));
+        ContextRead plain = contextRead(context);
+        ContextRead asked = new ContextRead(
+                plain.stored(),
+                plain.sourceFingerprint(),
+                plain.governanceFingerprint(),
+                plain.query(),
+                plain.context(),
+                plain.stepPack(),
+                plain.missionTypeInForce(),
+                plain.marking(),
+                Map.of(A, entity));
+
+        EffectiveActionContext wire = mapper.toContext(asked, false, lens(Include.BODY, Include.CONSIDERATIONS));
+
+        var first = wire.getArtifacts().getFirst();
+        assertThat(first.getBody()).isNotNull();
+        assertThat(first.getBody().getDirective().getId())
+                .as("the body is the packs mapper's, for the pack the item's artifact link names")
+                .isEqualTo(item(A, List.of(), Optional.empty()).packId() + "/A");
+        assertThat(first.getExplicitAllowances()).as("both includes are served").isNotNull();
+        assertThat(wire.getArtifacts().get(1).getBody())
+                .as("an item whose entity the read did not fetch carries no body")
+                .isNull();
+        assertThat(wire.getLinks().get("self").getHref())
+                .as("self repeats every include, in the contract's order")
+                .endsWith("/context?include=considerations&include=body");
+    }
+
+    @Test
+    void aPageThatAsksBodiesServesThemAndItsLinksRepeatTheInclude() {
+        EffectiveArtifact a = item(A, List.of(), Optional.empty());
+        CharterArtifact entity = new GuidedArtifact(
+                new Guidance(List.of(), new Considerations(Map.of())), new Allowances.Specified(List.of("x")));
+        PageQuery query = new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), lens(Include.BODY));
+        Page page = new Page(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                new Summary(1, 2, 3, 4, 5, 6),
+                List.of(a),
+                Optional.of(new After(A, SET_TAG, "")),
+                query,
+                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
+                Map.of(A, entity));
+
+        EffectiveArtifactList wire = mapper.toList(page, false);
+
+        assertThat(wire.getItems().getFirst().getBody()).isNotNull();
+        assertThat(wire.getItems().getFirst().getConsiderations())
+                .as("considerations only on include=considerations")
+                .isNull();
+        assertThat(wire.getLinks())
+                .allSatisfy((rel, link) -> assertThat(link.getHref()).as(rel).contains("include=body"));
+    }
+
+    private static EnvironmentLens lens(Include... includes) {
+        return new EnvironmentLens(Map.of(), Set.of(includes));
     }
 
     /** An artifact that writes the given guidance and allowances, and nothing else the mapper reads. */
