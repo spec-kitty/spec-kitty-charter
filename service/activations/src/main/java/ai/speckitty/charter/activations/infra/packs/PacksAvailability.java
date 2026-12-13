@@ -151,6 +151,12 @@ public class PacksAvailability implements AvailablePacks {
         }
 
         @Override
+        public java.util.Map<ArtifactRef, ai.speckitty.charter.kernel.domain.CharterArtifact> winningEntities(
+                List<ArtifactRef> artifacts) {
+            return java.util.Map.of();
+        }
+
+        @Override
         public Optional<ProfileResolution> profileResolution(String id, InForceQuery query) {
             return Optional.empty();
         }

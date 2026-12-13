@@ -623,7 +623,7 @@ public class EffectiveReadService {
                         page.next(),
                         page.query(),
                         page.marking(),
-                        entities(session, page.items(), query.lens(), stored)),
+                        entities(session, page.items(), query.lens())),
                 etag);
     }
 
@@ -726,8 +726,7 @@ public class EffectiveReadService {
                                 context.artifacts().stream()
                                         .map(EffectiveContext.Item::artifact)
                                         .toList(),
-                                lens,
-                                stored)),
+                                lens)),
                 etag);
     }
 
@@ -1540,25 +1539,21 @@ public class EffectiveReadService {
     }
 
     /**
-     * The winning entity of each listed item whose {@code include} the read asks, in one pass over the session the read
-     * opened: an item of a kind that writes guidance for {@code considerations}, an item of a {@linkplain #BODY_KINDS
-     * body kind} for {@code body}. One session read per such item, each item read once whatever it is asked for, and
-     * none for a read that asks nothing (I-1, J5).
+     * The winning entity of each listed item whose {@code include} the read asks, in one batch over the session the read
+     * opened ({@link PacksSession#winningEntities}: one load per holding pack, one digest check): an item of a kind that
+     * writes guidance for {@code considerations}, an item of a {@linkplain #BODY_KINDS body kind} for {@code body}, each
+     * once whatever it is asked for, and nothing read for a read that asks nothing (I-1, J5).
      */
     private static Map<ArtifactRef, CharterArtifact> entities(
-            PacksSession session, List<EffectiveArtifact> items, EnvironmentLens lens, StoredActivation stored) {
+            PacksSession session, List<EffectiveArtifact> items, EnvironmentLens lens) {
         Predicate<ArtifactKind> wanted = kind -> (lens.asks(Include.CONSIDERATIONS) && GUIDED_KINDS.contains(kind))
                 || (lens.asks(Include.BODY) && BODY_KINDS.contains(kind));
-        InForceQuery query = EffectiveSet.queryOf(stored.document());
-        Map<ArtifactRef, CharterArtifact> entities = new LinkedHashMap<>();
-        for (EffectiveArtifact item : items) {
-            ArtifactRef ref = item.ref();
-            if (wanted.test(ref.kind()) && !entities.containsKey(ref)) {
-                session.effectiveArtifact(ref.kind(), ref.id(), 1, query)
-                        .ifPresent(read -> entities.put(ref, read.artifact()));
-            }
-        }
-        return entities;
+        List<ArtifactRef> asked = items.stream()
+                .map(EffectiveArtifact::ref)
+                .filter(ref -> wanted.test(ref.kind()))
+                .distinct()
+                .toList();
+        return asked.isEmpty() ? Map.of() : session.winningEntities(asked);
     }
 
     /** The page of the set the query asks for: filtered, strictly after the cursor's position, at most a page size. */

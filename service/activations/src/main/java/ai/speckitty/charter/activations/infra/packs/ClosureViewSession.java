@@ -161,6 +161,16 @@ final class ClosureViewSession implements PacksSession {
                         winner.governance().map(ClosureViewSession::governanceOf)));
     }
 
+    @Override
+    public Map<ArtifactRef, CharterArtifact> winningEntities(List<ArtifactRef> artifacts) {
+        Map<Urn, ArtifactRef> byUrn = new LinkedHashMap<>();
+        artifacts.forEach(ref -> byUrn.put(new Urn(NodeKind.of(ref.kind()), ref.id()), ref));
+        Map<ArtifactRef, CharterArtifact> entities = new LinkedHashMap<>();
+        view.winningEntities(byUrn.keySet())
+                .forEach((urn, entity) -> entities.put(Objects.requireNonNull(byUrn.get(urn), "an asked urn"), entity));
+        return entities;
+    }
+
     /**
      * Whether the pure resolution of the query, kept for the request, puts the artifact in force: no slot check, so a
      * read can refuse an artifact out of force before the closure's slot check refuses (research R10).

@@ -16,9 +16,11 @@ import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,6 +59,7 @@ public final class FakeAvailablePacks implements AvailablePacks {
     private final List<String> nameChecks = new ArrayList<>();
     private Function<EffectiveAsk, Optional<EffectiveArtifactRead>> winnerAnswer = ask -> Optional.empty();
     private final List<EffectiveAsk> effectiveAsks = new ArrayList<>();
+    private final List<List<ArtifactRef>> entityBatches = new ArrayList<>();
     /** By default the effective profile is the stored winner with no ancestor and no enhanced profile. */
     private BiFunction<String, InForceQuery, Optional<ProfileResolution>> resolutionAnswer = (id, query) -> winnerAnswer
             .apply(new EffectiveAsk(ArtifactKind.AGENT_PROFILE, id, 0, query))
@@ -234,6 +237,15 @@ public final class FakeAvailablePacks implements AvailablePacks {
      */
     public List<EffectiveAsk> effectiveAsks() {
         return List.copyOf(effectiveAsks);
+    }
+
+    /**
+     * The batches of winning entities the sessions were asked, in order, each the artifacts it named.
+     *
+     * @return the batches
+     */
+    public List<List<ArtifactRef>> entityBatches() {
+        return List.copyOf(entityBatches);
     }
 
     /**
@@ -532,6 +544,19 @@ public final class FakeAvailablePacks implements AvailablePacks {
             EffectiveAsk ask = new EffectiveAsk(kind, id, depth, query);
             effectiveAsks.add(ask);
             return winnerAnswer.apply(ask);
+        }
+
+        @Override
+        public Map<ArtifactRef, CharterArtifact> winningEntities(List<ArtifactRef> artifacts) {
+            entityBatches.add(List.copyOf(artifacts));
+            Map<ArtifactRef, CharterArtifact> entities = new LinkedHashMap<>();
+            for (ArtifactRef ref : artifacts) {
+                winnerAnswer
+                        .apply(new EffectiveAsk(
+                                ref.kind(), ref.id(), 0, new InForceQuery(Set.of(), Set.of(), Map.of())))
+                        .ifPresent(read -> entities.put(ref, read.artifact()));
+            }
+            return entities;
         }
 
         @Override

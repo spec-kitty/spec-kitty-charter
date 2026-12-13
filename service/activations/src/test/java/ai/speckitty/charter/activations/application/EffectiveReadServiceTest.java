@@ -575,14 +575,14 @@ class EffectiveReadServiceTest {
     }
 
     @Test
-    void aContextThatAsksBodiesAndConsiderationsReadsEachListedItemOnceFromTheSameSessionAndOneThatAsksNothingNone() {
+    void aContextThatAsksBodiesAndConsiderationsReadsItsItemsInOneBatchOfTheSameSessionAndOneThatAsksNothingNone() {
         packs.contexts(ask -> walked());
         packs.winners(EffectiveReadServiceTest::winnerOf);
 
         ContextRead plain = found(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, null))
                 .value();
         assertThat(plain.entities()).isEmpty();
-        assertThat(packs.effectiveAsks())
+        assertThat(packs.entityBatches())
                 .as("a read that asks nothing reads no item")
                 .isEmpty();
         int sessions = packs.calls();
@@ -598,10 +598,10 @@ class EffectiveReadServiceTest {
                 .map(item -> item.artifact().ref())
                 .toList();
         assertThat(both.entities()).containsOnlyKeys(listed);
-        assertThat(packs.effectiveAsks())
-                .extracting(ask -> new ArtifactRef(ask.kind(), ask.id()))
-                .as("each listed item once, whatever it is asked for")
-                .containsExactlyElementsOf(listed);
+        assertThat(packs.entityBatches())
+                .as("one batch that names each listed item once, whatever it is asked for")
+                .containsExactly(listed);
+        assertThat(packs.effectiveAsks()).as("no read per item").isEmpty();
         assertThat(packs.calls() - sessions).as("one verified read").isEqualTo(1);
     }
 
@@ -621,7 +621,8 @@ class EffectiveReadServiceTest {
                 .containsExactlyInAnyOrderElementsOf(found.value().items().stream()
                         .map(EffectiveArtifact::ref)
                         .toList());
-        assertThat(packs.effectiveAsks()).hasSize(2);
+        assertThat(packs.entityBatches()).as("one batch of the page's items").hasSize(1);
+        assertThat(packs.entityBatches().getFirst()).hasSize(2);
         assertThat(found.etag())
                 .isNotEqualTo(found(service.list(
                                 ID,
