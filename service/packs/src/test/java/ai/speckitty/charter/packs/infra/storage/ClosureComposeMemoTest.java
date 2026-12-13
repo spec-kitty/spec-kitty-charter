@@ -94,7 +94,8 @@ class ClosureComposeMemoTest {
         };
         ConsistentRead read = new ConsistentRead(sources);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        queries = ClosureQueries.remembering(offering, catalog, read, store, store, AgentProfileEnhancements.INSTANCE);
+        queries = ClosureQueries.remembering(
+                offering, catalog, read, store, store, AgentProfileEnhancements.INSTANCE, store);
     }
 
     private ClosureView snapshot() {

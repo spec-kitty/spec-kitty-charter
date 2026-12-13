@@ -27,6 +27,8 @@ properties:
     $ref: Relation.yaml
   holdingPack:
     $ref: HoldingPack.yaml
+  node:
+    $ref: ArtifactNode.yaml
   urn:
     allOf:
       - $ref: Urn.yaml

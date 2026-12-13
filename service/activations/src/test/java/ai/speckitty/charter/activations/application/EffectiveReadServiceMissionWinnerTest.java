@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -58,7 +59,11 @@ class EffectiveReadServiceMissionWinnerTest {
         packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.winners(ask -> Optional.ofNullable(winners.get(new ArtifactRef(ask.kind(), ask.id())))
                 .map(won -> new EffectiveArtifactRead(
-                        entity(won.packId(), ask.kind(), ask.id()), won.packId(), won.level(), Optional.empty())));
+                        entity(won.packId(), ask.kind(), ask.id()),
+                        won.packId(),
+                        won.level(),
+                        Optional.empty(),
+                        ArtifactNodeFacts.NONE)));
         service = new EffectiveReadService(repository, packs);
         assertThat(repository.create(
                         ID,

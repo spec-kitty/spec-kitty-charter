@@ -6,6 +6,7 @@ import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RelationType;
+import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import ai.speckitty.charter.missions.domain.MissionStep;
 import ai.speckitty.charter.missions.domain.MissionType;
@@ -16,6 +17,7 @@ import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.DirectiveRepository;
 import ai.speckitty.charter.packs.domain.MutabilityPolicyRepository;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackArtifactRepository;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
@@ -27,6 +29,7 @@ import ai.speckitty.charter.packs.domain.PackDocumentRepository;
 import ai.speckitty.charter.packs.domain.PackDocumentText;
 import ai.speckitty.charter.packs.domain.PackEdge;
 import ai.speckitty.charter.packs.domain.PackEdgeRepository;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
@@ -54,11 +57,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -92,6 +97,7 @@ public final class DomainRepositoryService
                 PackCatalogRepository,
                 PackArtifactRepository,
                 PackEdgeRepository,
+                PackNodeRepository,
                 PackRepository,
                 MutabilityPolicyRepository,
                 PackCompanionFiles,
@@ -414,6 +420,44 @@ public final class DomainRepositoryService
     @Override
     public List<PackEdge> edges(PackIdentifier pack) {
         return reading(pack, resolved -> edges(pack, resolved));
+    }
+
+    /**
+     * The provenance and tags the pack's root graph shards declare, by URN, in {@link FilesystemPackStore#readGraphs}
+     * order, the first declaration of a URN kept, as the composition facts keep the first (ADR-0045 decision 3). A
+     * fragment node declares neither; a blank provenance counts as none.
+     *
+     * @param pack the pack
+     * @return the nodes that declare a provenance or tags
+     * @throws CharterRefusal {@code PACK_UNREADABLE} when a graph document cannot be read
+     */
+    @Override
+    public Map<Urn, NodeAttribution> nodes(PackIdentifier pack) {
+        return reading(pack, resolved -> nodes(pack, resolved));
+    }
+
+    private static Map<Urn, NodeAttribution> nodes(PackIdentifier pack, Resolved resolved) {
+        FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
+        if (!graphs.violations().isEmpty()) {
+            throw graphs.unreadable(pack);
+        }
+        Set<String> seen = new HashSet<>();
+        Map<Urn, NodeAttribution> declared = new LinkedHashMap<>();
+        for (GraphDocument document : graphs.documents()) {
+            if (document instanceof GraphDocument.Shard shard) {
+                for (GraphDocument.ShardNode node : shard.nodes()) {
+                    if (!seen.add(node.urn())) {
+                        continue;
+                    }
+                    NodeAttribution attribution =
+                            new NodeAttribution(node.provenance().filter(text -> !text.isBlank()), node.tags());
+                    if (!attribution.isEmpty()) {
+                        Urn.parse(node.urn()).ifPresent(urn -> declared.put(urn, attribution));
+                    }
+                }
+            }
+        }
+        return Map.copyOf(declared);
     }
 
     private static List<PackEdge> edges(PackIdentifier pack, Resolved resolved) {

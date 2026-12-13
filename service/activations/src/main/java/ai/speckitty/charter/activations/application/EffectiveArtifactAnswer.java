@@ -1,6 +1,7 @@
 package ai.speckitty.charter.activations.application;
 
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
@@ -32,6 +33,7 @@ import java.util.Set;
  *     folded under its in-force ancestors)
  * @param governance a profile's governance, with its lineage, on the profiles slice's route; empty for every other kind
  *     and route
+ * @param node what the holding pack's graph documents declare for the winner's node (ADR-0045 decision 3)
  * @param applicability the winner's mark in the read's environment (I-1): present only for an in-force winner that
  *     writes conditions
  * @param entryMarks the mark of each in-force artifact the governance lists that carries one, by its ref, in the same
@@ -46,6 +48,7 @@ public record EffectiveArtifactAnswer(
         EffectiveArtifact winner,
         CharterArtifact artifact,
         Optional<Governance> governance,
+        ArtifactNodeFacts node,
         Optional<Applicability> applicability,
         Map<ArtifactRef, Applicability> entryMarks,
         Set<Include> includes) {

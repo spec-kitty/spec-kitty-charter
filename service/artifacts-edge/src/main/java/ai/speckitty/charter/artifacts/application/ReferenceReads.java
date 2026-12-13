@@ -43,13 +43,18 @@ public interface ReferenceReads {
      * @param holder the pack of the compose that holds what it names; empty when no pack holds it
      * @param listed the kind of the target when the pack-scoped reads list it, which the pack read links; empty
      *     otherwise
+     * @param provenance the provenance the holding pack's graph documents declare for the target's node; empty when
+     *     none
+     * @param tags the tags they declare for it, in written order; empty when none
      */
     record Reference(
             PackQualifiedReference written,
             RelationType relation,
             Urn urn,
             Optional<Holder> holder,
-            Optional<ArtifactKind> listed) {
+            Optional<ArtifactKind> listed,
+            Optional<String> provenance,
+            List<String> tags) {
 
         /**
          * Checks the fields.
@@ -59,6 +64,8 @@ public interface ReferenceReads {
          * @param urn the URN
          * @param holder the holding pack
          * @param listed the listed kind
+         * @param provenance the node's provenance
+         * @param tags the node's tags
          */
         public Reference {
             Objects.requireNonNull(written, "written");
@@ -66,6 +73,8 @@ public interface ReferenceReads {
             Objects.requireNonNull(urn, "urn");
             Objects.requireNonNull(holder, "holder");
             Objects.requireNonNull(listed, "listed");
+            Objects.requireNonNull(provenance, "provenance");
+            tags = List.copyOf(Objects.requireNonNull(tags, "tags"));
         }
     }
 

@@ -123,6 +123,10 @@ bumps its pin).
   than drop it.
 - **Absent fields.** An absent field is not written. An absent and an empty `tags` mean the same.
 
+*Note 2026-12-12: the reads now serve a shard node's `provenance` and `tags` as an artifact's optional `node`: the
+item reads, in a pack and under an activation, and the references reads. The first declaration of a URN in a pack's
+shards, by file name, is the one served, as decision 7 keeps the first. This text is unchanged.*
+
 ### 4. A fragment is written from the domain
 
 `GraphShardWriter.writeFragment` writes an org fragment with no header. Its edges are written

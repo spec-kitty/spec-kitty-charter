@@ -106,6 +106,8 @@ properties:
       rule: The level of the winning pack after the layer merge.
       inputs:
       - schemas/ActivationConfig.yaml
+  node:
+    $ref: ArtifactNode.yaml
   state:
     allOf:
     - $ref: EffectiveArtifactState.yaml

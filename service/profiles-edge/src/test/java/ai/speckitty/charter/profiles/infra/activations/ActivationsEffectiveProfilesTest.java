@@ -15,6 +15,7 @@ import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
@@ -115,6 +116,7 @@ class ActivationsEffectiveProfilesTest {
                 winner,
                 artifact,
                 governance,
+                ArtifactNodeFacts.NONE,
                 Optional.empty(),
                 Map.of(),
                 Set.of());
@@ -341,10 +343,6 @@ class ActivationsEffectiveProfilesTest {
                         new TreeSet<>(List.of("analysis")),
                         StatedEnvironment.Origin.REQUEST)),
                 List.of());
-        Applicability undetermined = new Applicability(
-                Applicability.Outcome.UNDETERMINED,
-                List.of(),
-                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
         EffectiveArtifactAnswer plain = answer(active(P), leanProfile("main", "P"), Optional.of(governance));
         EffectiveArtifactAnswer marked = new EffectiveArtifactAnswer(
                 plain.stored(),
@@ -353,7 +351,8 @@ class ActivationsEffectiveProfilesTest {
                 plain.winner(),
                 plain.artifact(),
                 plain.governance(),
-                Optional.of(undetermined),
+                plain.node(),
+                Optional.of(languageUnstated()),
                 Map.of(D1, inapplicable),
                 Set.of());
         ArgumentCaptor<EnvironmentLens> lens = ArgumentCaptor.forClass(EnvironmentLens.class);
@@ -391,6 +390,14 @@ class ActivationsEffectiveProfilesTest {
                         .filter(facts -> !facts.urn().id().equals("D1")))
                 .as("an entry without a mark carries none, an entry out of force included")
                 .allSatisfy(facts -> assertThat(facts.applicability()).isEmpty());
+    }
+
+    // The winner's mark: undetermined, as the language is not stated.
+    private static Applicability languageUnstated() {
+        return new Applicability(
+                Applicability.Outcome.UNDETERMINED,
+                List.of(),
+                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
     }
 
     @Test

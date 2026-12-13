@@ -1,0 +1,36 @@
+title: ArtifactNode
+description: >-
+  What the graph documents of the pack that holds an artifact declare about its node besides its identity (ADR-0045
+  decision 3): where it came from (provenance) and its tags. On an item read it is the node of the pack the read is
+  of, or under an activation of the winning pack; on a references read it is the node of the holding pack, the pack
+  holdingPack names, which under an activation may differ from the winner its effective-artifact link reads. A client attributes the artifact from these without
+  reading the pack's files. The member is absent when the node declares neither field, or no graph document of the
+  pack declares the node; an absent tags and an empty one mean the same, so tags is never sent empty. Not the
+  provenance of an effective read, which names the pack and level the artifact won from.
+type: object
+additionalProperties: false
+properties:
+  provenance:
+    type: string
+    minLength: 1
+    description: The node's provenance, as its graph document writes it.
+    x-derived:
+      rule: The provenance of the first declaration of the artifact's URN in its pack's graph shards.
+      inputs:
+        - the pack's *.graph.yaml shards
+  tags:
+    type: array
+    minItems: 1
+    items:
+      type: string
+    description: The node's tags, in written order, duplicates kept.
+    x-derived:
+      rule: The tags of the first declaration of the artifact's URN in its pack's graph shards.
+      inputs:
+        - the pack's *.graph.yaml shards
+x-derived:
+  rule: >-
+    The first declaration of the artifact's URN in its pack's root graph shards, in file-name order; a fragment node
+    declares neither field.
+  inputs:
+    - the pack's *.graph.yaml shards
