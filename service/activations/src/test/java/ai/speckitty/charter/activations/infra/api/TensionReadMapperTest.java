@@ -6,6 +6,7 @@ import ai.speckitty.charter.activations.application.TensionReadService.Tensions;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.NodeRef;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.domain.TensionFinding;
@@ -13,6 +14,7 @@ import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.api.model.ActivationTensions;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.kernel.domain.NodeKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -33,7 +35,10 @@ class TensionReadMapperTest {
     private static StoredActivation stored() {
         return new StoredActivation(
                 new ActivationId("a-1"),
-                ActivationDocument.builder().build().document(),
+                ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                        .build()
+                        .document(),
                 new Revision("sha256:" + "a".repeat(64)));
     }
 

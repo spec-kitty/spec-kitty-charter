@@ -63,8 +63,9 @@ class DocumentRulesTest {
 
     @Test
     void anUnknownSelectedIdIsNamed() {
-        List<RefusalViolation> violations =
-                violations(ActivationDocument.builder().selected(DIRECTIVE, List.of("NOPE")));
+        List<RefusalViolation> violations = violations(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                .selected(DIRECTIVE, List.of("NOPE")));
 
         assertThat(violations)
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
@@ -74,13 +75,18 @@ class DocumentRulesTest {
 
     @Test
     void aUrnAndACaseVariantNormalizeToTheDeclaredIdAndGiveOneDocument() {
-        ClosureSnapshot closure =
-                snapshot().held(DIRECTIVE, "D1", "D3").held(TACTIC, "T1").build();
+        ClosureSnapshot closure = snapshot()
+                .pack("built-in", "1.0.0")
+                .held(DIRECTIVE, "D1", "D3")
+                .held(TACTIC, "T1")
+                .build();
         ActivationDocument.Built spelled = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("directive:D1", "d3"))
                 .deactivated(TACTIC, List.of("t1", "tactic:T1"))
                 .build();
         ActivationDocument declared = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("D1", "D3"))
                 .deactivated(TACTIC, List.of("T1"))
                 .build()
@@ -96,9 +102,12 @@ class DocumentRulesTest {
 
     @Test
     void anAmbiguousSpellingIsRefusedAtItsPositionAndAnUnknownOneStaysUnknown() {
-        ClosureSnapshot closure =
-                snapshot().held(DIRECTIVE, "Twin", "TWIN", "D1").build();
+        ClosureSnapshot closure = snapshot()
+                .pack("built-in", "1.0.0")
+                .held(DIRECTIVE, "Twin", "TWIN", "D1")
+                .build();
         ActivationDocument.Built spelled = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("D1", "twin", "tactic:D1", "NOPE"))
                 .build();
 
@@ -120,6 +129,7 @@ class DocumentRulesTest {
     @Test
     void aDenyEntryWrittenAsAUrnIsStillRefusedWhenThePackRequiresTheArtifact() {
         ActivationDocument.Built spelled = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("directive:d1"))
                 .build();
 
@@ -132,14 +142,18 @@ class DocumentRulesTest {
 
     @Test
     void anUnknownDeniedIdIsNamed() {
-        assertThat(violations(ActivationDocument.builder().deactivated(TACTIC, List.of("X"))))
+        assertThat(violations(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                        .deactivated(TACTIC, List.of("X"))))
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
                 .containsExactly(tuple("/deactivated/tactic/0", "unknown_artifact"));
     }
 
     @Test
     void anUnknownMissionTypeIsNamedAsAnyUnknownArtifactIs() {
-        assertThat(violations(ActivationDocument.builder().selected(ArtifactKind.MISSION_TYPE, List.of("ghost"))))
+        assertThat(violations(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                        .selected(ArtifactKind.MISSION_TYPE, List.of("ghost"))))
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
                 .containsExactly(tuple("/selected/mission_type/0", "unknown_artifact"));
     }
@@ -174,14 +188,18 @@ class DocumentRulesTest {
 
     @Test
     void anEmptyDenyListIsInvalid() {
-        assertThat(violations(ActivationDocument.builder().deactivated(DIRECTIVE, List.of())))
+        assertThat(violations(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                        .deactivated(DIRECTIVE, List.of())))
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
                 .containsExactly(tuple("/deactivated/directive", "empty_deny_list"));
     }
 
     @Test
     void aKindOutsideTheActivatableKindsIsInvalid() {
-        assertThat(violations(ActivationDocument.builder().selected(ArtifactKind.ASSET, List.of("A1"))))
+        assertThat(violations(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                        .selected(ArtifactKind.ASSET, List.of("A1"))))
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
                 .containsExactly(tuple("/selected/asset", "unknown_kind"));
     }
@@ -231,8 +249,9 @@ class DocumentRulesTest {
 
     @Test
     void anUnknownIdWrittenBeforeASortedKnownOneIsNamedWhereWritten() {
-        List<RefusalViolation> violations =
-                violations(ActivationDocument.builder().selected(DIRECTIVE, List.of("Z", "D1")));
+        List<RefusalViolation> violations = violations(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                .selected(DIRECTIVE, List.of("Z", "D1")));
 
         assertThat(violations)
                 .extracting(RefusalViolation::pointer, RefusalViolation::code)
@@ -243,6 +262,7 @@ class DocumentRulesTest {
     @Test
     void aRepeatedUnknownIdIsNamedAtEveryWrittenPosition() {
         assertThat(violations(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                         .deactivated(TACTIC, List.of("X", "T1", "X"))
                         .selected(ArtifactKind.MISSION_TYPE, List.of("software-dev", "ghost"))))
                 .extracting(RefusalViolation::pointer)
@@ -275,6 +295,7 @@ class DocumentRulesTest {
     @Test
     void mixedKindsAndMembersEachPointWhereWritten() {
         assertThat(violations(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                         .selected(TACTIC, List.of("T2", "NOPE", "T1"))
                         .selected(DIRECTIVE, List.of("D3", "D2", "Q"))
                         .deactivated(DIRECTIVE, List.of("D3", "GONE"))
@@ -290,6 +311,7 @@ class DocumentRulesTest {
     @Test
     void aDocumentWithoutAWrittenFormIsIndexedByItsCanonicalLists() {
         ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("Z", "A", "D1"))
                 .build()
                 .document();
@@ -303,7 +325,9 @@ class DocumentRulesTest {
 
     @Test
     void aDenyOnARequiredArtifactNamesEveryRequiringPack() {
-        CharterRefusal refusal = refusal(ActivationDocument.builder().deactivated(DIRECTIVE, List.of("D1")));
+        CharterRefusal refusal = refusal(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                .deactivated(DIRECTIVE, List.of("D1")));
 
         assertThat(refusal.code()).isEqualTo(RefusalCode.ARTIFACT_REQUIRED);
         assertThat(refusal.violations()).isEmpty();
@@ -315,7 +339,9 @@ class DocumentRulesTest {
 
     @Test
     void lockedWinsOverRequired() {
-        CharterRefusal refusal = refusal(ActivationDocument.builder().deactivated(DIRECTIVE, List.of("D1", "D2")));
+        CharterRefusal refusal = refusal(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+                .deactivated(DIRECTIVE, List.of("D1", "D2")));
 
         assertThat(refusal.code()).isEqualTo(RefusalCode.ARTIFACT_LOCKED);
         assertThat(refusal.requiredBy()).containsExactly(new RequiringPack("PID-built-in", List.of()));
@@ -325,6 +351,7 @@ class DocumentRulesTest {
     @Test
     void theFloorIsJudgedOnlyWhenTheDocumentIsValid() {
         CharterRefusal refusal = refusal(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("D2"))
                 .selected(TACTIC, List.of("NOPE")));
 
@@ -335,6 +362,7 @@ class DocumentRulesTest {
     @Test
     void aWriteIsJudgedOnTheFloorOnlyForTheDenyEntriesItAdds() {
         ActivationDocument stale = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("D1"))
                 .build()
                 .document();
@@ -355,14 +383,17 @@ class DocumentRulesTest {
 
     // ---- replace (A4, B1): the floor on the deny entries it adds, stale ids and unheld pins tolerated
 
-    private static final ActivationDocument NOTHING_STORED =
-            ActivationDocument.builder().build().document();
+    private static final ActivationDocument NOTHING_STORED = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
+            .build()
+            .document();
 
     @Test
     void a4AGetThenPutOfADenyEntryOnANowRequiredArtifactIsAccepted() {
         // The review's counter-example: the stored document denies T (D1 here), which a pack now requires; the client
         // sends back the body it read.
         ActivationDocument.Built body = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(TACTIC, List.of("T1"))
                 .deactivated(DIRECTIVE, List.of("D1"))
                 .build();
@@ -378,16 +409,19 @@ class DocumentRulesTest {
     @Test
     void a4AStoredDenyEntryInAnotherSpellingOfARequiredArtifactIsNotAddedByAGetThenPut() {
         ClosureSnapshot closure = snapshot()
+                .pack("built-in", "1.0.0")
                 .held(DIRECTIVE, "dir-001")
                 .held(TACTIC, "T1")
                 .requiredBy("directive:dir-001", "PID-org-a")
                 .build();
         ActivationDocument stored = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("DIR-001"))
                 .build()
                 .document();
         ActivationDocument.Built body = DocumentRules.normalize(
                 ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                         .deactivated(DIRECTIVE, List.of("DIR-001"))
                         .build(),
                 closure);
@@ -399,6 +433,7 @@ class DocumentRulesTest {
                 .as("a per-artifact write of another id keeps tolerating it")
                 .isEmpty();
         ActivationDocument urnStored = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("directive:DIR-001"))
                 .build()
                 .document();
@@ -410,10 +445,12 @@ class DocumentRulesTest {
     @Test
     void aReplaceJudgesTheFloorOnEveryDenyEntryItAdds() {
         ActivationDocument stored = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("D1"))
                 .build()
                 .document();
         ActivationDocument.Built adding = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("D1", "D2"))
                 .build();
 
@@ -423,6 +460,7 @@ class DocumentRulesTest {
                     assertThat(refusal.getMessage()).contains("directive:D2").doesNotContain("directive:D1");
                 });
         ActivationDocument.Built denyingD1 = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .deactivated(DIRECTIVE, List.of("D1"))
                 .build();
         assertThat(DocumentRules.checkReplace(denyingD1, NOTHING_STORED, CLOSURE, NO_OVERRIDES))
@@ -433,15 +471,18 @@ class DocumentRulesTest {
     @Test
     void a4AReplaceToleratesAnIdThePacksNoLongerHoldOnlyWhenTheStoredDocumentNamesIt() {
         ActivationDocument stored = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("D3", "GONE"))
                 .deactivated(TACTIC, List.of("OLD"))
                 .build()
                 .document();
         ActivationDocument.Built roundTrip = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("D3", "GONE"))
                 .deactivated(TACTIC, List.of("OLD"))
                 .build();
         ActivationDocument.Built typo = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                 .selected(DIRECTIVE, List.of("D3", "GONE", "NOPE"))
                 .build();
 
@@ -493,6 +534,7 @@ class DocumentRulesTest {
     @Test
     void aDenyEntryOnARequiredOrLockedMissionTypeIsJudgedAsOnAnyKind() {
         ClosureSnapshot closure = snapshot()
+                .pack("built-in", "1.0.0")
                 .held(ArtifactKind.MISSION_TYPE, "software-dev", "research", "free")
                 .requiredBy("mission_type:software-dev", "built-in")
                 .lockedBy("mission_type:research", "built-in")
@@ -500,6 +542,7 @@ class DocumentRulesTest {
 
         assertThat(DocumentRules.check(
                         ActivationDocument.builder()
+                                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                                 .deactivated(ArtifactKind.MISSION_TYPE, List.of("software-dev"))
                                 .build(),
                         closure,
@@ -507,6 +550,7 @@ class DocumentRulesTest {
                 .hasValueSatisfying(refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ARTIFACT_REQUIRED));
         assertThat(DocumentRules.check(
                         ActivationDocument.builder()
+                                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                                 .deactivated(ArtifactKind.MISSION_TYPE, List.of("research"))
                                 .build(),
                         closure,
@@ -514,6 +558,7 @@ class DocumentRulesTest {
                 .hasValueSatisfying(refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ARTIFACT_LOCKED));
         assertThat(DocumentRules.check(
                         ActivationDocument.builder()
+                                .packs(List.of(PackRef.of(new PackIdentifier("built-in"))))
                                 .deactivated(ArtifactKind.MISSION_TYPE, List.of("free"))
                                 .build(),
                         closure,

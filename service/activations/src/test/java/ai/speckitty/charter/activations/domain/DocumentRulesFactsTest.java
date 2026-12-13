@@ -4,6 +4,7 @@ import static ai.speckitty.charter.activations.domain.ClosureSnapshots.snapshot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import java.util.List;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.Test;
  */
 class DocumentRulesFactsTest {
 
+    private static final List<PackRef> FOUNDATION = List.of(PackRef.of(new PackIdentifier("foundation")));
+
     private static final InForceFacts NO_OVERRIDES = query -> InForceAnswer.empty();
 
     private static final ClosureSnapshot CLOSURE = snapshot()
@@ -29,6 +32,7 @@ class DocumentRulesFactsTest {
     void aBareFacetIsStoredQualifiedAndTheRevisionCoversIt() {
         ActivationDocument.Built built = DocumentRules.normalize(
                 ActivationDocument.builder()
+                        .packs(FOUNDATION)
                         .fact("medium", List.of("source-code", "human-facing-text"))
                         .build(),
                 CLOSURE);
@@ -39,13 +43,18 @@ class DocumentRulesFactsTest {
                 .contains(
                         "\"environment\":{\"facts\":[{\"facet\":\"foundation::medium\",\"values\":[\"human-facing-text\",\"source-code\"]}]}");
         assertThat(built.document().revision())
-                .isNotEqualTo(ActivationDocument.builder().build().document().revision());
+                .isNotEqualTo(ActivationDocument.builder()
+                        .packs(FOUNDATION)
+                        .build()
+                        .document()
+                        .revision());
     }
 
     @Test
     void aFactTheClosureCannotResolveIsRefusedAtItsPointer() {
         ActivationDocument.Built built = DocumentRules.normalize(
                 ActivationDocument.builder()
+                        .packs(FOUNDATION)
                         .fact("medium", List.of("pdf"))
                         .fact("tone", List.of("formal"))
                         .build(),
@@ -64,6 +73,7 @@ class DocumentRulesFactsTest {
     @Test
     void aStaleStoredFactNeverRefusesAWriteThatKeepsIt() {
         ActivationDocument stored = ActivationDocument.builder()
+                .packs(FOUNDATION)
                 .fact("gone::facet", List.of("x"))
                 .build()
                 .document();

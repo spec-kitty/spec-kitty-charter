@@ -6,6 +6,7 @@ import static ai.speckitty.charter.kernel.domain.ArtifactKind.ANTI_PATTERN;
 import static ai.speckitty.charter.kernel.domain.ArtifactKind.STYLEGUIDE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -25,8 +26,10 @@ class RejectsIsNotCascadedTest {
 
     private static final ArtifactRef CLEVER = ref("anti_pattern:clever-over-direct");
 
-    private static final ActivationDocument EMPTY =
-            ActivationDocument.builder().build().document();
+    private static final ActivationDocument EMPTY = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+            .build()
+            .document();
 
     @Test
     void theCascadeRelationsLeaveRejectsOut() {

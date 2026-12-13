@@ -53,6 +53,7 @@ class StaleIdsTest {
     @Test
     void anAllowListTheDropEmptiesIsLeftOutAsNoneOfTheKind() {
         ActivationDocument stored = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(DIRECTIVE, List.of("GONE"))
                 .build()
                 .document();
@@ -61,12 +62,16 @@ class StaleIdsTest {
 
         assertThat(dropped.document().selected(DIRECTIVE)).isEmpty();
         assertThat(dropped.document())
-                .isEqualTo(ActivationDocument.builder().build().document());
+                .isEqualTo(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                        .build()
+                        .document());
     }
 
     @Test
     void aDocumentTheClosureStillDeclaresIsLeftAsItIs() {
         ActivationDocument stored = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(MISSION_TYPE, List.of("research"))
                 .selected(DIRECTIVE, List.of("D"))
                 .deactivated(TACTIC, List.of("t"))
@@ -102,7 +107,7 @@ class StaleIdsTest {
         assertThat(dropped.dropped()).isEmpty();
         assertThat(dropped.document().packs())
                 .as("the pack stays, at the version the service holds; the other entries are as stored")
-                .contains(List.of(
+                .isEqualTo(List.of(
                         PackRef.of(new PackIdentifier("main")),
                         PackRef.pinned(new PackIdentifier("org"), "2.0.0"),
                         PackRef.of(new PackIdentifier("team"))));

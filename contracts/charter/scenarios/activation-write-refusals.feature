@@ -143,26 +143,26 @@ Feature: The activation writes answer each refusal they declare
     body is accepted once it is sent as JSON.
     When I send PUT "/activations/a-2" as "text/plain" with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "main"}]}
       """
     Then the response status is 415
     And the problem has no code
     When I send PUT "/activations/a-2" as "application/json" with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "main"}]}
       """
     Then the response status is 201
 
   Scenario: createActivation with a body that is not JSON is 415, and as JSON it is created
     When I send POST "/activations" as "text/plain" with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "main"}]}
       """
     Then the response status is 415
     And the problem has no code
     When I send POST "/activations" as "application/json" with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "main"}]}
       """
     Then the response status is 201
 

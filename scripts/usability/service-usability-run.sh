@@ -667,10 +667,25 @@ check_p95() { # id ms what
     hop_ok "$1" "NFR-003: p95 of $READS $3 profile reads is $2 ms (limit $P95_LIMIT_MS ms)"
 }
 
-make_document() { python3 -I "$HERE/charter-to-activation.py" --profile "$PROFILE" "$@" >"$WORK/activation.json"; }
+PACK_ARGS=()
+make_document() { python3 -I "$HERE/charter-to-activation.py" --profile "$PROFILE" "${PACK_ARGS[@]}" "$@" >"$WORK/activation.json"; }
+
+# An activation names its root packs (ruling B3-4, #704): the run names every pack the offering serves, read through
+# the root's offering link, in the offering's merge order.
+offering_packs() {
+    local href
+    href=$(jq -r '._links.offering.href // empty' "$WORK/root.json")
+    [[ -n $href ]] || { hop_fail A2 "the API root links no offering"; return 1; }
+    http_href GET "$href"
+    [[ $STATUS == 200 ]] || { hop_fail A2 "GET $href -> $STATUS $(problem)"; return 1; }
+    local id
+    while IFS= read -r id; do PACK_ARGS+=(--pack "$id"); done < <(jq -r '.packs[].packId' "$BODY")
+    [[ ${#PACK_ARGS[@]} -gt 0 ]] || { hop_fail A2 "the offering serves no pack"; return 1; }
+}
 
 create_activation() { # href: POST the document, applying the one workaround a 422 allows
     local href=$1 drops=() v kind id idx
+    offering_packs || return 1
     make_document || { hop_fail A2 "charter-to-activation.py failed"; return 1; }
     http_href POST "$href" "$WORK/activation.json"
     if [[ $STATUS == 422 && $(jq -r .code "$BODY") == activation_invalid ]]; then

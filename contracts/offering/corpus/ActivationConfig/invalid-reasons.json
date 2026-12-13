@@ -63,7 +63,10 @@
   "21-pack-id-sixty-four-characters.json": [
     { "keyword": "maxLength", "at": "/packs/0/packId" }
   ],
-  "22-languages-left-out.json": [
+  "22-no-packs.json": [
+    { "keyword": "required", "at": "", "member": "packs" }
+  ],
+  "23-languages-left-out.json": [
     { "keyword": "additionalProperties", "at": "", "member": "languages" }
   ]
 }

@@ -341,7 +341,13 @@ Feature: A step enhancement is held, registers, and is selectable like any other
         relation: enhances
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    And the field at "/refusedClosures" holds exactly 0 items
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "enhancer"}, {"packId": "rival"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_sibling_conflict"
     And the field at "/detail" contains "step_enhancement:spdd-plan"
 

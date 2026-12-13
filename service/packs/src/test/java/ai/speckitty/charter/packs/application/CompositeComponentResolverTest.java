@@ -127,7 +127,7 @@ class CompositeComponentResolverTest {
                                     }
                                 },
                                 fixedDigest())
-                        .composed());
+                        .composed(List.of(PACK, PACK_B)));
     }
 
     /** The descriptors of the two-pack compose: {@code pack-a} is alpha, {@code pack-b} is bravo. */

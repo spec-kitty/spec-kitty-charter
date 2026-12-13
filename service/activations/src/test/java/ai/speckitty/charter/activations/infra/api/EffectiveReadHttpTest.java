@@ -208,7 +208,7 @@ class EffectiveReadHttpTest {
         MockHttpServletResponse answer = send(put(BASE)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("If-Match", stale)
-                .content("{\"schemaVersion\": 2}"));
+                .content("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}]}"));
 
         assertThat(answer.getStatus()).isEqualTo(412);
     }

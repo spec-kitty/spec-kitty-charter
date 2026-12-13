@@ -7,6 +7,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.packs.application.ActivationImpact;
 import ai.speckitty.charter.packs.application.ClosureView;
 import ai.speckitty.charter.packs.domain.InForceRequest;
@@ -28,7 +29,7 @@ import org.springframework.stereotype.Component;
  * ({@code HexagonalArchitectureTest} pins it).
  *
  * <p>{@link #activationRoots()} is the id and the {@code packs} list of every stored activation that reads, as the pack
- * ids it names in the order written, or empty for an activation that lists none, which roots at every configured pack.
+ * ids it names in the order written; an activation names its root packs (ruling B3-4, #704).
  * {@link #activationsAffected} is the affected-activations notice (FR-027, B4): given the closures a registration
  * composed, before and after, it asks the in-force resolution of each activation whose closure holds the pack, over both
  * closures, and names the activations whose effective set differs: the artifacts in force, or the version in force of one
@@ -153,11 +154,10 @@ public class ActivationImpactAdapter implements ActivationImpact {
         }
     }
 
-    private static Optional<List<String>> rootsOf(StoredActivation activation) {
-        return activation
-                .document()
-                .packs()
-                .map(packs -> packs.stream().map(pack -> pack.packId().value()).toList());
+    private static List<String> rootsOf(StoredActivation activation) {
+        return activation.document().packIds().stream()
+                .map(PackIdentifier::value)
+                .toList();
     }
 
     private List<StoredActivation> stored() {

@@ -1372,7 +1372,7 @@ class ArtifactRemovalServiceTest {
                         .directive("SHARED_ONE", "Mine")
                         .directive("EXTRA", "x"));
         rig.install("sib-b", Packs.of(SIBLING_B, "sib-b", "1.0.0", "org").directive("SHARED_ONE", "Yours"));
-        rig.activations.add(Optional.of(List.of("sib-a", "sib-b")));
+        rig.activations.add(List.of("sib-a", "sib-b"));
         Removals removals = new Removals(rig);
         Map<String, String> before = removals.filesOf("sib-a");
 
@@ -1398,7 +1398,7 @@ class ArtifactRemovalServiceTest {
         rig.install("target", Packs.of(SIBLING_C, "target", "1.0.0", "org").directive("EXTRA", "x"));
         rig.install("sib-a", Packs.of(SIBLING_A, "sib-a", "1.0.0", "org").directive("SHARED_ONE", "Mine"));
         rig.install("sib-b", Packs.of(SIBLING_B, "sib-b", "1.0.0", "org").directive("SHARED_ONE", "Yours"));
-        rig.activations.add(Optional.of(List.of("sib-a", "sib-b")));
+        rig.activations.add(List.of("sib-a", "sib-b"));
         Removals removals = new Removals(rig);
 
         removals.remove("target", "directive", "EXTRA");

@@ -42,6 +42,7 @@ class ActivationChangeMapperTest {
     @Test
     void everyMemberIsMappedAndTheListsAreSorted() {
         ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D"))
                 .build()
                 .document();
@@ -84,7 +85,10 @@ class ActivationChangeMapperTest {
 
     @Test
     void droppedIsMappedWhenTheWriteDroppedAStaleIdAndLeftOutOtherwiseAndDroppedPinsIsAlwaysThere() {
-        ActivationDocument after = ActivationDocument.builder().build().document();
+        ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), after);
         ActivationChange change = new ActivationChange(after, List.of(), List.of(), SkippedReport.empty());
 
@@ -115,7 +119,10 @@ class ActivationChangeMapperTest {
 
     @Test
     void aNoOpAnswersTheStoredRevisionWithEmptyLists() {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), document);
 
         ai.speckitty.charter.api.model.ActivationChange answer = mapper.toChange(
@@ -129,7 +136,10 @@ class ActivationChangeMapperTest {
 
     @Test
     void warningsAreMappedSortedByArtifactAndAlwaysPresent() {
-        ActivationDocument after = ActivationDocument.builder().build().document();
+        ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), after);
         ActivationChange none = new ActivationChange(after, List.of(), List.of(), SkippedReport.empty());
         ActivationChange some = new ActivationChange(
