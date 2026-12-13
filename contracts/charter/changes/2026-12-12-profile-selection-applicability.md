@@ -7,8 +7,9 @@
     used, is removed. An `env` statement the closure cannot resolve is 422
     `validation_failed` with its `environment_*` violation, before the conflicts.
   - **Selection:** each candidate is marked in the environment the activation establishes and the request states,
-    on its own conditions (`applicability`): an inapplicable profile is never selected, an applicable one is preferred
-    to an undetermined one, and today's order applies within each group. Through a pin, the pinned profile and its
+    as the effective reads mark it (its own `applicability`, and a conditional overrider's, below): an inapplicable
+    profile is never selected, an applicable one is preferred to an undetermined one, and today's order applies within
+    each group. Through a pin, the pinned profile and its
     specializations are ranked alike. A pin to a profile in force is the adopter's established allocation, so it is
     never dropped and never passed over for another profile or the fallback; and an inapplicable profile is never
     presented as a suitable allocation (the Architect's ruling): when the pinned profile and every specialization that takes

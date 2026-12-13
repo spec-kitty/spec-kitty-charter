@@ -24,9 +24,10 @@ import java.util.stream.Collectors;
  *       specializations; when the pinned profile is human-performed, only human-performed candidates (#707, #713);
  *   <li>role fit: a candidate that takes the role, as primary or alt-role;
  *   <li>applicability (I-1 §3.1, A2): a candidate inapplicable in the asked environment is never selected, and an
- *       applicable one is preferred to an undetermined one, each judged on its own conditions: the undetermined ones
- *       remain only when no applicable one does. Through a pin, the pinned profile and its specializations are
- *       ranked alike. When the pinned profile took the role and every candidate that took it is inapplicable, the answer is
+ *       applicable one is preferred to an undetermined one, each marked as the effective reads mark it: the
+ *       undetermined ones remain only when no applicable one does. Through a pin, the pinned profile and its
+ *       specializations are ranked alike. When the pinned profile took the role and every candidate that took it is
+ *       inapplicable, the answer is
  *       {@link SelectionAnswer.PinUnsuitable}: the pin is the adopter's established allocation, so it is kept as the
  *       constraint, never answered as a suitable pick and never passed over for another profile or the fallback (the
  *       Architect's ruling on #747, I-1 §3.1; ADR-0078 decision 4). A pin to a profile out of force behaves as
