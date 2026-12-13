@@ -10,6 +10,7 @@
 #   3. the review guidance an actor weighs before choosing corroboration;
 #   4. an allowance left unspecified beside one declared none;
 #   5. two independently published offerings that relate one item to the other.
+# Needs Open-Packs 66495ea0 or later: scenario 1 expects the test-first tactics conditioned on medium (#400).
 # Requires curl, jq and Java. It prints what Charter served and checks the behaviour the report relies on. It is
 # not a suite: it exits 0 only when every check holds.
 # The report is docs/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13.md.
@@ -25,7 +26,7 @@ while [[ $# -gt 0 ]]; do
         --jar) JAR=${2:?--jar needs a path}; shift 2 ;;
         --open-packs) OPEN_PACKS=${2:?--open-packs needs a path}; shift 2 ;;
         --keep) KEEP=1; shift ;;
-        -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -118,8 +119,9 @@ D047=$(get "/activations/$A/artifacts/directive/DIRECTIVE_047")
 check "DIRECTIVE_047 (audience-oriented writing) is applicable" "$(jq '.applicability.outcome == "applicable"' <<<"$D047")"
 for tactic in acceptance-test-first tdd-red-green-refactor; do
     T=$(get "/activations/$A/artifacts/tactic/$tactic")
-    check "tactic $tactic carries no condition, so it is served unconditioned on prose" \
-        "$(jq '.state == "active" and (has("applicability") | not)' <<<"$T")"
+    check "tactic $tactic stays adopted and is inapplicable to prose on medium (Open-Packs #400)" \
+        "$(jq '.state == "active" and .applicability.outcome == "inapplicable"
+              and .applicability.failed[0].facet == "foundation::medium"' <<<"$T")"
 done
 B=$(activate '{"schemaVersion":2,"packs":[{"packId":"foundation"}],"selected":{"directive":["DIRECTIVE_034"]}}')
 check "with no medium stated, DIRECTIVE_034 is undetermined, not applicable" \

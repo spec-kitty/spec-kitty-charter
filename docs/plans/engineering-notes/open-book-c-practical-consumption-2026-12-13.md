@@ -24,7 +24,8 @@ Five small scenarios read through the service on 2026-12-13 against real Open-Pa
 `bab05cd2`) and charter main `c3a6019f`. Four test fixtures, not Open-Packs content, supply what real content does not
 hold: a pin with a conditional overrider of it, and two independently published offerings.
 
-- Reproduce: `scripts/usability/open-book-c/run.sh --open-packs <checkout>` (every check holds on main). The fixtures
+- Reproduce: `scripts/usability/open-book-c/run.sh --open-packs <checkout>` (every check holds on main, with
+  Open-Packs `66495ea0` or later; see scenario 1's counterexample for why an older checkout fails). The fixtures
   are beside it, in `scripts/usability/open-book-c/fixtures/`. Claims below that the script checks are marked
   *(checked)*; the rest it prints, or they come from reading the content.
 - Not a suite and not in CI: it records what the current build serves, so a change in behaviour shows up as a failed
@@ -89,6 +90,9 @@ served as unconditioned, with `applicability: null` *(checked)*.
 - `tdd-red-green-refactor`'s purpose cites neither; the limit appears only in a later step.
 - No mark carries the limit for either. This is a content question for Open-Packs: condition them on medium, or
   accept that their text carries the limit.
+- **Acted on:** Open-Packs #400 (`66495ea0`) conditions `acceptance-test-first` on medium `source-code |
+  machine-output`, as `DIRECTIVE_034` is, and `tdd-red-green-refactor` on `source-code`. Against it, both stay
+  adopted and are marked `inapplicable` on prose, deciding on `foundation::medium` *(checked)*.
 
 ## 2. A source-code undertaking meets a pin and a conditional replacement
 
@@ -263,7 +267,7 @@ This is to be confirmed on main once #760 lands.
 
 | # | Representable | Operational | Useful without guessing |
 | --- | --- | --- | --- |
-| 1 | yes | yes | yes, from the body text; two test-first tactics are unconditioned |
+| 1 | yes | yes | yes, from the body text; the two test-first tactics are marked since Open-Packs #400 |
 | 2 | yes | yes (selection, list); the single-profile read needs #760 | yes |
 | 3 | yes, as prose | guidance served; no computed level, by design | yes, assembled from three items; a session-separation tension with the charter |
 | 4 | yes | yes | yes; `none_declared` untested on real content; shadowing unannounced |
