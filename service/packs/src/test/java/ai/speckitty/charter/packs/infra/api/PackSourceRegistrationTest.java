@@ -236,7 +236,10 @@ class PackSourceRegistrationTest {
 
         send(git("refs/heads/main", null))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("pack_source_unavailable"));
+                .andExpect(jsonPath("$.code").value("pack_source_unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("The git source is switched off: set charter.pack-sources.git.enabled=true"
+                                + " (env CHARTER_PACKSOURCES_GIT_ENABLED=true)."));
     }
 
     @Test
@@ -245,7 +248,10 @@ class PackSourceRegistrationTest {
 
         send(BODY)
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("pack_source_unavailable"));
+                .andExpect(jsonPath("$.code").value("pack_source_unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("Registration is switched off: set charter.registration.enabled=true"
+                                + " (env CHARTER_REGISTRATION_ENABLED=true)."));
 
         assertThat(jobs.retained()).isZero();
     }
@@ -256,7 +262,10 @@ class PackSourceRegistrationTest {
 
         send(BODY)
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("pack_source_unavailable"));
+                .andExpect(jsonPath("$.code").value("pack_source_unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("The https_archive source is switched off: set charter.pack-sources.https.enabled=true"
+                                + " (env CHARTER_PACKSOURCES_HTTPS_ENABLED=true)."));
 
         assertThat(jobs.retained()).isZero();
         assertThat(fetched).isEmpty();

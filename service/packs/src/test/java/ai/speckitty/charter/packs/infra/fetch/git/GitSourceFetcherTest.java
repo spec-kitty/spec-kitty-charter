@@ -689,9 +689,12 @@ class GitSourceFetcherTest {
 
         assertThat(unavailable.available()).isFalse();
         assertThatThrownBy(() -> unavailable.fetch(request(URL, REF, null), directory))
-                .isInstanceOfSatisfying(
-                        CharterRefusal.class,
-                        refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE));
+                .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
+                    assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE);
+                    assertThat(refusal.getMessage())
+                            .isEqualTo(unavailable.unavailableReason())
+                            .contains("git is 2.43.0, older than the 2.50.1");
+                });
         assertThat(old.calls()).hasSize(1);
     }
 }

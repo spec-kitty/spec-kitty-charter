@@ -219,6 +219,35 @@ class GitVersionCheckTest {
                 .contains("2.50.1");
     }
 
+    /** A git older than the floor: the refusal says the version found, the floor and how to fix it, not the path. */
+    @Test
+    void theRefusalOfAnOldGitNamesItsVersionTheFloorAndTheFix() {
+        GitShim shim = GitShim.in(temp).version("git version 2.39.5\n");
+
+        GitVersionCheck found = GitVersionCheck.resolve(shim.executable(), null);
+
+        assertThat(found.refusalDetail())
+                .isEqualTo("The git source is not available: the service's git is 2.39.5, older than the 2.50.1 the"
+                        + " source requires. Install git 2.50.1 or later on the service's PATH, or name its absolute"
+                        + " path with charter.pack-sources.git.executable (env CHARTER_PACKSOURCES_GIT_EXECUTABLE),"
+                        + " and restart the service.")
+                .doesNotContain(shim.executable().toString());
+    }
+
+    @Test
+    void theRefusalWithoutAGitSaysNoneWasFound() {
+        assertThat(GitVersionCheck.resolve(null, temp.toString()).refusalDetail())
+                .startsWith("The git source is not available: the service found no executable git. Install git 2.50.1")
+                .contains("charter.pack-sources.git.executable (env CHARTER_PACKSOURCES_GIT_EXECUTABLE)");
+    }
+
+    @Test
+    void theRefusalOfAGitThatSaysNoVersionSaysSo() {
+        assertThat(check("hello from nowhere\n").refusalDetail())
+                .startsWith("The git source is not available: the service's git did not answer --version with a"
+                        + " version.");
+    }
+
     private Path script(String name, String text) throws IOException {
         Path file = temp.resolve(name);
         Files.writeString(file, text, StandardCharsets.UTF_8);

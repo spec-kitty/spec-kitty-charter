@@ -118,9 +118,13 @@ class PackSourceWiringTest {
         PackSourceRequest git = new PackSourceRequest(
                 PackSourceKind.GIT, "https://git.example.org/a.git", "refs/tags/v1", null, null, null);
         assertThatThrownBy(() -> stagers.stagerFor(git, "acme"))
-                .isInstanceOfSatisfying(
-                        CharterRefusal.class,
-                        refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE));
+                .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
+                    assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE);
+                    assertThat(refusal.getMessage())
+                            .startsWith("The git source is not available: the service's git is 2.43.0, older"
+                                    + " than the 2.50.1 the source requires.")
+                            .contains("CHARTER_PACKSOURCES_GIT_EXECUTABLE");
+                });
         PackSourceRequest filesystem =
                 new PackSourceRequest(PackSourceKind.FILESYSTEM, null, null, null, null, "packs/acme");
         assertThat(stagers.stagerFor(filesystem, "acme")).isNotNull();
@@ -132,6 +136,8 @@ class PackSourceWiringTest {
 
         assertThat(stagers.fetcherFor(PackSourceKind.GIT)).isEmpty();
         assertThat(stagers.fetcherFor(PackSourceKind.HTTPS_ARCHIVE)).isPresent();
+        assertThat(stagers.unavailableReason(PackSourceKind.GIT))
+                .startsWith("The git source is not available: the service found no executable git.");
     }
 
     @Test

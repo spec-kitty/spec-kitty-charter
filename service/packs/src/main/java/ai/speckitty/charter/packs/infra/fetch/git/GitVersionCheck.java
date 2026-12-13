@@ -14,12 +14,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Whether the host has a git the source may use (NFR-011, C-008): the binary is resolved once, from
- * {@code charter.pack-sources.git.executable} or the {@code PATH}, and asked {@code --version}. Below 2.50.1, without a
- * binary, or with one that does not answer with a version, the git source is off and answers
- * {@code 503 pack_source_unavailable}; nothing else changes, and the other kinds of source keep working.
- *
- * <p>The binary is started with an argument list that is fixed and an environment built from empty ({@link
- * GitEnvironment}), under a deadline, and only {@code --version} is asked of it.
+ * {@code charter.pack-sources.git.executable} or the {@code PATH}, and asked {@code --version}. Below
+ * {@link #MINIMUM_VERSION}, without a binary, or with one that does not answer with a version, the git source is off
+ * and answers {@code 503 pack_source_unavailable}, whose detail says which of the three it is and what to do
+ * ({@link #refusalDetail()}); nothing else changes, and the other kinds of source keep working.
  */
 public final class GitVersionCheck {
 
@@ -30,6 +28,7 @@ public final class GitVersionCheck {
     private static final long ASK_SECONDS = 10;
     private static final int MAX_ANSWER_BYTES = 4096;
     private static final String PROPERTY = "charter.pack-sources.git.executable";
+    private static final String ENV = "CHARTER_PACKSOURCES_GIT_EXECUTABLE";
     private static final String HOME_PREFIX = "charter-git-version-";
 
     /** What the check found. */
@@ -230,6 +229,27 @@ public final class GitVersionCheck {
      */
     public Optional<GitVersion> version() {
         return Optional.ofNullable(version);
+    }
+
+    /**
+     * The detail of the {@code 503 pack_source_unavailable} a git source answers when the source is off (J11): why
+     * (no git, a git older than the floor, or one that does not say its version) and what an operator does. It names
+     * the version found, never the path of the binary.
+     *
+     * @return the detail; for an enabled source, that the source is available
+     */
+    public String refusalDetail() {
+        String fix = " Install git " + minimum + " or later on the service's PATH, or name its absolute path with "
+                + PROPERTY + " (env " + ENV + "), and restart the service.";
+        return switch (status) {
+            case ENABLED -> "The git source is available.";
+            case MISSING -> "The git source is not available: the service found no executable git." + fix;
+            case TOO_OLD ->
+                "The git source is not available: the service's git is " + version + ", older than the " + minimum
+                        + " the source requires." + fix;
+            case UNREADABLE ->
+                "The git source is not available: the service's git did not answer --version with a version." + fix;
+        };
     }
 
     /**
