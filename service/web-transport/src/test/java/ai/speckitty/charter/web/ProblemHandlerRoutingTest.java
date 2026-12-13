@@ -33,7 +33,23 @@ class ProblemHandlerRoutingTest {
         ProblemHandler handler = new ProblemHandler("/charter/");
 
         assertThat(detailOf(handler, "", "/charter/x")).isNull();
-        assertThat(detailOf(handler, "", "/charter")).isNull();
+    }
+
+    /** J11: the base path without its slash is a 308 to the root, within the context path, with no body. */
+    @Test
+    void theBasePathWithoutItsSlashRedirectsToTheRoot() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/ctx/charter");
+        request.setContextPath("/ctx");
+
+        ResponseEntity<Object> answer = new ProblemHandler("/charter/")
+                .handleException(
+                        new NoHandlerFoundException("GET", "/ctx/charter", HttpHeaders.EMPTY),
+                        new ServletWebRequest(request));
+
+        assertThat(answer).isNotNull();
+        assertThat(answer.getStatusCode().value()).isEqualTo(308);
+        assertThat(answer.getHeaders().getFirst(HttpHeaders.LOCATION)).isEqualTo("/ctx/charter/");
+        assertThat(answer.getBody()).isNull();
     }
 
     @Test

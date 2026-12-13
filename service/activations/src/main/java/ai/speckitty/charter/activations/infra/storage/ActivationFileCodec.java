@@ -2,8 +2,10 @@ package ai.speckitty.charter.activations.infra.storage;
 
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Jcs;
 import ai.speckitty.charter.activations.domain.PackRef;
+import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -66,6 +68,23 @@ final class ActivationFileCodec {
      */
     static byte[] encode(ActivationDocument document) {
         return Jcs.canonical(document.toCanonicalTree());
+    }
+
+    /**
+     * The stored bytes as what is held under the id: {@link Held.Present} when they decode, {@link Held.Unreadable}
+     * with the read's fault when they do not (#738). A read throws that fault; a write without a precondition replaces
+     * the document.
+     *
+     * @param id the activation's id
+     * @param bytes the stored form
+     * @return what is held
+     */
+    static Held held(ActivationId id, byte[] bytes) {
+        try {
+            return new Held.Present(StoredActivation.of(id, decode(id, bytes)));
+        } catch (ActivationStorageException | CharterRefusal unreadable) {
+            return new Held.Unreadable(unreadable);
+        }
     }
 
     /**
@@ -138,15 +157,14 @@ final class ActivationFileCodec {
 
     /**
      * A stored document that still carries the retired {@code languages} (I-1, A1): no upgrade is made, since only
-     * First Light and test data hold one. Every read and write of the activation is refused, naming the replacement,
-     * until the stored file is rewritten, by hand or by the write path (a {@code PUT} decodes the stored file first, so
-     * it cannot be the rewrite).
+     * First Light and test data hold one. Every read of the activation is refused, naming the replacement, until a
+     * {@code PUT} without a precondition replaces it, or a {@code DELETE} removes it (#738).
      */
     private static CharterRefusal retiredLanguages(ActivationId id) {
         return CharterRefusal.withViolations(
                 RefusalCode.ACTIVATION_INVALID,
                 "The stored activation '" + id.value() + "' carries languages, which the document no longer has;"
-                        + " rewrite the stored file, stating its languages as environment.facts.",
+                        + " replace it with a PUT that states its languages as environment.facts, or delete it.",
                 List.of(new RefusalViolation(
                         "/" + LANGUAGES,
                         "removed_member",

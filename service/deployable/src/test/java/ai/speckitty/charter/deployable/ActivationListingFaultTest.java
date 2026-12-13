@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.packs.application.AuditLog;
@@ -83,6 +84,16 @@ class ActivationListingFaultTest {
                 @Override
                 public Optional<StoredActivation> find(ActivationId id) {
                     return Optional.empty();
+                }
+
+                @Override
+                public Held held(ActivationId id) {
+                    return new Held.Absent();
+                }
+
+                @Override
+                public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+                    throw new UnsupportedOperationException();
                 }
 
                 @Override
