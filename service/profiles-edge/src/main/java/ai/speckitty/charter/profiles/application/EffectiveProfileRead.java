@@ -6,6 +6,7 @@ import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -118,6 +119,9 @@ public record EffectiveProfileRead(
      *     artifact out of force that is reached only through a {@code suggests} edge of an artifact in force. The facts
      *     of a governance entry leave it empty: an entry says the words of its edge in {@link Entry#edge()}
      * @param enforcement a directive's enforcement as its holder authored it (I-1, D1); empty for any other kind
+     * @param applicability its mark in the read's environment (I-1, D1), the selection's own mark type: present only for
+     *     an artifact in force that writes conditions or that an overrider with conditions decides; a term's entry takes
+     *     its context's
      */
     public record Facts(
             Urn urn,
@@ -130,7 +134,8 @@ public record EffectiveProfileRead(
             List<Urn> satisfiedBy,
             List<Urn> conditionallyOverriddenBy,
             Optional<EdgeWords> suggestion,
-            Optional<String> enforcement) {
+            Optional<String> enforcement,
+            Optional<ConditionMark> applicability) {
 
         /**
          * Checks the fields.
@@ -146,6 +151,7 @@ public record EffectiveProfileRead(
          * @param conditionallyOverriddenBy its overriders with conditions in force
          * @param suggestion the suggesting edge's words
          * @param enforcement a directive's enforcement, as authored (I-1, D1)
+         * @param applicability its mark in the read's environment
          */
         public Facts {
             Objects.requireNonNull(urn, "urn");
@@ -159,6 +165,7 @@ public record EffectiveProfileRead(
                     List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
             Objects.requireNonNull(enforcement, "enforcement");
+            Objects.requireNonNull(applicability, "applicability");
         }
 
         /**
@@ -180,7 +187,8 @@ public record EffectiveProfileRead(
                     satisfiedBy,
                     conditionallyOverriddenBy,
                     suggestion,
-                    enforcement);
+                    enforcement,
+                    applicability);
         }
     }
 

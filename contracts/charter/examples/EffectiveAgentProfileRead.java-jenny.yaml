@@ -11,7 +11,10 @@ summary: 'java-jenny under the activation "project", read at depth=1 from the bu
   it is out of force and a requires target is not a suggestion; implementer-ivan is not listed either, because the activation
   does not select it (W1), so her lineage is empty and agentProfile, the effective profile, is her own body: no ancestor
   is in force to inherit from and no enhancer of her is in force. required is the member of the effective set (a preset requires the artifact or a pack locks it),
-  not the relation. self is this request, artifact the pack-scoped read of the stored profile in the winner''s pack, up the activation.'
+  not the relation. The read states no env and the activation establishes no fact, so java-jenny and boring-code-review,
+  which write conditions on language and activity, are undetermined with both facets open; the entries that write no
+  condition carry no mark, and the entry out of force carries none. self is this request, artifact the pack-scoped read
+  of the stored profile in the winner''s pack, up the activation.'
 value:
   activationId: project
   revision: sha256:3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
@@ -24,6 +27,23 @@ value:
   required: false
   policy: open
   reason: selected
+  applicability:
+    outcome: undetermined
+    failed: []
+    open:
+    - facet: built-in::activity
+      reason: unstated
+      values:
+      - analysis
+      - implementation
+      - review
+    - facet: built-in::language
+      reason: unstated
+      values:
+      - java
+      - python
+      - shell
+      - markdown
   agentProfile:
     profileId: java-jenny
     name: Java Jenny
@@ -111,6 +131,10 @@ value:
       mode: any_of
       values:
       - java
+    - facet: activity
+      mode: none_of
+      values:
+      - analysis
     directiveReferences:
     - code: DIRECTIVE_010
       name: Specification Fidelity Requirement
@@ -268,6 +292,23 @@ value:
     edge:
       reason: An implementer-role profile reaches the review styleguide when it answers a review.
       when: when answering review comments on the code it wrote
+    applicability:
+      outcome: undetermined
+      failed: []
+      open:
+      - facet: built-in::activity
+        reason: unstated
+        values:
+        - analysis
+        - implementation
+        - review
+      - facet: built-in::language
+        reason: unstated
+        values:
+        - java
+        - python
+        - shell
+        - markdown
     _links:
       effective-artifact:
         href: /api/v1/activations/project/artifacts/styleguide/boring-code-review

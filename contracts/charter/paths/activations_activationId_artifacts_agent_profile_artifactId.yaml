@@ -21,7 +21,7 @@ get:
     qualified with that pack, and one qualified with the answered profile's pack is bare. lineage lists
     the in-force ancestors, nearest first, each with its pack and depth, and is empty for a root. A profile that
     enhances another agent profile answers its own stored body, and _links.enhances is the read of the profile it
-    enhances under this activation. _links.self is this request, with depth when the request sent one;
+    enhances under this activation. _links.self is this request, with depth when the request sent one and the env it stated;
     _links.artifact is the pack-scoped read of the winner's pack, which answers the stored profile, before any enhancer
     is merged or any field inherited; and _links.up is the activation. The generic read getEffectiveArtifact never
     carries a body: this literal path is the read of the kind. Selection (selectAgentProfile) judges each candidate by
@@ -42,12 +42,14 @@ get:
     reported on the read. An entry that is listed links, for the kinds the generic artifact route serves,
     effective-artifact (its read under this activation) and artifact (the pack-scoped read of its winner).
 
-    This read judges no entry's applicability: it takes no env and sets no applicability mark on any governance entry.
-    An absent mark on a governance entry means not judged here, never applicable; a directive entry carries its
-    enforcement (its normative force as authored) and nothing else about where it pertains. The mark comes from the
-    entry's effective-artifact link, which takes env. An inapplicable binding directive stays part of established
-    governance without an obligation to fulfil it under inapplicable circumstances (I-1, D1); undetermined is not
-    applicable (D3).
+    The profile and every entry in force carry their applicability mark (I-1, D1), as getEffectiveArtifact marks an
+    item: in the environment the activation establishes and the request states (env), by the marking over the effective
+    set, so an overrider with conditions (L22) decides an entry as it decides the item. An entry's mark sits beside its
+    state and reason (adoption) and its enforcement (force), each its own fact: a required directive in the governance
+    that is inapplicable here is in force, required, and creates no obligation to fulfil it in these circumstances.
+    Inapplicability changes neither the adoption nor the force, and is no exemption. An entry that writes no condition
+    and that no overrider decides carries no mark and is applicable; an entry out of force carries none, as no item out
+    of force does; a term's entry carries its glossary context's. Undetermined is not applicable (D3).
 
     Where this read differs from the pack-scoped read of the same profile (getPackAgentProfile): a requires target of a
     kind that cannot be activated (a template or an asset) is listed there and is omitted here, because an activation
@@ -57,7 +59,9 @@ get:
 
     The order of the refusals: an unknown activation is a 404 activation_not_found; then an id that no pack of the
     activation's closure holds as an agent_profile is a 404 artifact_not_found, judged before any If-None-Match, so a
-    name no pack holds is a 404 whatever the header says. A pack of the closure that is no longer configured, a closure
+    name no pack holds is a 404 whatever the header says; then an env statement the closure cannot resolve is 422
+    validation_failed, with one environment_* violation per fact, as the effective reads refuse it, also before any
+    If-None-Match. A pack of the closure that is no longer configured, a closure
     that cannot compose or merge, and a winner whose pack cannot read it are 500, with their code
     (override_not_permitted for a layer override that the mutability level forbids, #639); so is an in-force enhancement
     of a profile of the chain that would drop part of the profile it enhances, content stored before the rule that
@@ -66,14 +70,15 @@ get:
     are one verified read against the source fingerprint, which the answer carries.
 
     ETag identifies the representation the request names: it changes with the activation's revision, with any pack of
-    the activation's closure, the packs of the profile's enhancers and ancestors among them, and with the profile and
-    the depth, and it does not change when a pack outside the closure changes. A matching If-None-Match is a 304 without a body, and a tag of another representation never matches
+    the activation's closure, the packs of the profile's enhancers and ancestors among them, and with the profile, the
+    depth and the resolved env, and it does not change when a pack outside the closure changes. A matching If-None-Match is a 304 without a body, and a tag of another representation never matches
     (RFC 9110 section 13.1.2).
   tags:
   - EffectiveAgentProfiles
   parameters:
   - $ref: ../parameters/IfNoneMatch.yaml
   - $ref: ../parameters/Depth.yaml
+  - $ref: ../parameters/EnvQuery.yaml
   responses:
     '200':
       description: The effective agent profile under the activation, with its lineage and its governance.
@@ -125,6 +130,8 @@ get:
                 status: 404
                 code: artifact_not_found
                 detail: No pack of the activation's closure holds the agent_profile nobody.
+    '422':
+      $ref: ../responses/EnvironmentInvalid.yaml
     '500':
       description: >-
         The configured packs cannot be read, do not compose or merge, or changed while the read was answered, as
