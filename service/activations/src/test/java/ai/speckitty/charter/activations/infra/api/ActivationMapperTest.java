@@ -12,6 +12,7 @@ import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationConfig;
 import ai.speckitty.charter.api.model.ActivationEnvironment;
+import ai.speckitty.charter.api.model.ActivationList;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
@@ -113,6 +114,25 @@ class ActivationMapperTest {
     }
 
     @Test
+    void theListLinksEachActivationAndItselfAndCarriesTheUnreadableIds() {
+        ActivationDocument document = ActivationDocument.builder().build().document();
+        StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), document);
+
+        ActivationList list =
+                mapper.toList(new ActivationService.Listed(List.of(stored), List.of(new ActivationId("broken"))));
+
+        assertThat(list.getItems()).singleElement().satisfies(entry -> {
+            assertThat(entry.getActivationId()).isEqualTo("a-1");
+            assertThat(entry.getRevision()).isEqualTo(document.revision().token());
+            assertThat(entry.getLinks()).containsOnlyKeys("self", "collection");
+            assertThat(entry.getLinks().get("self").getHref()).isEqualTo("/api/v1/activations/a-1");
+            assertThat(entry.getLinks().get("collection").getHref()).isEqualTo("/api/v1/activations");
+        });
+        assertThat(list.getUnreadable()).containsExactly("broken");
+        assertThat(list.getLinks().get("self").getHref()).isEqualTo("/api/v1/activations");
+    }
+
+    @Test
     void anActivationLinksItselfUnderTheBasePath() {
         ActivationDocument document = ActivationDocument.builder()
                 .packs(List.of(PackRef.of(new PackIdentifier("beta"))))
@@ -127,6 +147,7 @@ class ActivationMapperTest {
         assertThat(activation.getLinks())
                 .containsOnlyKeys(
                         "self",
+                        "collection",
                         "artifacts",
                         "offering",
                         "edit",

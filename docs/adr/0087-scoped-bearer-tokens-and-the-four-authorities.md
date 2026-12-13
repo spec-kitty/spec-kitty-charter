@@ -102,14 +102,14 @@ record is their home.
    decides which scopes a token holds from its configuration; no client asks for them. Rejected: D12's `oauth2` with
    `openIdConnect`, which commits to an issuer before ADR-0034 decision 5 is ruled, and needs an issuer or an exemption
    in the local profile.
-3. **Five scopes and the matrix** (B2-3). Over the 79 operations of the contract:
+3. **Five scopes and the matrix** (B2-3). Over the 80 operations of the contract:
 
    | Scope | Authority | Operations | Count |
    | --- | --- | --- | --- |
    | *(any valid token)* | A4 | `getApiRoot`, `getServiceInfo`, `getOpenApiDocument` | 3 |
    | `offering:read` | A4 | `getOffering`, `getKindTaxonomy` and every `GET` under `/packs/{packId}` | 23 |
    | `offering:publish` | A1 | `registerPackFromSource`, `registerPackFromArchive` (a `dryRun` included), `getPackRegistration`, `deletePack`, the eight per-artifact writes, `deletePackArtifact`, `putPackRelationship`, `deletePackRelationship` | 15 |
-   | `activation:read` | A4 | `getActivation` and every `GET` under `/activations/{activationId}` | 30 |
+   | `activation:read` | A4 | `listActivations`, `getActivation` and every `GET` under `/activations/{activationId}` | 31 |
    | `activation:compose` | A2 | `createActivation`, `replaceActivation`, `deleteActivation` | 3 |
    | `activation:modify` | A3 | `selectActivationArtifact`, `unselectActivationArtifact`, `deactivateActivationArtifact`, `reactivateActivationArtifact`, `applyActivationPreset` | 5 |
 

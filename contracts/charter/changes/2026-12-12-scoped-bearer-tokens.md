@@ -5,7 +5,7 @@
   requirement on it: no scope for `getApiRoot`, `getServiceInfo` and `getOpenApiDocument` (any valid token), otherwise
   one of five role-name scopes: `offering:read` (23 operations: the offering and every pack read), `offering:publish`
   (15: the registrations, a dry run included, `getPackRegistration`, `deletePack`, the per-artifact writes,
-  `deletePackArtifact` and the relationship writes), `activation:read` (30: every activation read),
+  `deletePackArtifact` and the relationship writes), `activation:read` (31: every activation read, the list of activations included),
   `activation:compose` (3: `createActivation`, `replaceActivation`, `deleteActivation`) and `activation:modify` (5: the
   select, unselect, deactivate and reactivate writes and `applyActivationPreset`). A token that does not hold the
   operation's scope is refused **403** with the new `CharterRefusalCode` **`scope_missing`** and
