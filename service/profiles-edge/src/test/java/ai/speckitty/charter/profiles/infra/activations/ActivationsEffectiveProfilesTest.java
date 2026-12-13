@@ -37,6 +37,7 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.profiles.application.EdgeWords;
 import ai.speckitty.charter.profiles.application.EffectiveProfileRead;
 import ai.speckitty.charter.profiles.application.EffectiveProfiles;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -365,7 +366,7 @@ class ActivationsEffectiveProfilesTest {
         assertThat(lens.getValue()).isEqualTo(EnvironmentLens.of(List.of("activity:analysis"), Set.of()));
         EffectiveProfileRead read = ((EffectiveProfiles.Outcome.Found) outcome).read();
         assertThat(read.winner().applicability()).hasValueSatisfying(mark -> {
-            assertThat(mark.outcome()).isEqualTo("undetermined");
+            assertThat(mark.outcome()).isEqualTo(Applicable.UNDETERMINED);
             assertThat(mark.open())
                     .singleElement()
                     .satisfies(open -> assertThat(open.reason()).isEqualTo("unstated"));
@@ -377,7 +378,7 @@ class ActivationsEffectiveProfilesTest {
                 .orElseThrow();
         assertThat(gate.state()).as("the mark changes no adoption").isEqualTo("active");
         assertThat(gate.applicability()).hasValueSatisfying(mark -> {
-            assertThat(mark.outcome()).isEqualTo("inapplicable");
+            assertThat(mark.outcome()).isEqualTo(Applicable.INAPPLICABLE);
             assertThat(mark.failed()).singleElement().satisfies(failed -> {
                 assertThat(failed.facet()).isEqualTo("built-in::activity");
                 assertThat(failed.mode()).isEqualTo("any_of");

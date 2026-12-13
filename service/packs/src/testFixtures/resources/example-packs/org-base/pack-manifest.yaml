@@ -1,6 +1,6 @@
 # The org-base pack's generated manifest (ADR-0042, #110): its constituents and presets, each with its content hash.
 schema_version: '1.0'
-manifest_hash: 7a61952f6988f71738d303d2c501f9c209694e01fab1e25925eababf19fa2f75
+manifest_hash: 34ea8ea4fcb75dcb59084a87b9b7c52b7fdf97a47866747001cf690de242fcb3
 constituents:
 - kind: agent_profile
   id: human-operator
@@ -13,7 +13,7 @@ constituents:
 - kind: agent_profile
   id: reviewer-renata-org
   path: agent_profiles/reviewer-renata-org.agent.yaml
-  content_hash: dd15d794ade18eb51ed4f9aa0442fe13e99a1f9fa498f9df446a727cf55b0c56
+  content_hash: fc183e7a4c312ebfe237d55c83d43aeba96b8e8dd4a6c442021363d497f2020e
 - kind: agent_profile
   id: reviewer-rita
   path: agent_profiles/reviewer-rita.agent.yaml

@@ -6,6 +6,7 @@ import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -118,8 +119,9 @@ public record EffectiveProfileRead(
      *     artifact out of force that is reached only through a {@code suggests} edge of an artifact in force. The facts
      *     of a governance entry leave it empty: an entry says the words of its edge in {@link Entry#edge()}
      * @param enforcement a directive's enforcement as its holder authored it (I-1, D1); empty for any other kind
-     * @param applicability its mark in the read's environment (I-1, D1): present only for an artifact in force that
-     *     writes conditions or that an overrider with conditions decides; a term's entry takes its context's
+     * @param applicability its mark in the read's environment (I-1, D1), the selection's own mark type: present only for
+     *     an artifact in force that writes conditions or that an overrider with conditions decides; a term's entry takes
+     *     its context's
      */
     public record Facts(
             Urn urn,
@@ -133,7 +135,7 @@ public record EffectiveProfileRead(
             List<Urn> conditionallyOverriddenBy,
             Optional<EdgeWords> suggestion,
             Optional<String> enforcement,
-            Optional<Mark> applicability) {
+            Optional<ConditionMark> applicability) {
 
         /**
          * Checks the fields.
@@ -187,115 +189,6 @@ public record EffectiveProfileRead(
                     suggestion,
                     enforcement,
                     applicability);
-        }
-    }
-
-    /**
-     * Whether an artifact in force applies in the read's environment (I-1, D1, D3), as the effective reads mark an item,
-     * in the contract's spelling: a mark, never a change of what is in force, of its adoption or of its enforcement.
-     *
-     * @param outcome {@code applicable}, {@code inapplicable} or {@code undetermined}
-     * @param failed the conditions the stated environment fails, by facet
-     * @param open the conditions it leaves open, by facet
-     * @param replacedBy the overrider with conditions that applies and so replaces the artifact here (L22)
-     * @param replacementUndetermined the overrider with conditions whose own mark is undetermined here (L22)
-     */
-    public record Mark(
-            String outcome,
-            List<Failed> failed,
-            List<Open> open,
-            Optional<Overrider> replacedBy,
-            Optional<PendingReplacement> replacementUndetermined) {
-
-        /**
-         * Checks and copies the fields.
-         *
-         * @param outcome the outcome
-         * @param failed the failed conditions
-         * @param open the open conditions
-         * @param replacedBy the replacing overrider
-         * @param replacementUndetermined the undetermined overrider
-         */
-        public Mark {
-            Objects.requireNonNull(outcome, "outcome");
-            failed = List.copyOf(failed);
-            open = List.copyOf(open);
-            Objects.requireNonNull(replacedBy, "replacedBy");
-            Objects.requireNonNull(replacementUndetermined, "replacementUndetermined");
-        }
-
-        /**
-         * A condition the stated environment fails.
-         *
-         * @param facet the facet, qualified
-         * @param mode {@code any_of} or {@code none_of}
-         * @param expected the condition's values
-         * @param stated the values stated
-         * @param origin where the deciding fact comes from: {@code established} or {@code request}
-         */
-        public record Failed(String facet, String mode, List<String> expected, List<String> stated, String origin) {
-
-            /**
-             * Copies the lists.
-             *
-             * @param facet the facet
-             * @param mode the mode
-             * @param expected the values
-             * @param stated the stated values
-             * @param origin the origin
-             */
-            public Failed {
-                expected = List.copyOf(expected);
-                stated = List.copyOf(stated);
-            }
-        }
-
-        /**
-         * A condition the stated environment leaves open.
-         *
-         * @param facet the facet, qualified
-         * @param reason why it is open, in the contract's spelling
-         * @param values the condition's values
-         */
-        public record Open(String facet, String reason, List<String> values) {
-
-            /**
-             * Copies the values.
-             *
-             * @param facet the facet
-             * @param reason the reason
-             * @param values the values
-             */
-            public Open {
-                values = List.copyOf(values);
-            }
-        }
-
-        /**
-         * An overrider with conditions.
-         *
-         * @param kind its kind's token
-         * @param id its id
-         */
-        public record Overrider(String kind, String id) {}
-
-        /**
-         * An overrider whose own mark is undetermined, with the conditions it leaves open.
-         *
-         * @param overrider the overrider
-         * @param open its open conditions
-         */
-        public record PendingReplacement(Overrider overrider, List<Open> open) {
-
-            /**
-             * Copies the open conditions.
-             *
-             * @param overrider the overrider
-             * @param open its open conditions
-             */
-            public PendingReplacement {
-                open = List.copyOf(open);
-            }
         }
     }
 

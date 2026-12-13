@@ -154,37 +154,7 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
                         .toList(),
                 suggestion.map(words -> new EdgeWords(words.when(), words.reason())),
                 artifact.enforcement(),
-                mark.map(ActivationsEffectiveProfiles::mark));
-    }
-
-    /** A mark in the contract's spelling, the profiles slice's own (I-1, D1). */
-    private static EffectiveProfileRead.Mark mark(Applicability mark) {
-        return new EffectiveProfileRead.Mark(
-                mark.outcome().token(),
-                mark.failed().stream()
-                        .map(failed -> new EffectiveProfileRead.Mark.Failed(
-                                failed.facet(),
-                                failed.expected().mode().token(),
-                                failed.expected().values(),
-                                List.copyOf(failed.stated()),
-                                failed.origin().token()))
-                        .toList(),
-                open(mark.open()),
-                mark.replacedBy().map(ActivationsEffectiveProfiles::overrider),
-                mark.replacementUndetermined()
-                        .map(pending -> new EffectiveProfileRead.Mark.PendingReplacement(
-                                overrider(pending.overrider()), open(pending.open()))));
-    }
-
-    private static List<EffectiveProfileRead.Mark.Open> open(List<Applicability.Open> open) {
-        return open.stream()
-                .map(each -> new EffectiveProfileRead.Mark.Open(
-                        each.facet(), each.reason().token(), each.values()))
-                .toList();
-    }
-
-    private static EffectiveProfileRead.Mark.Overrider overrider(ArtifactRef ref) {
-        return new EffectiveProfileRead.Mark.Overrider(ref.kind().token(), ref.id());
+                mark.map(ActivationsSelectionCandidates::mark));
     }
 
     /** The address of a term of the glossary context {@code context}: {@code term:<context-id>/<term-id>}. */

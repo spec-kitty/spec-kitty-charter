@@ -302,9 +302,17 @@ class EffectiveReadHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"kind=bogus", "state=bogus", "pageSize=0", "pageSize=201", "pageCursor=garbage"})
-    void aBadQueryIsA400WithoutACode(String query) throws Exception {
-        MockHttpServletResponse answer = read(BASE + "/artifacts?" + query);
+    @ValueSource(
+            strings = {
+                "/artifacts?kind=bogus",
+                "/artifacts?state=bogus",
+                "/artifacts?pageSize=0",
+                "/artifacts?pageSize=201",
+                "/artifacts?pageCursor=garbage",
+                "/artifacts/tactic/t?include=bogus"
+            })
+    void aBadQueryIsA400WithoutACode(String request) throws Exception {
+        MockHttpServletResponse answer = read(BASE + request);
 
         assertThat(answer.getStatus()).as(answer.getContentAsString()).isEqualTo(400);
         assertThat(body(answer).has("code")).isFalse();

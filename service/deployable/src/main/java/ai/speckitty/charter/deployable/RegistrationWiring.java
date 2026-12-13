@@ -12,6 +12,7 @@ import ai.speckitty.charter.packs.infra.api.RegistrationProperties;
 import ai.speckitty.charter.packs.infra.api.RegistrationSwitch;
 import ai.speckitty.charter.packs.infra.archive.BoundedArchiveExtractor;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
+import ai.speckitty.charter.packs.infra.storage.ConfigRootLock;
 import ai.speckitty.charter.packs.infra.storage.FileStagingArea;
 import ai.speckitty.charter.packs.infra.storage.FreeSpaceCheck;
 import ai.speckitty.charter.packs.infra.storage.StagingSweeper;
@@ -21,6 +22,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -180,13 +182,19 @@ public class RegistrationWiring {
                 .startWatchdog(WATCHDOG_PERIOD);
     }
 
-    /** The sweep of orphaned staging and crash leftovers: at startup and every five minutes; stopped at shutdown. */
+    /**
+     * The sweep of orphaned staging and crash leftovers: at startup and every five minutes; stopped at shutdown. It
+     * takes the root's writer lock first (#349): the startup sweep deletes in-flight commit copies whatever their age,
+     * so a second service must be refused before it sweeps, not after.
+     */
     @Bean(destroyMethod = "close")
     SweepRunner stagingSweeper(
+            ConfigRootLock writerLock,
             RegistrationStagingRoot staging,
             ObjectProvider<ConfigRoot> root,
             RegistrationJobs jobs,
             Clock registrationClock) {
+        Objects.requireNonNull(writerLock, "writerLock");
         ConfigRoot configured = root.getIfAvailable();
         if (configured == null) {
             return SweepRunner.idle();

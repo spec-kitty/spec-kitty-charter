@@ -167,10 +167,14 @@ public final class GitSourceFetcher implements PackSourceFetcher {
     }
 
     @Override
+    public String unavailableReason() {
+        return check.refusalDetail();
+    }
+
+    @Override
     public Staged fetch(PackSourceRequest request, Path directory) throws CharterRefusal {
         if (!available()) {
-            throw new CharterRefusal(
-                    RefusalCode.PACK_SOURCE_UNAVAILABLE, "The git source is not available in this service.");
+            throw new CharterRefusal(RefusalCode.PACK_SOURCE_UNAVAILABLE, unavailableReason());
         }
         Named named = requireWellFormed(request);
         long deadline = System.nanoTime() + timeout.toNanos();

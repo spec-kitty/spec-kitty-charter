@@ -1,13 +1,7 @@
 package ai.speckitty.charter.profiles.infra.api;
 
-import ai.speckitty.charter.api.model.ApplicabilityExpectation;
-import ai.speckitty.charter.api.model.ApplicabilityFailure;
-import ai.speckitty.charter.api.model.ApplicabilityOpen;
-import ai.speckitty.charter.api.model.ApplicabilityPendingReplacement;
-import ai.speckitty.charter.api.model.ApplicabilityReplacement;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.EffectiveAgentProfileRead;
-import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.EffectiveGovernanceEntry;
 import ai.speckitty.charter.api.model.LineageLink;
@@ -98,42 +92,8 @@ public class EffectiveProfileDtos {
         references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(winner.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         winner.suggestion().map(EffectiveProfileDtos::suggestion).ifPresent(wire::setSuggestion);
-        winner.applicability().map(EffectiveProfileDtos::applicability).ifPresent(wire::setApplicability);
+        winner.applicability().map(ProfileSelectionDtos::applicability).ifPresent(wire::setApplicability);
         return wire;
-    }
-
-    /** A mark's wire form, as the effective reads answer an item's (I-1, D1). */
-    static EffectiveApplicability applicability(EffectiveProfileRead.Mark mark) {
-        EffectiveApplicability wire = new EffectiveApplicability(
-                EffectiveApplicability.OutcomeEnum.fromValue(mark.outcome()),
-                mark.failed().stream()
-                        .map(failed -> new ApplicabilityFailure(
-                                failed.facet(),
-                                new ApplicabilityExpectation(
-                                        ApplicabilityExpectation.ModeEnum.fromValue(failed.mode()), failed.expected()),
-                                failed.stated(),
-                                ApplicabilityFailure.OriginEnum.fromValue(failed.origin())))
-                        .toList(),
-                open(mark.open()));
-        mark.replacedBy()
-                .map(overrider -> new ApplicabilityReplacement(
-                        ApplicabilityReplacement.KindEnum.fromValue(overrider.kind()), overrider.id()))
-                .ifPresent(wire::setReplacedBy);
-        mark.replacementUndetermined()
-                .map(pending -> new ApplicabilityPendingReplacement(
-                        ApplicabilityPendingReplacement.KindEnum.fromValue(
-                                pending.overrider().kind()),
-                        pending.overrider().id(),
-                        open(pending.open())))
-                .ifPresent(wire::setReplacementUndetermined);
-        return wire;
-    }
-
-    private static List<ApplicabilityOpen> open(List<EffectiveProfileRead.Mark.Open> open) {
-        return open.stream()
-                .map(each -> new ApplicabilityOpen(
-                        each.facet(), ApplicabilityOpen.ReasonEnum.fromValue(each.reason()), each.values()))
-                .toList();
     }
 
     private Map<String, Link> links(EffectiveProfileRead read, OptionalInt depth, List<String> env) {
@@ -201,7 +161,7 @@ public class EffectiveProfileDtos {
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         facts.enforcement().ifPresent(wire::setEnforcement);
-        facts.applicability().map(EffectiveProfileDtos::applicability).ifPresent(wire::setApplicability);
+        facts.applicability().map(ProfileSelectionDtos::applicability).ifPresent(wire::setApplicability);
         return wire;
     }
 
@@ -244,7 +204,7 @@ public class EffectiveProfileDtos {
         wire.setTermId(termId);
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
-        facts.applicability().map(EffectiveProfileDtos::applicability).ifPresent(wire::setApplicability);
+        facts.applicability().map(ProfileSelectionDtos::applicability).ifPresent(wire::setApplicability);
         return wire;
     }
 

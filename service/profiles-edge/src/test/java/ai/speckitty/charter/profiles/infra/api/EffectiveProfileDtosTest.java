@@ -21,6 +21,8 @@ import ai.speckitty.charter.profiles.application.EdgeWords;
 import ai.speckitty.charter.profiles.application.EffectiveProfileRead;
 import ai.speckitty.charter.profiles.application.GovernanceEntry;
 import ai.speckitty.charter.profiles.application.ProfileFixtures;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -270,9 +272,9 @@ class EffectiveProfileDtosTest {
      */
     @Test
     void anEntryCarriesItsAdoptionItsForceAndItsMarkApartAndTheProfileItsOwnMark() {
-        EffectiveProfileRead.Mark inapplicable = new EffectiveProfileRead.Mark(
-                "inapplicable",
-                List.of(new EffectiveProfileRead.Mark.Failed(
+        ConditionMark inapplicable = new ConditionMark(
+                Applicable.INAPPLICABLE,
+                List.of(new ConditionMark.Failed(
                         "built-in::activity", "any_of", List.of("implementation"), List.of("analysis"), "request")),
                 List.of(),
                 Optional.empty(),
@@ -297,7 +299,7 @@ class EffectiveProfileDtosTest {
                 effectiveRequires("styleguide:S", "main"));
         EffectiveProfileRead marked = withWinnerMark(
                 read,
-                new EffectiveProfileRead.Mark("applicable", List.of(), List.of(), Optional.empty(), Optional.empty()));
+                new ConditionMark(Applicable.APPLICABLE, List.of(), List.of(), Optional.empty(), Optional.empty()));
 
         EffectiveAgentProfileRead wire = dtos.read(marked, OptionalInt.empty(), List.of("activity:analysis"));
 
@@ -519,7 +521,7 @@ class EffectiveProfileDtosTest {
     }
 
     /** The read with the winner's mark set, everything else unchanged. */
-    private static EffectiveProfileRead withWinnerMark(EffectiveProfileRead read, EffectiveProfileRead.Mark mark) {
+    private static EffectiveProfileRead withWinnerMark(EffectiveProfileRead read, ConditionMark mark) {
         EffectiveProfileRead.Facts winner = read.winner();
         return new EffectiveProfileRead(
                 read.profile(),

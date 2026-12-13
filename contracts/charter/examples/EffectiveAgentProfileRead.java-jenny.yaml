@@ -106,15 +106,6 @@ value:
       description: Improving code structure while keeping tests green
       useCase: Reducing technical debt, extracting abstractions, improving naming and readability
     specializationContext:
-      languages:
-      - java
-      frameworks:
-      - junit5
-      - assertj
-      - spring
-      - hibernate
-      - maven
-      - archunit
       filePatterns:
       - src/main/java/**/*.java
       - src/test/java/**/*.java

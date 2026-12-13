@@ -197,17 +197,43 @@ final class GuidanceDtos {
                 sections.put(each.section(), read);
             }
         }
-        return new Considerations(sections);
+        Considerations built = new Considerations(sections);
+        built.danglingAddresses().stream().findFirst().ifPresent(id -> {
+            throw new CharterRefusal(
+                    RefusalCode.VALIDATION_FAILED,
+                    "considerations_reference_unknown: " + whereAddressed(sections, id) + " names '" + id
+                            + "', which no entry of the considerations has as its id.");
+        });
+        return built;
+    }
+
+    /** The request field of the first {@code addresses} item that names {@code id}. */
+    private static String whereAddressed(Map<Considerations.Section, List<Consideration>> sections, String id) {
+        for (Considerations.Section section : Considerations.Section.values()) {
+            List<Consideration> entries = sections.getOrDefault(section, List.of());
+            for (int i = 0; i < entries.size(); i++) {
+                int at = entries.get(i).addresses().indexOf(id);
+                if (at >= 0) {
+                    return "considerations." + section.token() + "[" + i + "].addresses[" + at + "]";
+                }
+            }
+        }
+        return "considerations";
     }
 
     private static Consideration entry(ai.speckitty.charter.api.model.Consideration wire, String where) {
-        return new Consideration(
-                wire.getText(),
-                Optional.ofNullable(wire.getBasis()).map(basis -> Consideration.Basis.valueOf(basis.name())),
-                Optional.ofNullable(wire.getRef()),
-                Optional.ofNullable(wire.getId()),
-                items(wire.getAddresses(), where + ".addresses"),
-                Optional.ofNullable(wire.getArtefact()));
+        List<String> addresses = items(wire.getAddresses(), where + ".addresses");
+        try {
+            return new Consideration(
+                    wire.getText(),
+                    Optional.ofNullable(wire.getBasis()).map(basis -> Consideration.Basis.valueOf(basis.name())),
+                    Optional.ofNullable(wire.getRef()),
+                    Optional.ofNullable(wire.getId()),
+                    addresses,
+                    Optional.ofNullable(wire.getArtefact()));
+        } catch (IllegalArgumentException blank) {
+            throw new CharterRefusal(RefusalCode.VALIDATION_FAILED, where + ".text: " + blank.getMessage(), blank);
+        }
     }
 
     /**

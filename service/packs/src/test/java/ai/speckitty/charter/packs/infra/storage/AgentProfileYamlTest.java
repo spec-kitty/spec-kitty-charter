@@ -133,8 +133,6 @@ class AgentProfileYamlTest {
             initialization-declaration: I
             performer: human
             specialization-context:
-              languages: [java]
-              frameworks: [spring]
               file-patterns: ["*.java"]
               domain-keywords: [kw]
               writing-style: [terse]
@@ -202,7 +200,7 @@ class AgentProfileYamlTest {
                 directive-references: []
                 collaboration: {}
                 specialization-context:
-                  frameworks: []
+                  writing-style: []
                 self-review-protocol: null
                 model: null
                 """;

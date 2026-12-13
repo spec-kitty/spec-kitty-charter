@@ -20,7 +20,7 @@ class AgentProfile <<agent-profile.schema.yaml>> {
   - capabilities : string[]
   - routing-priority : int 0..100
   - max-concurrent-tasks : int >= 1
-  - applies_to_languages : string[]
+  - applicability : Applicability[..64]
   - model : string
   - effort : string
   - collaboration : Collaboration
@@ -32,6 +32,10 @@ class AgentProfile <<agent-profile.schema.yaml>> {
   - toolguide-references : IdRationaleRef[]
   - styleguide-references : IdRationaleRef[]
   - self-review-protocol : SelfReviewProtocol
+}
+class Applicability <<applicability condition (I-1)>> {
+  + facet : string, bare or <pack>::<id>
+  + any_of | none_of : string[1..256]
 }
 class Specialization {
   + primary-focus : string
@@ -50,9 +54,8 @@ class ModeDefault {
   + use-case : string
 }
 class SpecializationContext {
-  - languages, frameworks, file-patterns,
-    domain-keywords, writing-style,
-    complexity-preference : string[]
+  - file-patterns, domain-keywords,
+    writing-style, complexity-preference : string[]
 }
 class DirectiveRef {
   + code : string

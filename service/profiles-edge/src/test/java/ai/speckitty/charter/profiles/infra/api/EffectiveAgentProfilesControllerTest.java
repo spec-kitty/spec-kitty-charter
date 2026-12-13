@@ -22,11 +22,12 @@ import ai.speckitty.charter.profiles.application.SelectionCandidates;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Specialization;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
 import ai.speckitty.charter.profiles.domain.selection.Candidates;
 import ai.speckitty.charter.profiles.domain.selection.SelectionCandidate;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -50,12 +51,12 @@ class EffectiveAgentProfilesControllerTest {
     /** A selection port for the tests of the profile read: asked, it is a fault. */
     private static final SelectionCandidates NO_SELECTION = new SelectionCandidates() {
         @Override
-        public Read read(String activationId, String role, SelectionContext context) {
+        public Read read(String activationId, String role, List<String> env) {
             throw new AssertionError("the profile read does not ask the selection port");
         }
 
         @Override
-        public StepRead readForStep(String activationId, String missionType, String action, SelectionContext context) {
+        public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
             throw new AssertionError("the profile read does not ask the selection port");
         }
     };
@@ -182,24 +183,20 @@ class EffectiveAgentProfilesControllerTest {
     private SelectionCandidates selection() {
         return new SelectionCandidates() {
             @Override
-            public Read read(String activationId, String role, SelectionContext context) {
-                asked.add(activationId + "/" + role + "/" + context.language().orElse("-") + "/"
-                        + context.framework().orElse("-"));
-                return rita(activationId, "t-2");
+            public Read read(String activationId, String role, List<String> env) {
+                asked.add(activationId + "/" + role + "/" + String.join(";", env));
+                return rita(activationId, env, "t-2");
             }
 
             @Override
-            public StepRead readForStep(
-                    String activationId, String missionType, String action, SelectionContext context) {
-                asked.add(activationId + "/" + missionType + "/" + action + "/"
-                        + context.language().orElse("-") + "/"
-                        + context.framework().orElse("-"));
-                return new StepRead(Optional.of("reviewer"), rita(activationId, "t-3"));
+            public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
+                asked.add(activationId + "/" + missionType + "/" + action + "/" + String.join(";", env));
+                return new StepRead(Optional.of("reviewer"), rita(activationId, env, "t-3"));
             }
         };
     }
 
-    private static SelectionCandidates.Read rita(String activationId, String tag) {
+    private static SelectionCandidates.Read rita(String activationId, List<String> env, String tag) {
         AgentProfile rita = AgentProfile.builder()
                 .id(new AgentProfileIdentifier("reviewer-rita"))
                 .packId(new PackIdentifier("org-base"))
@@ -210,7 +207,12 @@ class EffectiveAgentProfilesControllerTest {
                 .build();
         return new SelectionCandidates.Read(
                 activationId,
-                Candidates.unpinned(List.of(new SelectionCandidate(rita, "org-base", 1, 0)), Optional.empty()),
+                Candidates.unpinned(
+                        List.of(new SelectionCandidate(rita, "org-base", 1, 0, Applicable.APPLICABLE)),
+                        Optional.empty()),
+                env,
+                List.of(),
+                Map.of(),
                 SOURCE,
                 tag);
     }
@@ -219,17 +221,18 @@ class EffectiveAgentProfilesControllerTest {
     void aStepsSelectionIsTheSelectionOfItsRoleLinkedToTheStepWithItsOwnTag() throws Exception {
         mvc(port(), selection())
                 .perform(get("/api/v1/activations/a-1/mission-types/software-dev/actions/review/profile-selection"
-                                + "?framework=spring")
+                                + "?env=activity:review")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Charter-Source-Fingerprint", SOURCE))
                 .andExpect(header().string("ETag", "\"t-3\""))
                 .andExpect(jsonPath("$.role").value("reviewer"))
-                .andExpect(jsonPath("$.context.framework").value("spring"))
                 .andExpect(jsonPath("$.candidates[0].id").value("reviewer-rita"))
+                .andExpect(jsonPath("$.considered[0].id").value("reviewer-rita"))
+                .andExpect(jsonPath("$.considered[0].selection").value("picked"))
                 .andExpect(jsonPath("$._links.self.href")
                         .value("/api/v1/activations/a-1/mission-types/software-dev/actions/review/profile-selection"
-                                + "?framework=spring"));
+                                + "?env=activity:review"));
         mvc(port(), selection())
                 .perform(get("/api/v1/activations/a-1/mission-types/software-dev/actions/review/profile-selection")
                         .header("If-None-Match", "\"t-3\"")
@@ -237,27 +240,31 @@ class EffectiveAgentProfilesControllerTest {
                 .andExpect(status().isNotModified())
                 .andExpect(header().string("ETag", "\"t-3\""))
                 .andExpect(content().string(""));
-        assertThat(asked).containsExactly("a-1/software-dev/review/-/spring", "a-1/software-dev/review/-/-");
+        assertThat(asked).containsExactly("a-1/software-dev/review/activity:review", "a-1/software-dev/review/");
     }
 
     @Test
-    void aSelectionCarriesTheVerifiedFingerprintTheQuotedTagAndTheAskedContext() throws Exception {
+    void aSelectionCarriesTheVerifiedFingerprintTheQuotedTagAndTheStatedEnvKeptWhole() throws Exception {
         mvc(port(), selection())
-                .perform(get("/api/v1/activations/a-1/roles/reviewer/profile-selection?language=java")
+                .perform(get("/api/v1/activations/a-1/roles/reviewer/profile-selection"
+                                + "?env=language:java,python&env=activity:review")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Charter-Source-Fingerprint", SOURCE))
                 .andExpect(header().string("ETag", "\"t-2\""))
                 .andExpect(jsonPath("$.role").value("reviewer"))
-                .andExpect(jsonPath("$.context.language").value("java"))
-                .andExpect(jsonPath("$.context.framework").doesNotExist())
+                .andExpect(jsonPath("$.environment").isArray())
+                .andExpect(jsonPath("$.candidates[0].applicability").doesNotExist())
                 .andExpect(jsonPath("$.candidates[0].id").value("reviewer-rita"))
                 .andExpect(jsonPath("$.candidates[0].pack").value("org-base"))
                 .andExpect(jsonPath("$.candidates[0].fit").value("primary"))
                 .andExpect(jsonPath("$.tie").value(false))
                 .andExpect(jsonPath("$._links.self.href")
-                        .value("/api/v1/activations/a-1/roles/reviewer/profile-selection?language=java"));
-        assertThat(asked).containsExactly("a-1/reviewer/java/-");
+                        .value("/api/v1/activations/a-1/roles/reviewer/profile-selection"
+                                + "?env=language:java,python&env=activity:review"));
+        assertThat(asked)
+                .as("each env entry kept whole, its comma-separated values included")
+                .containsExactly("a-1/reviewer/language:java,python;activity:review");
     }
 
     @Test

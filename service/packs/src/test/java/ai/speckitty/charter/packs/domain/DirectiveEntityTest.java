@@ -52,7 +52,8 @@ class DirectiveEntityTest {
     @Test
     @DisplayName("allowances have three states, and a directive never both lists them and declares none (D10)")
     void allowancesHaveThreeStates() {
-        Allowances.NoneDeclared none = new Allowances.NoneDeclared(Optional.of("nothing waivable"), Optional.empty());
+        Allowances.NoneDeclared none =
+                new Allowances.NoneDeclared(Optional.of("no case known that warrants one"), Optional.empty());
 
         assertThat(valid("DIRECTIVE_006").build().allowances()).isEqualTo(Allowances.UNSPECIFIED);
         assertThat(valid("DIRECTIVE_006").noneDeclared(none).build().allowances())

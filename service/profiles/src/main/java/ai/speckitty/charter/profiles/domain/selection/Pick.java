@@ -8,8 +8,10 @@ import java.util.Objects;
  * @param profileId the profile's id
  * @param pack the pack that holds it
  * @param fit how it fills the role
+ * @param applicable its mark in the asked environment: applicable or undetermined, never inapplicable, since an
+ *     inapplicable profile is never picked (I-1 §3.1)
  */
-public record Pick(String profileId, String pack, Fit fit) {
+public record Pick(String profileId, String pack, Fit fit, Applicable applicable) {
 
     /**
      * Checks that every part is present.
@@ -17,10 +19,12 @@ public record Pick(String profileId, String pack, Fit fit) {
      * @param profileId the profile's id
      * @param pack the pack that holds it
      * @param fit how it fills the role
+     * @param applicable its mark
      */
     public Pick {
         Objects.requireNonNull(profileId, "profileId");
         Objects.requireNonNull(pack, "pack");
         Objects.requireNonNull(fit, "fit");
+        Objects.requireNonNull(applicable, "applicable");
     }
 }
