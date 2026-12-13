@@ -1021,7 +1021,7 @@ and C27 holds for it as for a replacement. Chains follow two rules. (1) An overr
 conditions, not by its final mark: in `T ← O ← P`, all conditional, `T` is replaced by `O` wherever `O`'s own
 conditions hold (undetermined where they are open), and `O` is replaced by `P` where `P` holds, so the chain leaves only
 `P` applicable, as `F → E → T` leaves only `F`. This is a provisional resolution that conforms to the I-1 rulings; the
-question of replacement versus conditional specialisation stays open for the Architect's relationship-semantics
+question of replacement versus conditional specialization stays open for the Architect's relationship-semantics
 discussion (E8 R1). (2) A replacement of an overrider takes over that overrider's edges with its own conditionality: in
 `T ← O ← R`, with `O` a specialization of `T` and `R` a replacement of `O`, `R` hides `O` at adoption and so hides `T`
 (as before L22), and `T` is not conditionally overridden; were the replacer itself a specialization, it would hide
