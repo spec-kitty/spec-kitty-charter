@@ -1,31 +1,16 @@
 title: AgentProfileSpecializationContext
-description: The declarative conditions that make an agent profile the preferred one (specialization-context in the file).
+description: >-
+  Declarative hints about where an agent profile works (specialization-context in the file). The languages and
+  frameworks a profile pertains to are its applicability, on the language and framework facets (I-1 A1, A2), and
+  nothing selects on these members.
 type: object
 additionalProperties: false
 required:
-  - languages
-  - frameworks
   - filePatterns
   - domainKeywords
   - writingStyle
   - complexityPreference
 properties:
-  languages:
-    type: array
-    description: The languages the profile is preferred for.
-    items:
-      type: string
-    x-source:
-      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/SpecializationContext.java
-      symbol: SpecializationContext.languages
-  frameworks:
-    type: array
-    description: The frameworks the profile is preferred for.
-    items:
-      type: string
-    x-source:
-      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/SpecializationContext.java
-      symbol: SpecializationContext.frameworks
   filePatterns:
     type: array
     description: The file patterns the profile is preferred for.

@@ -18,6 +18,7 @@ import ai.speckitty.charter.api.ActivationApi;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationChange;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.ActivationList;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.ActivationSkippedReport;
 import ai.speckitty.charter.api.model.ActivationTensions;
@@ -33,8 +34,8 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.web.InvalidParameter;
+import ai.speckitty.charter.web.WholeListValues;
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -52,7 +53,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * The activation set (ADR-0020). The register is built: {@code createActivation}, {@code getActivation},
+ * The activation set (ADR-0020). The register is built: {@code createActivation}, {@code listActivations} (#723),
+ * {@code getActivation},
  * {@code replaceActivation}, {@code deleteActivation} and the closure read {@code listActivationPacks} answer through
  * {@link ActivationService}; the per-artifact writes ({@code selectActivationArtifact},
  * {@code unselectActivationArtifact}, {@code deactivateActivationArtifact} and {@code reactivateActivationArtifact}) and
@@ -175,6 +177,11 @@ public class ActivationController implements ActivationApi {
     }
 
     @Override
+    public ResponseEntity<ActivationList> listActivations() {
+        return ResponseEntity.ok(mapper.toList(activations.list()));
+    }
+
+    @Override
     public ResponseEntity<Activation> getActivation(String activationId, @Nullable String ifNoneMatch) {
         return answer(
                 effective.activation(new ActivationId(activationId), ifNoneMatch),
@@ -290,34 +297,14 @@ public class ActivationController implements ActivationApi {
     }
 
     /**
-     * Keeps each {@code env} entry whole (I-1). The entry's grammar separates a facet's values with {@code ,}, and the
-     * default conversion of one query value to a list splits at every comma, so {@code env=activity:analysis,review}
-     * would reach the contract's pattern as two entries and be refused 400. A list is converted from the values as
-     * the query repeats them, each kept as written; {@code env} is the only list parameter of these operations.
+     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} is the only list
+     * parameter of these operations.
      *
      * @param binder the binder of this controller's requests
      */
     @InitBinder
     void keepListValuesWhole(WebDataBinder binder) {
-        binder.registerCustomEditor(List.class, new WholeValues());
-    }
-
-    /** A list of the query's values for one parameter, each value as written. */
-    private static final class WholeValues extends java.beans.PropertyEditorSupport {
-
-        @Override
-        public void setAsText(String text) {
-            setValue(new ArrayList<>(List.of(text)));
-        }
-
-        @Override
-        public void setValue(@Nullable Object value) {
-            if (value instanceof String[] values) {
-                super.setValue(new ArrayList<>(List.of(values)));
-            } else {
-                super.setValue(value);
-            }
-        }
+        WholeListValues.register(binder);
     }
 
     /**

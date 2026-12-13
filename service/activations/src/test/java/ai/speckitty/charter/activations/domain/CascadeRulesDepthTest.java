@@ -8,6 +8,7 @@ import static ai.speckitty.charter.kernel.domain.RelationType.SUGGESTS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -27,8 +28,10 @@ class CascadeRulesDepthTest {
     private static final ArtifactRef T = ref("directive:T");
     private static final ArtifactRef H = ref("directive:H");
     private static final ArtifactRef O = ref("directive:O");
-    private static final ActivationDocument EMPTY =
-            ActivationDocument.builder().build().document();
+    private static final ActivationDocument EMPTY = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+            .build()
+            .document();
 
     private static Reach withBeyond(Reach walked, String... beyond) {
         return new Reach(

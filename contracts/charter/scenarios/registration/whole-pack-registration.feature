@@ -1067,10 +1067,12 @@ Feature: Registering a whole pack replaces the pack the service holds
 
   # bound by: WP16 (review cycle 1, issue 2: an activation write takes the registry lock, so it can answer 503 as a registration can)
   Scenario: An activation write that meets a busy registry answers 503 with Retry-After, and succeeds once it is free
+    Given I PUT "/packs/acme" with the archive "v1"
+    And I poll the registration until it ends
     When the pack registry is held by another write
     And I POST "/activations" as JSON with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "acme"}]}
       """
     Then the response status is 503
     And the problem has no code
@@ -1078,7 +1080,7 @@ Feature: Registering a whole pack replaces the pack the service holds
     When the held pack registry is released
     And I POST "/activations" as JSON with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "acme"}]}
       """
     Then the response status is 201
 

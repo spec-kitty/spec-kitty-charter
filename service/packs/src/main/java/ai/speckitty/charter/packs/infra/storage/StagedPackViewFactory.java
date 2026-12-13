@@ -1,6 +1,5 @@
 package ai.speckitty.charter.packs.infra.storage;
 
-import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.packs.application.StagedPackViews;
 import ai.speckitty.charter.packs.domain.ImpactCheck;
 import ai.speckitty.charter.packs.domain.PackArtifactRepository;
@@ -75,11 +74,6 @@ public final class StagedPackViewFactory implements StagedPackViews {
             @Override
             public View with(ImpactCheck.Replacement written) {
                 return stored.with(written).view();
-            }
-
-            @Override
-            public View without(PackIdentifier pack) {
-                return stored.without(pack).view();
             }
 
             @Override

@@ -39,9 +39,9 @@ class ClosureImpactCheckActivationsAffectedTest {
         Rig rig = new Rig(host);
         rig.register("base", rig.stage(base("1.0.0")), Preconditions.none());
         rig.register("lone", rig.stage(lone()), Preconditions.none());
-        rig.activations.add(Optional.of(List.of("base")));
-        rig.activations.add(Optional.of(List.of("lone")));
-        rig.activations.add(Optional.empty());
+        rig.activations.add(List.of("base"));
+        rig.activations.add(List.of("lone"));
+        rig.activations.add(List.of("lone", "base"));
         rig.asked.clear();
         rig.affected.addAll(List.of("a-1"));
 
@@ -52,32 +52,32 @@ class ClosureImpactCheckActivationsAffectedTest {
                 .as("asked once, by the impact check, before the commit")
                 .hasSize(1);
         ActivationImpact.ClosureChanges closures = rig.asked.getFirst();
-        Optional<ClosureChange> holding = closures.of(Optional.of(List.of("base")));
+        Optional<ClosureChange> holding = closures.of(List.of("base"));
         assertThat(holding).isPresent();
         assertThat(holding.orElseThrow().before())
                 .as("the closure existed before the write")
                 .isPresent();
         assertThat(holding.orElseThrow().after().holds(ai.speckitty.charter.kernel.domain.ArtifactKind.DIRECTIVE, "A"))
                 .isTrue();
-        assertThat(closures.of(Optional.of(List.of("lone"))))
+        assertThat(closures.of(List.of("lone")))
                 .as("the unrelated pack's closure does not hold base")
                 .isEmpty();
-        assertThat(closures.of(Optional.empty()))
-                .as("an activation with no packs roots at every configured pack, which holds base")
+        assertThat(closures.of(List.of("lone", "base")))
+                .as("an activation naming both packs holds base")
                 .isPresent();
     }
 
     @Test
-    void aBrandNewPackHasNoClosureBeforeAndAnActivationOfEveryPackHoldsItAfter(@TempDir Path host) {
+    void aBrandNewPackIsInNoClosureBeforeAndAnActivationNamingItHoldsItAfter(@TempDir Path host) {
         Rig rig = new Rig(host);
         rig.register("lone", rig.stage(lone()), Preconditions.none());
-        rig.activations.add(Optional.empty());
+        rig.activations.add(List.of("lone", "base"));
         rig.asked.clear();
 
         rig.register("base", rig.stage(base("1.0.0")), Preconditions.none());
 
         assertThat(rig.asked).hasSize(1);
-        Optional<ClosureChange> everything = rig.asked.getFirst().of(Optional.empty());
+        Optional<ClosureChange> everything = rig.asked.getFirst().of(List.of("lone", "base"));
         assertThat(everything).isPresent();
         assertThat(everything
                         .orElseThrow()
@@ -89,7 +89,7 @@ class ClosureImpactCheckActivationsAffectedTest {
                         .before()
                         .orElseThrow()
                         .holds(ai.speckitty.charter.kernel.domain.ArtifactKind.DIRECTIVE, "A"))
-                .as("the closure before the write is every pack that was configured, and base was not")
+                .as("the closure before the write holds the named packs that were configured, and base was not")
                 .isFalse();
     }
 
@@ -107,7 +107,7 @@ class ClosureImpactCheckActivationsAffectedTest {
     void aPerArtifactWriteDoesNotAskTheActivationsSliceBecauseItsAnswerDeclaresNoNotices(@TempDir Path host) {
         Rig rig = new Rig(host);
         rig.register("base", rig.stage(base("1.0.0")), Preconditions.none());
-        rig.activations.add(Optional.of(List.of("base")));
+        rig.activations.add(List.of("base"));
         rig.asked.clear();
 
         rig.impact.judge(new ImpactCheck.Write(

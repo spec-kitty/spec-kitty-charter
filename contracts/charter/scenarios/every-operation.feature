@@ -59,6 +59,7 @@ Feature: The guard answers in front of every operation
       | deletePackArtifact                | DELETE | /packs/qa/artifacts/directive/rehearse                                                        |
       | listArtifactReferences            | GET    | /packs/qa/artifacts/directive/rehearse/references                                             |
       | createActivation                  | POST   | /activations                                                                                  |
+      | listActivations                   | GET    | /activations                                                                                  |
       | getActivation                     | GET    | /activations/01ARWG13C000000000000000AC                                                       |
       | replaceActivation                 | PUT    | /activations/01ARWG13C000000000000000AC                                                       |
       | deleteActivation                  | DELETE | /activations/01ARWG13C000000000000000AC                                                       |
@@ -147,6 +148,7 @@ Feature: The guard answers in front of every operation
       | deletePackArtifact                | DELETE | /packs/qa/artifacts/directive/rehearse                                                        |
       | listArtifactReferences            | GET    | /packs/qa/artifacts/directive/rehearse/references                                             |
       | createActivation                  | POST   | /activations                                                                                  |
+      | listActivations                   | GET    | /activations                                                                                  |
       | getActivation                     | GET    | /activations/01ARWG13C000000000000000AC                                                       |
       | replaceActivation                 | PUT    | /activations/01ARWG13C000000000000000AC                                                       |
       | deleteActivation                  | DELETE | /activations/01ARWG13C000000000000000AC                                                       |

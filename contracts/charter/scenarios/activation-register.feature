@@ -8,7 +8,7 @@ Feature: The activation register and the packs an activation builds on
   D4). A PUT is judged against the document it replaces (A4): what the packs no longer satisfy in it is dropped
   and reported, not refused, so a GET then PUT of the same body never fails without a pack change. The closure read lists the packs the document builds on: the depends_on
   closure of its packs, in dependency order, in the offering's pack shape. Absent means none (ADR-0053 d10)
-  for every selected kind; an absent packs means every configured pack.
+  for every selected kind; packs is required, so an activation always names its root packs (ruling B3-4, #704).
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -43,7 +43,7 @@ Feature: The activation register and the packs an activation builds on
     revision in double quotes.
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_002", "DIRECTIVE_001", "DIRECTIVE_002"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_002", "DIRECTIVE_001", "DIRECTIVE_002"]}}
       """
     Then the response status is 201
     And the field at "/activationId" is "a-1"
@@ -53,11 +53,56 @@ Feature: The activation register and the packs an activation builds on
     And the response header "ETag" is the quoted field "/revision"
     And the path of the Location header is the href of the link "self"
 
+  Scenario: The list of activations names every stored one, in id order, with its revision
+    #723: a client that does not know an activation's id finds it in the list. Each entry carries the revision its
+    writes answer as their ETag, and a self link to its read.
+    Given the activation "b-2" holds:
+      """
+      {"schemaVersion": 2}
+      """
+    And the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      """
+    When I GET "/activations"
+    Then the response status is 200
+    And the field at "/items" holds exactly 2 items
+    And the field at "/items/0/activationId" is "a-1"
+    And the field at "/items/1/activationId" is "b-2"
+    And the field at "/unreadable" holds exactly 0 items
+    And following the link "self" of every element of "items" answers 200
+    When I GET "/activations"
+    Then following the link "collection" of every element of "items" answers 200
+
+  Scenario: A service that holds no activation lists none
+    When I GET "/activations"
+    Then the response status is 200
+    And the field at "/items" holds exactly 0 items
+    And the field at "/unreadable" holds exactly 0 items
+
+  Scenario: A stored document that cannot be read is listed by its id only, and the others stay listed
+    The list composes nothing and reads only the stored documents, so one that does not read is reported in unreadable
+    while its own read answers its fault.
+    Given the activation "a-1" holds:
+      """
+      {"schemaVersion": 2}
+      """
+    And the stored file of the activation "broken" holds:
+      """
+      not an activation
+      """
+    When I GET "/activations"
+    Then the response status is 200
+    And the field at "/items" holds exactly 1 items
+    And the field at "/items/0/activationId" is "a-1"
+    And the field at "/unreadable" holds exactly 1 items
+    And the field at "/unreadable/0" is "broken"
+
   Scenario: POST stores the document under an id the service mints
     ADR-0020 D3: the service mints the id; Location names the new activation and the ETag is its revision.
     When I POST "/activations" as JSON with the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     Then the response status is 201
     And the field at "/config/schemaVersion" is 2
@@ -70,7 +115,7 @@ Feature: The activation register and the packs an activation builds on
     If-Match (decision 01M6Y3GZFRC5WEQQ7G6GT0YMW3), and the write answers the unchanged revision as its ETag.
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     When I GET "/activations/a-1"
     Then the response status is 200
@@ -81,7 +126,7 @@ Feature: The activation register and the packs an activation builds on
     And I remember the field "revision" of the response body
     And I PUT "/activations/a-1" with the remembered ETag and the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 200
     And the response header "ETag" is the quoted field "/revision"
@@ -92,18 +137,18 @@ Feature: The activation register and the packs an activation builds on
     US1 AS3: the If-Match names the first revision after another write replaced it.
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     And I remember the ETag
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_002"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_002"]}}
       """
     Then the response status is 200
     When I remember the header "ETag"
     And I PUT "/activations/a-1" with the remembered ETag and the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": []}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": []}}
       """
     Then the response status is 412
     And the problem has no code
@@ -116,11 +161,11 @@ Feature: The activation register and the packs an activation builds on
     US1 AS4 (ADR-0020 D6).
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_002"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_002"]}}
       """
     Then the response status is 200
     And the field at "/config/selected/directive/0" is "DIRECTIVE_002"
@@ -130,13 +175,13 @@ Feature: The activation register and the packs an activation builds on
     ADR-0020 D4 (operator ruling of 2026-11-06): the full URN and a case variant normalize to the declared id.
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 201
     When I remember the header "ETag"
     And I PUT "/activations/a-2" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["directive:DIRECTIVE_001", "directive_001", "DIRECTIVE:Directive_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["directive:DIRECTIVE_001", "directive_001", "DIRECTIVE:Directive_001"]}}
       """
     Then the response status is 201
     And the field at "/config/selected/directive/0" is "DIRECTIVE_001"
@@ -157,7 +202,7 @@ Feature: The activation register and the packs an activation builds on
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["directive:directive_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["directive:directive_001"]}}
       """
     Then the response status is 409
     And the problem code is "artifact_required"
@@ -166,7 +211,7 @@ Feature: The activation register and the packs an activation builds on
     No kind's id grammar admits two ids that differ only by case, so the ambiguous refusal is pinned in DocumentRulesTest.
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["tactic:DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["tactic:DIRECTIVE_001"]}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -177,7 +222,7 @@ Feature: The activation register and the packs an activation builds on
     US1 AS5.
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001", "NO_SUCH_DIRECTIVE"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001", "NO_SUCH_DIRECTIVE"]}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -200,7 +245,7 @@ Feature: The activation register and the packs an activation builds on
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 409
     And the problem code is "artifact_required"
@@ -293,9 +338,9 @@ Feature: The activation register and the packs an activation builds on
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_artifact_missing"
     And the field at "/packs/0/packId" is "alpha"
     When I GET "/activations/a-1"
@@ -316,7 +361,7 @@ Feature: The activation register and the packs an activation builds on
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 500
     And the problem code is "pack_unreadable"
@@ -349,9 +394,9 @@ Feature: The activation register and the packs an activation builds on
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_artifact_missing"
 
   Scenario: A policy lock on an id no pack of the closure holds changes no write
@@ -372,7 +417,7 @@ Feature: The activation register and the packs an activation builds on
       """
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 201
 
@@ -380,7 +425,7 @@ Feature: The activation register and the packs an activation builds on
     US1 AS7.
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": []}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": []}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -389,7 +434,7 @@ Feature: The activation register and the packs an activation builds on
     US1 AS8 (ADR-0020 D6).
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     When I send DELETE "/activations/a-1"
     Then the response status is 204
@@ -401,12 +446,12 @@ Feature: The activation register and the packs an activation builds on
     US1 AS9 (ADR-0020 D3).
     When I PUT "/activations/a-1" with the header "If-None-Match": "*" and the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     Then the response status is 201
     When I PUT "/activations/a-1" with the header "If-None-Match": "*" and the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     Then the response status is 412
 
@@ -416,7 +461,7 @@ Feature: The activation register and the packs an activation builds on
     tag and answers 200 (the control).
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     When I GET "/activations/a-1"
     Then the response status is 200
@@ -437,11 +482,11 @@ Feature: The activation register and the packs an activation builds on
   Scenario: Both validators on one request answer 400
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     When I PUT "/activations/a-1" with the headers "If-Match": "\"sha256:1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f\"" and "If-None-Match": "*" and the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     Then the response status is 400
 
@@ -449,7 +494,7 @@ Feature: The activation register and the packs an activation builds on
     J10: a malformed precondition.
     When I PUT "/activations/a-1" with the header "If-None-Match": "\"x\"" and the body:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     Then the response status is 400
 
@@ -457,7 +502,7 @@ Feature: The activation register and the packs an activation builds on
     #323: the cap is judged before the document.
     When I PUT "/activations/a-1" with the body, its "padding" padded to 1048576 bytes:
       """
-      {"schemaVersion": 2, "padding": ""}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "padding": ""}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -466,7 +511,7 @@ Feature: The activation register and the packs an activation builds on
   Scenario: A member the document does not declare is refused
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "favourite": "DIRECTIVE_001"}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "favourite": "DIRECTIVE_001"}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -476,7 +521,7 @@ Feature: The activation register and the packs an activation builds on
   Scenario: A member stated twice is refused, never read last-wins
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"], "directive": []}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"], "directive": []}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -499,14 +544,14 @@ Feature: The activation register and the packs an activation builds on
 
     Examples:
       | body                                                          | pointer                 |
-      | {"schemaVersion": "1"}                                        | /schemaVersion          |
-      | {"schemaVersion": 2.0}                                        | /schemaVersion          |
-      | {"schemaVersion": 2, "selected": {"directive": [1, true]}}    | /selected/directive/0   |
+      | {"schemaVersion": "1", "packs": [{"packId": "alpha"}]}                                        | /schemaVersion          |
+      | {"schemaVersion": 2.0, "packs": [{"packId": "alpha"}]}                                        | /schemaVersion          |
+      | {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": [1, true]}}    | /selected/directive/0   |
 
   Scenario: A null list is refused
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": null}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": null}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -515,7 +560,7 @@ Feature: The activation register and the packs an activation builds on
     #125: null is never a value, at any depth; nothing is stored.
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001", null]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001", null]}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -597,7 +642,7 @@ Feature: The activation register and the packs an activation builds on
     unknown id the replaced document did not name is still refused (the negative control).
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_002"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_002"]}}
       """
     When I GET "/activations/a-1"
     Then the response status is 200
@@ -609,7 +654,7 @@ Feature: The activation register and the packs an activation builds on
     And the field at "/config/selected/directive/0" is "DIRECTIVE_002"
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_002"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_002"]}}
       """
     Then the response status is 200
     And the field at "/dropped" holds exactly the ids:
@@ -621,7 +666,7 @@ Feature: The activation register and the packs an activation builds on
     And the field at "/config/schemaVersion" is 2
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_002"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_002"]}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -633,7 +678,7 @@ Feature: The activation register and the packs an activation builds on
     activation, where it is new, is 409 artifact_locked (the negative control).
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     And the org pack "alpha" with the file "policy.yaml":
       """
@@ -655,14 +700,14 @@ Feature: The activation register and the packs an activation builds on
     And the field at "/config/deactivated/directive/0" is "DIRECTIVE_001"
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 200
     And the response header "ETag" is the stored ETag
     And the field at "/config/deactivated/directive/0" is "DIRECTIVE_001"
     When I PUT "/activations/a-2" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 409
     And the problem code is "artifact_locked"
@@ -676,7 +721,7 @@ Feature: The activation register and the packs an activation builds on
     the same ETag and stores nothing new; it was 409. On another activation the same deny entry is new: 409.
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     And the org pack "alpha" with the file "presets/governing.yaml":
       """
@@ -695,7 +740,7 @@ Feature: The activation register and the packs an activation builds on
     And I remember the field "revision" of the response body
     And I PUT "/activations/a-1" with the remembered ETag and the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 200
     And the response header "ETag" is the quoted field "/revision"
@@ -703,7 +748,7 @@ Feature: The activation register and the packs an activation builds on
     And the field at "/config/deactivated/directive/0" is "DIRECTIVE_001"
     When I PUT "/activations/a-2" with the body:
       """
-      {"schemaVersion": 2, "deactivated": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "deactivated": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 409
     And the problem code is "artifact_required"
@@ -785,8 +830,30 @@ Feature: The activation register and the packs an activation builds on
     And the field at "/packs/0/packId" is "beta"
     And the field at "/packs/1/packId" is "alpha"
 
-  Scenario: A document without packs builds on every configured pack, in the offering's order
-    US2 AS3.
+  Scenario: A document without packs is refused: an activation names its root packs
+    Ruling B3-4 (#704): packs is required on create and replace, so nothing is in force from a pack the activation
+    does not name or reach. The former default, every configured pack, is gone.
+    When I PUT "/activations/a-1" with the body:
+      """
+      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      """
+    Then the response status is 422
+    And the problem code is "activation_invalid"
+    And the field at "/violations/0/pointer" is "/packs"
+    When I POST "/activations" as JSON with the body:
+      """
+      {"schemaVersion": 2}
+      """
+    Then the response status is 422
+    And the problem code is "activation_invalid"
+    And the field at "/violations/0/pointer" is "/packs"
+    When I GET "/activations/a-1"
+    Then the response status is 404
+
+  Scenario: A pack registered later changes neither the closure nor the governance of a stored activation
+    Ruling B3-4 (#704): the closure is the named roots and what they declare in depends_on, resolved
+    deterministically, so a pack configured after the write, even one that defines the same directive, leaves the
+    closure, the in-force set and the revision as they were.
     Given the org pack "alpha" with the file "pack.yaml":
       """
       pack_id: 01M4P01D5TWB5FKZGNNQG3943R
@@ -806,7 +873,18 @@ Feature: The activation register and the packs an activation builds on
       name: beta-pack
       pack_level: org
       """
-    And the org pack "gamma" with the file "pack.yaml":
+    And the activation "project" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
+      """
+    When I GET "/activations/project/artifacts?kind=directive"
+    Then the response status is 200
+    And the field at "/items" holds exactly the ids:
+      """
+      directive:DIRECTIVE_001
+      directive:DIRECTIVE_002
+      """
+    Given the org pack "gamma" with the file "pack.yaml":
       """
       pack_id: 01M4P01D5TWB5FKZGNNQG3943T
       pack_version: 1.0.0
@@ -814,21 +892,33 @@ Feature: The activation register and the packs an activation builds on
       name: gamma-pack
       pack_level: org
       """
-    And the activation "project" holds:
+    And the org pack "gamma" with the file "directives/DIRECTIVE_001.directive.yaml":
       """
-      {"schemaVersion": 2}
+      schema_version: '1.0'
+      id: DIRECTIVE_001
+      title: Gamma's first directive
+      intent: Collide with alpha
+      enforcement: required
+      """
+    When I GET "/activations/project"
+    Then the response status is 200
+    And the field at "/revision" is the stored revision
+    When I GET "/activations/project/packs"
+    Then the response status is 200
+    And the answer holds exactly 2 packs
+    And the field at "/packs/0/packId" is "beta"
+    And the field at "/packs/1/packId" is "alpha"
+    When I GET "/activations/project/artifacts?kind=directive"
+    Then the response status is 200
+    And the field at "/items" holds exactly the ids:
+      """
+      directive:DIRECTIVE_001
+      directive:DIRECTIVE_002
       """
     When I GET "/offering"
     Then the response status is 200
-    And the field at "/packs/0/packId" is "beta"
-    And the field at "/packs/1/packId" is "alpha"
-    And the field at "/packs/2/packId" is "gamma"
-    When I GET "/activations/project/packs"
-    Then the response status is 200
-    And the answer holds exactly 3 packs
-    And the field at "/packs/0/packId" is "beta"
-    And the field at "/packs/1/packId" is "alpha"
-    And the field at "/packs/2/packId" is "gamma"
+    And the field at "/packs" holds exactly 3 items
+    And the field at "/refusedClosures" holds exactly 0 items
 
   Scenario: A closure that does not compose is refused as the offering refuses it
     US2 AS4: the activation is stored, then alpha's range stops admitting the version beta holds.

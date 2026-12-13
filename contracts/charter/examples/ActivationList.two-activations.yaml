@@ -1,0 +1,21 @@
+summary: Two stored activations, in id order, and none unreadable.
+value:
+  items:
+    - activationId: 01ARWG13C000000000000000AC
+      revision: sha256:4f3c2a1b0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b
+      _links:
+        self:
+          href: /api/v1/activations/01ARWG13C000000000000000AC
+        collection:
+          href: /api/v1/activations
+    - activationId: 01ARWG13C000000000000000AD
+      revision: sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9
+      _links:
+        self:
+          href: /api/v1/activations/01ARWG13C000000000000000AD
+        collection:
+          href: /api/v1/activations
+  unreadable: []
+  _links:
+    self:
+      href: /api/v1/activations

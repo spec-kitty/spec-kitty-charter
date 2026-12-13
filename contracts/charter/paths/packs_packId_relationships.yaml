@@ -17,9 +17,11 @@ put:
     the pack already joins by a tension is 422 validation_failed with the violation tension_duplicated at /to. For
     every other relation the from endpoint must resolve within the pack (else 409 registration_conflict); to may be
     external, but a to the compose of the pack cannot
-    resolve is refused before anything is written (422): pack_reference_pack_missing, a qualified to naming
-    a pack outside the pack's depends_on closure; pack_reference_unqualified, a bare to that only another
-    pack holds; pack_reference_artifact_missing, a qualified to naming an artifact the named pack does not
+    resolve is refused before anything is written (422). That compose is the pack's own depends_on and parent_pack
+    closure (ruling B3-1, #704): a pack outside it, such as two unrelated packs that define one id, never refuses the
+    write, and a closure that does not compose refuses it with its composition code. The reference codes are
+    pack_reference_pack_missing, a qualified to naming a pack outside the pack's depends_on closure;
+    pack_reference_unqualified, a bare to that only another pack of the closure holds; pack_reference_artifact_missing, a qualified to naming an artifact the named pack does not
     hold. The three are 500 on the reads and 422 here (CharterRefusalCode, x-refusal operations), and their
     packs member names the pack registered into first. The whole pack is committed atomically and
     answers an ETag revision. A relationship write is a sub-resource write: it requires an If-Match

@@ -1,5 +1,10 @@
 {
   "schemaVersion": 2,
+  "packs": [
+    {
+      "packId": "built-in"
+    }
+  ],
   "deactivated": {
     "asset": [
       "A"

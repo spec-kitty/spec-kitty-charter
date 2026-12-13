@@ -25,7 +25,8 @@ import org.springframework.stereotype.Service;
  * resolved by its configured name or its declared {@code pack_id} ({@code 404 pack_not_found}), {@code If-Match} is
  * required ({@code 428}), the pack must be a removable org or project pack ({@code 409 registration_conflict}), the
  * {@code If-Match} must name its revision ({@code 412}, {@code *} passes), nothing may depend on it
- * ({@code 409 pack_has_dependents}), and every other closure that holds it must compose without it ({@code 422}). A dry
+ * ({@code 409 pack_has_dependents}), which is all that guards it: an activation names its root packs (ruling B3-4,
+ * #704), so a closure that holds the pack is rooted at it or at one of its dependents. A dry
  * run judges the same steps on the same session and stops before the removal. A pack whose own {@code pack.yaml} cannot
  * be read is still removed: it is judged by its configured name, and any other pack the judgement needs fails it
  * closed ({@code 500 pack_unreadable}).
@@ -42,8 +43,8 @@ public final class PackUninstallService {
      * @param notices what the removal takes off the floor and the locks, and the activations whose in-force set changes;
      *     none when it is refused
      * @param dryRun whether the removal was only judged
-     * @param refused the refusal a dry run judged the removal to meet: the {@code 409 pack_has_dependents} or a
-     *     {@code 422} of the compose, the very refusal the removal answers; empty when the removal would succeed, and
+     * @param refused the refusal a dry run judged the removal to meet: the {@code 409 pack_has_dependents}, the very
+     *     refusal the removal answers; empty when the removal would succeed, and
      *     always empty when the pack was removed
      */
     public record Outcome(

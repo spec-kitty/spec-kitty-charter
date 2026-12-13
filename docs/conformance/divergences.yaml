@@ -722,8 +722,8 @@
     only the org packs' required skills for skill.
   service: >-
     Absent means none, the same as []: nothing of the kind is in force, skill included, which loses
-    its "only the required skills" default. The two stay distinct on the wire. An absent packs
-    still means every configured pack. activatedKinds and missionTypes are no longer members of
+    its "only the required skills" default. The two stay distinct on the wire. packs is required
+    (ruling B3-4, #704). activatedKinds and missionTypes are no longer members of
     the document (DIV-212, DIV-213, DIV-214); a mission type is selected like any kind.
   rationale: >-
     One meaning for an absent list and an empty one removes the per-kind table a client has to

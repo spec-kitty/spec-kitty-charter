@@ -41,6 +41,21 @@ class LinkChecksTest {
     }
 
     @Test
+    void aPostThatCreatesOnAPathWithAReadHasTheCreatedResourceAsItsSelf() {
+        assertThat(check("post", "/activations", null, 201, "/api/v1/activations/b-2", """
+                        {"_links": {"self": {"href": "/api/v1/activations/b-2"}}}"""))
+                .as("POST /activations creates one activation; GET /activations is the list (#723)")
+                .isEmpty();
+    }
+
+    @Test
+    void aPutThatCreatesElsewhereThanItsOwnPathIsReported() {
+        assertThat(check("put", "/activations/a-1", null, 201, "/api/v1/activations/b-2", """
+                        {"_links": {"self": {"href": "/api/v1/activations/b-2"}}}"""))
+                .anySatisfy(violation -> assertThat(violation).contains("self").contains("/api/v1/activations/a-1"));
+    }
+
+    @Test
     void aSelfThatIsTheRootOnAPackPathIsReported() {
         assertThat(get(ITEM, null, """
                         {"_links": {"self": {"href": "/api/v1/"}}}"""))

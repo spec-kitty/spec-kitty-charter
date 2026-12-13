@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 /**
  * FR-042, the client half (decision DM-01M6RN62PPCMSH6M54D2HXYZEQ): a GET then a PUT of the fetched config through the
  * generated client sends back the document it read. A JDK {@link HttpServer} answers the GET with a document whose
- * {@code languages}, {@code deactivated} and most selected kinds are absent, and records the body of the PUT. An absent
- * list must stay absent: the generated model used to start every optional list as {@code []}, so a client that read
- * no {@code languages} sent {@code languages: []} back, which means "keep only untagged artifacts", not "no filter".
+ * {@code environment}, {@code deactivated} and most selected kinds are absent, and records the body of the PUT. An
+ * absent member must stay absent: the generated model used to start every optional list as {@code []}, so a client
+ * that read an absent member sent an empty one back, which registers a different document.
  */
 class ActivationRoundTripTest {
 
@@ -78,8 +78,8 @@ class ActivationRoundTripTest {
 
         JsonElement put = JsonParser.parseString(sent.get());
         assertThat(put).as("the PUT body %s", sent.get()).isEqualTo(JsonParser.parseString(CONFIG));
-        assertThat(put.getAsJsonObject().has("languages"))
-                .as("an absent languages is never sent as []")
+        assertThat(put.getAsJsonObject().has("environment"))
+                .as("an absent environment is never sent empty")
                 .isFalse();
         assertThat(put.getAsJsonObject().getAsJsonObject("selected").has("tactic"))
                 .isFalse();

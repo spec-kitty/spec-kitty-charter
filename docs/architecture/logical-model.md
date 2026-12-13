@@ -172,12 +172,14 @@ level from directory presence.
 [ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/),
 [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/)). A pack declares what it builds on
 as `depends_on`, a list of dependency edges, each naming a pack and a PEP 440 range on its version. The
-[compose](/glossary/charter/#compose) is the [closure](/glossary/charter/#closure) of `depends_on` rooted at one
-level's configured packs, including dependencies at levels nearer built-in. The offering composes every configured
-pack. An activation's closure read composes from the activation's `packs` as roots (#360; every configured pack when
-`packs` is absent), and the activation writes are checked against that closure alone. The resolver orders the compose with dependencies first and each
-level contiguous, in merge order: built-in, then org, then project. The offering serves it whole, or refuses it by
-naming the pack, rather than serving part of it.
+[compose](/glossary/charter/#compose) is the [closure](/glossary/charter/#closure) of `depends_on` and `parent_pack`
+rooted at a set of configured packs, including dependencies at levels nearer built-in. The offering composes each
+configured pack's own closure (ruling B3-3, #704). An activation's closure read composes from the activation's `packs`
+as roots (#360; `packs` is required, ruling B3-4), and the activation writes are checked against that closure alone. A
+pack's references read and its relationship write use the pack's own closure (B3-1, B3-2). The resolver orders a
+compose with dependencies first and each level contiguous, in merge order: built-in, then org, then project. A closure
+that does not compose is never served in part: the offering lists its root in `refusedClosures` and serves the packs
+whose closure composes.
 
 - **Level direction.** A pack may take a `parent_pack`, and may `depends_on` a pack, only at its own level or one
   nearer built-in. `parent_pack` is an ordering and a cycle edge, as `depends_on` is (operator ruling of 2026-11-06): the
@@ -501,8 +503,8 @@ removal ([ADR-0030](/adr/0030-removal-is-distinct-from-deactivation/)).
   canonical bytes, which is also its `ETag`. Each list (`selected.<kind>`, `deactivated.<kind>`,
   `activatedKinds`, `missionTypes`) has three states, absent, `[]` and a list of ids; absent and
   `[]` both mean none and stay distinct on the wire
-  ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) d10). An absent
-  `packs` means every configured pack. The `depends_on` and `parent_pack` closure of `packs` holds the only packs
+  ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) d10). `packs` is
+  required (ruling B3-4, #704). The `depends_on` and `parent_pack` closure of `packs` holds the only packs
   the document can name: an id outside it is refused. The required floor is the must-have items
   of every governing preset in that closure. A create or replace whose deny list names a required
   or locked artifact is refused `409`, unless an active override of a required, not locked artifact satisfies the
@@ -579,10 +581,17 @@ and toolguides.
   first: the role pin (`policy.yaml` `role_pins`, the pinned profile and its in-force specializations), the
   performer rule (a human-performed profile serves only `operator` or a role through a pin, as the pinned profile or a
   specialization of it; a role pinned to a human-performed profile keeps human-performed profiles only), role fit
-  (primary or alt-role) and the context (`language`, `framework`, judged only for a specialization that declares `languages` or
-  `frameworks`). Then the best role-fit tier, the longest in-force `specializes_from` chain and `routing-priority`
-  (50 when absent). Several left are a tie, answered whole and marked (ADR-0032 decision 8); none left, the fallback
-  in force marked `fallback` (never for `operator` or a role pinned to a human); no fallback, `404 no_profile_matched`.
+  (primary or alt-role) and applicability (I-1 A2, #712): each candidate is marked as the effective reads mark it, on
+  its own conditions and, with L22, by any overrider with conditions that overrides it (a replaced one is inapplicable,
+  naming the overrider), in the environment the activation establishes and the request states (`env`), an inapplicable one is never selected and an
+  applicable one is preferred to an undetermined one; a pin in force is reported as the role's constraint (`pin`),
+  and when the pinned profile and every specialization of it that takes the role are inapplicable, no candidate is answered and nothing
+  takes the pin's place. Then the
+  best role-fit tier, the longest in-force `specializes_from` chain and `routing-priority` (50 when absent). Several
+  left are a tie, answered whole and marked (ADR-0032 decision 8); none left, the fallback in force marked `fallback`
+  with its mark, or, where an applicable agent-performed conditional overrider replaces it, that overrider marked
+  `fallback` (never for `operator`, a role pinned to a human, or an inapplicable fallback); no fallback,
+  `404 no_profile_matched`. The answer names the environment and every profile it considered.
   Each candidate is marked `primary`, `alt` or `fallback`. An enhancer is never a candidate, and selection reads declared fields, never
   inherited ones. The domain is `ProfileSelection` in the profiles slice, a pure service fed by the activations slice.
   Current state in core: a weighted score, with role as one signal, that accepts a profile id as a role

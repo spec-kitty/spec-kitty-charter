@@ -92,6 +92,12 @@ class PacksAvailabilityTest {
     private static final String BETA = "01M4P01D5TWB5FKZGNNQG3943S";
 
     private final FakeClosures closures = new FakeClosures();
+    /** The roots of the activations these tests read: alpha, whose closure is beta and alpha. */
+    private static final List<PackIdentifier> ALPHA_ROOTS = List.of(new PackIdentifier("alpha"));
+
+    /** The roots of an activation over the two governing copies: house, the org pack, over core. */
+    private static final List<PackIdentifier> HOUSE_ROOTS = List.of(new PackIdentifier("house"));
+
     private final PacksAvailability adapter = new PacksAvailability(closures);
 
     /**
@@ -99,18 +105,18 @@ class PacksAvailabilityTest {
      * roots the test did not expect fails the test instead of answering.
      */
     private static final class FakeClosures implements PacksAvailability.Closures {
-        private Optional<List<PackIdentifier>> expected = Optional.empty();
+        private List<PackIdentifier> expected = List.of();
         private Supplier<ClosureView> answer = () -> {
             throw new AssertionError("no answer was given");
         };
         private int calls;
 
-        void answers(Optional<List<PackIdentifier>> roots, ClosureView view) {
+        void answers(List<PackIdentifier> roots, ClosureView view) {
             expected = roots;
             answer = () -> view;
         }
 
-        void throwsOn(Optional<List<PackIdentifier>> roots, RuntimeException fault) {
+        void throwsOn(List<PackIdentifier> roots, RuntimeException fault) {
             expected = roots;
             answer = () -> {
                 throw fault;
@@ -118,7 +124,7 @@ class PacksAvailabilityTest {
         }
 
         @Override
-        public ClosureView snapshot(Optional<List<PackIdentifier>> roots) {
+        public ClosureView snapshot(List<PackIdentifier> roots) {
             calls++;
             assertThat(roots).as("the roots the adapter asks for").isEqualTo(expected);
             return answer.get();
@@ -197,9 +203,9 @@ class PacksAvailabilityTest {
 
     @Test
     void theViewIsCopiedFieldByField() {
-        closures.answers(Optional.of(List.of(new PackIdentifier("alpha"))), view());
+        closures.answers(List.of(new PackIdentifier("alpha")), view());
 
-        ClosureSnapshot snapshot = adapter.snapshot(Optional.of(List.of(new PackIdentifier("alpha"))));
+        ClosureSnapshot snapshot = adapter.snapshot(List.of(new PackIdentifier("alpha")));
 
         assertThat(closures.calls).as("one verified read per snapshot").isEqualTo(1);
         assertThat(snapshot.resolved()).isTrue();
@@ -225,9 +231,9 @@ class PacksAvailabilityTest {
 
     @Test
     void theFloorAndTheLocksNameTheConfiguredPackAndOnlyLockedLevelsCount() {
-        closures.answers(Optional.empty(), view());
+        closures.answers(ALPHA_ROOTS, view());
 
-        ClosureSnapshot snapshot = adapter.snapshot(Optional.empty());
+        ClosureSnapshot snapshot = adapter.snapshot(ALPHA_ROOTS);
 
         assertThat(snapshot.requiredBy()).containsExactly(Map.entry("directive:D2", List.of("alpha")));
         assertThat(snapshot.lockedBy()).containsExactly(Map.entry("directive:D1", "alpha"));
@@ -262,9 +268,9 @@ class PacksAvailabilityTest {
 
     @Test
     void theFloorIsTheUnionOfEveryGoverningCopyAndNamesTheLosingCopysPack() {
-        closures.answers(Optional.empty(), unionView());
+        closures.answers(HOUSE_ROOTS, unionView());
 
-        ClosureSnapshot snapshot = adapter.snapshot(Optional.empty());
+        ClosureSnapshot snapshot = adapter.snapshot(HOUSE_ROOTS);
 
         assertThat(snapshot.requiredBy())
                 .as("D1 stays required by the built-in copy that the org copy replaces, and D2 by the org copy")
@@ -273,9 +279,10 @@ class PacksAvailabilityTest {
 
     @Test
     void aDenyEntryOnAnItemOnlyTheLosingCopyRequiresIsRefusedNamingThatPack() {
-        closures.answers(Optional.empty(), unionView());
-        ClosureSnapshot snapshot = adapter.snapshot(Optional.empty());
+        closures.answers(HOUSE_ROOTS, unionView());
+        ClosureSnapshot snapshot = adapter.snapshot(HOUSE_ROOTS);
         ActivationDocument.Built built = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("house"))))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("D1"))
                 .build();
 
@@ -287,9 +294,10 @@ class PacksAvailabilityTest {
 
     @Test
     void aDenyEntryOnAMustHaveItemOfTheChildsPresetIsRefusedNamingTheChild() {
-        closures.answers(Optional.empty(), view());
-        ClosureSnapshot snapshot = adapter.snapshot(Optional.empty());
+        closures.answers(ALPHA_ROOTS, view());
+        ClosureSnapshot snapshot = adapter.snapshot(ALPHA_ROOTS);
         ActivationDocument.Built built = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("D2"))
                 .build();
 
@@ -301,10 +309,10 @@ class PacksAvailabilityTest {
 
     @Test
     void thePresetsAreCopiedWithTheirMustHaveItemsAndMissionTypesAmongTheMembers() {
-        closures.answers(Optional.empty(), view());
+        closures.answers(ALPHA_ROOTS, view());
 
         ClosureSnapshot.PresetView preset =
-                adapter.snapshot(Optional.empty()).presets().get("governing");
+                adapter.snapshot(ALPHA_ROOTS).presets().get("governing");
 
         assertThat(preset.id()).isEqualTo("governing");
         assertThat(preset.members()).containsOnlyKeys(ArtifactKind.DIRECTIVE, ArtifactKind.MISSION_TYPE);
@@ -315,11 +323,10 @@ class PacksAvailabilityTest {
     @Test
     void anUnknownRootIsNamedAndTheWriteIsRefusedAtItsPosition() {
         closures.throwsOn(
-                Optional.of(List.of(new PackIdentifier("alpha"), new PackIdentifier("ghost"))),
+                List.of(new PackIdentifier("alpha"), new PackIdentifier("ghost")),
                 new UnknownRootException(List.of("ghost")));
 
-        ClosureSnapshot snapshot =
-                adapter.snapshot(Optional.of(List.of(new PackIdentifier("alpha"), new PackIdentifier("ghost"))));
+        ClosureSnapshot snapshot = adapter.snapshot(List.of(new PackIdentifier("alpha"), new PackIdentifier("ghost")));
 
         assertThat(snapshot.resolved()).isFalse();
         assertThat(snapshot.unknownPacks()).containsExactly("ghost");
@@ -338,27 +345,27 @@ class PacksAvailabilityTest {
     @Test
     void anyOtherArgumentErrorOfTheComposeIsNoUnknownPackAndPropagatesUnchanged() {
         IllegalArgumentException fault = new IllegalArgumentException("a fault of the compose");
-        closures.throwsOn(Optional.of(List.of(new PackIdentifier("alpha"))), fault);
+        closures.throwsOn(List.of(new PackIdentifier("alpha")), fault);
 
-        assertThatThrownBy(() -> adapter.snapshot(Optional.of(List.of(new PackIdentifier("alpha")))))
+        assertThatThrownBy(() -> adapter.snapshot(List.of(new PackIdentifier("alpha"))))
                 .isSameAs(fault);
     }
 
     @Test
     void aRefusalOfTheComposePassesUnchanged() {
         CharterRefusal missing = new CharterRefusal(RefusalCode.PACK_REFERENCE_PACK_MISSING, "alpha names beta-pack");
-        closures.throwsOn(Optional.empty(), missing);
+        closures.throwsOn(ALPHA_ROOTS, missing);
 
-        assertThatThrownBy(() -> adapter.snapshot(Optional.empty())).isSameAs(missing);
+        assertThatThrownBy(() -> adapter.snapshot(ALPHA_ROOTS)).isSameAs(missing);
     }
 
     @Test
     void aSessionReadsTheClosureOnceForItsSnapshotAndEveryWalk() {
-        closures.answers(Optional.of(List.of(new PackIdentifier("alpha"))), view());
+        closures.answers(List.of(new PackIdentifier("alpha")), view());
         ArtifactRef d1 = new ArtifactRef(ArtifactKind.DIRECTIVE, "D1");
         ReachPlan plan = new ReachPlan(Set.of(d1), CascadeRules.CASCADE_RELATIONS, Set.of(), true);
 
-        PacksSession session = adapter.session(Optional.of(List.of(new PackIdentifier("alpha"))));
+        PacksSession session = adapter.session(List.of(new PackIdentifier("alpha")));
         session.reach(plan);
         session.reach(plan);
 
@@ -368,11 +375,10 @@ class PacksAvailabilityTest {
 
     @Test
     void anUnresolvedSessionWalksNothing() {
-        closures.throwsOn(
-                Optional.of(List.of(new PackIdentifier("ghost"))), new UnknownRootException(List.of("ghost")));
+        closures.throwsOn(List.of(new PackIdentifier("ghost")), new UnknownRootException(List.of("ghost")));
         ArtifactRef d1 = new ArtifactRef(ArtifactKind.DIRECTIVE, "D1");
 
-        PacksSession session = adapter.session(Optional.of(List.of(new PackIdentifier("ghost"))));
+        PacksSession session = adapter.session(List.of(new PackIdentifier("ghost")));
 
         assertThat(session.snapshot().unknownPacks()).containsExactly("ghost");
         assertThat(session.reach(new ReachPlan(Set.of(d1), CascadeRules.CASCADE_RELATIONS, Set.of(), true)))
@@ -572,9 +578,9 @@ class PacksAvailabilityTest {
 
     @Test
     void aSessionMapsTheMergedClosureIntoValues() {
-        closures.answers(Optional.empty(), layered().view());
+        closures.answers(ALPHA_ROOTS, layered().view());
 
-        MergedSnapshot merged = adapter.session(Optional.empty()).merged();
+        MergedSnapshot merged = adapter.session(ALPHA_ROOTS).merged();
 
         assertThat(merged.winners().keySet())
                 .as("artifacts of an activatable kind only: no template, no step")
@@ -601,11 +607,11 @@ class PacksAvailabilityTest {
 
     @Test
     void aSessionMapsTheInForceStatesIntoValues() {
-        closures.answers(Optional.empty(), layered().view());
+        closures.answers(ALPHA_ROOTS, layered().view());
         InForceQuery query = new InForceQuery(
                 Set.of(ref("directive:D1"), ref("tactic:ghost")), Set.of(ref("tactic:T"), ref("tactic:L")), Map.of());
 
-        InForceAnswer answered = adapter.session(Optional.empty()).inForce(query);
+        InForceAnswer answered = adapter.session(ALPHA_ROOTS).inForce(query);
 
         assertThat(answered.states().keySet())
                 .containsExactlyInAnyOrder(
@@ -657,10 +663,10 @@ class PacksAvailabilityTest {
                         List.of(governing),
                         MutabilityPolicySource.empty(),
                         edge("tactic:E", RelationType.OVERRIDES, "tactic:U", null, null));
-        closures.answers(Optional.empty(), closure.view());
+        closures.answers(ALPHA_ROOTS, closure.view());
         InForceQuery query = new InForceQuery(Set.of(ref("tactic:E"), ref("tactic:U")), Set.of(), Map.of());
 
-        InForceAnswer answered = adapter.session(Optional.empty()).inForce(query);
+        InForceAnswer answered = adapter.session(ALPHA_ROOTS).inForce(query);
 
         assertThat(answered.states().get(ref("tactic:U")).overriddenBy()).containsExactly(ref("tactic:E"));
         assertThat(answered.states().get(ref("tactic:U")).bucket()).contains(EffectiveSet.Bucket.OVERRIDDEN);
@@ -675,9 +681,9 @@ class PacksAvailabilityTest {
 
     @Test
     void theSnapshotCarriesTheDigestOfTheClosureAloneBesideTheSourceFingerprint() {
-        closures.answers(Optional.empty(), layered().view("sha256:closure-alone"));
+        closures.answers(ALPHA_ROOTS, layered().view("sha256:closure-alone"));
 
-        ClosureSnapshot snapshot = adapter.snapshot(Optional.empty());
+        ClosureSnapshot snapshot = adapter.snapshot(ALPHA_ROOTS);
 
         assertThat(snapshot.fingerprint()).isEqualTo("sha256:merged");
         assertThat(snapshot.closureFingerprint()).isEqualTo("sha256:closure-alone");
@@ -697,14 +703,18 @@ class PacksAvailabilityTest {
             Files.writeString(roots.get(name).resolve("pack.yaml"), "name: " + name + "\n");
         }
         PacksAvailability real = new PacksAvailability(closureQueriesOver(roots));
-        Revision revision = ActivationDocument.builder().build().document().revision();
+        Revision revision = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                .build()
+                .document()
+                .revision();
         EffectiveTag.Query page = new EffectiveTag.Query(Optional.empty(), Optional.empty(), Optional.empty(), 100);
-        ClosureSnapshot before = real.snapshot(Optional.of(List.of(new PackIdentifier("alpha"))));
+        ClosureSnapshot before = real.snapshot(List.of(new PackIdentifier("alpha")));
 
         Files.writeString(roots.get("gamma").resolve("pack.yaml"), "name: gamma\nchanged: true\n");
-        ClosureSnapshot gammaChanged = real.snapshot(Optional.of(List.of(new PackIdentifier("alpha"))));
+        ClosureSnapshot gammaChanged = real.snapshot(List.of(new PackIdentifier("alpha")));
         Files.writeString(roots.get("beta").resolve("pack.yaml"), "name: beta\nchanged: true\n");
-        ClosureSnapshot betaChanged = real.snapshot(Optional.of(List.of(new PackIdentifier("alpha"))));
+        ClosureSnapshot betaChanged = real.snapshot(List.of(new PackIdentifier("alpha")));
 
         assertThat(gammaChanged.fingerprint()).as("every configured pack").isNotEqualTo(before.fingerprint());
         assertThat(EffectiveTag.artifacts(revision, gammaChanged, page))
@@ -765,10 +775,10 @@ class PacksAvailabilityTest {
 
     @Test
     void theMergedClosureAndTheInForceStatesAnswerFromTheOneReadOfTheSession() {
-        closures.answers(Optional.empty(), layered().view());
+        closures.answers(ALPHA_ROOTS, layered().view());
         InForceQuery query = new InForceQuery(Set.of(ref("directive:D1")), Set.of(), Map.of());
 
-        PacksSession session = adapter.session(Optional.empty());
+        PacksSession session = adapter.session(ALPHA_ROOTS);
         session.snapshot();
         session.merged();
         session.inForce(query);
@@ -799,8 +809,8 @@ class PacksAvailabilityTest {
                         List.of("directive:D1"),
                         List.of(),
                         MutabilityPolicySource.empty());
-        closures.answers(Optional.empty(), closure.view());
-        PacksSession session = adapter.session(Optional.empty());
+        closures.answers(ALPHA_ROOTS, closure.view());
+        PacksSession session = adapter.session(ALPHA_ROOTS);
 
         assertThatThrownBy(session::merged)
                 .isInstanceOfSatisfying(
@@ -814,10 +824,9 @@ class PacksAvailabilityTest {
 
     @Test
     void anUnresolvedSessionHoldsNoMergedClosureAndNoStates() {
-        closures.throwsOn(
-                Optional.of(List.of(new PackIdentifier("ghost"))), new UnknownRootException(List.of("ghost")));
+        closures.throwsOn(List.of(new PackIdentifier("ghost")), new UnknownRootException(List.of("ghost")));
 
-        PacksSession session = adapter.session(Optional.of(List.of(new PackIdentifier("ghost"))));
+        PacksSession session = adapter.session(List.of(new PackIdentifier("ghost")));
 
         assertThat(session.merged()).isEqualTo(MergedSnapshot.empty());
         assertThat(session.inForce(new InForceQuery(Set.of(), Set.of(), Map.of())))

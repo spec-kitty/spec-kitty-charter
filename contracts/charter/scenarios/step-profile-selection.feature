@@ -11,7 +11,7 @@
 @contract @activations @agent-profiles
 Feature: The profile of a step is selected by the role it names under an activation
   GET /activations/{activationId}/mission-types/{missionType}/actions/{action}/profile-selection answers what
-  selectAgentProfile answers for the role the step names, in the same context: a client never reads the step's role
+  selectAgentProfile answers for the role the step names, in the same stated env: a client never reads the step's role
   to ask again. A step that names no role is one any role may act on, so the fallback in force answers it. An unknown
   mission type or step is the 404 of the other step reads, and the effective step read and the action context link
   the step's selection as profile-selection.
@@ -31,12 +31,16 @@ Feature: The profile of a step is selected by the role it names under an activat
       """
       {
         "role": "reviewer",
-        "context": {},
+        "environment": [],
         "candidates": [
           {"id": "reviewer-renata", "pack": "built-in", "fit": "primary",
            "_links": {"effective-artifact": {"href": "/api/v1/activations/o/artifacts/agent_profile/reviewer-renata"}}},
           {"id": "reviewer-rita", "pack": "org-base", "fit": "primary",
            "_links": {"effective-artifact": {"href": "/api/v1/activations/o/artifacts/agent_profile/reviewer-rita"}}}
+        ],
+        "considered": [
+          {"id": "reviewer-renata", "pack": "built-in", "outcome": "applicable", "selection": "picked"},
+          {"id": "reviewer-rita", "pack": "org-base", "outcome": "applicable", "selection": "picked"}
         ],
         "tie": true,
         "_links": {"self": {"href": "/api/v1/activations/o/mission-types/software-dev/actions/review/profile-selection"}}
@@ -52,9 +56,10 @@ Feature: The profile of a step is selected by the role it names under an activat
       reviewer-rita in org-base as primary
       """
 
-  Scenario: Built-in - the implement step answers implementer-ivan, and for Java work java-jenny, as the role read does
-    software-dev's implement names implementer. With no language asked, the root implementer-ivan answers; the asked
-    context reaches the selection unchanged, so java-jenny answers for Java work, as the role read answers.
+  Scenario: Built-in - the implement step answers implementer-ivan, and for Java implementation java-jenny, as the role read does
+    software-dev's implement names implementer. With no language stated, implementer-ivan, who writes no conditions,
+    is applicable and answers; the stated env reaches the selection unchanged, so java-jenny answers for Java
+    implementation, as the role read answers (I-1 A2).
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
       """
@@ -68,15 +73,15 @@ Feature: The profile of a step is selected by the role it names under an activat
       """
     And the field at "/role" is "implementer"
     And the field at "/tie" is false
-    When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection?language=java"
+    When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection?env=activity:implementation&env=language:java"
     Then the response status is 200
     And the selection answers exactly:
       """
       java-jenny in built-in as primary
       """
-    And the field at "/context/language" is "java"
-    And the field at "/_links/self/href" is "/api/v1/activations/b/mission-types/software-dev/actions/implement/profile-selection?language=java"
-    When I GET "/activations/b/roles/implementer/profile-selection?language=java"
+    And the field at "/environment/1/facet" is "built-in::language"
+    And the field at "/_links/self/href" is "/api/v1/activations/b/mission-types/software-dev/actions/implement/profile-selection?env=activity:implementation&env=language:java"
+    When I GET "/activations/b/roles/implementer/profile-selection?env=activity:implementation&env=language:java"
     Then the response status is 200
     And the selection answers exactly:
       """
@@ -96,11 +101,12 @@ Feature: The profile of a step is selected by the role it names under an activat
     And the response body is:
       """
       {
-        "context": {},
+        "environment": [],
         "candidates": [
           {"id": "generic-agent", "pack": "built-in", "fit": "fallback",
            "_links": {"effective-artifact": {"href": "/api/v1/activations/b/artifacts/agent_profile/generic-agent"}}}
         ],
+        "considered": [],
         "tie": false,
         "_links": {"self": {"href": "/api/v1/activations/b/mission-types/software-dev/actions/specify/profile-selection"}}
       }
@@ -129,9 +135,9 @@ Feature: The profile of a step is selected by the role it names under an activat
     Then the response status is 404
     And the problem code is "action_not_found"
 
-  Scenario: A matching If-None-Match is a 304; the tag names the step and the context, never the role read's
+  Scenario: A matching If-None-Match is a 304; the tag names the step and the env, never the role read's
     The first answer, 200, is the positive control. The same request with its own ETag is a 304 without a body; another
-    step, another context and the role read of the same role each answer 200 under another tag.
+    step, another stated env and the role read of the same role each answer 200 under another tag.
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
       """
@@ -144,7 +150,7 @@ Feature: The profile of a step is selected by the role it names under an activat
     Then the response status is 304
     And the response body is empty
     And the response header "ETag" is the remembered header
-    When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection?language=java" with If-None-Match the remembered header "ETag"
+    When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection?env=language:java" with If-None-Match the remembered header "ETag"
     Then the response status is 200
     And the response header "ETag" differs from the remembered header
     When I GET "/activations/b/mission-types/software-dev/actions/review/profile-selection" with If-None-Match the remembered header "ETag"
@@ -195,9 +201,9 @@ Feature: The profile of a step is selected by the role it names under an activat
     Then the response status is 200
     And the answer has no link "profile-selection"
 
-  Scenario: A mission type, step or language outside its pattern is a 400 without a code
+  Scenario: A mission type, step or env entry outside its pattern is a 400 without a code
     The path and query patterns refuse before the activation is read: a mission type or step is a lower-case slug, and
-    a language a lower-case token.
+    an env entry <facet>:<value> of lower-case slugs.
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
       """
@@ -209,7 +215,7 @@ Feature: The profile of a step is selected by the role it names under an activat
     When I GET "/activations/b/mission-types/software-dev/actions/Implement/profile-selection"
     Then the response status is 400
     And the problem has no code
-    When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection?language=Java"
+    When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection?env=language:Java"
     Then the response status is 400
     And the problem has no code
     When I GET "/activations/b/mission-types/software-dev/actions/implement/profile-selection"

@@ -46,8 +46,9 @@ Read `docs/development/issue-tracker.md` before you file or close an issue. In s
 
 - No reviewer sessions: the runner runs its own adversarial review with in-session subagents, sized
   to the change's risk, handles each finding by severity and posts an "Adversarial review
-  (in-session subagents)" comment that states its actual independence (`charter.md`,
-  "Orchestrating cloud sessions").
+  (in-session subagents)" comment that describes the review actually performed and its material
+  limitations (`charter.md`, "Orchestrating cloud sessions"; "How work lands": proportionate review
+  and corroboration).
   Detail: `docs/development/cloud-session-setup.md`, "Running several cloud sessions".
 
 ## Commit rules for agents (operator, 2026-11-25)

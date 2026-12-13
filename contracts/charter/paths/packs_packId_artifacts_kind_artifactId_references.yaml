@@ -5,8 +5,11 @@ get:
     - offering:read
   summary: List the references one artifact of a Charter Pack writes, each resolved through the compose.
   description: >-
-    A composed read (operator ruling of 2026-11-03): it resolves the compose of the configured packs once, inside
-    the read, and answers the references the artifact writes (ADR-0064): the edges of its pack's graph documents
+    A composed read: it resolves the compose of the pack's own closure once, inside the read (ruling B3-2, #704,
+    replacing the compose of every configured pack of the operator ruling of 2026-11-03): the pack and what it
+    reaches over depends_on and parent_pack, which is what its qualified references may name (ADR-0053 decision 7).
+    A pack outside that closure never changes the answer, so two other packs that cannot compose together never
+    refuse it. It answers the references the artifact writes (ADR-0064): the edges of its pack's graph documents
     whose source is the artifact, in document order, then the relations it derives (a guard's implemented_by). A
     target is listed once per relation. Each item carries the target as written (bare, or
     <pack-name>::<kind>:<id> for an artifact of another pack the writer relies on), the edge's relation, the pack
@@ -14,9 +17,9 @@ get:
     resolves to and, when the target is an artifact the service serves, an artifact link to the pack-scoped read of
     it. A bare reference is held by the pack that writes it, so it shadows an artifact of the same id in another
     pack (FR-014); a qualified one is held by the pack it names. A reference no pack holds has no holdingPack and no
-    link. A compose the resolver cannot serve refuses the whole read with the composition code the offering is
-    refused with (pack_dependency_cycle, pack_reference_pack_missing and the others), with the packs member naming
-    the packs; the pack-scoped read of the artifact itself still answers on the same setup. The pack is judged
+    link. A closure the resolver cannot serve refuses the whole read with the composition code the offering reports
+    for it in refusedClosures (pack_dependency_cycle, pack_reference_pack_missing and the others), with the packs
+    member naming the packs; the pack-scoped read of the artifact itself still answers on the same setup. The pack is judged
     first: an identifier that matches no configured pack is a 404 pack_not_found, then a slug that names no kind
     the service serves is a 404 kind_not_found, and an id the pack does not hold is the not-found code of its kind
     (artifact_not_found for an agent_profile), exactly as for the artifact read. The references of an agent_profile

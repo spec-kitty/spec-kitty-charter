@@ -39,10 +39,10 @@ class ActivationGlossaryPackRefusalTest {
         return new FileActivationRepository(root);
     }
 
-    /** The document in canonical form (RFC 8785): its members in code-point order, so deactivated before schemaVersion. */
+    /** The document in canonical form (RFC 8785): its members in code-point order, so deactivated before packs and schemaVersion. */
     private static String document(String list, String token) {
         String member = "\"" + list + "\":{\"" + token + "\":[\"x\"]}";
-        String version = "\"schemaVersion\":2";
+        String version = "\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2";
         return "{" + (list.compareTo("schemaVersion") < 0 ? member + "," + version : version + "," + member) + "}";
     }
 

@@ -16,11 +16,12 @@ import tools.jackson.databind.JsonNode;
  * The link checks the scenario hook runs on every 2xx answer with a JSON body (R-20), statically, without a request:
  *
  * <ul>
- *   <li><b>Self.</b> When the contract has a {@code GET} for the request path, {@code _links.self.href} is the server
- *       prefix plus the request path, plus the query for a {@code GET} with one; a 202 with a {@code Location}
- *       answers the status of the work it accepted, and its {@code self} is that path. Otherwise a 201 with a
- *       {@code Location} names its resource there and its {@code self} is that path; any other answer (the
- *       relationships {@code PUT}) has no {@code self}.
+ *   <li><b>Self.</b> A 202 with a {@code Location} answers the status of the work it accepted, and a {@code POST}
+ *       answered 201 with a {@code Location} the resource it created: the {@code self} of each is that path. Otherwise,
+ *       when the contract has a {@code GET} for the request path, {@code _links.self.href} is the server prefix plus
+ *       the request path, plus the query for a {@code GET} with one. Otherwise a 201 with a {@code Location} names its
+ *       resource there and its {@code self} is that path; any other answer (the relationships {@code PUT}) has no
+ *       {@code self}.
  *   <li><b>Resolution.</b> Every link, at any depth, has an {@code href} under the server prefix that, with its query
  *       and a trailing form-style query expression ({@code {?kind}}) cut off, matches a path template of the contract
  *       that defines the link's {@code method} ({@code GET} when absent). A path variable expression that is a whole
@@ -95,12 +96,18 @@ final class LinkChecks {
             // A 202 answers the status of the work it accepted: its Location is its self, not the path of the request.
             return URI.create(answer.location()).getRawPath();
         }
+        if (answer.status() == CREATED
+                && answer.location() != null
+                && answer.method().equals("post")) {
+            // A POST that creates answers the resource it created, which its Location names (Links.yaml: self is the
+            // answered resource), even when the request's path has a read of its own: POST /activations creates one
+            // activation, while GET /activations lists them all (#723). A PUT creates the resource at its own path, so
+            // its self stays the request path below, and checkLocation holds its Location to that.
+            return URI.create(answer.location()).getRawPath();
+        }
         if (contract.operationTemplate("get", answer.path()).isPresent()) {
             boolean withQuery = answer.method().equals("get") && answer.query() != null;
             return BASE + answer.path() + (withQuery ? "?" + answer.query() : "");
-        }
-        if (answer.status() == CREATED && answer.location() != null) {
-            return URI.create(answer.location()).getRawPath();
         }
         return null;
     }
