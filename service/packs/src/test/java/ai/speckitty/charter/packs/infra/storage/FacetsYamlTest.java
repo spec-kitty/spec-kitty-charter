@@ -8,6 +8,7 @@ import ai.speckitty.charter.packs.domain.facets.FacetUse;
 import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -70,6 +71,22 @@ class FacetsYamlTest {
                 .isInstanceOf(FacetsYaml.Unreadable.class);
         assertThatThrownBy(() -> FacetsYaml.read("schema_version: '1.0'\nregime: regulated\n"))
                 .isInstanceOf(FacetsYaml.Unreadable.class);
+        String facet = "schema_version: '1.0'\nfacets:\n- {id: a, title: %s, description: d, use: applicability, "
+                + "cardinality: one, values: [{id: v, title: V}]}\n";
+        String extension = "schema_version: '1.0'\nextends:\n- {facet: '%s', values: [{id: v, title: V}]}\n";
+        String sixtyFour = "x".repeat(64);
+        for (String broken : List.of(
+                facet.formatted("'  '"),
+                // a title of Unicode spaces the schema's \S lets through, which the model refuses
+                facet.formatted("'\u2003'"),
+                extension.formatted("built-in::" + sixtyFour + "x"),
+                extension.formatted("x".repeat(64) + "::f"))) {
+            assertThatThrownBy(() -> FacetsYaml.read(broken)).isInstanceOf(FacetsYaml.Unreadable.class);
+        }
+        assertThat(FacetsYaml.read(extension.formatted("x".repeat(63) + "::" + sixtyFour))
+                        .extensions())
+                .as("the longest ids the model accepts are the longest the schema accepts")
+                .hasSize(1);
     }
 
     @Test
