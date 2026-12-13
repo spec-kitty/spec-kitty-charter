@@ -24,6 +24,7 @@ audience:
 This page takes you from the service jar to the effective guidance of an activation. It has two ways to give the
 service packs: place them in its configuration root before the start, or register them while it runs.
 `scripts/usability/quickstart.sh` runs both ways end to end over the charter's example packs and checks every step.
+It needs bash 3.2 or later, Java 25, `curl`, `jq`, `openssl` and `python3`, with GNU or BSD (macOS) tools.
 
 ## What you need
 
@@ -133,7 +134,7 @@ A built-in pack is only ever placed there: registration writes org and project p
 ## Register packs while the service runs
 
 Registration is off by default. Switch it on, and the source kinds you need, when you start the service. Each setting
-is a property; as an environment variable, drop the dots and hyphens and write it in capitals
+is a property; as an environment variable, replace the dots with underscores, drop the hyphens and write it in capitals
 (`charter.registration.enabled` is `CHARTER_REGISTRATION_ENABLED`). The full list, with defaults, is in
 [Building the service](/guides/service-build/#registering-packs).
 

@@ -9,6 +9,8 @@
 # an activation and reads its effective directives. Every step is checked; the run prints each path's count of consumer
 # steps and its wall time from the start of the service to the first effective read. It exits 0 only when every check
 # of every path it ran holds. The last line is a one-line summary.
+#
+# Needs bash 3.2 or later (macOS's own bash works), Java 25, curl, jq, openssl and python3; BSD or GNU userland.
 
 set -u -o pipefail
 
@@ -39,7 +41,9 @@ say() { printf '%s\n' "$*"; }
 check() { # check <step> <description> <condition-exit-status>
     if [[ $3 -eq 0 ]]; then say "  ok   $1 $2"; else say "  FAIL $1 $2"; FAILED=$((FAILED + 1)); fi
 }
-now() { date +%s.%N; }
+# Seconds since the epoch, and the seconds between two such stamps, through python3: portable to BSD userland.
+now() { python3 -c 'import time; print(time.time())'; }
+since() { python3 -c 'import sys; print("%.1f" % (float(sys.argv[2]) - float(sys.argv[1])))' "$1" "$2"; }
 stop() {
     if [[ -n $PID ]] && kill -0 "$PID" 2>/dev/null; then
         kill "$PID" && wait "$PID" 2>/dev/null
@@ -66,7 +70,9 @@ run_path() {
     work=$(mktemp -d "${TMPDIR:-/tmp}/charter-quickstart-$path.XXXXXX")
     say ""
     say "path $path in $work"
-    check 1 "have the jar" 0
+    local major
+    major=$(java -version 2>&1 | sed -n -E 's/.*version "([0-9]+).*/\1/p' | head -n 1)
+    check 1 "have the jar and Java 25 or later (Java $major)" $([[ -f $JAR && ${major:-0} -ge 25 ]]; echo $?)
 
     # Step 2: a token of at least 32 characters, kept in a file only the user can read.
     steps=$((steps + 1))
@@ -100,7 +106,7 @@ run_path() {
     fi
     started=$(now)
     (cd "$work" && CHARTER_WORKTREE_TOKEN=$token exec java -jar "$JAR" --configRootLocation="$work/charter" \
-        --server.port="$port" "${extra[@]}" >"$work/service.log" 2>&1) &
+        --server.port="$port" ${extra[@]+"${extra[@]}"} >"$work/service.log" 2>&1) &
     PID=$!
     local up=1
     for _ in $(seq 1 240); do
@@ -108,7 +114,7 @@ run_path() {
         kill -0 "$PID" 2>/dev/null || break
         sleep 0.25
     done
-    check 4 "start the service (up after $(printf '%.1f' "$(echo "$(now) - $started" | bc)") s)" $up
+    check 4 "start the service (up after $(since "$started" "$(now)") s)" $up
     if ((up != 0)); then tail -n 20 "$work/service.log"; stop; return; fi
     grep -q "Packs are read from $work/charter/packs/<pack>/" "$work/service.log"
     check 4 "the log says where the packs are read from" $?
@@ -173,7 +179,7 @@ run_path() {
             and (index("DIRECTIVE_003") != null)' <<<"$body" >/dev/null; echo $?)
 
     local elapsed
-    elapsed=$(printf '%.1f' "$(echo "$first_read - $started" | bc)")
+    elapsed=$(since "$started" "$first_read")
     say "path $path: $steps consumer steps; ${elapsed} s from the start of the service to the first effective read"
     eval "STEPS_$path=$steps; TIME_$path=$elapsed"
     stop

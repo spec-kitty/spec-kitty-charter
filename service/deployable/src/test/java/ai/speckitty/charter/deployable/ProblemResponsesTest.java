@@ -121,7 +121,7 @@ class ProblemResponsesTest {
                                 "{\"title\":\"Bad Request\",\"status\":400,"
                                         + "\"detail\":\"The request body breaks its schema in 1 place(s).\","
                                         + "\"violations\":[{\"pointer\":\"/title\",\"code\":\"missing_member\","
-                                        + "\"detail\":\"The body has no member '/title', which is required.\"}]}",
+                                        + "\"detail\":\"The member '/title' is missing or null; it is required.\"}]}",
                                 JsonCompareMode.STRICT));
     }
 

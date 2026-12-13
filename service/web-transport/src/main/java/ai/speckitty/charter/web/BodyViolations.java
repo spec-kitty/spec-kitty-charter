@@ -50,7 +50,9 @@ public final class BodyViolations {
      */
     public static RefusalViolation unknownMember(String pointer) {
         return new RefusalViolation(
-                pointer, "unknown_member", "The body has a member '" + pointer + "' its schema does not declare.");
+                pointer,
+                "unknown_member",
+                "The body has a member '" + InvalidParameter.quoted(pointer) + "' its schema does not declare.");
     }
 
     /**
@@ -109,13 +111,22 @@ public final class BodyViolations {
         Annotation constraint = violation.getConstraintDescriptor().getAnnotation();
         @Nullable Object value = violation.getInvalidValue();
         if (value == null || constraint instanceof NotNull) {
-            return missingMember(pointer);
+            // Bean validation sees a member left out and one sent as null alike; a body guard that reads the JSON tells
+            // them apart (null_value), this cannot.
+            return new RefusalViolation(
+                    pointer, "missing_member", "The member '" + pointer + "' is missing or null; it is required.");
         }
         if (constraint instanceof Pattern pattern) {
             return patternMismatch(pointer, pattern.regexp());
         }
         if (constraint instanceof Size size && value instanceof CharSequence text) {
             return lengthOutOfRange(pointer, text.length(), size);
+        }
+        if (constraint instanceof Size size && value instanceof java.util.Collection<?> items) {
+            return new RefusalViolation(
+                    pointer,
+                    "invalid_value",
+                    "The list at '" + pointer + "' has " + items.size() + " item(s); it must have " + rule(size) + ".");
         }
         return new RefusalViolation(
                 pointer, "invalid_value", "The value at '" + pointer + "' is not one its schema accepts.");
@@ -144,13 +155,17 @@ public final class BodyViolations {
      * @return the violation
      */
     public static RefusalViolation lengthOutOfRange(String pointer, int length, Size size) {
-        String rule = size.max() == Integer.MAX_VALUE
-                ? "at least " + size.min()
-                : size.min() == 0 ? "at most " + size.max() : size.min() + " to " + size.max();
         return new RefusalViolation(
                 pointer,
                 "length_out_of_range",
-                "The value at '" + pointer + "' is " + length + " characters long; it must be " + rule + ".");
+                "The value at '" + pointer + "' is " + length + " characters long; it must be " + rule(size) + ".");
+    }
+
+    private static String rule(Size size) {
+        if (size.max() == Integer.MAX_VALUE) {
+            return "at least " + size.min();
+        }
+        return size.min() == 0 ? "at most " + size.max() : size.min() + " to " + size.max();
     }
 
     /**

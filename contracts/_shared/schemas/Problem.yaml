@@ -46,7 +46,7 @@ properties:
     type: array
     description: >-
       On a 400 without a code for a request body that breaks its operation's schema, one entry per breach (a required
-      member left out, missing_member; a member the schema does not declare, unknown_member; a null, null_value; a
+      member left out, missing_member (or left out or null, where the service cannot tell the two apart); a member the schema does not declare, unknown_member; a null, null_value; a
       member repeated, duplicate_member; a value outside its list, not_one_of; its pattern, pattern_mismatch; or its
       length, length_out_of_range; a value of another JSON type or a body that is not a JSON object, unreadable_body;
       any other constraint, invalid_value), at the pointer of the member; on a 422 activation_invalid, one entry per

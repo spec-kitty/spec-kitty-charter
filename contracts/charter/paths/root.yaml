@@ -31,7 +31,8 @@ get:
     '308':
       description: >-
         Only for /api/v1, the server prefix without its trailing slash, which is no operation: a Permanent Redirect to
-        the root, /api/v1/, with no body. /api/v1/ itself never answers it.
+        the root, /api/v1/, with no body, for any method, which the redirect keeps; a query is dropped. /api/v1/ itself
+        never answers it.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
