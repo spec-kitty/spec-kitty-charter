@@ -101,7 +101,8 @@ class ProblemResponsesTest {
     /**
      * A registration body without a field the contract requires is a client error. With bean validation on the
      * classpath (ADR-0041 decision 2), Spring refuses it as the contract's {@code default} problem before the
-     * controller runs; before that, the missing field surfaced as an {@code internal_error} 500 (#228).
+     * controller runs; before that, the missing field surfaced as an {@code internal_error} 500 (#228). The problem
+     * names the missing member at its pointer (J11).
      */
     @Test
     void aRegistrationBodyWithoutARequiredFieldIsABadRequestProblemNotAServerError() throws Exception {
@@ -115,7 +116,13 @@ class ProblemResponsesTest {
                 .andExpect(result ->
                         assertThat(result.getResolvedException()).isInstanceOf(MethodArgumentNotValidException.class))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(content().json("{\"title\":\"Bad Request\",\"status\":400}", JsonCompareMode.STRICT));
+                .andExpect(content()
+                        .json(
+                                "{\"title\":\"Bad Request\",\"status\":400,"
+                                        + "\"detail\":\"The request body breaks its schema in 1 place(s).\","
+                                        + "\"violations\":[{\"pointer\":\"/title\",\"code\":\"missing_member\","
+                                        + "\"detail\":\"The body has no member '/title', which is required.\"}]}",
+                                JsonCompareMode.STRICT));
     }
 
     /**
