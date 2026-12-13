@@ -18,7 +18,7 @@ audience:
     guidance_text: Section 8 holds the proposed logical mappings, kept apart from the domain contracts in sections 1 to 7.
 ---
 
-<!-- cspell:ignore Workstream deprioritise behaviour -->
+<!-- cspell:ignore Workstream deprioritise behaviour timebox normalise -->
 
 # Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts
 
@@ -251,8 +251,8 @@ calibration) was partly realized by E3's recovery [documented, open-packs #391].
 | R2 | Replace `DIRECTIVE_028`'s file obligation with the guarantee? | yes | Not realized: the validation criteria still require `.kittify/memory/available_tooling.md` [observed] |
 | R3 | Make 039 and 055 opt-in rather than default-on? | yes | Partly: both state in their suitability text that "activation remains the adopter's choice"; both stay `enforcement: required` [observed] |
 | R4 | `DIRECTIVE_052`: a field or prose? | open | Prose: 052 names its tension with `DIRECTIVE_024`, `DIRECTIVE_025` and the smallest-diff tactic in an integrity rule; no `tension` edge, and `RECONCILE_CHANGE_SCOPE_TENSIONS` reconciles 024 and 025 but not 052 [observed] |
-| R5 | Four further force mismatches: which side yields in each? | open | Unsourced so far: E3 finds the four cases in no open-packs PR, comment or record; they were in U-1's messages to the dispatcher [observed, E3] |
-| #371-a | Keep "environmental forces" in the Suitability text? | kept by the dispatcher | The phrase is gone: 039's Suitability reads "teams that face these conditions" (open-packs `c83b635f`, per E3) [observed]. Confirm this matches the intent |
+| R5 | Four further force mismatches: which side yields in each? | open | All four still stand on `main` [observed]; listed below |
+| #371-a | Keep "environmental forces" in the Suitability text? | kept by the dispatcher | Discrepancy: the phrase is gone; 039's Suitability reads "teams that face these conditions" (open-packs `c83b635f`, per E3) [observed]. The dispatcher's intent was to keep it; E3 is checking whether to restore it as an editorial fix |
 | #371-b | Make 039's TDD criterion defer to `DIRECTIVE_034`? | referral | Realized in prose: the intent says the test rule and the criterion "defer to DIRECTIVE_034 for scope", and the TDD rule names 034; the criterion itself still reads "New behavior is test-driven and covered by relevant automated tests" [observed] |
 | #371-c | Make 055's collector and peer rules conditional? | referral | Only in the intent: "Its collector and peer rules apply only where the team has a collector or a peer compatibility check"; the collector and peer integrity rules and their criterion stay unconditional [observed] |
 
@@ -279,8 +279,22 @@ reader of the rule alone sees an unconditional obligation. [recommendation] (b),
 quoted above, names the file. The decision sheet's "the guarantee" is not defined in any record found, so (b) above is
 this package's reading [interpretation].
 
-**Decision required.** R2 and R3 confirm; R4 choose; #371-b and #371-c choose where the condition lives; R5 only once its
-four cases are sourced.
+**R5. Provenance:** U-1's message to the dispatcher of 12 December, 11:15Z, never written to a repository, recovered
+from the dispatcher's transcript [documented, relayed]: "Each needs a ruling on which side yields." Checked against
+open-packs `main` at `7bb23fb` [observed]:
+
+| Case | The declared force | The text | Bounded alternatives |
+|---|---|---|---|
+| R5-1. `QA_005`, `QA_006` | `enforcement: lenient-adherence` | QA_006: "FAIL when no written charter exists, regardless of findings"; "out of policy outright". QA_005's FAILs apply only where no justification is recorded | (a) the force yields: `required`; (b) the text yields: an unchartered session is a recorded deviation; (c) split: the charter's existence is a separate required rule, the timebox stays lenient |
+| R5-2. SPDD `DIRECTIVE_038` and tactic `reasons-canvas-review` | 038: `lenient-adherence` | The tactic's outcomes "(b) unrecorded scope drift (block), (c) safeguard violation (block)" | (a) the force yields; (b) the tactic yields: drift is recorded, not blocked; (c) split: a safeguard violation blocks, scope drift is a recorded deviation |
+| R5-3. `ACTION_ITEM_ATTRIBUTION` | `enforcement: required` | "The em-dash separator (—) is canonical; tolerate en-dash or hyphen only during extraction, normalise before the final response" | (a) keep: formatting binds as required; (b) the text yields: move the separator rule to the `meeting-minutes-format` styleguide; attribution stays required |
+| R5-4. Procedure `agent-self-declaration` and `DIRECTIVE_049` | 049: `enforcement: advisory` | The procedure's first step, with no condition: "Before substantive work, state the agent's role and the task scope. Then state every hard constraint that governs the work" | (a) the force yields: 049 `required`; (b) the procedure yields: its steps say "where 049 is adopted" and carry no stronger force than 049 |
+
+[recommendation] R5-1 (c), R5-2 (c), R5-3 (b), R5-4 (b). In each, the stronger text keeps only what the publisher
+clearly means to bind, and the rest takes the declared force. Content only, in open-packs.
+
+**Decision required.** R2 and R3 confirm; R4 choose; R5 one choice per case; #371-b and #371-c choose where the condition lives; #371-a
+confirm the restoration.
 
 ## 5. D.1 Principle and Paradigm
 
