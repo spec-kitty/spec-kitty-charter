@@ -4,13 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.application.RoleFilling;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.EstablishedChoices.RoleChange;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Specialization;
-import ai.speckitty.charter.profiles.domain.SpecializationContext;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,9 +21,11 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The role filling the compose guarantee compares (B2-3), over the profiles slice's own selection: a role an established
- * profile filled changes when a profile in force takes it over, by routing-priority, by depth in a context it declares,
- * or by a tie; a profile for another role, a role only the fallback filled, the generic role and a role in conflict are
- * not changes. The candidates of each document are read once for no role and once for every role.
+ * profile filled changes when a profile in force takes it over, by routing-priority, by depth in an environment where
+ * its conditions hold, or by a tie; a profile for another role, a role only the fallback filled, the generic role and a
+ * role in conflict are not changes. The candidates of each document are read once for no role and once for every role,
+ * and marked once per environment asked. The marks are a stand-in: a condition holds when its facet is stated with a
+ * value it names, and is open when the facet is unstated.
  */
 class ActivationsRoleFillingTest {
 
@@ -30,12 +33,10 @@ class ActivationsRoleFillingTest {
 
     private final ActivationsRoleFilling filling = new ActivationsRoleFilling();
 
-    private static AgentProfile profile(String id, String role, Optional<Integer> priority, List<String> languages) {
-        return profile(id, role, priority, languages, List.of());
-    }
+    private static final String LANGUAGE = "alpha::language";
+    private static final String FRAMEWORK = "alpha::framework";
 
-    private static AgentProfile profile(
-            String id, String role, Optional<Integer> priority, List<String> languages, List<String> frameworks) {
+    private static AgentProfile profile(String id, String role, Optional<Integer> priority) {
         return AgentProfile.builder()
                 .id(new AgentProfileIdentifier(id))
                 .packId(new PackIdentifier(PACK))
@@ -44,24 +45,32 @@ class ActivationsRoleFillingTest {
                 .routingPriority(priority)
                 .purpose("Purpose of " + id)
                 .specialization(new Specialization("Focus", Optional.empty(), Optional.empty(), Optional.empty()))
-                .specializationContext(
-                        new SpecializationContext(languages, frameworks, List.of(), List.of(), List.of(), List.of()))
                 .build();
     }
 
     private static ProfileCandidates.Candidate root(String id, String role) {
-        return new ProfileCandidates.Candidate(profile(id, role, Optional.empty(), List.of()), PACK, 0, 0, Set.of());
+        return new ProfileCandidates.Candidate(profile(id, role, Optional.empty()), PACK, 0, 0, Set.of());
+    }
+
+    private static ProfileCandidates.Candidate specialization(String id) {
+        return new ProfileCandidates.Candidate(
+                profile(id, "reviewer", Optional.empty()), PACK, 0, 1, Set.of("reviewer-ann"));
+    }
+
+    private static Applicability.Condition anyOf(String facet, String value) {
+        return new Applicability.Condition(facet, Applicability.Mode.ANY_OF, List.of(value));
     }
 
     private static final ProfileCandidates.Candidate ANN = root("reviewer-ann", "reviewer");
-    private static final ProfileCandidates.Candidate MAX = new ProfileCandidates.Candidate(
-            profile("reviewer-max", "reviewer", Optional.of(90), List.of()), PACK, 0, 0, Set.of());
-    private static final ProfileCandidates.Candidate JAVA = new ProfileCandidates.Candidate(
-            profile("reviewer-java", "reviewer", Optional.empty(), List.of("java")),
-            PACK,
-            0,
-            1,
-            Set.of("reviewer-ann"));
+    private static final ProfileCandidates.Candidate MAX =
+            new ProfileCandidates.Candidate(profile("reviewer-max", "reviewer", Optional.of(90)), PACK, 0, 0, Set.of());
+    private static final ProfileCandidates.Candidate JAVA = specialization("reviewer-java");
+    private static final ProfileCandidates.Candidate SPRING = specialization("reviewer-spring");
+
+    /** The conditions of the stand-in closure: reviewer-java asks for java, reviewer-spring for java and spring. */
+    private static final Map<String, List<Applicability.Condition>> CONDITIONS = Map.of(
+            "reviewer-java", List.of(anyOf(LANGUAGE, "java")),
+            "reviewer-spring", List.of(anyOf(LANGUAGE, "java"), anyOf(FRAMEWORK, "spring")));
 
     /** A document's reader whose candidates every role shares, with the pin each role is given; it records the asks. */
     private static final class Reading implements RoleFilling.Reader {
@@ -99,6 +108,38 @@ class ActivationsRoleFillingTest {
                             candidates, pins.getOrDefault(role, new ProfileCandidates.Pin.None()), fallback)));
             return read;
         }
+
+        @Override
+        public List<Applicability.Condition> conditions(ProfileCandidates.Candidate candidate) {
+            return CONDITIONS.getOrDefault(candidate.id(), List.of());
+        }
+
+        @Override
+        public Map<String, Applicability> marks(
+                List<ProfileCandidates.Candidate> marked, Map<String, ? extends Collection<String>> requested) {
+            Map<String, Applicability> marks = new TreeMap<>();
+            marked.forEach(candidate -> {
+                List<Applicability.Condition> conditions = conditions(candidate);
+                if (!conditions.isEmpty()) {
+                    marks.put(candidate.id(), new Applicability(outcome(conditions, requested), List.of(), List.of()));
+                }
+            });
+            return marks;
+        }
+
+        private static Applicability.Outcome outcome(
+                List<Applicability.Condition> conditions, Map<String, ? extends Collection<String>> requested) {
+            Applicability.Outcome outcome = Applicability.Outcome.APPLICABLE;
+            for (Applicability.Condition condition : conditions) {
+                Collection<String> stated = requested.get(condition.facet());
+                if (stated == null) {
+                    outcome = Applicability.Outcome.UNDETERMINED;
+                } else if (condition.values().stream().noneMatch(stated::contains)) {
+                    return Applicability.Outcome.INAPPLICABLE;
+                }
+            }
+            return outcome;
+        }
     }
 
     @Test
@@ -108,10 +149,10 @@ class ActivationsRoleFillingTest {
     }
 
     @Test
-    void aSpecializationThatDeclaresALanguageTakesTheRoleOverInThatLanguageOnly() {
+    void aSpecializationWhoseConditionsHoldInAnEnvironmentTakesTheRoleOverThereOnly() {
         assertThat(filling.changes(new Reading(List.of(ANN)), new Reading(List.of(ANN, JAVA))))
-                .containsExactly(
-                        new RoleChange("reviewer", "language java", Set.of("reviewer-ann"), Set.of("reviewer-java")));
+                .containsExactly(new RoleChange(
+                        "reviewer", "env alpha::language:java", Set.of("reviewer-ann"), Set.of("reviewer-java")));
     }
 
     @Test
@@ -185,22 +226,24 @@ class ActivationsRoleFillingTest {
     }
 
     @Test
-    void aSpecializationThatDeclaresALanguageAndAFrameworkIsJudgedWithBothAsked() {
-        ProfileCandidates.Candidate spring = new ProfileCandidates.Candidate(
-                profile("reviewer-spring", "reviewer", Optional.empty(), List.of("java"), List.of("spring")),
-                PACK,
-                0,
-                1,
-                Set.of("reviewer-ann"));
-
-        List<RoleChange> changes = filling.changes(new Reading(List.of(ANN)), new Reading(List.of(ANN, spring)));
+    void aSpecializationWithConditionsOnTwoFacetsIsJudgedWithBothStated() {
+        List<RoleChange> changes = filling.changes(new Reading(List.of(ANN)), new Reading(List.of(ANN, SPRING)));
 
         assertThat(changes)
-                .contains(new RoleChange(
+                .containsExactly(new RoleChange(
                         "reviewer",
-                        "language java, framework spring",
+                        "env alpha::framework:spring, alpha::language:java",
                         Set.of("reviewer-ann"),
-                        Set.of("reviewer-spring")))
-                .noneMatch(change -> change.context().isEmpty());
+                        Set.of("reviewer-spring")));
+    }
+
+    @Test
+    void aSpecializationWhoseConditionsFailFillsNothingThere() {
+        Reading before = new Reading(List.of(ANN, JAVA));
+
+        assertThat(filling.changes(before, new Reading(List.of(ANN))))
+                .as("reviewer-java filled the role only where java is stated, and its unselect hands it back to ann")
+                .containsExactly(new RoleChange(
+                        "reviewer", "env alpha::language:java", Set.of("reviewer-java"), Set.of("reviewer-ann")));
     }
 }

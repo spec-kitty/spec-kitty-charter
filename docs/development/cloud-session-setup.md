@@ -260,8 +260,10 @@ ruling of 2026-11-25.
   with in-session subagents, sized to the change's risk, handles each finding by severity
   (`charter.md`, "How work lands"), confirms how each was handled and posts the review on the
   pull request as a comment headed "Adversarial review (in-session subagents)". At least five
-  review sessions open on one open-packs Mission prompted this rule. The comment states its
-  actual independence (`charter.md`, "Orchestrating cloud sessions"; operator, 2026-12-08).
+  review sessions open on one open-packs Mission prompted this rule. The comment describes the
+  review actually performed and the limitations that materially affect confidence in it
+  (`charter.md`, "How work lands": proportionate review and corroboration; operator,
+  2026-12-13).
 - **Run a missing review skill by hand.** If a skill the brief names (for example
   `adversarial-squad`) is not installed, run the squad as parallel subagents, one per lens, each
   with its profile loaded by `spec-kitty agent profile show <id>`. The runner's in-session review
@@ -297,7 +299,8 @@ spec-kitty --version
 - [ ] Name the fallback for any skill the brief relies on.
 - [ ] Tell the runner to run an adversarial review proportionate to the change with in-session
       subagents, handle each finding by severity and post the "Adversarial review (in-session
-      subagents)" comment, stating its actual independence. Plan no reviewer session.
+      subagents)" comment, describing the review performed and its material limitations. Plan
+      no reviewer session.
 - [ ] Tell the runner that every commit it makes ends with
       `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name, and that no commit
       message or PR body names a model (operator, 2026-11-25).

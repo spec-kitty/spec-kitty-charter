@@ -34,8 +34,8 @@ import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.web.InvalidParameter;
 import ai.speckitty.charter.web.ScopeRefusals;
+import ai.speckitty.charter.web.WholeListValues;
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -309,34 +309,14 @@ public class ActivationController implements ActivationApi {
     }
 
     /**
-     * Keeps each {@code env} entry whole (I-1). The entry's grammar separates a facet's values with {@code ,}, and the
-     * default conversion of one query value to a list splits at every comma, so {@code env=activity:analysis,review}
-     * would reach the contract's pattern as two entries and be refused 400. A list is converted from the values as
-     * the query repeats them, each kept as written; {@code env} is the only list parameter of these operations.
+     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} is the only list
+     * parameter of these operations.
      *
      * @param binder the binder of this controller's requests
      */
     @InitBinder
     void keepListValuesWhole(WebDataBinder binder) {
-        binder.registerCustomEditor(List.class, new WholeValues());
-    }
-
-    /** A list of the query's values for one parameter, each value as written. */
-    private static final class WholeValues extends java.beans.PropertyEditorSupport {
-
-        @Override
-        public void setAsText(String text) {
-            setValue(new ArrayList<>(List.of(text)));
-        }
-
-        @Override
-        public void setValue(@Nullable Object value) {
-            if (value instanceof String[] values) {
-                super.setValue(new ArrayList<>(List.of(values)));
-            } else {
-                super.setValue(value);
-            }
-        }
+        WholeListValues.register(binder);
     }
 
     /**

@@ -31,8 +31,8 @@ import org.jspecify.annotations.Nullable;
  * ({@link Effect#OUT_OF_FORCE}), puts an artifact in force in a tension that nothing in force reconciles with an
  * artifact in force before it ({@link Effect#CONFLICT}, whatever condition the tension states: a conflict under a
  * condition is still a conflict, and the refusal only routes the write to a composer), or puts an agent profile in
- * force that changes which profiles fill a role an established profile filled, in any context a profile in force
- * declares ({@link Effect#ROLE_SUBSTITUTED}; a tie counts as a change). Each is the authority of
+ * force that changes which profiles fill a role an established profile filled, in any environment a request may state
+ * over the facets the profiles' conditions name ({@link Effect#ROLE_SUBSTITUTED}; a tie counts as a change). Each is the authority of
  * {@code activation:compose}. A write that only adds, leaving every established choice in force as it was, undermines
  * nothing.
  *
@@ -142,12 +142,13 @@ public final class EstablishedChoices {
     }
 
     /**
-     * One role, in one asked context, whose fillers by role fit a write changes: the profiles the selection picks
+     * One role, in one asked environment, whose fillers by role fit a write changes: the profiles the selection picks
      * before and after it. A tie is a change like any other: a profile that comes to share a role takes part of it
      * over.
      *
      * @param role the role
-     * @param context the asked context, such as {@code language java}; empty when nothing is asked
+     * @param context the asked environment, such as {@code env alpha::language:java}; empty when the request states
+     *     nothing beyond the activation's established facts
      * @param before the profiles that filled it before the write by role fit; never empty
      * @param after the profiles that fill it after the write by role fit
      */
@@ -175,7 +176,7 @@ public final class EstablishedChoices {
         /**
          * The role as the refusal names it.
          *
-         * @return the role, with the context in parentheses when one is asked
+         * @return the role, with the environment in parentheses when one is asked
          */
         public String label() {
             return context.isEmpty() ? role : role + " (" + context + ")";
@@ -187,15 +188,16 @@ public final class EstablishedChoices {
     public interface RoleFacts {
 
         /**
-         * The roles, each in each asked context, whose fillers by role fit differ between two requests, where some
-         * profile filled the role before.
+         * The roles, each in each asked environment, whose fillers by role fit differ between two documents, where some
+         * profile filled the role before. A document is asked whole: its selections decide the candidates in force, and
+         * its established facts the environment they are marked in (I-1 A2).
          *
-         * @param before what the document the write starts from asks
-         * @param after what the document the write computed asks
+         * @param before the document the write starts from
+         * @param after the document the write computed
          * @return the changes
          * @throws ai.speckitty.charter.kernel.domain.CharterRefusal when the closure cannot be resolved
          */
-        List<RoleChange> changes(InForceQuery before, InForceQuery after);
+        List<RoleChange> changes(ActivationDocument before, ActivationDocument after);
     }
 
     /**
@@ -237,8 +239,7 @@ public final class EstablishedChoices {
             conflicts(established, arrived, tensions.tensions(afterQuery)).forEach(found::putIfAbsent);
         }
         if (arrived.stream().anyMatch(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)) {
-            substitutions(roles.changes(EffectiveSet.queryOf(before), afterQuery))
-                    .forEach(found::putIfAbsent);
+            substitutions(roles.changes(before, change.after())).forEach(found::putIfAbsent);
         }
         return List.copyOf(found.values());
     }

@@ -235,15 +235,17 @@ activation has established. It may never undo or undermine it.
     A tension that states a condition (`when`) is judged as one that does not: a conflict under a condition is still
     a conflict, and the refusal only routes the write to a holder of `activation:compose`.
   - Change which agent profiles fill a role that an established profile filled by its role fit. The profile stays in
-    force, but another one, selected for its tier, its `specializes_from` depth or its `routing-priority`
-    (ADR-0069 decision 4), fills the role in its place or beside it: a substitution by effect. A tie counts: a profile
+    force, but another one, selected for its applicability, its tier, its `specializes_from` depth or its
+    `routing-priority` (ADR-0069 decision 4, ADR-0078, I-1 A2), fills the role in its place or beside it: a
+    substitution by effect. A tie counts: a profile
     that comes to share a role an established profile filled alone takes part of it over, so it is refused too. The
     role fillers come from the profiles slice's own selection, through the `RoleFilling` port the profiles edge binds,
-    and are compared only when the write puts an agent profile in force. Each role is judged with nothing asked and
-    with each language, each framework and each pair of a language and a framework that profiles in force before or
-    after the write declare: a specialization that declares one is a candidate only when it is asked and none it
-    declares is contradicted, so judging with nothing asked alone would let it take a role over in that context
-    unseen. Each document's candidates are read once for every role. A role only the
+    and are compared only when the write puts an agent profile in force. Each candidate is marked as a selection read
+    marks it (I-1 A2 with L22), in the activation's established facts and in each environment a request may state
+    over the facets the candidates' applicability conditions name: per such facet, nothing stated or one value a
+    condition names, in every combination. An applicable profile is preferred to one whose facet is unstated, so a
+    specialization that applies only where a request states its facets would otherwise take a role over there
+    unseen. Each document's candidates are read once for every role and marked once per environment. A role only the
     fallback filled is no established choice, so a profile that fills a role nobody filled stays allowed; so does a
     profile for another role.
 
@@ -303,7 +305,7 @@ activation has established. It may never undo or undermine it.
   drop as reconciliation; making it composing is out of this amendment's scope.
 - **The effect check costs a second in-force resolution** of the document a modify-only write starts from, and a
   tensions read when the write puts an artifact in force, and, when it puts an agent profile in force, two candidate
-  reads per document and a role selection per role and asked context. It runs only for a token without
+  reads per document, a marking per document and environment, and a role selection per role and environment. It runs only for a token without
   `activation:compose`.
 
 ## Alternatives considered

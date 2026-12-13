@@ -21,7 +21,9 @@ purpose: >
 
 specialization:
   primary-focus: Feature implementation, bug fixes, unit tests, code refactoring
-  secondary-awareness: System architecture constraints, design patterns, performance implications
+  secondary-awareness: >
+    System architecture constraints, design patterns, performance implications; works in
+    Python, TypeScript, JavaScript, Java, Go and Rust, with Django, FastAPI, React, Vue and Spring
   avoidance-boundary: Architectural decisions, product roadmap, managing other agents
   success-definition: >
     Working code that passes all tests, adheres to coding standards, implements
@@ -71,19 +73,6 @@ initialization-declaration: >
   constraints. I do not make architectural or product decisions.
 
 specialization-context:
-  languages:
-    - python
-    - typescript
-    - javascript
-    - java
-    - go
-    - rust
-  frameworks:
-    - django
-    - fastapi
-    - react
-    - vue
-    - spring
   file-patterns:
     - "src/**/*.py"
     - "src/**/*.ts"

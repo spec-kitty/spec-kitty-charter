@@ -54,9 +54,8 @@ class ModeDefault {
   + use-case : string
 }
 class SpecializationContext {
-  - languages, frameworks, file-patterns,
-    domain-keywords, writing-style,
-    complexity-preference : string[]
+  - file-patterns, domain-keywords,
+    writing-style, complexity-preference : string[]
 }
 class DirectiveRef {
   + code : string

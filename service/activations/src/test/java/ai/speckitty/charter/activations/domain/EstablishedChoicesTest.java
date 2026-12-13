@@ -95,10 +95,10 @@ class EstablishedChoicesTest {
     }
 
     /** The changes of the stand-in selection, with nothing asked. */
-    private static List<RoleChange> roles(InForceQuery before, InForceQuery after) {
+    private static List<RoleChange> roles(ActivationDocument before, ActivationDocument after) {
         List<RoleChange> changes = new ArrayList<>();
-        fillers(before).forEach((role, was) -> {
-            Set<String> now = fillers(after).getOrDefault(role, Set.of());
+        fillers(EffectiveSet.queryOf(before)).forEach((role, was) -> {
+            Set<String> now = fillers(EffectiveSet.queryOf(after)).getOrDefault(role, Set.of());
             if (!now.equals(was)) {
                 changes.add(new RoleChange(role, "", was, now));
             }
@@ -333,7 +333,7 @@ class EstablishedChoicesTest {
     @Test
     void theRolesAreNotAskedWhenTheWritePutsNoProfileInForce() {
         ActivationDocument before = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
-        List<InForceQuery> asked = new ArrayList<>();
+        List<ActivationDocument> asked = new ArrayList<>();
 
         EstablishedChoices.undermined(
                 before,
@@ -349,14 +349,15 @@ class EstablishedChoicesTest {
     }
 
     @Test
-    void aRoleChangeInAnAskedContextIsNamedWithTheContext() {
-        List<Undermining> found =
-                withRoleChanges(List.of(new RoleChange("reviewer", "language java", Set.of("alice"), Set.of("bob"))));
+    void aRoleChangeInAnAskedEnvironmentIsNamedWithTheEnvironment() {
+        List<Undermining> found = withRoleChanges(
+                List.of(new RoleChange("reviewer", "env alpha::language:java", Set.of("alice"), Set.of("bob"))));
 
         assertThat(found).hasSize(1);
         assertThat(found.getFirst().describe())
-                .isEqualTo("the role reviewer (language java), which agent_profile:alice fills, would be filled by"
-                        + " agent_profile:bob");
+                .isEqualTo(
+                        "the role reviewer (env alpha::language:java), which agent_profile:alice fills, would be filled by"
+                                + " agent_profile:bob");
     }
 
     @Test

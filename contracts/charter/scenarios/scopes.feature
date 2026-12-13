@@ -20,9 +20,9 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   tension with DIRECTIVE_001 that nothing reconciles, DIRECTIVE_005 requires DIRECTIVE_002 and DIRECTIVE_006 requires
   DIRECTIVE_003. Its preset second names DIRECTIVE_002 and its preset overrider names DIRECTIVE_003. It holds three
   agent profiles that take the role reviewer: reviewer-ann at the default routing-priority, reviewer-max at 90,
-  reviewer-java, which specializes reviewer-ann and declares the language java, and reviewer-spring, which specializes
-  reviewer-ann and declares the language java and the framework spring; and implementer-ida, who takes the role
-  implementer. The activation a-1 selects DIRECTIVE_001.
+  reviewer-java, which specializes reviewer-ann and applies where the language is java, and reviewer-spring, which
+  specializes reviewer-ann and applies where the language is java and the framework spring (I-1 A2: alpha declares the
+  facets language and framework); and implementer-ida, who takes the role implementer. The activation a-1 selects DIRECTIVE_001.
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -89,6 +89,27 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       intent: Do the sixth thing, which needs the third
       enforcement: required
       """
+    And the org pack "alpha" with the file "facets.yaml":
+      """
+      schema_version: "1.0"
+      facets:
+        - id: language
+          title: Language
+          description: The languages of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: java
+              title: Java
+        - id: framework
+          title: Framework
+          description: The frameworks of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: spring
+              title: Spring
+      """
     And the org pack "alpha" with the file "agent_profiles/reviewer-ann.agent.yaml":
       """
       profile-id: reviewer-ann
@@ -116,9 +137,9 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       purpose: Review Java.
       specialization:
         primary-focus: Java review
-      specialization-context:
-        languages:
-          - java
+      applicability:
+        - facet: language
+          any_of: [java]
       """
     And the org pack "alpha" with the file "agent_profiles/reviewer-spring.agent.yaml":
       """
@@ -128,11 +149,11 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       purpose: Review Java on Spring.
       specialization:
         primary-focus: Spring review
-      specialization-context:
-        languages:
-          - java
-        frameworks:
-          - spring
+      applicability:
+        - facet: language
+          any_of: [java]
+        - facet: framework
+          any_of: [spring]
       """
     And the org pack "alpha" with the file "agent_profiles/implementer-ida.agent.yaml":
       """
@@ -660,10 +681,12 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       added agent_profile:reviewer-max
       """
 
-  Scenario: A modifier's select of a specialization that takes over a role in the language it declares is refused
-    reviewer-java specializes reviewer-ann and declares java: with nothing asked, reviewer-ann still fills reviewer,
-    but asked for java the deeper reviewer-java would fill it in her place. The role is judged in every language and
-    framework a profile in force declares, so the write is refused for a modifier; a curator's applies.
+  Scenario: A modifier's select of a specialization that takes over a role where its conditions hold is refused
+    reviewer-java specializes reviewer-ann and applies where the language is java: with nothing stated, reviewer-ann
+    still fills reviewer, since an applicable profile is preferred to an undetermined one, but asked with
+    env=language:java the deeper reviewer-java would fill it in her place. The role is judged in every environment a
+    request may state over the facets the profiles' conditions name, so the write is refused for a modifier; a
+    curator's applies.
     Given the activation "a-x" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
@@ -676,8 +699,8 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 403
     And the problem code is "scope_missing"
     And the response asks for the scope "activation:compose"
-    And the field at "/detail" contains "the role reviewer (language java), which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-java"
-    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java"
+    And the field at "/detail" contains "the role reviewer (env alpha::language:java), which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-java"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java"
     Then the response status is 200
     And the field at "/candidates/0/id" is "reviewer-ann"
     Given I use the token "curator"
@@ -686,12 +709,13 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       {}
       """
     Then the response status is 200
-    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java"
     Then the field at "/candidates/0/id" is "reviewer-java"
 
-  Scenario: A modifier's select of a specialization that declares a language and a framework is refused
-    reviewer-spring specializes reviewer-ann and declares java and spring: asked for both, it would fill reviewer in
-    her place. Each pair of a declared language and a declared framework is judged too; a curator's write applies.
+  Scenario: A modifier's select of a specialization with conditions on two facets is refused
+    reviewer-spring specializes reviewer-ann and applies where the language is java and the framework spring: asked
+    with both stated, it would fill reviewer in her place, and with one stated it is undetermined and leaves her the
+    role. Each combination of the named facets is judged; a curator's write applies.
     Given the activation "a-x" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
@@ -704,8 +728,8 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 403
     And the problem code is "scope_missing"
     And the response asks for the scope "activation:compose"
-    And the field at "/detail" contains "which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-spring"
-    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java&framework=spring"
+    And the field at "/detail" contains "the role reviewer (env alpha::framework:spring, alpha::language:java), which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-spring"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java&env=framework:spring"
     Then the response status is 200
     And the field at "/candidates/0/id" is "reviewer-ann"
     Given I use the token "curator"
@@ -714,7 +738,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       {}
       """
     Then the response status is 200
-    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java&framework=spring"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java&env=framework:spring"
     Then the field at "/candidates/0/id" is "reviewer-spring"
 
   Scenario: A modifier's select of a profile for a role no established profile fills is applied

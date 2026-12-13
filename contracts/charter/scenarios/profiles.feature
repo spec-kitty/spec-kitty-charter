@@ -84,7 +84,8 @@ Feature: An agent profile is only ever added to, never quietly weakened
 
   Scenario: java-jenny's lineage is implementer-ivan of built-in at depth 1, and what she declares is her own
     US4.2, ruling D6: under an activation that selects both, java-jenny's lineage is her parent, held by built-in, one
-    hop away. She declares every field implementer-ivan does, so her languages stay java alone and her name is her own.
+    hop away. She declares every field implementer-ivan does, so her applicability (Java only) and her name are her
+    own.
     Under an activation that leaves her parent out, her lineage is empty: an ancestor that is not in force is not listed.
     Given the example pack "built-in" of the charter
     And the activation "b" holds:
@@ -102,8 +103,9 @@ Feature: An agent profile is only ever added to, never quietly weakened
     And the field at "/lineage/0/pack" is "built-in"
     And the field at "/lineage/0/depth" is 1
     And the field at "/agentProfile/name" is "Java Jenny"
-    And the field at "/agentProfile/specializationContext/languages" holds exactly 1 item
-    And the field at "/agentProfile/specializationContext/languages/0" is "java"
+    And the field at "/agentProfile/specializationContext/languages" is absent
+    And the field at "/agentProfile/applicability/0/facet" is "language"
+    And the field at "/agentProfile/applicability/0/values/0" is "java"
     When I GET "/activations/alone/artifacts/agent_profile/java-jenny"
     Then the response status is 200
     And the field at "/lineage" holds exactly 0 items
@@ -145,9 +147,6 @@ Feature: An agent profile is only ever added to, never quietly weakened
       purpose: Deliver idiomatic Java.
       specialization:
         primary-focus: Java implementation
-      specialization-context:
-        languages:
-          - java
       """
     And the built-in pack "built-in" with the file "agent_profile.graph.yaml":
       """

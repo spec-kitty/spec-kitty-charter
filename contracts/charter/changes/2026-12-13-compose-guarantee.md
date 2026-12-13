@@ -10,7 +10,7 @@
   it overridden or out of force (an `overrides` edge from what it adds or a cascade reaches), put an artifact in force
   in a tension that nothing in force reconciles with one in force before it (a conditional one included), or put in
   force an agent profile that changes which profiles fill a role an established profile filled (with nothing asked
-  or in any language or framework a profile in force declares; a tie counts), is refused **403**
+  or in any environment a request may state over the facets the profiles' conditions name; a tie counts), is refused **403**
   `scope_missing` naming `activation:compose`, with a detail of its own (this write needs the scope) naming each such
   choice, and nothing is stored. A write that only adds, a no-op
   and the drop of a stale id or an unheld pin stay allowed. The scope matrix is six operations under
@@ -24,7 +24,7 @@
 - The contract scenarios follow. `scopes.feature`: a modifier is refused each direct route before any lookup, and a
   curator takes it; a modifier's select that brings an overrider of an established choice, one that conflicts with it,
   an additive preset whose member overrides it, a cascade that reaches an overrider, a select of a profile that takes
-  over an established profile's role (by routing-priority, or as a specialization in the language it declares), a
+  over an established profile's role (by routing-priority, or as a specialization where its conditions hold, on one facet or two), a
   select that clears an exclusion, a cascade with `includeDeactivated` and a preset with `force` that clear one are
   each refused naming `activation:compose`, and a curator's is applied; a modifier's additive select that drops an
   unheld pin stays allowed, and so is a select of a profile for a role no established profile fills; a composer

@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ActivationRepository.CasResult;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ArtifactSpellings;
 import ai.speckitty.charter.activations.domain.CascadeScope;
@@ -23,6 +24,7 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import ai.speckitty.charter.kernel.transport.ScopeMissingException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -442,9 +444,13 @@ public class ActivationWrites {
         }
     }
 
-    /** A document's profile candidates, read from the write's session. */
-    private static RoleFilling.Reader reader(PacksSession session, MergedSnapshot.InForceQuery query) {
+    /** A document's profile candidates and their marks, read from the write's session. */
+    private static RoleFilling.Reader reader(PacksSession session, ActivationDocument document) {
+        MergedSnapshot.InForceQuery query = EffectiveSet.queryOf(document);
         return new RoleFilling.Reader() {
+
+            private EffectiveReadService.@Nullable CandidateMarking marking;
+
             @Override
             public ProfileCandidates any() {
                 return session.profileCandidates(Optional.empty(), query);
@@ -453,6 +459,21 @@ public class ActivationWrites {
             @Override
             public Map<String, ProfileCandidates> roles(Set<String> roles) {
                 return session.profileCandidates(roles, query);
+            }
+
+            @Override
+            public List<Applicability.Condition> conditions(ProfileCandidates.Candidate candidate) {
+                return session.conditions(
+                        new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id()), candidate.pack());
+            }
+
+            @Override
+            public Map<String, Applicability> marks(
+                    List<ProfileCandidates.Candidate> candidates, Map<String, ? extends Collection<String>> requested) {
+                if (marking == null) {
+                    marking = new EffectiveReadService.CandidateMarking(document, session);
+                }
+                return marking.marks(candidates, requested);
             }
         };
     }

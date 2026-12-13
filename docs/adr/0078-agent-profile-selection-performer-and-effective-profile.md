@@ -104,6 +104,18 @@ It **amends**, each with a dated note where it stands:
      declared fields, never inherited ones (decision 6).
    - On the example packs: `implementer` answers `implementer-ivan`; with `language=java`, `java-jenny`; with
      `language=kotlin`, `implementer-ivan`; `reviewer` in org-base, a marked tie.
+   - *Note 2026-12-12 (I-1 A2, #712; E1's specification section 3.1 and rulings):* the context step is replaced by
+     applicability, and `language` and `framework` by the request's `env`. Each candidate is marked on its own
+     conditions in the environment the activation establishes and the request states: an inapplicable one is never
+     selected, an applicable one is preferred to an undetermined one, and the order above applies within each group.
+     Through a pin, the pinned profile and its specializations are ranked alike; when the pinned profile and every
+     specialization that takes the role are inapplicable, no suitable allocation exists under the pin: the answer holds no candidate and
+     reports the pin, with its inapplicable mark, as the role's constraint, so a pin in force never falls through and
+     is never presented as suitable (the Architect's ruling on #747, 2026-12-13); the fallback is marked as the effective reads mark it and is never answered inapplicable; where an applicable, agent-performed conditional overrider replaces it, that overrider is answered as the fallback (provisional, 2026-12-13). `specialization-context` loses `languages` and `frameworks`, which a profile
+     states as `applicability`. The answer names the environment and every candidate considered. On the example
+     packs: `implementer` answers `implementer-ivan` (java-jenny and python-pedro are undetermined); with
+     `env=activity:implementation&env=language:java`, `java-jenny`; with `env=language:shell`, `implementer-ivan`. This
+     text is unchanged.
 3. **Role pins are tighten-only, in `policy.yaml` `role_pins`** *(operator, D3)*.
    - The shape is `role_pins: {<role>: <profile-id>}`, in authored order: a role token `^[a-z][a-z0-9-]*$`, never
      `generic`, to a profile id `^[a-z0-9][a-z0-9_-]*$`, each 1 to 64 characters. Role locks stay reserved.
@@ -226,9 +238,10 @@ Derived from the rulings, not asked. Each is built as written here; a reviewer w
 After the pin filter the candidates are the pinned profile P and its in-force specializations. Each specialization
 has P on its in-force chain, so its depth is greater than P's. If a specialization is in a better role-fit tier than
 P, P is out at the tier step. If it is in the same tier, it is deeper and P is out at the depth step. So P is answered
-only when no specialization survives the filters and the tier, and then it is answered alone. P is never among tied
-candidates; a tie among P's specializations is answered whole, as decision 8 says. The selection domain has no
-tie-break branch for the pin.
+only when no specialization survives the filters and the tier, and then it is answered alone, when it is not
+inapplicable: an inapplicable P is reported as the pin, never answered (note 2026-12-13, the Architect's ruling
+on #747). P is never among tied candidates; a tie among P's specializations is answered whole, as decision 8
+says. The selection domain has no tie-break branch for the pin.
 
 ## Consequences
 

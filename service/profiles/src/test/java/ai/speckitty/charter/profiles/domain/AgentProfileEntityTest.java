@@ -51,8 +51,6 @@ class AgentProfileEntityTest {
             List.of("implement", "fix", "refactor", "test", "debug"));
 
     private static final SpecializationContext JENNY_CONTEXT = new SpecializationContext(
-            List.of("java"),
-            List.of("junit5", "assertj", "maven"),
             List.of("src/main/java/**/*.java", "src/test/java/**/*.java"),
             List.of("java", "junit", "try-with-resources"),
             List.of("pragmatic", "type-safe"),
