@@ -177,6 +177,7 @@ scoped replacement are told apart. It starts the service over the example pack `
 holding both write scopes. The composer selects `DIRECTIVE_024`, `DIRECTIVE_030` and a tactic, the modifier
 `DIRECTIVE_032`; the modifier's `{}` application of the preset `minimal` keeps all four and adds the preset's members,
 each `applied` entry `added`; the modifier is refused `replaceActivation` and `{"replace": true}` with
-`403 scope_missing` naming `activation:compose`; the curator's `{"replace": true}` makes each kind the preset lists
-exactly its members and reports the removals as `removed`; the packs never change. The last line is a summary; it exits
+`403 scope_missing` naming `activation:compose`; the modifier's unselect of one of the preset's members is reported
+`removed`; the curator's `{"replace": true}` makes each kind the preset lists exactly its members, reporting the
+missing member as `added` and the removals as `removed`; the packs never change. The last line is a summary; it exits
 0 only when every check holds. It needs `bash` 4, `curl`, `jq`, `sha256sum` and a JDK 25.
