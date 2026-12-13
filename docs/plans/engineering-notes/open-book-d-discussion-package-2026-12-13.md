@@ -1,0 +1,353 @@
+---
+okf_version: "0.2"
+title: "Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts"
+description: One discussion package for the Architect and K4, built from existing research, with the wording, bounded alternatives, decision required and consequences for each open item.
+doc_status: draft
+updated: 2026-12-13T00:00:00Z
+type: Plan
+kind: Planning
+related:
+  - plans/engineering-notes/e4-revised-assessment-2026-12-12
+  - plans/engineering-notes/e4-knowledge-composition-2026-12-12
+  - plans/engineering-notes/e4-book-project-worked-example-2026-12-12
+  - architecture/composition-and-activation-rules
+audience:
+  - profile: governance-lead
+    guidance_text: Read the decision table first, then only the items you are deciding. Each item ends with the decision required and its consequences.
+  - profile: charter-service-contributor
+    guidance_text: Section 8 holds the proposed logical mappings, kept apart from the domain contracts in sections 1 to 7.
+---
+
+<!-- cspell:ignore Workstream deprioritise behaviour -->
+
+# Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts
+
+This package gathers the open items of Workstream D for one design discussion with the Architect and K4. It is built
+from existing research and does not repeat it: each item quotes the wording that stands today, gives bounded
+alternatives with an example, and states the decision required and its consequences. It stops where that is enough to
+decide.
+
+**Sources, pinned.**
+
+- spec-kitty-charter `main` at `2f2e178` (it holds #748, #751 and the E4 notes);
+- spec-kitty-open-packs `main` at `7bb23fb` (it holds I-1's content, open-packs #394);
+- E8's limitations reassessed (`docs/plans/engineering-notes/limitations-reassessed-2026-12-12.md`)
+  on `claude/e8-release-readiness` at `e82f005`;
+- E1's I-1 specification on `claude/e1-applicable-environments` at `4227642`;
+- the dispatcher's decision sheet of 12 December for U-1's referrals (unversioned, quoted in §4).
+
+**Labels.** [observed] seen in code, content or a run; [documented] stated in a record; [approved direction] the
+Architect's; [interpretation] and [recommendation] this package's. "Candidate" marks wording proposed but not decided.
+
+**Boundary.** Sections 1 to 7 are domain contracts and decisions. Section 8 holds proposed logical mappings (which
+field, relation or kind would carry a decision). A mapping is never the decision.
+
+## Decisions at a glance
+
+| Item | Decision required | Recommendation |
+|---|---|---|
+| [RS-1](#rs-1-replacement-or-conditional-specialization) | Does an overrider's own applicability decide whether it replaces or specializes its target? | Keep the current reading as the rule; make it explicit in the domain text |
+| [RS-2](#rs-2-what-a-relationship-carries-at-adoption-e8-r1) | One policy for `requires`, `suggests` and `rejects` at adoption | `suggests` never adopts; an unmet `requires` is reported; an anti-pattern in force reads as a prohibition |
+| [RS-3](#rs-3-failure-isolation-e8-r2) | Does one unreadable pack refuse the whole offering? | Isolate it in the offering; keep refusing a composed read whose closure holds it |
+| [RS-4](#rs-4-the-shape-of-a-removal-entry-e8-r3) | How a derived pack states a removal | Decide after RS-2; options below |
+| [V-A](#v-a-creeds) | Accept the creed invariants CR-1 to CR-8 | Accept; leave representation open |
+| [V-C](#v-c-attributed-value-assessments) | Accept the assessment invariants VA-1 to VA-6 | Accept; carrier open between three non-exclusive options |
+| [I-A](#i-a-the-question-bank) | Supersede ADR-0014 D-4's "No authored question bank" | Supersede by ADR; realize the bank in existing kinds first |
+| [P-1](#p-1-principle-identity) | Should a principle have its own identity? | See D.1 |
+| [P-2](#p-2-soft-relationships-at-adoption) | What a soft relationship does at adoption | Same decision as RS-2 |
+| [P-3](#p-3-what-an-unscoped-artifact-carries) | What an unscoped artifact carries into an action | Content now; decide the rule |
+| [U-1 R2 to R5](#4-u-1-content-referrals-r2-to-r5) | Four content referrals on open-packs directives | See §4 |
+| [D.1](#5-d1-principle-and-paradigm) | How Principle and Paradigm are represented | Option 1 now (existing kinds, principle citation); option 2 only on evidence |
+| [D.2](#6-d2-collaboration-contracts) | The collaboration contracts | Supplied by E5 |
+| [W40](#7-wayfinder-40) | Wayfinder #40 items | Supplied by E5 |
+
+## 1. Relationship semantics (E8 R1 to R3)
+
+### RS-1. Replacement or conditional specialization
+
+**Wording today** [observed, `docs/architecture/composition-and-activation-rules.md`, rule E4, amended 2026-12-12]:
+
+> `ov` holds only for an overrider `E` whose winner writes no applicability condition, a **replacement**. An overrider
+> that writes conditions is a **conditional specialization**: it hides nothing and satisfies no requirement (E5), so a
+> floor item it overrides stays in force […]. Adoption still never reads the environment (D4) […]. This is a
+> provisional resolution that conforms to the I-1 rulings; the question of replacement versus conditional
+> specialization stays open for the Architect's relationship-semantics discussion (E8 R1).
+
+The behaviour is confirmed, not final (#748 for items, #751 for profile selection, which marks each candidate as the
+effective reads mark it). In the shipped example, org-base's `java-conventions-while-implementing` overrides built-in's
+`java-conventions` under `activity any_of [implementation]`: during implementation the original is inapplicable with
+`replacedBy`; during analysis it applies; with the activity unstated both are undetermined [observed, #748's run].
+
+**Alternatives.**
+
+| | Reading | Trade-off | Example |
+|---|---|---|---|
+| (a) Today | An overrider's own conditions decide: none means replacement, at adoption; some means specialization, decided per read | No new relation; the publisher's conditions carry the intent. An author cannot say "replace wherever I apply, and hide the original elsewhere too" | The Java styleguide pair above |
+| (b) Declared mode | `overrides` carries an explicit mode, `replace` or `specialise`; conditions only scope it | Intent is stated, not inferred. Adds a field authors must understand; most authors will leave it at default | The same pair, marked `specialise` |
+| (c) Always replacement | Any overrider hides its target at adoption, as before L22 | Simplest; brings back L22: an overrider that does not pertain leaves no applicable guidance | During analysis, neither Java styleguide applies |
+
+**Chains** follow (a) and are recorded in rule E4: in `T ← O ← P`, all conditional, only `P` applies where all hold; a
+replacement of a conditional overrider takes over its edges and hides `T` at adoption.
+
+**Decision required.** Accept (a) as the rule, choose (b), or return to (c).
+
+**Consequences.**
+
+- (a): rule E4's "provisional" is removed; nothing on the wire changes; core's seam is as #748's change fragment states.
+- (b): a contract field and a pack-schema field; every existing overrider defaults, so content changes only where an
+  author opts in.
+- (c): reverts #748 and #751's marking; core keeps reading the skipped report.
+
+[recommendation] (a). It keeps D4 and adds nothing to the grammar. The publisher states conditions; the adopter
+decides adoption; the consumer reads the mark. Write the rule into the domain text without "provisional".
+
+### RS-2. What a relationship carries at adoption (E8 R1)
+
+**Wording** [documented, E8, R1]:
+
+> One policy for three questions: whether an unmet `requires` refuses, or is reported; whether a cascade adopts what a
+> `suggests` edge reaches; how an anti-pattern in force is presented as a prohibition, not as guidance.
+
+Today a cascade's `depth` defaults to unlimited (ADR-0059 D2). One cascade adopted 125 artifacts against 16 with
+`depth: 0`, and nothing records why [observed, E4 five-pack run, step S10]. The action context already treats
+`suggests` as a suggestion [observed]. The J2 ruling prefers explicit adoption [approved direction].
+
+| Question | Options | Recommendation |
+|---|---|---|
+| `suggests` | (a) unchanged: adopts on a cascade; (b) never adopts, reported as a suggestion with its path; (c) a new non-adopting relation | (b) |
+| Unmet `requires` | (a) silent, as today (A4 (e)); (b) reported on the read and the write; (c) refused | (b) |
+| Anti-pattern in force | (a) served as guidance; (b) served as a prohibition with its severity | (b) |
+
+**Decision required.** One policy across the three, amending ADR-0059 D2.
+
+**Consequences.** (b) on `suggests` shrinks what a cascade adopts and records the cascade path as the adoption reason
+(ES3). It changes activation results for any client that relied on unlimited depth. Implementation belongs to E2.
+
+### RS-3. Failure isolation (E8 R2)
+
+**Wording** [documented, E8, R2]: "Today one unreadable pack refuses the whole offering", by the operator ruling of
+2026-10-31 recorded in `CharterRefusalCode.yaml`. E8's recommendation has two parts: list a broken pack in the
+offering with an unreadable status and its fault, while the other packs stay listed; and keep refusing a read whose
+closure holds the broken pack.
+
+**Alternatives.** (a) fail closed for everything, as today; (b) isolate in the offering, refuse composed reads that
+need the pack (E8); (c) isolate everywhere and drop the pack from composed reads.
+
+**Decision required.** Choose. (c) weakens authority silently, so it is listed only for completeness.
+
+**Consequences.** (b) changes fail-closed semantics for listing only. It overlaps C-1's offering isolation, and the two
+can be ruled together.
+
+### RS-4. The shape of a removal entry (E8 R3)
+
+**Wording** [documented, E8, R3]: ADR-0030 decides that removal is distinct from deactivation and leaves the
+representation open (decision 7).
+
+**Alternatives** [interpretation, this package's]. (a) a removal list in the derived pack's manifest; (b) a relation from the derived pack's artifact to
+the removed one; (c) an override with an empty replacement.
+
+**Decision required.** Choose, after RS-1 and RS-2: (c) depends on how `overrides` reads.
+
+**Consequences.** Each needs a schema change in open-packs and a composition rule in Charter.
+
+## 2. Values, Creeds and attributed assessments
+
+### V-A. Creeds
+
+**Wording** [approved direction for CR-1 and CR-6 to CR-8; the invariants in full are in the
+[revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/), §3.1]:
+
+> CR-1. A creed is not reducible to numbers. A holder's orientation has distinct parts: **tenets** […] and **value
+> preferences** (relative importance or directional preference, possibly conditional, including what the holder will
+> deprioritise under particular circumstances). Neither replaces the other.
+
+CR-2 to CR-5: a tenet states its basis; adopting a principle does not adopt its practices; a creed never binds;
+holders are shown side by side, never blended. CR-6: five provenance classes. CR-7: unknown, neutral, conflicting and
+deliberately unexpressed are distinct. CR-8: a sparse creed is legitimate.
+
+**Alternatives** (for elicitation; ADR-0014 D-4): (a) D-4's 100-point budget; (b) signed preferences on [-1, 1]
+beside prose tenets; (c) no numbers in the creed itself, preferences held only where a calculation needs them.
+
+**Example.** The book project's "Extensible −0.3" (prefer less extensibility) cannot be expressed in a 100-point
+budget, and it drives alignment C2 [observed, the reference calculator, `scripts/analysis/values/`].
+
+**Decision required.** Accept CR-1 to CR-8 as the creed's concept, and amend D-1 and D-4 accordingly.
+
+**Consequences.** Representation stays open: where a creed is held, and whether a tenet cites a principle by
+`paradigm-id#name` or by its own identity (P-1, D.1). Profile numbers stay withheld until I8.
+
+### V-C. Attributed value assessments
+
+**Wording** [the [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/), §3.2]: VA-1 an
+assessment is an attributed claim with its rationale, and the rationale wins over a strength; VA-2 an author's and an
+assessor's assessment are kept apart, never merged; VA-3 absent means unknown, a stated neutral is not unknown; VA-4 an
+assessment informs and never refuses; VA-5 it may hold under an explicit condition; VA-6 Charter never derives one.
+
+**Alternatives** (carrier, not exclusive): (a) in the author's considerations; (b) attributed statements any pack may
+make, as `tension` already allows; (c) at establishment, by the holder.
+
+**Example.** The organization's assessment of `avoid-gold-plating` exists only because an assessor could state it
+without editing the open-packs artifact [observed, book-project worked example, R3].
+
+**Decision required.** Accept VA-1 to VA-6, and reinterpret ADR-0028 d1 so that impacts are attributed statements.
+
+**Consequences.** VA-2 rules out any carrier that makes an assessor edit the author's artifact; `enhances` and
+`overrides` would do exactly that [interpretation, from the five-pack run].
+
+## 3. Interview and intellectual representation
+
+### I-A. The question bank
+
+**Wording** [documented, ADR-0014 D-4]: "No authored question bank". The Architect's clarification of 12 December
+settles the bank's character [approved direction]: useful, not exhaustive, with agent-formulated questions allowed and
+existing kinds reused first.
+
+**Alternatives.** (a) keep D-4 as is; (b) supersede the phrase by ADR and realize the bank with existing kinds; (c)
+supersede and design a question-bank kind.
+
+**Example.** The construction experiment (#731) built a question bank as a tactic, `book-interview-questions`, whose
+steps are questions, with a `suggests` edge to the directive it informs, and read every statement back with who said
+it [observed, `scripts/analysis/values/interview-experiment/`]. Its gap: no structured carrier for a value preference
+(V-A).
+
+**Decision required.** Supersede D-4's phrase by ADR (until then D-4 stands), and choose (b) or (c).
+
+**Consequences.** (b) needs no schema change. Its `suggests` edge adopts the directive on a cascade until RS-2 is ruled.
+No LLM inside Charter, no mandatory questionnaire and no new approval step [approved direction].
+
+### P-1. Principle identity
+
+Decided through D.1 below.
+
+### P-2. Soft relationships at adoption
+
+The same decision as RS-2's `suggests` row. Wording and evidence: the
+[knowledge note](/plans/engineering-notes/e4-knowledge-composition-2026-12-12/), §6, P-2.
+
+### P-3. What an unscoped artifact carries
+
+**Wording** [documented, knowledge note §6]: the ownership rule spreads what a project-wide artifact reaches into every
+action, past its authors' `scope`.
+
+**Example.** `DIRECTIVE_034` (test-first) reaches documentation actions through the unscoped `DIRECTIVE_041`, which
+`requires` it [observed]. With I-1 the walk still reaches it, and it is listed as inapplicable [observed, E1].
+
+**Alternatives.** (a) unchanged; (b) what a project-wide artifact reaches keeps the `scope` its own authors gave it; (c)
+fix by content only (scope `DIRECTIVE_041`, or I-1 conditions).
+
+**Decision required.** Whether (b) becomes a composition rule.
+
+**Consequences.** (c) fixes this case and needs no ruling. Only (b) stops the class, and it changes reach for every
+unscoped artifact.
+
+## 4. U-1 content referrals R2 to R5
+
+U-1 (the open-packs curator session, archived) referred these on 12 December. R1 (import `DIRECTIVE_032`'s tiered
+calibration) was partly realized by E3's recovery [documented, open-packs #391]. Status is as observed on open-packs
+`main` at `7bb23fb`.
+
+| # | Question (decision sheet) | Recommendation then | State on `main` |
+|---|---|---|---|
+| R2 | Replace `DIRECTIVE_028`'s file obligation with the guarantee? | yes | Not realized: the validation criteria still require `.kittify/memory/available_tooling.md` [observed] |
+| R3 | Make 039 and 055 opt-in rather than default-on? | yes | Partly: both state in their suitability text that "activation remains the adopter's choice"; both stay `enforcement: required` [observed] |
+| R4 | `DIRECTIVE_052`: a field or prose? | open | Prose: 052 names its tension with `DIRECTIVE_024`, `DIRECTIVE_025` and the smallest-diff tactic in an integrity rule; no `tension` edge, and `RECONCILE_CHANGE_SCOPE_TENSIONS` reconciles 024 and 025 but not 052 [observed] |
+| R5 | Four further force mismatches: which side yields in each? | open | Unsourced so far: E3 finds the four cases in no open-packs PR, comment or record; they were in U-1's messages to the dispatcher [observed, E3] |
+| #371-a | Keep "environmental forces" in the Suitability text? | kept by the dispatcher | The phrase is gone: 039's Suitability reads "teams that face these conditions" (open-packs `c83b635f`, per E3) [observed]. Confirm this matches the intent |
+| #371-b | Make 039's TDD criterion defer to `DIRECTIVE_034`? | referral | Realized in prose: the intent says the test rule and the criterion "defer to DIRECTIVE_034 for scope", and the TDD rule names 034; the criterion itself still reads "New behavior is test-driven and covered by relevant automated tests" [observed] |
+| #371-c | Make 055's collector and peer rules conditional? | referral | Only in the intent: "Its collector and peer rules apply only where the team has a collector or a peer compatibility check"; the collector and peer integrity rules and their criterion stay unconditional [observed] |
+
+**R2. Wording** [observed, `DIRECTIVE_028`]: "`.kittify/memory/available_tooling.md` captures the chosen local tools,
+missing-tool decisions, and any remediation guidance for the session." Alternatives: (a) keep the file; (b) state the
+guarantee (the choices are visible and recorded) and leave the file as one way to meet it. Consequence of (b): an
+outcome obligation instead of a procedural one; no consumer is forced to keep a file. [recommendation] (b).
+
+**R3. Alternatives:** (a) keep as now, opt-in by the adopter's activation, with suitability prose; (b) remove them from
+any default selection and from cascades over `suggests` (RS-2 does the latter); (c) move them out of `foundation` into
+their own packs. Consequence of (c): a pack-level choice, visible in the offering. [recommendation] (a) with RS-2;
+(c) only if a default preset is found to select them.
+
+**R4. Alternatives:** (a) prose, as now; (b) `tension` edges from 052 to 024, 025 and the tactic, and
+`RECONCILE_CHANGE_SCOPE_TENSIONS` `reconciles_tension` 052 as well; (c) both. Consequence of (b): the tension is served
+in tensions in force, which prose is not. [recommendation] (c): keep the prose, add the edges.
+
+**#371-b and #371-c. Alternatives:** (a) leave the condition in the intent, as now; (b) carry it into the criterion and
+rules themselves (for 039, "New behavior with a lasting regression risk is test-driven"; for 055, each collector and peer
+rule opens with its condition); (c) express it as I-1 applicability conditions where a facet fits. Consequence of (a): a
+reader of the rule alone sees an unconditional obligation. [recommendation] (b), content only, in open-packs.
+
+**R2, a note on sources.** E3 reads `DIRECTIVE_028` as having no file obligation; its second validation criterion,
+quoted above, names the file. The decision sheet's "the guarantee" is not defined in any record found, so (b) above is
+this package's reading [interpretation].
+
+**Decision required.** R2 and R3 confirm; R4 choose; #371-b and #371-c choose where the condition lives; R5 only once its
+four cases are sourced.
+
+## 5. D.1 Principle and Paradigm
+
+The domain concept was approved on 12 December [approved direction]; its representation is open. No schema migration,
+mandatory field or inheritance hierarchy is proposed.
+
+**What the content shows** [observed, open-packs `main` at `7bb23fb`; 392 principles on paradigms and styleguides]:
+
+- One idea, written separately in different packs:
+  - "One source of truth" (testing, `specification-by-example`) and "Preserve a single source of truth" (foundation,
+    `boring-code-review`);
+  - "One language for everyone" (testing, `behaviour-driven-development`) and "Experts and developers share one
+    language" (architecture, `domain-driven-design`);
+  - "Living documentation" (BDD), "Documentation that keeps pace" (`specification-by-example`) and "Documenting the
+    system" (`testing-principles`).
+- The same name in three language packs: "QuadA test structure" in `java-conventions`, `python-conventions` and
+  `typescript-conventions`.
+- A paradigm reaches its rules two ways: `trunk-based` `requires` three directives; `tests-as-scaffold-not-friction`
+  names `DIRECTIVE_041` and `DIRECTIVE_054` only in prose.
+
+**Options.**
+
+| | Option | Readability | Source fidelity | Composition across packs | Consumer retrieval | Adoption kept distinct |
+|---|---|---|---|---|---|---|
+| 1 | **Existing kinds and relationships.** Principles stay ordered fields (ADR-0067). A principle is cited as `paradigm-id#name`. A paradigm reaches its rules by relation only where adopting it should adopt them | High: unchanged files | High: the author's wording and order stay | A second pack cites the first's principle; equivalence across packs is not stated | Read the paradigm; a citation resolves to it | Yes, if RS-2 stops `suggests` adopting |
+| 2 | **A dedicated `principle` kind**, related to paradigms and styleguides by an existing relation | Lower: one idea, one more file | Medium: the paradigm's ordered list becomes references | Packs share one principle by identity | Read and list principles directly | Yes, if the relation does not adopt |
+| 3 | **Minimal: a glossary term per shared principle**, which principles may reference | High | High: wording unchanged | A glossary is already cross-pack | Through the glossary | Yes: a term carries no obligation and relates to no practice |
+
+**Example, option 1.** A project creed tenet "We keep one source of truth" cites
+`specification-by-example#One source of truth`. Adopting the tenet adopts no directive (CR-3).
+
+**Example, option 2.** `principle:single-source-of-truth`, related from `specification-by-example` and
+`boring-code-review`. Both packs must agree on the shared id, and a third pack has to know it exists.
+
+**Example, option 3.** Glossary term `single-source-of-truth` in a shared glossary; each principle entry names the term.
+Equivalence is stated once; the principle's wording stays the author's.
+
+**Decision required.** Choose a representation, or confirm option 1 for now with a trigger for option 2.
+
+**Consequences.** Option 1 needs only a citation convention and serves P-1 and V-A's tenet basis. Option 2 adds a kind
+to the contract, the pack schema and the graph rules. Option 3 needs a reference field on a principle entry.
+
+[recommendation] Option 1 now. Revisit option 2 when two independently published packs need to share one principle by
+identity, not merely by similar words; option 3 is the lighter path to that if equivalence is what is needed.
+
+## 6. D.2 Collaboration contracts
+
+Supplied by E5 (pending). The frame given: open-packs holds the knowledge; Charter resolves deterministically;
+consumers judge. Availability, adoption, applicability and historical evidence are distinguished. Establishment and
+interview support do not need a central AI.
+
+## 7. Wayfinder #40
+
+Supplied by E5 (pending).
+
+## 8. Proposed logical mappings (not domain contracts)
+
+| Decision | Possible carrier | Notes |
+|---|---|---|
+| RS-1 (b) | `mode` on an `overrides` edge | Only if (b) is chosen |
+| RS-2 | cascade default `depth: 0` over `suggests`; `reason` with the cascade path | E2 |
+| V-C (b) | statements in any pack, shaped like `tension` | Attributed by the stating pack |
+| I-A (b) | a tactic or procedure whose steps are questions; glossary term ids as question ids | Shown in #731 |
+| D.1 option 1 | `paradigm-id#name` | A citation convention, no schema change |
+| D.1 option 3 | a term reference on a principle entry | One optional field |
+| U-1 R4 (b) | `tension` and `reconciles_tension` edges | Existing relations |
+
+## Review
+
+Pending.
