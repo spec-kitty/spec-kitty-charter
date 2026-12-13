@@ -14,22 +14,33 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Whether the host has a git the source may use (NFR-011, C-008): the binary is resolved once, from
- * {@code charter.pack-sources.git.executable} or the {@code PATH}, and asked {@code --version}. Below 2.50.1, without a
- * binary, or with one that does not answer with a version, the git source is off and answers
- * {@code 503 pack_source_unavailable}; nothing else changes, and the other kinds of source keep working.
+ * {@code charter.pack-sources.git.executable} or the {@code PATH}, and asked {@code --version}. Below
+ * {@link #MINIMUM_VERSION}, without a binary, or with one that does not answer with a version, the git source is off
+ * and answers {@code 503 pack_source_unavailable}, whose detail says which of the three it is and what to do
+ * ({@link #refusalDetail()}); nothing else changes, and the other kinds of source keep working.
+ *
+ * <p>The floor is what the source needs of git, not a release that fixed a security flaw (ADR-0065 D10, note of
+ * 2026-12-13): every {@code -c} pin and environment variable it sets is honoured from it on ({@code http.curloptResolve}
+ * since 2.37, {@code GIT_CONFIG_GLOBAL} since 2.32), and the real-git tests ({@code :packs:gitHostTest}) pass on it. The
+ * flaws fixed between 2.43.0 and 2.50.1 lie in paths the source never runs: a clone with submodules or a work tree, a
+ * local clone, bundle URIs, credential helpers and prompts, and gitk and Git GUI. The source runs {@code init --bare},
+ * {@code fetch --depth 1} over https only, {@code rev-parse}, {@code ls-tree} and {@code cat-file}, with hooks, system
+ * and global config, submodules, LFS, prompts and every other transport off ({@link GitCommand}, {@link GitEnvironment}).
+ * The floor holds only while that is so: {@code GitCommand.SUBCOMMANDS} refuses any other subcommand.
  *
  * <p>The binary is started with an argument list that is fixed and an environment built from empty ({@link
  * GitEnvironment}), under a deadline, and only {@code --version} is asked of it.
  */
 public final class GitVersionCheck {
 
-    /** The oldest git the source runs (C-008, NFR-011). */
-    public static final GitVersion MINIMUM_VERSION = new GitVersion(2, 50, 1);
+    /** The oldest git the source runs (C-008, NFR-011; ADR-0065 D10, note of 2026-12-13). */
+    public static final GitVersion MINIMUM_VERSION = new GitVersion(2, 43, 0);
 
     private static final String BINARY = "git";
     private static final long ASK_SECONDS = 10;
     private static final int MAX_ANSWER_BYTES = 4096;
     private static final String PROPERTY = "charter.pack-sources.git.executable";
+    private static final String ENV = "CHARTER_PACKSOURCES_GIT_EXECUTABLE";
     private static final String HOME_PREFIX = "charter-git-version-";
 
     /** What the check found. */
@@ -230,6 +241,27 @@ public final class GitVersionCheck {
      */
     public Optional<GitVersion> version() {
         return Optional.ofNullable(version);
+    }
+
+    /**
+     * The detail of the {@code 503 pack_source_unavailable} a git source answers when the source is off (J11): why
+     * (no git, a git older than the floor, or one that does not say its version) and what an operator does. It names
+     * the floor, never the version found or the path of the binary: the version is in {@link #describe()}, the log.
+     *
+     * @return the detail; for an enabled source, that the source is available
+     */
+    public String refusalDetail() {
+        String fix = " Install git " + minimum + " or later on the service's PATH, or name its absolute path with "
+                + PROPERTY + " (env " + ENV + "), and restart the service.";
+        return switch (status) {
+            case ENABLED -> "The git source is available.";
+            case MISSING -> "The git source is not available: the service found no executable git." + fix;
+            case TOO_OLD ->
+                "The git source is not available: the service's git is older than the " + minimum
+                        + " the source requires." + fix;
+            case UNREADABLE ->
+                "The git source is not available: the service's git did not answer --version with a version." + fix;
+        };
     }
 
     /**

@@ -33,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * production ({@link GitHttpsFixture#remote}): the port of the test server, the pin of the loopback address for a host that
  * resolves nowhere, and the test certificate as the one trusted.
  *
- * <p>These tests need git 2.50.1 or later and run in the {@code git-source} job of CI ({@code :packs:gitHostTest}), not in
+ * <p>These tests need git 2.43.0 or later and run in the {@code git-source} job of CI ({@code :packs:gitHostTest}), not in
  * {@code check}. On a host with an older git or none they are skipped, and a skip is reported as one, never as a pass; the
  * CI job sets {@code charter.requireGitHost} so that there a git that is too old fails them instead.
  */
@@ -56,7 +56,7 @@ class GitHostTest {
             throws IOException {
         check = GitVersionCheck.resolve(null, System.getenv("PATH"));
         if (!check.enabled() && Boolean.getBoolean("charter.requireGitHost")) {
-            throw new AssertionError("the git-source job needs git 2.50.1 or later: " + check.describe());
+            throw new AssertionError("the git-source job needs git 2.43.0 or later: " + check.describe());
         }
         assumeTrue(check.enabled(), "not run: " + check.describe());
         fixture = GitHttpsFixture.start(parent);

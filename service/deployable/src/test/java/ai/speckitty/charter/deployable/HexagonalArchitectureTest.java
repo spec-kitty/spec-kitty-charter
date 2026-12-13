@@ -59,6 +59,8 @@ class HexagonalArchitectureTest {
     private static final String PACKS_API = ROOT + ".packs.infra.api..";
     /** The outbound adapter that fetches a guide by URI (#194). */
     private static final String PACKS_FETCH = ROOT + ".packs.infra.fetch..";
+    /** The git source's adapter, the only package that starts a process. */
+    private static final String PACKS_FETCH_GIT = ROOT + ".packs.infra.fetch.git";
     /** The adapter that extracts an uploaded pack archive into staging (IC-03, WP13). */
     private static final String PACKS_ARCHIVE = ROOT + ".packs.infra.archive..";
 
@@ -98,6 +100,30 @@ class HexagonalArchitectureTest {
         for (String violator : violators) {
             failure.hasMessageContaining(violator);
         }
+    }
+
+    /**
+     * The git floor holds under this rule (ADR-0065 D10, note of 2026-12-13): no production class starts a process but
+     * {@code GitCommand}, which allows only its subcommand allowlist, and {@code GitVersionCheck}, which asks
+     * {@code --version} only. A new process start anywhere else fails here, so the allowlist cannot be bypassed
+     * without a reviewer seeing it.
+     */
+    private static final ArchRule ONLY_THE_GIT_ADAPTERS_START_A_PROCESS = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(PACKS_FETCH_GIT + ".GitCommand")
+            .and()
+            .doNotHaveFullyQualifiedName(PACKS_FETCH_GIT + ".GitVersionCheck")
+            .and()
+            // The test fixtures are on the test classpath only; their mkfifo helper starts a process.
+            .resideOutsideOfPackage(ROOT + ".testfixtures..")
+            .should()
+            .callConstructorWhere(
+                    JavaAccess.Predicates.targetOwner(JavaClass.Predicates.equivalentTo(ProcessBuilder.class)));
+
+    @Test
+    void onlyTheGitAdaptersStartAProcess() {
+        ONLY_THE_GIT_ADAPTERS_START_A_PROCESS.check(classes);
+        assertBites(ONLY_THE_GIT_ADAPTERS_START_A_PROCESS, ROOT + ".packs.infra.fetch.badfixture", "StartsAProcess");
     }
 
     /** ONION_DEPENDS_INWARD (1/3): a domain ring depends on nothing outward: not on application, infra or deployable. */
