@@ -22,7 +22,7 @@ audience:
   - profile: governance-lead
     guidance_text: Read this for the four authorities over the service, which scope grants each, and the trust boundary that stays open.
   - profile: charter-service-contributor
-    guidance_text: Read this before you add an operation (it declares one scope) or change how a token is checked.
+    guidance_text: Read this before you add an operation (it declares one scope, which must fit the operation's governance effect) or change how a token is checked.
   - profile: contract-consumer
     guidance_text: Read this for the scope each operation needs, the 403 scope_missing, and what your client changes.
   - profile: core-maintainer
@@ -162,12 +162,15 @@ record is their home.
    gives it every project's activations within its scopes. A deployer who needs isolation runs one service per project
    until entitlement is built. The contract's security scheme says so.
 
-   A read of the governance in force that asks for an item's **pack content** inline (the effective reads'
-   `include=body`, I-1 J5) also requires `offering:read`, and is refused `403 scope_missing` naming it otherwise
-   (dispatcher ruling, 2026-12-13, within delegated authority). The same content under `GET
-   /packs/{packId}/artifacts/{kind}/{artifactId}` needs `offering:read`, so `activation:read` alone never reaches it.
-   `include=considerations` stays under `activation:read`: it is guidance of the governance in force. Whichever of
-   this change and J5 lands second implements the check.
+   **What each read scope reaches.** A scope is granted per operation, and the operations of the governance in force
+   serve the content of the items an activation adopts: `getEffectiveSkill` (a prompt skill's body),
+   `getEffectiveAssetPayload`, the glossary, mission type, step and skeleton reads, `getEffectiveStepPrompt`, and the
+   routing catalog and agent profile reads. So **`activation:read` reaches the content of the items its activation
+   adopts (the content in force); `offering:read` reaches the whole offering**, every pack's content whether or not
+   an activation adopts it. An effective read's `include=body` (I-1 J5) takes the same scope as the read it extends,
+   `activation:read`, and no `offering:read` is required: it returns content that read already reaches, and the
+   record claims no boundary that is not there (dispatcher decision, 2026-12-13, under B2-1). `include=considerations`
+   is under `activation:read` as well.
 8. **Audit by name** (scenario 12). A registration or removal attempt's audit entry names the credential's kind, the
    token's configured name and its scopes, never its value or digest. A scope refusal of such an attempt is entered as
    `refused:403`.
@@ -203,8 +206,9 @@ record is their home.
   (decision DM-01M6TQ67C9ZTNGZB9CY28JS54F); whether such a refusal may name activations is not decided here.
 - **A1 still shapes composition.** A registration changes what every activation over the pack sees (ADR-0085), an
   `overrides` relationship (`putPackRelationship`, `offering:publish`) can settle a conflict between other packs'
-  compositions (ADR-0048), and an activation that names no packs closes over every configured pack, so registration
-  recomposes it. The last is the identifier-collision decision B3-4, not this record.
+  compositions (ADR-0048). A third, that an activation which names no packs closes over every configured pack, so
+  registration recomposes it, is resolved by B3 (#745): `packs` is required with `minItems: 1`, so an activation always
+  names the packs it closes over. The identifier-collision decision B3-4 is not this record.
 - **A dropped version pin.** Decision 3 counts the drop of an unheld pin on an A3 write as reconciliation. If pins
   become honoured (ADR-0085 decision 2's gap closed), an A3 write must not drop a pin that still constrains the
   closure; that record must revisit this point.
@@ -233,9 +237,6 @@ A legacy reader beside the new one, which the model rules forbid (AGENTS.md, "Mo
 ## Not decided here
 
 - Per-activation entitlement (decision 7).
-- Whether an in-force item's body belongs to consulting the activation (`activation:read` alone). It is
-  deliberately left open: decision 7 requires `offering:read` for `include=body` as well, since relaxing a
-  requirement later is easier than tightening it.
 - An issuer-backed bearer and the login flow (ADR-0034 decision 5).
 - `Charter-Worktree` to `Charter-Instance`, `ServiceInfo.worktree` to `instance`, and a pack-only
   `Charter-Source-Fingerprint` (ADR-0020 D12's remaining bullets; issue #127's other parts).
