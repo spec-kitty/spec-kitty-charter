@@ -37,7 +37,7 @@ export default defineConfig({
     // Brain Kitty brand mark (olive bow tie) over the Spec Kitty theme.
     theme: { extends: specKittyTheme, assets: { logo: './src/assets/brain-kitty.png' } },
     markua: true,
-    // Diagrams render at build time (DocKitty 0.7.0, DK_DIAGRAM_BUILD_RENDER=build in CI): Mermaid
+    // Diagrams render at build time (since DocKitty 0.7.0, DK_DIAGRAM_BUILD_RENDER=build in CI): Mermaid
     // through Playwright's Chromium, PlantUML through the render service (DK_PLANTUML_SERVER_URL).
     diagrams: true,
     // Render ```gherkin fences as structured scenarios and warn on imperative steps
