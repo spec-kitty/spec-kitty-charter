@@ -1010,6 +1010,13 @@ Overrides compose transitively from the top: a chain `F → E → T` of candidat
 `T`; a hidden overrider still hides what it overrides; a non-`open` target stays and stops the chain there (C27).
 *Source:* decisions `DM-01M6R0TGX3DSR54EVS58Q1V8FV`, `DM-01M6R2X2SW8KVAJCDX23PGJBMT`; research R2 step 4, R11; A3,
 decision `DM-01M6RA7RPNZS810FTFC98Z13GH`. **Built (PR B)** (DIV-221).
+*Amended 2026-12-12 (I-1 spec §3.2, L22):* `ov` holds only for an overrider `E` whose winner writes no applicability
+condition, a **replacement**. An overrider that writes conditions is a **conditional specialisation**: it hides nothing
+and satisfies no requirement (E5), so a floor item it overrides stays in force; an `open` target of it in force has the
+reason `conditionally_overridden` (E9), naming it. Adoption still never reads the environment (D4): the read's marking
+decides whether the specialisation replaces its target there (`EnvironmentMarking`). Its edges still count for C28,
+and C27 holds for it as for a replacement. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
+(I1-7) and the L22 scenario of `applicable-environments.feature`.
 
 **E5 Requirement.** `Unsat(A) = {T ∈ Req ∖ Lk | T ∉ A ∧ ¬∃E ∈ A. ov⁺(E, T)}`;
 `Step(A) = (A ∪ Unsat(A)) ∖ Ov(A ∪ Unsat(A))`; `A₂` is the fixed point of `Step` from `A₁`, satisfaction judged on the
@@ -1101,6 +1108,9 @@ to a mission type not in `Eff` → `inactive, mission_type_not_in_force`; enhanc
 `inactive, enhanced_target_not_in_force` (E6; these two rows come before the language, deny and selection rows, so a
 required or locked artifact they prune is out of force); language → `inactive, language_filtered`; denied →
 `excluded, deactivated`; selected, and hidden by E4 or E5 → `inactive, overridden`; otherwise `inactive, not_selected`.
+*Amended 2026-12-12 (L22):* the in-force rows are `active, locked`, then `active, conditionally_overridden` (an
+overrider with conditions in force names it, E4 as amended; its overriders are named in the ruled order of #439), then
+`active, required`, then `active, selected`.
 `excluded` belongs to the reason `deactivated` alone: a denied artifact that the enhancer or binding row prunes is
 `inactive` with that row's reason. An artifact that is not selected is `not_selected` even when an override hides it, so `not_selected` precedes
 `overridden` (research R11 step 3). A required artifact out of force that an override satisfies, directly or through a
@@ -1370,7 +1380,10 @@ another body for the same inputs: a role pinned to a human keeps human-performed
 The same `v5` carries I-1 (applicable environments): the effective list, the effective item and the action
 context answer each conditioned item's `applicability`, the read's `environment` and the `inapplicable` index, and
 their `query` gains the read's lens, the resolved `env` and the `include` (the empty lens when the read states
-nothing), so one tag never serves two environments. Both changes move the domain once, together.
+nothing), so one tag never serves two environments. Both changes move the domain once, together. L22 (conditional
+overrides, I-1 spec §3.2) rides the same unreleased `v5`: the target of an overrider with conditions stays in force as
+`conditionally_overridden`, and its mark may carry `replacedBy` or `replacementUndetermined`, another body for the same
+inputs that no released tag served.
 **Built (slice C).** *Pinned by:* `EffectiveTagTest` (`theContextTagOfAFixedInputIsAFixedLiteral`,
 `thePromptHasATagOfItsOwnPerStepThatMovesWithTheClosureAndNotWithAPackOutsideIt`),
 `ClosureQueriesTest.theClosureFingerprintIsTheSameWhateverOrderThePacksAreConfiguredIn`, `EffectivePromptDeterminismTest`
