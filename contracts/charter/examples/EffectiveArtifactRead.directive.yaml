@@ -1,6 +1,7 @@
 summary: >-
-  A directive the activation selects, as the org-level copy that won the layer merge holds it. self is this request,
-  artifact the pack-scoped read of the winner's pack, up the activation.
+  A directive the activation selects, as the org-level copy that won the layer merge holds it, with the provenance
+  and tags the winning pack's graph shard declares for its node. self is this request, artifact the pack-scoped read
+  of the winner's pack, up the activation.
 value:
   activationId: a-1
   revision: sha256:3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
@@ -14,6 +15,9 @@ value:
   policy: open
   reason: selected
   enforcement: required
+  node:
+    provenance: interview/2026-12-12#statement-3
+    tags: [interviewee, confirmed]
   _links:
     self:
       href: /api/v1/activations/a-1/artifacts/directive/DIRECTIVE_010

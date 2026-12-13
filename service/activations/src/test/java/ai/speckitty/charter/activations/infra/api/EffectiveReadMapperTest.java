@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.application.EffectiveReadService.Report;
 import ai.speckitty.charter.activations.domain.ActionContext.AppliesThrough;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveContext;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
@@ -44,6 +45,7 @@ import ai.speckitty.charter.activations.domain.SkippedReport.SkippedDeactivated;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
+import ai.speckitty.charter.activations.domain.WinningEntity;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationSkippedReport;
 import ai.speckitty.charter.api.model.Artifact;
@@ -90,9 +92,14 @@ class EffectiveReadMapperTest {
 
     private final ActivationMapper activations = new ActivationMapper("/api/v1");
     /** The body the packs slice's mapper would answer, stood in by an envelope that names the pack and the entity. */
-    private static final ArtifactBodies BODIES = (packId, entity) -> Optional.of(new Artifact(
+    private static final ArtifactBodies BODIES = (packId, entity, node) -> Optional.of(new Artifact(
                     entity.kind().token(), entity.localId(), entity.packId().value(), Map.of())
-            .directive(new ai.speckitty.charter.api.model.Directive().id(packId + "/" + entity.localId())));
+            .directive(new ai.speckitty.charter.api.model.Directive().id(packId + "/" + entity.localId()))
+            .node(node));
+
+    /** What the holding pack's shard declares for the entity the reads below fetch. */
+    private static final ArtifactNodeFacts DECLARED =
+            new ArtifactNodeFacts(Optional.of("interview#3"), List.of("confirmed"));
 
     private final EffectiveReadMapper mapper = new EffectiveReadMapper(
             activations,
@@ -978,7 +985,7 @@ class EffectiveReadMapperTest {
                 plain.stepPack(),
                 plain.missionTypeInForce(),
                 plain.marking(),
-                Map.of(A, entity));
+                Map.of(A, new WinningEntity(entity, ArtifactNodeFacts.NONE)));
 
         var served = mapper.toContext(asked, false, lens(Include.CONSIDERATIONS))
                 .getArtifacts()
@@ -1023,12 +1030,17 @@ class EffectiveReadMapperTest {
                 plain.stepPack(),
                 plain.missionTypeInForce(),
                 plain.marking(),
-                Map.of(A, entity));
+                Map.of(A, new WinningEntity(entity, DECLARED)));
 
         EffectiveActionContext wire = mapper.toContext(asked, false, lens(Include.BODY, Include.CONSIDERATIONS));
 
         var first = wire.getArtifacts().getFirst();
         assertThat(first.getBody()).isNotNull();
+        assertThat(first.getBody().getNode())
+                .as("the body carries the node the read fetched with the entity")
+                .isEqualTo(new ai.speckitty.charter.api.model.ArtifactNode()
+                        .provenance("interview#3")
+                        .tags(List.of("confirmed")));
         assertThat(first.getBody().getDirective().getId())
                 .as("the body is the packs mapper's, for the pack the item's artifact link names")
                 .isEqualTo(item(A, List.of(), Optional.empty()).packId() + "/A");
@@ -1056,11 +1068,16 @@ class EffectiveReadMapperTest {
                 Optional.of(new After(A, SET_TAG, "")),
                 query,
                 new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
-                Map.of(A, entity));
+                Map.of(A, new WinningEntity(entity, DECLARED)));
 
         EffectiveArtifactList wire = mapper.toList(page, false);
 
         assertThat(wire.getItems().getFirst().getBody()).isNotNull();
+        assertThat(wire.getItems().getFirst().getBody().getNode())
+                .as("the body carries the node the read fetched with the entity")
+                .isEqualTo(new ai.speckitty.charter.api.model.ArtifactNode()
+                        .provenance("interview#3")
+                        .tags(List.of("confirmed")));
         assertThat(wire.getItems().getFirst().getConsiderations())
                 .as("considerations only on include=considerations")
                 .isNull();

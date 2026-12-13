@@ -1,11 +1,13 @@
 package ai.speckitty.charter.activations.infra.api;
 
 import ai.speckitty.charter.activations.domain.Include;
+import ai.speckitty.charter.activations.domain.WinningEntity;
 import ai.speckitty.charter.api.model.Artifact;
 import ai.speckitty.charter.api.model.Considerations;
 import ai.speckitty.charter.api.model.ExplicitAllowances;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.web.ArtifactBodies;
+import ai.speckitty.charter.web.ArtifactNodes;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -35,13 +37,15 @@ final class ItemIncludes {
      *
      * @param asked what the read asks ({@code include})
      * @param packId the pack the item's {@code artifact} link names
-     * @param entity the item's winning entity, when the read fetched it for an include; null when it did not
+     * @param won the item's winning entity and the node its holding pack declares for it, when the read fetched them
+     *     for an include; null when it did not
      * @param item the wire item's setters
      */
-    void serve(Set<Include> asked, String packId, @Nullable CharterArtifact entity, Setters item) {
-        if (entity == null) {
+    void serve(Set<Include> asked, String packId, @Nullable WinningEntity won, Setters item) {
+        if (won == null) {
             return;
         }
+        CharterArtifact entity = won.artifact();
         if (asked.contains(Include.CONSIDERATIONS)) {
             entity.writtenGuidance()
                     .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
@@ -49,7 +53,14 @@ final class ItemIncludes {
             entity.writtenAllowances().map(EnvironmentDtos::allowances).ifPresent(item.allowances());
         }
         if (asked.contains(Include.BODY)) {
-            bodies.body(packId, entity).ifPresent(item.body());
+            // The node the application ring read with the entity: the body is what getPackArtifact answers, and the
+            // mapper reads no pack.
+            bodies.body(
+                            packId,
+                            entity,
+                            ArtifactNodes.wire(
+                                    won.node().provenance(), won.node().tags()))
+                    .ifPresent(item.body());
         }
     }
 

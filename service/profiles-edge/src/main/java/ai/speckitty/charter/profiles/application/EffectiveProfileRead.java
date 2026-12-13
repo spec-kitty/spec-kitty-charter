@@ -84,46 +84,6 @@ public record EffectiveProfileRead(
     }
 
     /**
-     * A read of a profile whose node declares nothing.
-     *
-     * @param profile the profile
-     * @param activationId the activation
-     * @param revision the activation's revision
-     * @param governanceFingerprint the closure's digest
-     * @param sourceFingerprint the verified source digest
-     * @param winner the profile's facts
-     * @param governance the entries
-     * @param linkableKinds the linkable kinds
-     * @param lineage the ancestors
-     * @param enhances the enhanced profiles
-     */
-    public EffectiveProfileRead(
-            AgentProfile profile,
-            String activationId,
-            String revision,
-            String governanceFingerprint,
-            String sourceFingerprint,
-            Facts winner,
-            List<Entry> governance,
-            List<ArtifactKind> linkableKinds,
-            List<Lineage> lineage,
-            List<String> enhances) {
-        this(
-                profile,
-                activationId,
-                revision,
-                governanceFingerprint,
-                sourceFingerprint,
-                winner,
-                governance,
-                linkableKinds,
-                lineage,
-                enhances,
-                Optional.empty(),
-                List.of());
-    }
-
-    /**
      * One ancestor of the profile's lineage chain (ruling D6).
      *
      * @param id the ancestor's id

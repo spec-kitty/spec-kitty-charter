@@ -1407,7 +1407,11 @@ force, and its `query` gains the same lens, so its env-less tag moves once with 
 J5 (the context-read request count) rides it too: `include` is repeatable, `considerations` and `body`, and `body`
 serves each tactic, directive, styleguide, paradigm, toolguide and procedure item the envelope its `artifact` link
 answers. The lens line digests every value asked (`include=considerations,body`, in that order, or `-`), so a read
-with bodies never shares a tag with one without. These changes move the domain once, together.
+with bodies never shares a tag with one without. D1 (#752) rides it too: a directive's item carries its `enforcement`
+on every read, pack content the closure fingerprint already digests. So does the `node` member (ADR-0045 decision 3):
+the effective item reads of an artifact, an agent profile, a skill, a glossary context and a glossary term answer the
+provenance and tags the winning pack's graph shard declares for the node, and an inline `body` the node its holding
+pack declares, pack content the closure fingerprint digests too. These changes move the domain once, together.
 **Built (slice C).** *Pinned by:* `EffectiveTagTest` (`theContextTagOfAFixedInputIsAFixedLiteral`,
 `thePromptHasATagOfItsOwnPerStepThatMovesWithTheClosureAndNotWithAPackOutsideIt`),
 `ClosureQueriesTest.theClosureFingerprintIsTheSameWhateverOrderThePacksAreConfiguredIn`, `EffectivePromptDeterminismTest`

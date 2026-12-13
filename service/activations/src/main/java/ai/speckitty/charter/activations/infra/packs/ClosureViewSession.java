@@ -22,6 +22,7 @@ import ai.speckitty.charter.activations.domain.ProfileResolution;
 import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
+import ai.speckitty.charter.activations.domain.WinningEntity;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
@@ -49,6 +50,7 @@ import ai.speckitty.charter.packs.domain.InForceRequest;
 import ai.speckitty.charter.packs.domain.InForceStates;
 import ai.speckitty.charter.packs.domain.LayerOverride;
 import ai.speckitty.charter.packs.domain.MergedClosure;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.StepHolding;
 import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
 import java.nio.charset.StandardCharsets;
@@ -162,17 +164,23 @@ final class ClosureViewSession implements PacksSession {
                         winner.holder().packId().value(),
                         winner.holder().level(),
                         winner.governance().map(ClosureViewSession::governanceOf),
-                        new ArtifactNodeFacts(
-                                winner.node().provenance(), winner.node().tags())));
+                        nodeOf(winner.node())));
+    }
+
+    /** The packs slice's node in this slice's own type: the edge re-maps, and neither slice's type crosses it. */
+    private static ArtifactNodeFacts nodeOf(NodeAttribution node) {
+        return new ArtifactNodeFacts(node.provenance(), node.tags());
     }
 
     @Override
-    public Map<ArtifactRef, CharterArtifact> winningEntities(List<ArtifactRef> artifacts) {
+    public Map<ArtifactRef, WinningEntity> winningEntities(List<ArtifactRef> artifacts, boolean withNodes) {
         Map<Urn, ArtifactRef> byUrn = new LinkedHashMap<>();
         artifacts.forEach(ref -> byUrn.put(new Urn(NodeKind.of(ref.kind()), ref.id()), ref));
-        Map<ArtifactRef, CharterArtifact> entities = new LinkedHashMap<>();
-        view.winningEntities(byUrn.keySet())
-                .forEach((urn, entity) -> entities.put(Objects.requireNonNull(byUrn.get(urn), "an asked urn"), entity));
+        Map<ArtifactRef, WinningEntity> entities = new LinkedHashMap<>();
+        view.winningEntities(byUrn.keySet(), withNodes)
+                .forEach((urn, won) -> entities.put(
+                        Objects.requireNonNull(byUrn.get(urn), "an asked urn"),
+                        new WinningEntity(won.artifact(), nodeOf(won.node()))));
         return entities;
     }
 

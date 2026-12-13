@@ -438,7 +438,7 @@ public final class ArtifactReadService {
      * @param item the artifact read, typed by its kind
      * @param node what its node declares; {@link NodeAttribution#NONE} when nothing
      */
-    public record Served(Item item, NodeAttribution node) {
+    public record ItemWithNode(Item item, NodeAttribution node) {
 
         /**
          * Requires both.
@@ -446,7 +446,7 @@ public final class ArtifactReadService {
          * @param item the artifact
          * @param node its node
          */
-        public Served {
+        public ItemWithNode {
             Objects.requireNonNull(item, "item");
             Objects.requireNonNull(node, "node");
         }
@@ -459,25 +459,13 @@ public final class ArtifactReadService {
      * @param kindToken the artifact's kind token
      * @param id the artifact's id
      * @return the artifact and its node, with the digest both were read at
-     * @throws CharterRefusal as {@link #item} refuses, and with {@code PACK_UNREADABLE} when a graph document cannot be
-     *     read
+     * @throws CharterRefusal as {@link #item} refuses, and no more: a graph document of the pack that cannot be read does
+     *     not refuse the read, and the read then carries no node: the node is served only when every graph document of
+     *     the pack reads ({@link PackNodeRepository#nodesWhenAllRead}; operator ruling of 2026-11-04, a read scoped to
+     *     a pack judges only the artifact it names)
      */
-    public ConsistentRead.Verified<Served> itemWithNode(PackIdentifier pack, String kindToken, String id) {
-        return served(pack, kindToken, id, true);
-    }
-
-    /**
-     * The provenance and tags the holding pack's graph documents declare for an artifact's node, for a read that serves an
-     * entity it already holds (an effective read's {@code include=body}, J5), so the inline body is what
-     * {@link #itemWithNode} answers.
-     *
-     * @param artifact the artifact, as its holding pack stores it
-     * @return the node's provenance and tags; {@link NodeAttribution#NONE} when it declares none
-     * @throws CharterRefusal with {@code PACK_UNREADABLE} when a graph document of the pack cannot be read
-     */
-    public NodeAttribution nodeOf(CharterArtifact artifact) {
-        Objects.requireNonNull(artifact, "artifact");
-        return nodes.node(artifact.packId(), artifact.urn());
+    public ConsistentRead.Verified<ItemWithNode> itemWithNode(PackIdentifier pack, String kindToken, String id) {
+        return verifiedItem(pack, kindToken, id, true);
     }
 
     /**
@@ -497,15 +485,16 @@ public final class ArtifactReadService {
      *     {@link RefusalCode#STALE_INPUT} as every verified read refuses
      */
     public ConsistentRead.Verified<Item> item(PackIdentifier pack, String kindToken, String id) {
-        ConsistentRead.Verified<Served> served = served(pack, kindToken, id, false);
-        return new ConsistentRead.Verified<>(served.value().item(), served.fingerprint());
+        ConsistentRead.Verified<ItemWithNode> verified = verifiedItem(pack, kindToken, id, false);
+        return new ConsistentRead.Verified<>(verified.value().item(), verified.fingerprint());
     }
 
     /**
      * The one verified read of an item, with its node when asked: the node is read inside the same read as the artifact,
      * so both come from one state of the pack, and the inputs are digested once.
      */
-    private ConsistentRead.Verified<Served> served(PackIdentifier pack, String kindToken, String id, boolean withNode) {
+    private ConsistentRead.Verified<ItemWithNode> verifiedItem(
+            PackIdentifier pack, String kindToken, String id, boolean withNode) {
         Objects.requireNonNull(pack, "pack");
         Objects.requireNonNull(kindToken, "kindToken");
         Objects.requireNonNull(id, "id");
@@ -527,12 +516,14 @@ public final class ArtifactReadService {
         }
         ArtifactKind served = kind.get();
         String stale = "The inputs changed while the " + served.token() + " was read; read it again.";
-        ConsistentRead.Verified<ConsistentRead.Verified<Served>> judged = read.read(stale, () -> {
+        ConsistentRead.Verified<ConsistentRead.Verified<ItemWithNode>> judged = read.read(stale, () -> {
             judgeDescriptor(pack);
             ConsistentRead.Verified<Item> item = servedItem(pack, served, id);
             CharterArtifact artifact = item.value().artifact();
-            NodeAttribution node = withNode ? nodes.node(artifact.packId(), artifact.urn()) : NodeAttribution.NONE;
-            return new ConsistentRead.Verified<>(new Served(item.value(), node), item.fingerprint());
+            NodeAttribution node = withNode
+                    ? nodes.nodesWhenAllRead(artifact.packId()).getOrDefault(artifact.urn(), NodeAttribution.NONE)
+                    : NodeAttribution.NONE;
+            return new ConsistentRead.Verified<>(new ItemWithNode(item.value(), node), item.fingerprint());
         });
         if (!judged.fingerprint().equals(judged.value().fingerprint())) {
             throw new CharterRefusal(RefusalCode.STALE_INPUT, stale);

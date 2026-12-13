@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
+import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackDependency;
 import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -14,6 +15,7 @@ import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.PackPaths;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RelationType;
+import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.domain.Asset;
 import ai.speckitty.charter.packs.domain.AssetFile;
 import ai.speckitty.charter.packs.domain.AssetIdentifier;
@@ -27,12 +29,14 @@ import ai.speckitty.charter.packs.domain.GlossaryContextIdentifier;
 import ai.speckitty.charter.packs.domain.GlossaryTerm;
 import ai.speckitty.charter.packs.domain.Guide;
 import ai.speckitty.charter.packs.domain.GuideBlock;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackArtifactRepository;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
 import ai.speckitty.charter.packs.domain.PackEdge;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Paradigm;
@@ -65,10 +69,12 @@ import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Specialization;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
@@ -151,6 +157,12 @@ class ArtifactReadServiceTest {
     /** The graph-document edges of each pack, the references an artifact writes (ADR-0064). */
     private final Map<PackIdentifier, List<PackEdge>> edges = new HashMap<>();
 
+    /** What each pack's graph shards declare for its nodes (ADR-0045 decision 3); the map is read at each read. */
+    private final Map<PackIdentifier, Map<Urn, NodeAttribution>> declaredNodes = new HashMap<>();
+
+    /** The packs with a graph document that cannot be read: a read that is not refused declares no node. */
+    private final Set<PackIdentifier> unreadableGraphs = new HashSet<>();
+
     private ArtifactReadService serviceDigesting(PackSources sources) {
         return serviceDigesting(sources, pack -> REVISION);
     }
@@ -171,7 +183,15 @@ class ArtifactReadServiceTest {
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
                 pack -> edges.getOrDefault(pack, List.of()),
-                pack -> java.util.Map.of());
+                (pack, unreadable) -> {
+                    if (!unreadableGraphs.contains(pack)) {
+                        return declaredNodes.getOrDefault(pack, Map.of());
+                    }
+                    if (unreadable == PackNodeRepository.Unreadable.REFUSES) {
+                        throw new CharterRefusal(RefusalCode.PACK_UNREADABLE, "a graph document cannot be read");
+                    }
+                    return Map.of();
+                });
     }
 
     private ArtifactReadService serviceWhoseInputsChange() {
@@ -890,6 +910,48 @@ class ArtifactReadServiceTest {
         assertThat(composeResolutions)
                 .as("the two references are resolved against one resolution of the compose")
                 .hasValue(1);
+    }
+
+    @Test
+    void aReferenceCarriesTheNodeOfThePackThatHoldsItsTargetNotTheReferrersOrAnothers() {
+        ArtifactReadService service = referenceFixture(() -> D1);
+        Urn own2 = new Urn(NodeKind.DIRECTIVE, "OWN_2");
+        Urn shared1 = new Urn(NodeKind.DIRECTIVE, "SHARED_1");
+        declaredNodes.put(
+                PACK,
+                Map.of(
+                        own2, new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha")),
+                        shared1, new NodeAttribution(Optional.of("the referrer's, never served"), List.of())));
+        declaredNodes.put(
+                SIBLING,
+                Map.of(
+                        shared1, new NodeAttribution(Optional.of("bravo-origin"), List.of()),
+                        own2, new NodeAttribution(Optional.of("another pack's, never served"), List.of())));
+
+        assertThat(service.references(PACK, "directive", "OWN_1").value())
+                .extracting(reference -> reference.urn().toString(), ArtifactReadService.Reference::node)
+                .containsExactly(
+                        tuple("directive:SHARED_1", new NodeAttribution(Optional.of("bravo-origin"), List.of())),
+                        tuple("directive:OWN_2", new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha"))));
+    }
+
+    @Test
+    void theItemReadCarriesItsOwnPacksNodeOnlyWhenEveryGraphDocumentReadsAndThePlainItemReadCarriesNone() {
+        ArtifactReadService service = referenceFixture(() -> D1);
+        Urn own1 = new Urn(NodeKind.DIRECTIVE, "OWN_1");
+        declaredNodes.put(SIBLING, Map.of(own1, new NodeAttribution(Optional.of("another pack's"), List.of())));
+        declaredNodes.put(PACK, Map.of(own1, new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha"))));
+
+        assertThat(service.itemWithNode(PACK, "directive", "OWN_1").value().node())
+                .isEqualTo(new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha")));
+        assertThat(service.itemWithNode(PACK, "directive", "OWN_2").value().node())
+                .as("a node the pack's shards do not declare")
+                .isEqualTo(NodeAttribution.NONE);
+
+        // A pack with a graph document that cannot be read: the item read still answers, and carries no node.
+        unreadableGraphs.add(PACK);
+        assertThat(service.itemWithNode(PACK, "directive", "OWN_1").value().node())
+                .isEqualTo(NodeAttribution.NONE);
     }
 
     @Test

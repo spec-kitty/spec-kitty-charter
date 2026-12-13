@@ -133,6 +133,8 @@ public final class ProfileFixtures {
                 List.of(entries),
                 List.of(ArtifactKind.DIRECTIVE, ArtifactKind.STYLEGUIDE),
                 List.of(),
+                List.of(),
+                Optional.empty(),
                 List.of());
     }
 }

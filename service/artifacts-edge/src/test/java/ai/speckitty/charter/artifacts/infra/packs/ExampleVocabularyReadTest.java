@@ -45,7 +45,7 @@ class ExampleVocabularyReadTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> "sha256:" + "a".repeat(64));
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        ClosureQueries queries = new ClosureQueries(offering, store, read, store, store);
+        ClosureQueries queries = new ClosureQueries(offering, store, read, store, store, store);
         ForeignArtifactRead foreign = new ForeignArtifactRead(
                 store,
                 store,

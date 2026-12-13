@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
@@ -186,6 +187,8 @@ class ProfileReadServiceTest {
                                 List.of(),
                                 List.of(),
                                 List.of(),
+                                List.of(),
+                                Optional.empty(),
                                 List.of()),
                         "tag");
 

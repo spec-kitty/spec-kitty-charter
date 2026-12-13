@@ -29,6 +29,7 @@ import ai.speckitty.charter.activations.domain.NodeRef;
 import ai.speckitty.charter.activations.domain.ProfileResolution;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
+import ai.speckitty.charter.activations.domain.WinningEntity;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
@@ -172,8 +173,8 @@ public class EffectiveReadService {
      * @param next where the next page continues; empty on the last
      * @param query what was asked
      * @param marking the marking of the in-force items in the read's environment, its index over the filtered set (I-1)
-     * @param entities the winning entity of each item of the page whose {@code include} the read asks, one session
-     *     read per item; empty when it asks none
+     * @param entities the winning entity of each item of the page whose {@code include} the read asks, with the node
+     *     its holding pack declares for it, one session read for the page; empty when it asks none
      */
     public record Page(
             StoredActivation stored,
@@ -184,7 +185,7 @@ public class EffectiveReadService {
             Optional<After> next,
             PageQuery query,
             EnvironmentMarking marking,
-            Map<ArtifactRef, CharterArtifact> entities) {
+            Map<ArtifactRef, WinningEntity> entities) {
 
         /**
          * Copies the entities.
@@ -243,9 +244,9 @@ public class EffectiveReadService {
      * @param missionTypeInForce whether the activation puts the mission type in force, so that the effective prompt of
      *     the action answers (FR-007: the context links it only then)
      * @param marking the marking of the in-force items in the read's environment (I-1)
-     * @param entities the winning entity of each listed item whose {@code include} the read asks, one session read per
-     *     item: a guided item's for {@code considerations}, an item's of a body kind for {@code body}; empty when it asks
-     *     none
+     * @param entities the winning entity of each listed item whose {@code include} the read asks, with the node its
+     *     holding pack declares for it, one session read for the list: a guided item's for {@code considerations}, an
+     *     item's of a body kind for {@code body}; empty when it asks none
      */
     public record ContextRead(
             StoredActivation stored,
@@ -256,7 +257,7 @@ public class EffectiveReadService {
             Optional<String> stepPack,
             boolean missionTypeInForce,
             EnvironmentMarking marking,
-            Map<ArtifactRef, CharterArtifact> entities) {
+            Map<ArtifactRef, WinningEntity> entities) {
 
         /**
          * Checks the fields.
@@ -1728,9 +1729,11 @@ public class EffectiveReadService {
      * The winning entity of each listed item whose {@code include} the read asks, in one batch over the session the read
      * opened ({@link PacksSession#winningEntities}: one load per holding pack, one digest check): an item of a kind that
      * writes guidance for {@code considerations}, an item of a {@linkplain #BODY_KINDS body kind} for {@code body}, each
-     * once whatever it is asked for, and nothing read for a read that asks nothing (I-1, J5).
+     * once whatever it is asked for, and nothing read for a read that asks nothing (I-1, J5). The nodes are read, with
+     * one more read of each holding pack's graph documents, only when the read asks {@code body}, the one include that
+     * serves a node; a read that asks {@code considerations} alone reads no graph document for them.
      */
-    private static Map<ArtifactRef, CharterArtifact> entities(
+    private static Map<ArtifactRef, WinningEntity> entities(
             PacksSession session, List<EffectiveArtifact> items, EnvironmentLens lens) {
         Predicate<ArtifactKind> wanted = kind -> (lens.asks(Include.CONSIDERATIONS) && GUIDED_KINDS.contains(kind))
                 || (lens.asks(Include.BODY) && BODY_KINDS.contains(kind));
@@ -1739,7 +1742,7 @@ public class EffectiveReadService {
                 .filter(ref -> wanted.test(ref.kind()))
                 .distinct()
                 .toList();
-        return asked.isEmpty() ? Map.of() : session.winningEntities(asked);
+        return asked.isEmpty() ? Map.of() : session.winningEntities(asked, lens.asks(Include.BODY));
     }
 
     /** The page of the set the query asks for: filtered, strictly after the cursor's position, at most a page size. */

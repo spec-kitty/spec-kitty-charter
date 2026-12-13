@@ -57,8 +57,8 @@ public record EffectiveTag(String token) {
      * answers another body for the same inputs: {@code getEffectiveGraph} answers each tension in force once, with its
      * words and {@code reconciledBy}, and the action context a required {@code tensions} member; the activation's own
      * read links its tensions.
-     * {@code v5} is shared by the changes below, each of which answers another body for the same inputs
-     * ({@code v4} was released, contract 0.2.0-rc.3, so a tag a client kept from {@code v4} never matches again):
+     * {@code v5} is shared by the changes below, which answer another body for the same inputs ({@code v4} was released,
+     * contract 0.2.0-rc.3, so a tag a client kept from {@code v4} never matches again):
      * <ul>
      *   <li>#707, #713 (ADR-0078 decision 4 as amended 2026-12-12): a role pinned to a human keeps human-performed
      *       candidates only and never falls back, and a human specialization of a pinned profile serves through the
@@ -78,8 +78,8 @@ public record EffectiveTag(String token) {
      *       {@code environment} and every candidate it {@code considered}; its {@code language} and {@code framework}
      *       parameters give way to {@code env}, so its tags digest the read's lens as the list's do;
      *   <li>the node member (a node's provenance and tags, ADR-0045 decision 3), unreleased too:
-     *       {@code getEffectiveArtifact} and the effective agent profile, skill and glossary reads answer it for the
-     *       same inputs.
+     *       {@code getEffectiveArtifact} and the effective agent profile, skill, glossary context and glossary term
+     *       reads answer it for the same inputs, and an inline {@code body} carries the node its holding pack declares.
      * </ul>
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";

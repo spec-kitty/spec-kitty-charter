@@ -1,6 +1,5 @@
 package ai.speckitty.charter.profiles.infra.api;
 
-import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.EffectiveAgentProfileRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
@@ -10,6 +9,7 @@ import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.profiles.application.EffectiveProfileRead;
+import ai.speckitty.charter.web.ArtifactNodes;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -93,15 +93,8 @@ public class EffectiveProfileDtos {
         references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(winner.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         winner.suggestion().map(EffectiveProfileDtos::suggestion).ifPresent(wire::setSuggestion);
-        if (read.provenance().isPresent() || !read.tags().isEmpty()) {
-            ArtifactNode node = new ArtifactNode();
-            read.provenance().ifPresent(node::setProvenance);
-            if (!read.tags().isEmpty()) {
-                node.setTags(read.tags());
-            }
-            wire.setNode(node);
-        }
         winner.applicability().map(ProfileSelectionDtos::applicability).ifPresent(wire::setApplicability);
+        wire.setNode(ArtifactNodes.wire(read.provenance(), read.tags()));
         return wire;
     }
 

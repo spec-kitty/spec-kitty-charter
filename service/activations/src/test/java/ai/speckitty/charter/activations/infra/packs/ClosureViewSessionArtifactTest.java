@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.activations.application.PacksSession;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
@@ -32,6 +33,7 @@ import ai.speckitty.charter.packs.application.ProfileGovernance;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
 import ai.speckitty.charter.packs.domain.Diagnostic;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
 import ai.speckitty.charter.packs.domain.Payload;
@@ -109,6 +111,26 @@ class ClosureViewSessionArtifactTest {
         assertThat(session.effectiveArtifact(ArtifactKind.DIRECTIVE, "not an id!", 0, selecting(D_REF)))
                 .isEmpty();
         assertThat(closure.reads).isEmpty();
+    }
+
+    @Test
+    void theNodeTheHoldingPackDeclaresIsCarriedOnTheWinnerAndOnABatchedEntity() {
+        Closure closure = new Closure().pack("beta", PackLevel.BUILT_IN, List.of(), List.of("directive:D"));
+        closure.nodes.put(
+                "beta directive:D", new NodeAttribution(Optional.of("interview#3"), List.of("confirmed", "review")));
+        PacksSession session = closure.session();
+        ArtifactNodeFacts declared = new ArtifactNodeFacts(Optional.of("interview#3"), List.of("confirmed", "review"));
+
+        assertThat(session.effectiveArtifact(ArtifactKind.DIRECTIVE, "D", 0, selecting(D_REF)))
+                .get()
+                .extracting(EffectiveArtifactRead::node)
+                .isEqualTo(declared);
+        assertThat(session.winningEntities(List.of(D_REF), true).get(D_REF).node())
+                .as("the batch an include reads carries the same node")
+                .isEqualTo(declared);
+        assertThat(session.winningEntities(List.of(D_REF), false).get(D_REF).node())
+                .as("a batch that does not ask for the nodes carries none")
+                .isEqualTo(ArtifactNodeFacts.NONE);
     }
 
     @Test
@@ -387,13 +409,20 @@ class ClosureViewSessionArtifactTest {
         assertThatThrownBy(() -> ClosureViewSession.promptOf(answer)).isInstanceOf(IllegalStateException.class);
     }
 
+    /** How the closure under test reads a winner's entity. */
+    @FunctionalInterface
+    private interface EntityRead {
+        Optional<CharterArtifact> read(PackIdentifier pack, ArtifactKind kind, String id);
+    }
+
     private static final class Closure {
 
         private final List<PackUnderResolution> packs = new ArrayList<>();
         private final Map<String, PackCompositionFacts> facts = new LinkedHashMap<>();
         private final Map<PackUlid, MutabilityPolicySource> policies = new LinkedHashMap<>();
         private final List<String> reads = new ArrayList<>();
-        private ClosureView.WinnerSource source = (pack, kind, id) -> {
+        private final Map<String, NodeAttribution> nodes = new LinkedHashMap<>();
+        private EntityRead source = (pack, kind, id) -> {
             reads.add(pack.value() + ":" + kind.token() + ":" + id);
             return Optional.of(entity(pack, kind, id));
         };
@@ -434,7 +463,17 @@ class ClosureViewSessionArtifactTest {
                     Map.of(),
                     "sha256:merged",
                     EdgeIndex.of(packs, facts),
-                    new ClosureView.MergeInputs(packs, facts, (pack, kind, id) -> source.read(pack, kind, id)),
+                    new ClosureView.MergeInputs(packs, facts, new ClosureView.WinnerSource() {
+                        @Override
+                        public Optional<CharterArtifact> read(PackIdentifier pack, ArtifactKind kind, String id) {
+                            return source.read(pack, kind, id);
+                        }
+
+                        @Override
+                        public NodeAttribution node(PackIdentifier pack, Urn urn) {
+                            return nodes.getOrDefault(pack.value() + " " + urn, NodeAttribution.NONE);
+                        }
+                    }),
                     "sha256:merged");
             return new ClosureViewSession(view, PacksAvailability.snapshotOf(view));
         }
