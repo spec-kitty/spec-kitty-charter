@@ -389,7 +389,8 @@ class InForceResolutionPropertyTest {
         Map<Urn, List<String>> unheld = new LinkedHashMap<>();
         floor(random, urns, required, unheld);
         MergedClosure closure = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
-        return new Case(closure, new Edges(overrides, enhances, bindings), request(random, urns), cyclic, bound);
+        return new Case(
+                closure, new Edges(overrides, Map.of(), enhances, bindings), request(random, urns), cyclic, bound);
     }
 
     private static List<Urn> urnsOf(Random random) {
@@ -494,7 +495,11 @@ class InForceResolutionPropertyTest {
         Collections.shuffle(bindings, random);
         Map<Urn, Urn> boundIn = new LinkedHashMap<>();
         bindings.forEach(binding -> boundIn.put(binding.getKey(), binding.getValue()));
-        return new Edges(shuffled(edges.overrides(), random), shuffled(edges.enhances(), random), boundIn);
+        return new Edges(
+                shuffled(edges.overrides(), random),
+                shuffled(edges.conditionalOverrides(), random),
+                shuffled(edges.enhances(), random),
+                boundIn);
     }
 
     /** The same closure with its winners and floor in another order. */

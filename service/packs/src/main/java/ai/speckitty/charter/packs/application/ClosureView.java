@@ -454,7 +454,9 @@ public record ClosureView(
          * rule E6 as amended): a {@code step_enhancement} with exactly one {@code enhances} target, an {@code action:},
          * is bound to the mission type of the step when the closure holds the step ({@link StepHolding}), and the edge is
          * not counted; when it does not, the edge is kept though its target is no winner, so the enhancer is pruned for
-         * its target. Every other shape keeps rule E6 as built.
+         * its target. Every other shape keeps rule E6 as built. Every {@code overrides} edge is filed as a replacement
+         * here; {@link ClosureView#inForce} files those of an overrider with conditions as conditional specialisations
+         * (L22).
          *
          * @return each overrider and enhancer with the winning artifacts it names, and the bindings
          */
@@ -475,7 +477,7 @@ public record ClosureView(
                                 .add(edge.to()));
                 enhancements(urn, written, enhances, derived);
             });
-            return new InForceResolution.Edges(overrides, enhances, derived);
+            return new InForceResolution.Edges(overrides, Map.of(), enhances, derived);
         }
 
         /** Files the {@code enhances} edges of one winner, or the binding that stands for them (OD-6). */
@@ -637,14 +639,24 @@ public record ClosureView(
     }
 
     /**
-     * What is in force under a request, over the merged closure (FR-013 to FR-016).
+     * What is in force under a request, over the merged closure (FR-013 to FR-016). An overrider whose winner writes
+     * applicability conditions is a conditional specialisation (I-1 spec §3.2, L22): it hides nothing at adoption.
      *
      * @param request what the document selects, denies and filters
      * @return one state per winning artifact and the rules not applied
      */
     public InForceStates inForce(InForceRequest request) {
         MergedView view = merged();
-        return InForceResolution.resolve(view.closure(), view.resolutionEdges(), request);
+        MergedClosure closure = view.closure();
+        return InForceResolution.resolve(
+                closure,
+                view.resolutionEdges()
+                        .splitBy(overrider -> closure.winnerOf(overrider)
+                                .filter(winner -> !mergeInputs
+                                        .conditionsOf(winner.packId().value(), overrider)
+                                        .isEmpty())
+                                .isPresent()),
+                request);
     }
 
     /**
