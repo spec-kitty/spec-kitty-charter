@@ -343,10 +343,6 @@ class ActivationsEffectiveProfilesTest {
                         new TreeSet<>(List.of("analysis")),
                         StatedEnvironment.Origin.REQUEST)),
                 List.of());
-        Applicability undetermined = new Applicability(
-                Applicability.Outcome.UNDETERMINED,
-                List.of(),
-                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
         EffectiveArtifactAnswer plain = answer(active(P), leanProfile("main", "P"), Optional.of(governance));
         EffectiveArtifactAnswer marked = new EffectiveArtifactAnswer(
                 plain.stored(),
@@ -356,7 +352,7 @@ class ActivationsEffectiveProfilesTest {
                 plain.artifact(),
                 plain.governance(),
                 plain.node(),
-                Optional.of(undetermined),
+                Optional.of(languageUnstated()),
                 Map.of(D1, inapplicable),
                 Set.of());
         ArgumentCaptor<EnvironmentLens> lens = ArgumentCaptor.forClass(EnvironmentLens.class);
@@ -394,6 +390,14 @@ class ActivationsEffectiveProfilesTest {
                         .filter(facts -> !facts.urn().id().equals("D1")))
                 .as("an entry without a mark carries none, an entry out of force included")
                 .allSatisfy(facts -> assertThat(facts.applicability()).isEmpty());
+    }
+
+    // The winner's mark: undetermined, as the language is not stated.
+    private static Applicability languageUnstated() {
+        return new Applicability(
+                Applicability.Outcome.UNDETERMINED,
+                List.of(),
+                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
     }
 
     @Test
