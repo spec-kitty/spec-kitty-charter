@@ -58,13 +58,19 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * A path outside the API that matches nothing ({@code GET /}, {@code GET /info}) is the 404 problem without a code,
-     * whose detail points to the API root (#454); a path inside the API that matches nothing stays the bare 404.
+     * The server prefix without its trailing slash ({@code /api/v1}) is a {@code 308 Permanent Redirect} to the API
+     * root, {@code /api/v1/}, with no body (J11): a client that drops the slash still reaches the root, and keeps its
+     * method. A path outside the API that matches nothing ({@code GET /}, {@code GET /info}) is the 404 problem without a
+     * code, whose detail points to the API root (#454); a path inside the API that matches nothing stays the bare 404.
      */
     @Override
     protected @Nullable ResponseEntity<Object> handleNoResourceFoundException(
             NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return outsideTheApi(request)
+        String path = pathOf(request);
+        if (basePath.equals(path)) {
+            return toTheRoot(request);
+        }
+        return outsideTheApi(path)
                 ? Problems.withDetail(status, headers, pointer())
                 : super.handleNoResourceFoundException(ex, headers, status, request);
     }
@@ -73,18 +79,34 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     @Override
     protected @Nullable ResponseEntity<Object> handleNoHandlerFoundException(
             NoHandlerFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return outsideTheApi(request)
+        String path = pathOf(request);
+        if (basePath.equals(path)) {
+            return toTheRoot(request);
+        }
+        return outsideTheApi(path)
                 ? Problems.withDetail(status, headers, pointer())
                 : super.handleNoHandlerFoundException(ex, headers, status, request);
     }
 
-    private boolean outsideTheApi(WebRequest request) {
+    private ResponseEntity<Object> toTheRoot(WebRequest request) {
+        String context = request instanceof ServletWebRequest servlet
+                ? servlet.getRequest().getContextPath()
+                : "";
+        return ResponseEntity.status(HttpStatus.PERMANENT_REDIRECT)
+                .header(HttpHeaders.LOCATION, context + basePath + "/")
+                .build();
+    }
+
+    private static @Nullable String pathOf(WebRequest request) {
         if (!(request instanceof ServletWebRequest servlet)) {
-            return false;
+            return null;
         }
         HttpServletRequest http = servlet.getRequest();
-        String path = PATHS.getPathWithinApplication(http);
-        return !path.equals(basePath) && !path.startsWith(basePath + "/");
+        return PATHS.getPathWithinApplication(http);
+    }
+
+    private boolean outsideTheApi(@Nullable String path) {
+        return path != null && !path.equals(basePath) && !path.startsWith(basePath + "/");
     }
 
     private String pointer() {

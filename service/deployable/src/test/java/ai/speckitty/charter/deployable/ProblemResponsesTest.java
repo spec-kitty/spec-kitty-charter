@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -23,6 +24,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.test.json.JsonCompareMode;
@@ -326,6 +328,20 @@ class ProblemResponsesTest {
                                 "{\"title\":\"Not Found\",\"status\":404,\"detail\":\"This service answers under"
                                         + " /api/v1/; start at GET /api/v1/.\"}",
                                 JsonCompareMode.STRICT));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "HEAD", "POST"})
+    void theServerPrefixWithoutItsSlashRedirectsToTheRootKeepingTheMethod(String method) throws Exception {
+        mvc.perform(request(HttpMethod.valueOf(method), "/api/v1").header("Authorization", BEARER))
+                .andExpect(status().isPermanentRedirect())
+                .andExpect(header().string("Location", "/api/v1/"))
+                .andExpect(content().string(""));
+    }
+
+    @Test
+    void theServerPrefixWithoutItsSlashNeedsTheToken() throws Exception {
+        mvc.perform(get("/api/v1")).andExpect(status().isUnauthorized()).andExpect(header().doesNotExist("Location"));
     }
 
     @Test

@@ -317,13 +317,17 @@ final class ContractConformance {
      * OpenAPI asks). A segment of {@code path} may itself be a template expression such as {@code {packId}}: it
      * matches a template's variable segment, never a literal one.
      *
+     * <p>The server prefix itself, without its trailing slash (an empty path below the prefix), is the root's: no
+     * OpenAPI path can name it, and {@code getApiRoot} declares the {@code 308} it answers there (J11).
+     *
      * @param method the lower-case method, for example {@code get}
      * @param path the path below the server prefix, without a query
      * @return the template, or empty when no operation of the contract defines the method on the path
      */
     Optional<String> operationTemplate(String method, String path) {
+        String below = path.isEmpty() ? "/" : path;
         return paths().entrySet().stream()
-                .filter(entry -> template(entry.getKey()).matcher(path).matches())
+                .filter(entry -> template(entry.getKey()).matcher(below).matches())
                 .filter(entry -> pathItem(entry).node().get(method) != null)
                 .map(Map.Entry::getKey)
                 .min(Comparator.comparingLong(ContractConformance::templateSegments));

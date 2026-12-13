@@ -7,7 +7,8 @@ get:
     (/api/v1/packs/{packId}/artifacts{?kind}, templated true), to the activation register
     (activations, method POST: it creates an activation) and to the contract document
     (service-desc, RFC 8631). The root is /api/v1/, with the trailing slash; /api/v1 without it is
-    not mapped to the root and answers the 404 of a path no operation defines. The root reads no pack
+    no operation and answers 308 Permanent Redirect with Location /api/v1/ and no body, after the token is
+    checked, so a client that drops the slash still reaches the root. The root reads no pack
     file, so it never carries Charter-Source-Fingerprint and cannot be refused for a pack. Like every
     operation it needs the worktree token.
   tags:
@@ -27,6 +28,20 @@ get:
           examples:
             links:
               $ref: ../examples/ApiRoot.links.yaml
+    '308':
+      description: >-
+        Only for /api/v1, the server prefix without its trailing slash, which is no operation: a Permanent Redirect to
+        the root, /api/v1/, with no body. /api/v1/ itself never answers it.
+      headers:
+        Charter-Contract-Version:
+          $ref: ../headers/CharterContractVersion.yaml
+        Charter-Worktree:
+          $ref: ../headers/CharterWorktree.yaml
+        Location:
+          description: The root, /api/v1/.
+          required: true
+          schema:
+            type: string
     '401':
       $ref: ../responses/Unauthorized.yaml
     '403':
