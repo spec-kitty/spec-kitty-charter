@@ -19,8 +19,9 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   The pack alpha holds DIRECTIVE_001 to DIRECTIVE_006: DIRECTIVE_003 overrides DIRECTIVE_001, DIRECTIVE_004 is in a
   tension with DIRECTIVE_001 that nothing reconciles, DIRECTIVE_005 requires DIRECTIVE_002 and DIRECTIVE_006 requires
   DIRECTIVE_003. Its preset second names DIRECTIVE_002 and its preset overrider names DIRECTIVE_003. It holds three
-  agent profiles that take the role reviewer: reviewer-ann at the default routing-priority, reviewer-max at 90, and
-  reviewer-java, which specializes reviewer-ann and declares the language java; and implementer-ida, who takes the role
+  agent profiles that take the role reviewer: reviewer-ann at the default routing-priority, reviewer-max at 90,
+  reviewer-java, which specializes reviewer-ann and declares the language java, and reviewer-spring, which specializes
+  reviewer-ann and declares the language java and the framework spring; and implementer-ida, who takes the role
   implementer. The activation a-1 selects DIRECTIVE_001.
 
   Background:
@@ -119,6 +120,20 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
         languages:
           - java
       """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-spring.agent.yaml":
+      """
+      profile-id: reviewer-spring
+      name: Spring reviewer
+      role: reviewer
+      purpose: Review Java on Spring.
+      specialization:
+        primary-focus: Spring review
+      specialization-context:
+        languages:
+          - java
+        frameworks:
+          - spring
+      """
     And the org pack "alpha" with the file "agent_profiles/implementer-ida.agent.yaml":
       """
       profile-id: implementer-ida
@@ -156,6 +171,9 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
         target: directive:DIRECTIVE_003
         relation: requires
       - source: agent_profile:reviewer-java
+        target: agent_profile:reviewer-ann
+        relation: specializes_from
+      - source: agent_profile:reviewer-spring
         target: agent_profile:reviewer-ann
         relation: specializes_from
       """
@@ -670,6 +688,34 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 200
     When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java"
     Then the field at "/candidates/0/id" is "reviewer-java"
+
+  Scenario: A modifier's select of a specialization that declares a language and a framework is refused
+    reviewer-spring specializes reviewer-ann and declares java and spring: asked for both, it would fill reviewer in
+    her place. Each pair of a declared language and a declared framework is judged too; a curator's write applies.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-spring" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-spring"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java&framework=spring"
+    Then the response status is 200
+    And the field at "/candidates/0/id" is "reviewer-ann"
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-spring" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java&framework=spring"
+    Then the field at "/candidates/0/id" is "reviewer-spring"
 
   Scenario: A modifier's select of a profile for a role no established profile fills is applied
     implementer-ida takes implementer, which no profile in force filled, and leaves reviewer to reviewer-ann: an

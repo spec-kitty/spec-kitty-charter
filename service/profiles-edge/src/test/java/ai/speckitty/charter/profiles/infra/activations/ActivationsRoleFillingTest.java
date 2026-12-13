@@ -31,6 +31,11 @@ class ActivationsRoleFillingTest {
     private final ActivationsRoleFilling filling = new ActivationsRoleFilling();
 
     private static AgentProfile profile(String id, String role, Optional<Integer> priority, List<String> languages) {
+        return profile(id, role, priority, languages, List.of());
+    }
+
+    private static AgentProfile profile(
+            String id, String role, Optional<Integer> priority, List<String> languages, List<String> frameworks) {
         return AgentProfile.builder()
                 .id(new AgentProfileIdentifier(id))
                 .packId(new PackIdentifier(PACK))
@@ -40,7 +45,7 @@ class ActivationsRoleFillingTest {
                 .purpose("Purpose of " + id)
                 .specialization(new Specialization("Focus", Optional.empty(), Optional.empty(), Optional.empty()))
                 .specializationContext(
-                        new SpecializationContext(languages, List.of(), List.of(), List.of(), List.of(), List.of()))
+                        new SpecializationContext(languages, frameworks, List.of(), List.of(), List.of(), List.of()))
                 .build();
     }
 
@@ -166,5 +171,25 @@ class ActivationsRoleFillingTest {
 
         assertThat(before.asked).containsExactly(Set.of("implementer", "reviewer"));
         assertThat(after.asked).containsExactly(Set.of("implementer", "reviewer"));
+    }
+
+    @Test
+    void aSpecializationThatDeclaresALanguageAndAFrameworkIsJudgedWithBothAsked() {
+        ProfileCandidates.Candidate spring = new ProfileCandidates.Candidate(
+                profile("reviewer-spring", "reviewer", Optional.empty(), List.of("java"), List.of("spring")),
+                PACK,
+                0,
+                1,
+                Set.of("reviewer-ann"));
+
+        List<RoleChange> changes = filling.changes(new Reading(List.of(ANN)), new Reading(List.of(ANN, spring)));
+
+        assertThat(changes)
+                .contains(new RoleChange(
+                        "reviewer",
+                        "language java, framework spring",
+                        Set.of("reviewer-ann"),
+                        Set.of("reviewer-spring")))
+                .noneMatch(change -> change.context().isEmpty());
     }
 }

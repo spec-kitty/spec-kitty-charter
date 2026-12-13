@@ -27,9 +27,10 @@ import org.springframework.stereotype.Component;
  * The activations slice's {@link RoleFilling} over the profiles slice's selection ({@link ProfileSelection}, ADR-0069
  * decision 4). Each document's candidates are read once for no role and once for every role at once; then, for each
  * role a candidate in force before or after takes, primary or alt-role, and each context asked, the profiles the
- * selection picks by role fit are compared. The contexts are: nothing asked, and each language and each framework a
- * candidate in force before or after declares, since a specialization that declares one is a candidate only when it is
- * asked ({@code ProfileSelection}'s context filter).
+ * selection picks by role fit are compared. The contexts are: nothing asked, each language and each framework a
+ * candidate in force before or after declares, and each pair of a declared language and a declared framework, since a
+ * specialization that declares one is a candidate only when it is asked and none it declares is contradicted
+ * ({@code ProfileSelection}'s context filter).
  *
  * <p>Not judged: the reserved role {@value AgentProfile#GENERIC_ROLE}, which is the fallback's; a role whose pin or
  * fallback is in conflict before or after, since every read of it refuses; and a pick of the fallback, which no role
@@ -76,7 +77,10 @@ public final class ActivationsRoleFilling implements RoleFilling {
         return changes;
     }
 
-    /** Nothing asked, then each declared language and each declared framework, with the label the refusal gives it. */
+    /**
+     * Nothing asked, then each declared language, each declared framework and each pair of them, with the label the
+     * refusal gives it. The sets are small: the languages and frameworks the profiles in force declare.
+     */
     private static Map<SelectionContext, String> contexts(List<AgentProfile> profiles) {
         SortedSet<String> languages = new TreeSet<>();
         SortedSet<String> frameworks = new TreeSet<>();
@@ -90,6 +94,9 @@ public final class ActivationsRoleFilling implements RoleFilling {
                 contexts.put(new SelectionContext(Optional.of(language), Optional.empty()), "language " + language));
         frameworks.forEach(framework ->
                 contexts.put(new SelectionContext(Optional.empty(), Optional.of(framework)), "framework " + framework));
+        languages.forEach(language -> frameworks.forEach(framework -> contexts.put(
+                new SelectionContext(Optional.of(language), Optional.of(framework)),
+                "language " + language + ", framework " + framework)));
         return contexts;
     }
 

@@ -237,9 +237,10 @@ activation has established. It may never undo or undermine it.
     that comes to share a role an established profile filled alone takes part of it over, so it is refused too. The
     role fillers come from the profiles slice's own selection, through the `RoleFilling` port the profiles edge binds,
     and are compared only when the write puts an agent profile in force. Each role is judged with nothing asked and
-    with each language and each framework a profile in force before or after the write declares: a specialization
-    that declares one is a candidate only when it is asked, so judging with nothing asked alone would let it take a
-    role over in that language unseen. Each document's candidates are read once for every role. A role only the
+    with each language, each framework and each pair of a language and a framework that profiles in force before or
+    after the write declare: a specialization that declares one is a candidate only when it is asked and none it
+    declares is contradicted, so judging with nothing asked alone would let it take a role over in that context
+    unseen. Each document's candidates are read once for every role. A role only the
     fallback filled is no established choice, so a profile that fills a role nobody filled stays allowed; so does a
     profile for another role.
 
