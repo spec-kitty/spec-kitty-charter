@@ -338,10 +338,12 @@ class ProfileCorpusTest {
     void everyProfileFileOfEachExamplePackIsServedAndNothingElse() throws Exception {
         for (String pack : PACKS) {
             Set<String> onDisk = profilesOf(pack).keySet();
-            // Every pack holds profiles but org-alt, org-mandate and tensions, which hold none and are served none.
+            // Every pack holds profiles but org-alt, org-mandate, tensions and book-facets, which hold none and are
+            // served none.
             if (ExamplePacks.ORG_ALT.equals(pack)
                     || ExamplePacks.ORG_MANDATE.equals(pack)
-                    || ExamplePacks.TENSIONS.equals(pack)) {
+                    || ExamplePacks.TENSIONS.equals(pack)
+                    || ExamplePacks.BOOK_FACETS.equals(pack)) {
                 assertThat(onDisk).as("%s profile files", pack).isEmpty();
             } else {
                 assertThat(onDisk).as("%s profile files", pack).isNotEmpty();
@@ -525,6 +527,9 @@ class ProfileCorpusTest {
                 .as("governance of java-jenny, against the contract example")
                 .isNotEmpty()
                 .containsExactlyElementsOf(governanceOf(exampleGovernance));
+        assertThat(body.get("applicability"))
+                .as("the mark of java-jenny, against the contract example")
+                .isEqualTo(json.readTree(json.writeValueAsString(exampleValue.get("applicability"))));
         assertThat(body.get("lineage"))
                 .as("the lineage of java-jenny, against the contract example")
                 .isEqualTo(json.readTree(json.writeValueAsString(exampleValue.get("lineage"))));
@@ -537,7 +542,10 @@ class ProfileCorpusTest {
                         entry.startsWith("styleguide:java-conventions requires via agent_profile:java-jenny "));
     }
 
-    /** One line per governance entry: what it is, how it was reached, its state, and the words of its edge. */
+    /**
+     * One line per governance entry: what it is, how it was reached, its state, the words of its edge and, for an entry
+     * that carries one, its mark (I-1, D1).
+     */
     private static List<String> governanceOf(JsonNode governance) {
         List<String> entries = new ArrayList<>();
         for (JsonNode entry : governance) {
@@ -555,7 +563,8 @@ class ProfileCorpusTest {
                     + entry.get("relation").asString() + " via "
                     + entry.get("via").asString() + " hops "
                     + entry.get("hops").asInt() + " " + entry.get("state").asString() + "/"
-                    + entry.get("reason").asString() + " edge {" + String.join(" ", stated) + "}");
+                    + entry.get("reason").asString() + " edge {" + String.join(" ", stated) + "}"
+                    + (entry.has("applicability") ? " mark " + entry.get("applicability") : ""));
         }
         return entries;
     }

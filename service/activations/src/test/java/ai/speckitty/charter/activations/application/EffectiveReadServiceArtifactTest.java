@@ -574,6 +574,32 @@ class EffectiveReadServiceArtifactTest {
     }
 
     @Test
+    void aProfileReadUnderALensTheClosureCannotResolveIsRefusedBeforeTheTagIsCompared() {
+        packs.merged(merged());
+        String current = tag(ArtifactKind.AGENT_PROFILE, "P", 1);
+        EnvironmentLens unknown = EnvironmentLens.of(List.of("nowhere:x"), Set.of());
+
+        assertThatThrownBy(
+                        () -> service.artifact(ID, ArtifactKind.AGENT_PROFILE, "P", 1, unknown, "\"" + current + "\""))
+                .isInstanceOfSatisfying(
+                        CharterRefusal.class,
+                        refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.VALIDATION_FAILED));
+        assertThat(((Read.Found<EffectiveArtifactAnswer>)
+                                service.artifact(ID, ArtifactKind.AGENT_PROFILE, "P", 1, EnvironmentLens.NONE, null))
+                        .etag())
+                .as("no lens is the env-less read, under the same tag")
+                .isEqualTo(current);
+    }
+
+    @Test
+    void aLensOnARouteThatDoesNotMarkIsRefused() {
+        EnvironmentLens stated = EnvironmentLens.of(List.of("language:java"), Set.of());
+
+        assertThatThrownBy(() -> service.artifact(ID, ArtifactKind.SKILL, "K", 0, stated, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void theTagNamesTheKindTheIdAndTheDepthAndNothingElse() {
         String a = tag(ArtifactKind.DIRECTIVE, "A", 0);
 

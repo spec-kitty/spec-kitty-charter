@@ -1125,7 +1125,45 @@ public class EffectiveReadService {
      */
     public Read<EffectiveArtifactAnswer> artifact(
             ActivationId id, ArtifactKind kind, String artifactId, int depth, @Nullable String ifNoneMatch) {
+        return artifact(id, kind, artifactId, depth, EnvironmentLens.NONE, ifNoneMatch);
+    }
+
+    /**
+     * {@code getEffectiveArtifact} for a caller that holds the kind, under a lens: the read of
+     * {@link #artifact(ActivationId, ArtifactKind, String, int, String)}, its winner and, for an agent profile, each
+     * in-force entry of its governance marked in the environment the activation establishes and the lens states (I-1,
+     * D1). The profiles slice's route reads an agent profile so; the other callers read under no lens. A lens is read
+     * only where the answer is marked: on the profile read and the generic read, never on a winner's literal read (a
+     * skill, a glossary context, a routing catalog), whose tag does not name it.
+     *
+     * @param id the activation's id
+     * @param kind the artifact's kind
+     * @param artifactId the artifact's id, exactly as declared
+     * @param depth the number of {@code suggests} hops of a profile's governance, at least 0
+     * @param lens the read's {@code env} and {@code include} (I-1)
+     * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
+     * @return the winner, or {@code NotModified} when the header matches the tag of this representation
+     * @throws CharterRefusal as {@link #artifact(ActivationId, ArtifactKind, String, int, String)} does, and with
+     *     {@code validation_failed} when the closure cannot resolve the lens's environment
+     * @throws IllegalArgumentException when a lens other than {@link EnvironmentLens#NONE} is given for a kind whose
+     *     read is a winner's literal read
+     */
+    public Read<EffectiveArtifactAnswer> artifact(
+            ActivationId id,
+            ArtifactKind kind,
+            String artifactId,
+            int depth,
+            EnvironmentLens lens,
+            @Nullable String ifNoneMatch) {
         Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(lens, "lens");
+        if (!lens.equals(EnvironmentLens.NONE)
+                && (kind == ArtifactKind.SKILL
+                        || kind == ArtifactKind.GLOSSARY
+                        || kind == ArtifactKind.ROUTING_CATALOG)) {
+            throw new IllegalArgumentException(
+                    "The read of a " + kind.token() + " is not marked, so it takes no lens.");
+        }
         StoredActivation stored = found(id);
         if (!packs.listedKinds().contains(kind)) {
             throw notServed(kind.token());
@@ -1138,7 +1176,7 @@ public class EffectiveReadService {
             case ROUTING_CATALOG -> EffectiveTag.Read.ROUTING_CATALOG;
             default -> EffectiveTag.Read.ARTIFACT;
         };
-        return artifactOf(stored, kind, artifactId, depth, EnvironmentLens.NONE, ifNoneMatch, route);
+        return artifactOf(stored, kind, artifactId, depth, lens, ifNoneMatch, route);
     }
 
     /**
@@ -1436,7 +1474,9 @@ public class EffectiveReadService {
         SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
         EffectiveTag.ArtifactQuery asked = new EffectiveTag.ArtifactQuery(kind, artifactId, depth);
         EffectiveTag tag = switch (route) {
-            case PROFILE -> EffectiveTag.profile(stored.revision(), closure, asked);
+            case PROFILE ->
+                EffectiveTag.profile(
+                        stored.revision(), closure, asked, EnvironmentLens.normalized(requested, lens.includes()));
             case ARTIFACT ->
                 EffectiveTag.artifact(
                         stored.revision(), closure, asked, EnvironmentLens.normalized(requested, lens.includes()));
@@ -1452,9 +1492,13 @@ public class EffectiveReadService {
                         "The merged closure holds " + ref.urn() + ", and the session read no winner of it."));
         EffectiveSet set = EffectiveSet.of(stored.document(), closure, merged, session.inForce(query));
         EffectiveArtifactAnswer answer = answerOf(stored, session, set, ref, query, read, profileRoute);
-        Optional<Applicability> mark = answer.winner().state() == State.ACTIVE
-                ? EnvironmentMarking.markOne(ref, markingInputs(stored, session, inForce(set), requested))
-                : Optional.empty();
+        boolean winnerInForce = answer.winner().state() == State.ACTIVE;
+        Optional<EnvironmentMarking.Inputs> inputs =
+                winnerInForce || answer.governance().isPresent()
+                        ? Optional.of(markingInputs(stored, session, inForce(set), requested))
+                        : Optional.empty();
+        Optional<Applicability> mark =
+                winnerInForce ? inputs.flatMap(given -> EnvironmentMarking.markOne(ref, given)) : Optional.empty();
         return new Read.Found<>(
                 new EffectiveArtifactAnswer(
                         answer.stored(),
@@ -1465,8 +1509,25 @@ public class EffectiveReadService {
                         answer.governance(),
                         answer.node(),
                         mark,
+                        inputs.map(given -> entryMarks(answer.governance(), given))
+                                .orElse(Map.of()),
                         lens.includes()),
                 etag);
+    }
+
+    // The mark of each in-force artifact a profile's governance lists, by the marking pass over the effective set, as
+    // the effective reads mark an item (I-1, D1): a term's entry is its glossary context's, and an entry out of force
+    // carries none, as no item out of force does.
+    private static Map<ArtifactRef, Applicability> entryMarks(
+            Optional<EffectiveArtifactAnswer.Governance> governance, EnvironmentMarking.Inputs inputs) {
+        Map<ArtifactRef, Applicability> marks = new LinkedHashMap<>();
+        governance.ifPresent(walked -> walked.entries().stream()
+                .map(EffectiveArtifactAnswer.Entry::artifact)
+                .filter(artifact -> artifact.state() == State.ACTIVE)
+                .map(EffectiveArtifact::ref)
+                .distinct()
+                .forEach(ref -> EnvironmentMarking.markOne(ref, inputs).ifPresent(mark -> marks.put(ref, mark))));
+        return marks;
     }
 
     /**
@@ -1562,6 +1623,7 @@ public class EffectiveReadService {
                         resolved -> read.governance().map(governance -> governed(governance, resolved, byRef, set))),
                 read.node(),
                 Optional.empty(),
+                Map.of(),
                 Set.of());
     }
 

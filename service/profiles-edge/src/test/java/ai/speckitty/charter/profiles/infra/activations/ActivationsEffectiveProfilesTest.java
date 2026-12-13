@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
@@ -21,9 +22,11 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Suggestion;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.ProfileResolution;
+import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
@@ -35,10 +38,14 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.profiles.application.EdgeWords;
 import ai.speckitty.charter.profiles.application.EffectiveProfileRead;
 import ai.speckitty.charter.profiles.application.EffectiveProfiles;
+import ai.speckitty.charter.profiles.domain.selection.Applicable;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 /**
  * The adapter over the activations slice, over its application ring's service: the winner narrowed to the profile, the
@@ -111,6 +118,7 @@ class ActivationsEffectiveProfilesTest {
                 governance,
                 ArtifactNodeFacts.NONE,
                 Optional.empty(),
+                Map.of(),
                 Set.of());
     }
 
@@ -146,13 +154,14 @@ class ActivationsEffectiveProfilesTest {
     }
 
     private void answers(EffectiveArtifactAnswer answer, String etag) {
-        when(service.artifact(eq(ID), eq(ArtifactKind.AGENT_PROFILE), eq("P"), eq(1), any()))
+        when(service.artifact(
+                        eq(ID), eq(ArtifactKind.AGENT_PROFILE), eq("P"), eq(1), any(EnvironmentLens.class), any()))
                 .thenReturn(new Read.Found<>(answer, etag));
         when(service.listedKinds()).thenReturn(List.of(ArtifactKind.DIRECTIVE, ArtifactKind.AGENT_PROFILE));
     }
 
     private EffectiveProfileRead found(String ifNoneMatch) {
-        EffectiveProfiles.Outcome outcome = adapter.read("a-1", "P", 1, ifNoneMatch);
+        EffectiveProfiles.Outcome outcome = adapter.read("a-1", "P", 1, List.of(), ifNoneMatch);
         assertThat(outcome).isInstanceOf(EffectiveProfiles.Outcome.Found.class);
         return ((EffectiveProfiles.Outcome.Found) outcome).read();
     }
@@ -161,7 +170,7 @@ class ActivationsEffectiveProfilesTest {
     void theProfileIsTheWinnersEntityAndTheFactsAreTheWinnersAndTheFingerprintsAndTagAreTheReads() {
         answers(answer(active(P), leanProfile("main", "P"), Optional.of(governance())), "tag-1");
 
-        EffectiveProfiles.Outcome outcome = adapter.read("a-1", "P", 1, "\"x\"");
+        EffectiveProfiles.Outcome outcome = adapter.read("a-1", "P", 1, List.of(), "\"x\"");
 
         assertThat(outcome).isInstanceOfSatisfying(EffectiveProfiles.Outcome.Found.class, found -> {
             assertThat(found.etag()).isEqualTo("tag-1");
@@ -180,7 +189,7 @@ class ActivationsEffectiveProfilesTest {
             assertThat(read.winner().required()).isFalse();
             assertThat(read.linkableKinds()).containsExactly(ArtifactKind.DIRECTIVE, ArtifactKind.AGENT_PROFILE);
         });
-        verify(service).artifact(ID, ArtifactKind.AGENT_PROFILE, "P", 1, "\"x\"");
+        verify(service).artifact(ID, ArtifactKind.AGENT_PROFILE, "P", 1, EnvironmentLens.NONE, "\"x\"");
     }
 
     @Test
@@ -323,26 +332,98 @@ class ActivationsEffectiveProfilesTest {
     }
 
     @Test
+    void theEnvIsTheLensAndTheMarksOfTheWinnerAndOfEachEntryInForceAreCarried() {
+        EffectiveArtifactAnswer.Governance governance = governance();
+        Applicability inapplicable = new Applicability(
+                Applicability.Outcome.INAPPLICABLE,
+                List.of(new Applicability.Failed(
+                        "built-in::activity",
+                        new Applicability.Condition(
+                                "built-in::activity", Applicability.Mode.ANY_OF, List.of("implementation")),
+                        new TreeSet<>(List.of("analysis")),
+                        StatedEnvironment.Origin.REQUEST)),
+                List.of());
+        Applicability undetermined = new Applicability(
+                Applicability.Outcome.UNDETERMINED,
+                List.of(),
+                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
+        EffectiveArtifactAnswer plain = answer(active(P), leanProfile("main", "P"), Optional.of(governance));
+        EffectiveArtifactAnswer marked = new EffectiveArtifactAnswer(
+                plain.stored(),
+                plain.sourceFingerprint(),
+                plain.governanceFingerprint(),
+                plain.winner(),
+                plain.artifact(),
+                plain.governance(),
+                plain.node(),
+                Optional.of(undetermined),
+                Map.of(D1, inapplicable),
+                Set.of());
+        ArgumentCaptor<EnvironmentLens> lens = ArgumentCaptor.forClass(EnvironmentLens.class);
+        when(service.artifact(eq(ID), eq(ArtifactKind.AGENT_PROFILE), eq("P"), eq(1), lens.capture(), any()))
+                .thenReturn(new Read.Found<>(marked, "t"));
+        when(service.listedKinds()).thenReturn(List.of(ArtifactKind.DIRECTIVE, ArtifactKind.AGENT_PROFILE));
+
+        EffectiveProfiles.Outcome outcome = adapter.read("a-1", "P", 1, List.of("activity:analysis"), null);
+
+        assertThat(lens.getValue()).isEqualTo(EnvironmentLens.of(List.of("activity:analysis"), Set.of()));
+        EffectiveProfileRead read = ((EffectiveProfiles.Outcome.Found) outcome).read();
+        assertThat(read.winner().applicability()).hasValueSatisfying(mark -> {
+            assertThat(mark.outcome()).isEqualTo(Applicable.UNDETERMINED);
+            assertThat(mark.open())
+                    .singleElement()
+                    .satisfies(open -> assertThat(open.reason()).isEqualTo("unstated"));
+        });
+        EffectiveProfileRead.Facts gate = read.governance().stream()
+                .map(EffectiveProfileRead.Entry::facts)
+                .filter(facts -> facts.urn().id().equals("D1"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(gate.state()).as("the mark changes no adoption").isEqualTo("active");
+        assertThat(gate.applicability()).hasValueSatisfying(mark -> {
+            assertThat(mark.outcome()).isEqualTo(Applicable.INAPPLICABLE);
+            assertThat(mark.failed()).singleElement().satisfies(failed -> {
+                assertThat(failed.facet()).isEqualTo("built-in::activity");
+                assertThat(failed.mode()).isEqualTo("any_of");
+                assertThat(failed.stated()).containsExactly("analysis");
+                assertThat(failed.origin()).isEqualTo("request");
+            });
+        });
+        assertThat(read.governance().stream()
+                        .map(EffectiveProfileRead.Entry::facts)
+                        .filter(facts -> !facts.urn().id().equals("D1")))
+                .as("an entry without a mark carries none, an entry out of force included")
+                .allSatisfy(facts -> assertThat(facts.applicability()).isEmpty());
+    }
+
+    @Test
     void aNotModifiedIsTheServicesTagAndAskedNothingElse() {
-        when(service.artifact(eq(ID), eq(ArtifactKind.AGENT_PROFILE), eq("P"), eq(0), eq("\"t\"")))
+        when(service.artifact(
+                        eq(ID),
+                        eq(ArtifactKind.AGENT_PROFILE),
+                        eq("P"),
+                        eq(0),
+                        any(EnvironmentLens.class),
+                        eq("\"t\"")))
                 .thenReturn(new Read.NotModified<>("t"));
 
-        assertThat(adapter.read("a-1", "P", 0, "\"t\"")).isEqualTo(new EffectiveProfiles.Outcome.NotModified("t"));
+        assertThat(adapter.read("a-1", "P", 0, List.of(), "\"t\""))
+                .isEqualTo(new EffectiveProfiles.Outcome.NotModified("t"));
     }
 
     @Test
     void aRefusalOfTheServiceIsTheAdaptersRefusalUnchanged() {
         CharterRefusal refusal = new CharterRefusal(RefusalCode.ACTIVATION_NOT_FOUND, "nope");
-        when(service.artifact(any(), any(ArtifactKind.class), any(), eq(0), any()))
+        when(service.artifact(any(), any(ArtifactKind.class), any(), eq(0), any(EnvironmentLens.class), any()))
                 .thenThrow(refusal);
 
-        assertThatThrownBy(() -> adapter.read("a-1", "P", 0, null)).isSameAs(refusal);
+        assertThatThrownBy(() -> adapter.read("a-1", "P", 0, List.of(), null)).isSameAs(refusal);
     }
 
     @Test
     void aProfileAnswerWithoutGovernanceOrWithAnotherKindOfEntityIsAFault() {
         answers(answer(active(P), leanProfile("main", "P"), Optional.empty()), "t");
-        assertThatThrownBy(() -> adapter.read("a-1", "P", 1, null)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> adapter.read("a-1", "P", 1, List.of(), null)).isInstanceOf(RuntimeException.class);
 
         CharterArtifact notAProfile = new CharterArtifact() {
             @Override
@@ -382,7 +463,7 @@ class ActivationsEffectiveProfilesTest {
                         Optional.of(
                                 new EffectiveArtifactAnswer.Governance(List.of(), List.of(), List.of(), List.of()))),
                 "t");
-        assertThatThrownBy(() -> adapter.read("a-1", "P", 1, null)).isInstanceOf(ClassCastException.class);
+        assertThatThrownBy(() -> adapter.read("a-1", "P", 1, List.of(), null)).isInstanceOf(ClassCastException.class);
     }
 
     @Test

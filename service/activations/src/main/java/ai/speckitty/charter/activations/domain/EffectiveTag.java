@@ -57,8 +57,8 @@ public record EffectiveTag(String token) {
      * answers another body for the same inputs: {@code getEffectiveGraph} answers each tension in force once, with its
      * words and {@code reconciledBy}, and the action context a required {@code tensions} member; the activation's own
      * read links its tensions.
-     * {@code v5} is shared by three changes that answer another body for the same inputs ({@code v4} was released,
-     * contract 0.2.0-rc.3, so a tag a client kept from {@code v4} never matches again):
+     * {@code v5} is shared by the changes below, each of which answers another body for the same inputs
+     * ({@code v4} was released, contract 0.2.0-rc.3, so a tag a client kept from {@code v4} never matches again):
      * <ul>
      *   <li>#707, #713 (ADR-0078 decision 4 as amended 2026-12-12): a role pinned to a human keeps human-performed
      *       candidates only and never falls back, and a human specialization of a pinned profile serves through the
@@ -72,7 +72,7 @@ public record EffectiveTag(String token) {
      *       {@code replacementUndetermined}; with J5, riding it too, {@code include} is repeatable and its value
      *       {@code body} serves each item's body inline, and the lens line names every value asked; with D1 (#752),
      *       riding it too, a directive's item carries its {@code enforcement} on every read, pack content the closure
-     *       fingerprint already digests;
+     *       fingerprint already digests, and the profile read (#752, #760) marks its governance and digests its lens;
      *   <li>I-1 A2 (#712): profile selection, by role and by step, marks each candidate in the stated environment, never
      *       answers an inapplicable one, prefers an applicable one to an undetermined one, and answers the
      *       {@code environment} and every candidate it {@code considered}; its {@code language} and {@code framework}
@@ -618,7 +618,21 @@ public record EffectiveTag(String token) {
      * @return the tag
      */
     public static EffectiveTag profile(Revision revision, ClosureSnapshot closure, ArtifactQuery query) {
-        return of(Read.PROFILE, revision, closure, query.normalized());
+        return profile(revision, closure, query, NO_LENS);
+    }
+
+    /**
+     * The tag of the read of one agent profile with its governance under a lens (I-1): the marks of the profile and of
+     * its entries follow the read's environment, so the tag names it.
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the kind, the id and the depth
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag profile(Revision revision, ClosureSnapshot closure, ArtifactQuery query, String lens) {
+        return of(Read.PROFILE, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**

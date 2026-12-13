@@ -11,6 +11,7 @@ import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -35,6 +36,8 @@ import java.util.Set;
  * @param node what the holding pack's graph documents declare for the winner's node (ADR-0045 decision 3)
  * @param applicability the winner's mark in the read's environment (I-1): present only for an in-force winner that
  *     writes conditions
+ * @param entryMarks the mark of each in-force artifact the governance lists that carries one, by its ref, in the same
+ *     environment (I-1, D1); a term's entry takes its glossary context's; empty for every other kind and route
  * @param includes what the read asks its item to carry beyond its default body, the values of its query's
  *     include (I-1, J5)
  */
@@ -47,6 +50,7 @@ public record EffectiveArtifactAnswer(
         Optional<Governance> governance,
         ArtifactNodeFacts node,
         Optional<Applicability> applicability,
+        Map<ArtifactRef, Applicability> entryMarks,
         Set<Include> includes) {
 
     /**
@@ -207,6 +211,7 @@ public record EffectiveArtifactAnswer(
      * @param artifact the winning entity
      * @param governance the governance
      * @param applicability the winner's mark
+     * @param entryMarks the marks of the governance's in-force entries, by ref
      * @param includes what is asked beyond the default body
      */
     public EffectiveArtifactAnswer {
@@ -217,6 +222,7 @@ public record EffectiveArtifactAnswer(
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(governance, "governance");
         Objects.requireNonNull(applicability, "applicability");
+        entryMarks = Map.copyOf(Objects.requireNonNull(entryMarks, "entryMarks"));
         includes = Set.copyOf(includes);
     }
 }

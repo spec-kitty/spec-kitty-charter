@@ -97,6 +97,7 @@ class EffectiveArtifactMapperTest {
                 Optional.empty(),
                 ArtifactNodeFacts.NONE,
                 Optional.empty(),
+                Map.of(),
                 includes);
     }
 
