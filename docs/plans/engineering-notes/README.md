@@ -20,6 +20,8 @@ it recommends. Decisions it feeds land in a [decision record](/adr/) or an issue
 measurements are not updated as the code moves on; a later assessment gets its own note. A note may
 carry dated clarifications, marked with their date, that correct a reading of its findings.
 
+<!-- cspell:ignore Workstream -->
+
 - [Decision brief: a role pinned to a human profile, 2026-12-12](/plans/engineering-notes/adr-0078-d4-decision-brief-2026-12-12/) —
   what ADR-0078 decision 4 guarantees for a role pinned to a human-performed profile, the service's behavior with
   a reproduction (a human refinement is dropped, an agent refinement takes the role), and the options for #707 and #713.
@@ -85,7 +87,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
   the V-B and V-D rulings recorded; creeds and value assessments reassessed with Principle, Paradigm and K4's design
   transfer as invariants rather than representations; and the incremental interview recovered and run through the
   book project. Pending with the Architect: V-A, V-C (as invariants), I-A and P-1 to P-3.
-- [Open Book, work stream D: decisions on relationships, values, interview, principles and contracts, 2026-12-13](/plans/engineering-notes/open-book-d-discussion-package-2026-12-13/) —
+- [Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts, 2026-12-13](/plans/engineering-notes/open-book-d-discussion-package-2026-12-13/) —
   one discussion package for the Architect and K4: replacement versus conditional specialization and E8's R1 to R3,
   V-A, V-C, I-A, P-1 to P-3, U-1's content referrals, Principle and Paradigm compared on real artifacts, and the
   collaboration contracts.

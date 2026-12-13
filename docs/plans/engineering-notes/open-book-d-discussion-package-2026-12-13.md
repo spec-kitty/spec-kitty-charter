@@ -27,22 +27,31 @@ from existing research and does not repeat it: each item quotes the wording that
 alternatives with an example, and states the decision required and its consequences. It stops where that is enough to
 decide.
 
+Nothing in this package is decided or built unless it is labelled [observed] or [approved direction]; every
+alternative and recommendation is a proposal.
+
 **Sources, pinned.**
 
 - spec-kitty-charter `main` at `2f2e178` (it holds #748, #751 and the E4 notes);
-- spec-kitty-open-packs `main` at `7bb23fb` (it holds I-1's content, open-packs #394);
+- spec-kitty-open-packs `main` at `7bb23fb` (it holds I-1's content, open-packs #394). `main` has since moved (#398,
+  #399); of the artifacts cited here, only `DIRECTIVE_039` changed (§4, #371-a);
 - E8's limitations reassessed (`docs/plans/engineering-notes/limitations-reassessed-2026-12-12.md`)
   on `claude/e8-release-readiness` at `e82f005`;
 - E1's I-1 specification on `claude/e1-applicable-environments` at `4227642`;
 - the dispatcher's decision sheet of 12 December for U-1's referrals (unversioned, quoted in §4).
 
+Where a source is a branch, a branch may not persist; the hash is the reference.
+
 **Labels.** [observed] seen in code, content or a run; [documented] stated in a record; [documented, relayed] stated
 in a message or transcript that is in no repository; [approved direction] the Architect's; [interpretation] and
-[recommendation] this package's. "Candidate" marks wording proposed but not decided.
+[recommendation] this package's. "Candidate" marks wording proposed but not decided. [observed] items citing a run or
+a pull request are carried from that record and were not re-run for this package; items citing open-packs `main` at
+`7bb23fb` were read at that commit.
 
-**Identifiers.** Several sources number their items R1, R2 and so on. Here they are always prefixed: E8-R1 to E8-R3
-(E8's referrals), U1-R2 to U1-R5 (U-1's content referrals), DA-R1 to DA-R8 (D-A's responsibilities, §6), and "request R3"
-for the book-project worked example's requests. E4 and E5 name sessions; composition rules are written "rule E4".
+**Identifiers.** Several sources number their items R1, R2 and so on. Here they are prefixed, except inside
+quotations and in D.2-1's table, which keeps the source's R1 to R8: E8-R1 to E8-R3 (E8's referrals), U1-R2 to U1-R5
+(U-1's content referrals), DA-R1 to DA-R8 (D-A's responsibilities, §6), and "request R3" for the book-project worked
+example's requests. E4 and E5 name sessions; composition rules are written "rule E4".
 
 **Boundary.** Sections 1 to 7 are domain contracts and decisions. Section 8 holds proposed logical mappings (which
 field, relation or kind would carry a decision). A mapping is never the decision.
@@ -54,14 +63,14 @@ field, relation or kind would carry a decision). A mapping is never the decision
 | [RS-1](#rs-1-replacement-or-conditional-specialization) | Does an overrider's own applicability decide whether it replaces or specializes its target? | Keep the current reading as the rule; make it explicit in the domain text |
 | [RS-2](#rs-2-what-a-relationship-carries-at-adoption-e8-r1) | One policy for `requires`, `suggests` and `rejects` at adoption | `suggests` adopts only when the asker opts in (default 0 hops); an unmet `requires` is reported; an anti-pattern in force reads as a prohibition |
 | [RS-3](#rs-3-failure-isolation-e8-r2) | Does one unreadable pack refuse the whole offering? | Isolate it in the offering; keep refusing a composed read whose closure holds it |
-| [RS-4](#rs-4-the-shape-of-a-removal-entry-e8-r3) | How a derived pack states a removal | Decide after RS-1 and RS-2; options below |
-| [V-A](#v-a-creeds) | Accept CR-1 to CR-8; retire D-4's 100-point budget as the creed's shape | Accept; defer elicitation form and representation |
-| [V-C](#v-c-attributed-value-assessments) | Accept the assessment invariants VA-1 to VA-6 | Accept; carrier open between three non-exclusive options |
+| [RS-4](#rs-4-the-shape-of-a-removal-entry-e8-r3) | How a derived pack states a removal | Defer until RS-1 is ruled |
+| [V-A](#v-a-creeds) | Accept CR-1 to CR-8; amend ADR-0014 D-4 (budget no longer the creed's shape) and D-1 (bias is tenets now) | Accept; defer elicitation form and representation |
+| [V-C](#v-c-attributed-value-assessments) | Accept VA-1 to VA-6; amend ADR-0028 so that impacts are attributed statements | Accept; carrier open between three non-exclusive options |
 | [I-A](#i-a-the-question-bank) | Supersede ADR-0014 D-4's "No authored question bank" | Supersede by ADR; realize the bank in existing kinds first |
 | [P-1](#p-1-principle-identity) | Should a principle have its own identity? | See D.1 |
 | [P-2](#p-2-soft-relationships-at-adoption) | What a soft relationship does at adoption | Same decision as RS-2 |
 | [P-3](#p-3-what-an-unscoped-artifact-carries) | What an unscoped artifact carries into an action | Content now; decide the rule |
-| [U-1 R2 to R5](#4-u-1-content-referrals-r2-to-r5) | Seven content decisions on open-packs directives (U1-R2 to U1-R5, #371-a to c) | See §4 |
+| [U-1 R2 to R5](#4-u-1-content-referrals-r2-to-r5) | Nine content decisions on open-packs directives: U1-R2 to U1-R4, four cases under U1-R5, #371-b and #371-c (#371-a is done) | See §4 |
 | [D.1](#5-d1-principle-and-paradigm) | How Principle and Paradigm are represented | Option 1 now (existing kinds, principle citation); option 2 only on evidence |
 | [D.2](#6-d2-collaboration-contracts-d-a) | D-A: eight responsibilities, seven collaborations, the name of DA-R5, the mapping onto the logical architecture | E5: (a), (b), open, (c) |
 | [W40](#7-wayfinder-40-the-exchanges) | Six restated exchanges: X-37 to X-40, X-42 and X-75 | E5: per row |
@@ -91,7 +100,7 @@ effective reads mark it). In the shipped example, org-base's `java-conventions-w
 |---|---|---|---|
 | (a) Today | An overrider's own conditions decide: none means replacement, at adoption; some means specialization, decided per read | No new relation; the publisher's conditions carry the intent. An author cannot say "replace wherever I apply, and hide the original elsewhere too" | The Java styleguide pair above |
 | (b) Declared mode | `overrides` carries an explicit mode, `replace` or `specialize`, defaulting to today's inference from conditions; conditions only scope it | Intent is stated where it matters. Adds a field authors must understand; most will leave the default | The same pair, marked `specialize` |
-| (c) Always replacement | Any overrider hides its target at adoption, as before L22 | Simplest; brings back L22: an overrider that does not pertain leaves no applicable guidance | During analysis, neither Java styleguide applies |
+| (c) Always replacement | Any overrider hides its target at adoption, as before #748 | Simplest; brings back L22 (E8's limitation "An inapplicable override hides its target"): an overrider that does not pertain leaves no applicable guidance | During analysis, neither Java styleguide applies |
 
 **Decision required.** Accept (a) as the rule, choose (b), or return to (c).
 
@@ -114,19 +123,25 @@ decides adoption; the consumer reads the mark. Write the rule into the domain te
 
 Today a cascade's `depth` defaults to unlimited (ADR-0059 D2). One cascade adopted 125 artifacts against 16 with
 `depth: 0`, and nothing records why [observed, E4 five-pack run, step S10]. The action context already treats
-`suggests` as a suggestion [observed]. The J2 ruling prefers explicit adoption [approved direction].
+`suggests` as a suggestion [observed]. The J2 direction, "Prefer explicit adoption over implicit universal inclusion",
+was given for absent kinds and presets [approved direction]; E8 reads it as pointing to a default of 0 hops
+[interpretation, E8].
 
 | Question | Options | Recommendation |
 |---|---|---|
 | `suggests` | (a) unchanged: adopts on a cascade, `depth` unlimited by default; (b) default 0 hops: `suggests` targets are reported as suggestions with their path, and the asker opts in with `depth` (E8's proposal); (b′) never adopts, whatever `depth` says (the knowledge note's P-2 wording); (c) a new non-adopting relation | (b) |
-| Unmet `requires` | (a) silent, as today (A4 (e)); (b) reported on the read and the write; (c) refused | (b) |
+| Unmet `requires` | (a) silent, as today (E8 L4; reconnaissance note A4, item (e)); (b) reported on the read and the write; (c) refused | (b) |
 | Anti-pattern in force | (a) served as guidance; (b) served as a prohibition with its severity | (b) |
 
 **Decision required.** One policy across the three. The `suggests` row amends ADR-0059 D2.
 
 **Consequences.** (b) shrinks what a default cascade adopts, keeps `depth` for an asker who wants more, and records the
-cascade path as the adoption reason (ES3). (b′) goes further and makes `depth` (the #408 amendment) pointless. Either
-changes activation results for a client that relied on unlimited depth. Implementation belongs to E2.
+cascade path as the adoption reason (ES3, "Recorded reasons for establishment acts", revised assessment §4). (b′)
+goes further and makes `depth` (the #408 amendment) pointless. Either changes activation results for a client that
+relied on unlimited depth. `suggests` (c) adds a relation to the contract and the pack schema, and needs existing
+`suggests` edges reclassified. `requires` (c) refuses a selection with an unmet `requires`, where (b) reports
+it and lets the adopter decide. Anti-pattern (a) is what E8-R1's wording implies is served today [interpretation].
+Implementation belongs to E2.
 
 ### RS-3. Failure isolation (E8-R2)
 
@@ -135,7 +150,7 @@ changes activation results for a client that relied on unlimited depth. Implemen
 offering with an unreadable status and its fault, while the other packs stay listed; and keep refusing a read whose
 closure holds the broken pack.
 
-Since #745 (B3-3), the offering already isolates a closure that does not *compose*: it serves the others and lists the
+Since #745 (ruling B3-3, #704: a configured pack roots its own compose), the offering already isolates a closure that does not *compose*: it serves the others and lists the
 failure in `refusedClosures`. An unreadable file (`pack_unreadable`) and `stale_input` still refuse the whole answer
 [observed, `contracts/charter/changes/2026-12-12-per-closure-composition.md`]. So E8-R2 is now only about an unreadable
 pack, and (b) would extend B3-3's shape to it.
@@ -145,8 +160,8 @@ need the pack (E8); (c) isolate everywhere and drop the pack from composed reads
 
 **Decision required.** Choose. (c) weakens authority silently, so it is listed only for completeness.
 
-**Consequences.** (b) changes fail-closed semantics for listing only. It overlaps C-1's offering isolation, and the two
-can be ruled together.
+**Consequences.** (b) changes fail-closed semantics for listing only. It overlaps C-1's offering isolation (C-1: how
+colliding ids are judged, #704), and the two can be ruled together.
 
 ### RS-4. The shape of a removal entry (E8-R3)
 
@@ -156,7 +171,8 @@ representation open (decision 7).
 **Alternatives** [interpretation, this package's]. (a) a removal list in the derived pack's manifest; (b) a relation
 from the derived pack's artifact to the removed one; (c) an override with an empty replacement.
 
-**Decision required.** Choose, after RS-1 and RS-2: (c) depends on how `overrides` reads.
+**Decision required.** None now: confirm that RS-4 waits for RS-1, because (c) depends on how `overrides` reads. The
+options are listed so the dependency is visible, not for a choice in this discussion.
 
 **Consequences.** Each needs a schema change in open-packs and a composition rule in Charter.
 
@@ -183,10 +199,12 @@ budget, and it drives alignment C2 [observed, the reference calculator, `scripts
 
 **Decision required.** Accept CR-1 to CR-8 as the creed's concept. Amend ADR-0014 D-4 so that the 100-point budget is
 no longer the creed's shape (it may remain one elicitation technique), and D-1 so that a profile's bias is tenets now,
-with numbers withheld until I8. Rule out (a) as the shape now; leave (b) and (c) to the first consumer that needs
-numbers.
+with numbers withheld until I8 (the perturbation-stability probe, #21; ADR-0014 D-3). Rule out (a) as the shape now;
+leave (b) and (c) to the first consumer that needs numbers.
 
-**Consequences.** Representation stays open: where a creed is held, and whether a tenet cites a principle by
+**Consequences.** Accepting needs an ADR that amends ADR-0014 D-4 and D-1; no later ADR amends either today (ADR-0028
+supersedes ADR-0014 in part, and not D-1 or D-4), so until one lands ADR-0014 stands as written. Representation stays
+open: where a creed is held, and whether a tenet cites a principle by
 `kind:artifact-id#name` or by its own identity (P-1, D.1). Profile numbers stay withheld until I8.
 
 ### V-C. Attributed value assessments
@@ -202,9 +220,9 @@ make, as `tension` already allows; (c) at establishment, by the holder.
 **Example.** The organization's assessment of `avoid-gold-plating` exists only because an assessor could state it
 without editing the open-packs artifact [observed, book-project worked example, request R3].
 
-**Decision required.** Accept VA-1 to VA-6, and reinterpret ADR-0028 d1 so that impacts are attributed statements.
+**Decision required.** Accept VA-1 to VA-6, and amend ADR-0028 (decision 1) so that impacts are attributed statements.
 
-**Consequences.** VA-2 rules out any carrier that makes an assessor edit the author's artifact; `enhances` and
+**Consequences.** Accepting needs an ADR that amends ADR-0028; until it lands, ADR-0028 stands as written. VA-2 rules out any carrier that makes an assessor edit the author's artifact; `enhances` and
 `overrides` would do exactly that [interpretation, from the five-pack run].
 
 ## 3. Interview and intellectual representation
@@ -227,6 +245,8 @@ it [observed, `scripts/analysis/values/interview-experiment/`]. Its gap: no stru
 
 **Consequences.** (b) needs no schema change. Its `suggests` edge adopts the directive on a cascade until RS-2 is ruled.
 No LLM inside Charter, no mandatory questionnaire and no new approval step [approved direction].
+
+[recommendation] Supersede by ADR; realize the bank in existing kinds first, which is (b).
 
 ### P-1. Principle identity
 
@@ -255,6 +275,8 @@ fix by content only (scope `DIRECTIVE_041`, or I-1 conditions).
 **Consequences.** (c) fixed this case and needed no ruling. Only (b) stops the class, and it changes reach for every
 unscoped artifact.
 
+[recommendation] Content now; decide the rule.
+
 ## 4. U-1 content referrals R2 to R5
 
 U-1 (the open-packs curator session, archived) referred these on 12 December. U1-R1 (import `DIRECTIVE_032`'s tiered
@@ -264,10 +286,10 @@ calibration) was partly realized by E3's recovery [documented, open-packs #391].
 | # | Question (decision sheet) | Recommendation then | State on `main` |
 |---|---|---|---|
 | U1-R2 | Replace `DIRECTIVE_028`'s file obligation with the guarantee? | yes | Not realized: the validation criteria still require `.kittify/memory/available_tooling.md` [observed] |
-| U1-R3 | Make 039 and 055 opt-in rather than default-on? | yes | Partly: both state in their suitability text that "activation remains the adopter's choice"; both stay `enforcement: required`. No preset selects either; 055 is reached by `implementer-ivan`'s `suggests` edge [observed] |
+| U1-R3 | Make 039 and 055 opt-in rather than default-on? | yes | Partly: both state in their suitability text that "activation remains the adopter's choice"; both stay `enforcement: required`. No preset selects either. 055 is reached by `implementer-ivan`'s `suggests` edge and by a `refines` edge from the internal pack's build-identity directive, `SPEC_KITTY_BUILD_IDENTITY`; 039 is reached by a hard edge, architecture's `deep-module-design` `requires` it [observed] |
 | U1-R4 | `DIRECTIVE_052`: a field or prose? | open | Prose: 052 names its tension with `DIRECTIVE_024`, `DIRECTIVE_025` and the smallest-diff tactic in an integrity rule; no `tension` edge, and `RECONCILE_CHANGE_SCOPE_TENSIONS` reconciles 024, 025 and the tactic but not 052, which `suggests` it and which its scope names in prose [observed] |
 | U1-R5 | Four further force mismatches: which side yields in each? | open | All four still stand on `main` [observed]; listed below |
-| #371-a | Keep "environmental forces" in the Suitability text? | kept by the dispatcher | Discrepancy: the phrase is gone; 039's Suitability reads "teams that face these conditions" (open-packs `c83b635f`, per E3) [observed]. The dispatcher's intent was to keep it; E3 is checking whether to restore it as an editorial fix |
+| #371-a | Keep "environmental forces" in the Suitability text? | kept by the dispatcher | At `7bb23fb` the phrase is gone ("teams that face these conditions", `c83b635f`); restored on `main` by open-packs #399 (`bab05cd2`) [observed]. Nothing left to decide |
 | #371-b | Make 039's TDD criterion defer to `DIRECTIVE_034`? | referral | Realized in prose: the intent says the test rule and the criterion "defer to DIRECTIVE_034 for scope", and the TDD rule names 034; the criterion itself still reads "New behavior is test-driven and covered by relevant automated tests" [observed] |
 | #371-c | Make 055's collector and peer rules conditional? | referral | Only in the intent: "Its collector and peer rules apply only where the team has a collector or a peer compatibility check"; the collector and peer integrity rules and their criterion stay unconditional [observed] |
 
@@ -282,7 +304,10 @@ reading [interpretation].
 **U1-R3. Alternatives:** (a) keep as now, opt-in by the adopter's activation, with suitability prose; (b) remove them from
 any default selection and from cascades over `suggests` (RS-2 does the latter); (c) move them out of `foundation` into
 their own packs. Consequence of (c): a pack-level choice, visible in the offering. [recommendation] (a) with RS-2,
-which stops `implementer-ivan`'s `suggests` edge from adopting 055.
+which stops the `suggests` path to 055. RS-2 does not stop the `refines` path to 055 from the internal pack's
+`SPEC_KITTY_BUILD_IDENTITY`, since the cascade walks `refines` too (ADR-0059 D2). Nor does it stop 039: a cascade that
+adopts `deep-module-design` adopts 039 over `requires`. Making 039 opt-in needs (b) to cover that edge too (content:
+`requires` → `suggests`), or (c).
 
 **U1-R4. Alternatives:** (a) prose, as now; (b) `tension` edges from 052 to 024, 025 and the tactic, and
 `RECONCILE_CHANGE_SCOPE_TENSIONS` `reconciles_tension` 052 as well; (c) both. Consequence of (b): the tension is served
@@ -307,8 +332,8 @@ open-packs `main` at `7bb23fb` [observed]:
 [recommendation] U1-R5-1 (c), U1-R5-2 (c), U1-R5-3 (b), U1-R5-4 (b). In each, the stronger text keeps only what the publisher
 clearly means to bind, and the rest takes the declared force. Content only, in open-packs.
 
-**Decision required.** U1-R2 and U1-R3 confirm; U1-R4 choose; U1-R5 one choice per case; #371-b and #371-c choose where the condition lives; #371-a
-confirm the restoration.
+**Decision required.** U1-R2 and U1-R3 confirm; U1-R4 choose; U1-R5 one choice per case;
+choose where the condition lives for #371-b and #371-c; nothing for #371-a, which is done (#399).
 
 ## 5. D.1 Principle and Paradigm
 
