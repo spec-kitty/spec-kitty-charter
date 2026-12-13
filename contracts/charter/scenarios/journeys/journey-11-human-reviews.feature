@@ -182,9 +182,6 @@ Feature: Journey 11 — Suspicious Services Inc. has every review done by a huma
       purpose: A human reviews the security of Java changes.
       specialization:
         primary-focus: Security review by a human.
-      specialization-context:
-        languages:
-          - java
       """
     And the org pack "suspicious" with the file "lineage.graph.yaml":
       """
@@ -200,7 +197,7 @@ Feature: Journey 11 — Suspicious Services Inc. has every review done by a huma
       """
       {"schemaVersion": 2, "packs": [{"packId": "suspicious"}], "selected": {"mission_type": ["software-dev"], "agent_profile": ["human-appsec-reviewer"]}}
       """
-    When I GET "/activations/suspicious/mission-types/software-dev/actions/review/profile-selection?language=java"
+    When I GET "/activations/suspicious/mission-types/software-dev/actions/review/profile-selection?env=language:java"
     Then the response status is 200
     And the selection answers exactly:
       """

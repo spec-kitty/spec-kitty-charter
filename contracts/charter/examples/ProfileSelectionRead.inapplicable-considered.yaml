@@ -1,0 +1,38 @@
+summary: >-
+  For Java analysis, java-jenny is inapplicable (she is for every activity but analysis) and python-pedro is too
+  (Python only): both are listed as considered and inapplicable, and implementer-ivan fills implementer.
+value:
+  role: implementer
+  environment:
+  - facet: built-in::activity
+    values: [analysis]
+    origin: request
+    classification: supplement
+  - facet: built-in::language
+    values: [java]
+    origin: request
+    classification: supplement
+  candidates:
+  - id: implementer-ivan
+    pack: built-in
+    fit: primary
+    _links:
+      effective-artifact:
+        href: /api/v1/activations/a-1/artifacts/agent_profile/implementer-ivan
+  considered:
+  - id: implementer-ivan
+    pack: built-in
+    outcome: applicable
+    selection: picked
+  - id: java-jenny
+    pack: built-in
+    outcome: inapplicable
+    selection: inapplicable
+  - id: python-pedro
+    pack: built-in
+    outcome: inapplicable
+    selection: inapplicable
+  tie: false
+  _links:
+    self:
+      href: /api/v1/activations/a-1/roles/implementer/profile-selection?env=activity:analysis&env=language:java

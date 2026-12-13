@@ -8,14 +8,16 @@ import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.profiles.application.EffectiveProfiles;
 import ai.speckitty.charter.profiles.application.ProfileReadService;
 import ai.speckitty.charter.profiles.application.ProfileSelectionService;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
+import ai.speckitty.charter.web.WholeListValues;
+import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -85,20 +87,15 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
     /**
      * {@code selectAgentProfile}: the profile that fills a role under an activation (ruling D1 of slice G). The
      * operation shares the tag, and so the generated interface, of the profile read: one controller per tag leaves no
-     * duplicate Spring mapping. A role outside its pattern ({@code generic} included), and a language or framework
-     * outside its own, is refused by the generated interface's bean validation as a 400 without a code; a refusal of the
+     * duplicate Spring mapping. A role outside its pattern ({@code generic} included), and an {@code env} entry outside
+     * its own, is refused by the generated interface's bean validation as a 400 without a code; a refusal of the
      * selection is answered by the shared refusal handler. The answer carries the verified fingerprint and the tag of the
      * representation, and a matching {@code If-None-Match} is a {@code 304} that sends the tag alone.
      */
     @Override
     public ResponseEntity<ProfileSelectionRead> selectAgentProfile(
-            String activationId,
-            String role,
-            @Nullable String ifNoneMatch,
-            @Nullable String language,
-            @Nullable String framework) {
-        SelectionContext context = new SelectionContext(Optional.ofNullable(language), Optional.ofNullable(framework));
-        return answer(selection.select(activationId, role, context, ifNoneMatch));
+            String activationId, String role, @Nullable String ifNoneMatch, @Nullable List<String> env) {
+        return answer(selection.select(activationId, role, env == null ? List.of() : env, ifNoneMatch));
     }
 
     /**
@@ -113,10 +110,20 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
             String missionType,
             String action,
             @Nullable String ifNoneMatch,
-            @Nullable String language,
-            @Nullable String framework) {
-        SelectionContext context = new SelectionContext(Optional.ofNullable(language), Optional.ofNullable(framework));
-        return answer(selection.selectForStep(activationId, missionType, action, context, ifNoneMatch));
+            @Nullable List<String> env) {
+        return answer(
+                selection.selectForStep(activationId, missionType, action, env == null ? List.of() : env, ifNoneMatch));
+    }
+
+    /**
+     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} is the only list
+     * parameter of these operations.
+     *
+     * @param binder the binder of this controller's requests
+     */
+    @InitBinder
+    void keepListValuesWhole(WebDataBinder binder) {
+        WholeListValues.register(binder);
     }
 
     private ResponseEntity<ProfileSelectionRead> answer(ProfileSelectionService.Outcome outcome) {

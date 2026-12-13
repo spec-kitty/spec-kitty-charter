@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
+import ai.speckitty.charter.activations.domain.FacetIndex;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
@@ -16,9 +19,13 @@ import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,10 +42,15 @@ class ProfileCandidatesTest {
     private static final ActivationId ID = new ActivationId("a-1");
     private static final String SOURCE = "sha256:source";
     private static final String CLOSURE = "sha256:closure";
-    private static final EffectiveTag.SelectionQuery REVIEWER =
-            new EffectiveTag.SelectionQuery("reviewer", Optional.empty(), Optional.empty());
+    private static final EffectiveTag.SelectionQuery REVIEWER = new EffectiveTag.SelectionQuery("reviewer");
     private static final EffectiveTag.StepSelectionQuery REVIEW =
-            new EffectiveTag.StepSelectionQuery("software-dev", "review", Optional.empty(), Optional.empty());
+            new EffectiveTag.StepSelectionQuery("software-dev", "review");
+    private static final List<String> LANGUAGES = List.of("java", "python");
+    private static final FacetIndex FACETS =
+            new FacetIndex(List.of(new FacetIndex.Facet("built-in::language", true, LANGUAGES, Set.of())));
+    private static final String NO_ENV = EnvironmentLens.normalized(Map.of(), Set.of());
+    private static final String JAVA = EnvironmentLens.normalized(
+            new TreeMap<>(Map.of("built-in::language", new TreeSet<>(Set.of("java")))), Set.of());
 
     private final InMemoryActivationRepository repository = new InMemoryActivationRepository();
     private FakeAvailablePacks packs;
@@ -66,6 +78,7 @@ class ProfileCandidatesTest {
                 .held(ArtifactKind.AGENT_PROFILE, "reviewer-renata", "reviewer-rita")
                 .fingerprint(SOURCE)
                 .closureFingerprint(closureFingerprint)
+                .facets(FACETS)
                 .build();
     }
 
@@ -155,7 +168,7 @@ class ProfileCandidatesTest {
         ProfileCandidates tie = tie();
         packs.profileCandidates((role, query) -> tie);
 
-        EffectiveReadService.SelectionRead read = service.profileSelection(ID, REVIEWER);
+        EffectiveReadService.SelectionRead read = service.profileSelection(ID, REVIEWER, EnvironmentLens.NONE);
 
         assertThat(read.candidates()).isSameAs(tie);
         assertThat(read.candidates().candidates())
@@ -167,7 +180,7 @@ class ProfileCandidatesTest {
         assertThat(read.sourceFingerprint()).isEqualTo(SOURCE);
         assertThat(read.governanceFingerprint()).isEqualTo(CLOSURE);
         assertThat(read.etag())
-                .isEqualTo(EffectiveTag.selection(stored.revision(), closure(CLOSURE), REVIEWER)
+                .isEqualTo(EffectiveTag.selection(stored.revision(), closure(CLOSURE), REVIEWER, NO_ENV)
                         .token());
         assertThat(packs.candidateAsks()).containsExactly(Optional.of("reviewer"));
         assertThat(packs.calls()).as("one session for the whole read").isEqualTo(1);
@@ -175,7 +188,7 @@ class ProfileCandidatesTest {
 
     @Test
     void anUnknownActivationIsRefusedBeforeThePacksAreRead() {
-        assertThatThrownBy(() -> service.profileSelection(new ActivationId("unknown"), REVIEWER))
+        assertThatThrownBy(() -> service.profileSelection(new ActivationId("unknown"), REVIEWER, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
@@ -189,7 +202,7 @@ class ProfileCandidatesTest {
                 new ProfileCandidates.Pin.Conflict(List.of("team-a", "team-b")),
                 new ProfileCandidates.Fallback.Conflict(List.of("team-a", "team-c"))));
 
-        assertThatThrownBy(() -> service.profileSelection(ID, REVIEWER))
+        assertThatThrownBy(() -> service.profileSelection(ID, REVIEWER, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.FALLBACK_PROFILE_CONFLICT);
                     assertThat(refused.getMessage()).contains("team-a, team-c").contains("a-1");
@@ -201,7 +214,7 @@ class ProfileCandidatesTest {
         packs.profileCandidates((role, query) -> new ProfileCandidates(
                 tie().candidates(), new ProfileCandidates.Pin.Conflict(List.of("team-a", "team-b")), tie().fallback()));
 
-        assertThatThrownBy(() -> service.profileSelection(ID, REVIEWER))
+        assertThatThrownBy(() -> service.profileSelection(ID, REVIEWER, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.ROLE_PIN_CONFLICT);
                     assertThat(refused.getMessage()).contains("team-a, team-b").contains("reviewer");
@@ -214,7 +227,7 @@ class ProfileCandidatesTest {
             throw new CharterRefusal(RefusalCode.STALE_INPUT, "the packs changed");
         });
 
-        assertThatThrownBy(() -> service.profileSelection(ID, REVIEWER))
+        assertThatThrownBy(() -> service.profileSelection(ID, REVIEWER, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.STALE_INPUT));
@@ -229,14 +242,14 @@ class ProfileCandidatesTest {
         packs.stepRoles((type, step) -> "review".equals(step) ? Optional.of("reviewer") : Optional.empty());
         packs.profileCandidates((role, query) -> tie);
 
-        EffectiveReadService.SelectionRead read = service.stepProfileSelection(ID, REVIEW);
+        EffectiveReadService.SelectionRead read = service.stepProfileSelection(ID, REVIEW, EnvironmentLens.NONE);
 
         assertThat(read.role()).contains("reviewer");
         assertThat(read.candidates()).isSameAs(tie);
         assertThat(read.sourceFingerprint()).isEqualTo(SOURCE);
         assertThat(read.governanceFingerprint()).isEqualTo(CLOSURE);
         assertThat(read.etag())
-                .isEqualTo(EffectiveTag.stepSelection(stored.revision(), closure(CLOSURE), REVIEW)
+                .isEqualTo(EffectiveTag.stepSelection(stored.revision(), closure(CLOSURE), REVIEW, NO_ENV)
                         .token());
         assertThat(packs.nameChecks())
                 .as("the step is judged as the action context judges it")
@@ -251,7 +264,7 @@ class ProfileCandidatesTest {
         packs.profileCandidates((role, query) -> tie());
 
         EffectiveReadService.SelectionRead read = service.stepProfileSelection(
-                ID, new EffectiveTag.StepSelectionQuery("software-dev", "specify", Optional.empty(), Optional.empty()));
+                ID, new EffectiveTag.StepSelectionQuery("software-dev", "specify"), EnvironmentLens.NONE);
 
         assertThat(read.role()).isEmpty();
         assertThat(packs.candidateAsks()).containsExactly(Optional.<String>empty());
@@ -259,7 +272,7 @@ class ProfileCandidatesTest {
 
     @Test
     void aStepNoVersionAtItsPlaceDeclaresIsActionNotFoundBeforeAnyCandidateIsRead() {
-        assertThatThrownBy(() -> service.stepProfileSelection(ID, REVIEW))
+        assertThatThrownBy(() -> service.stepProfileSelection(ID, REVIEW, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.ACTION_NOT_FOUND);
                     assertThat(refused.getMessage()).contains("software-dev").contains("review");
@@ -273,7 +286,7 @@ class ProfileCandidatesTest {
             throw new CharterRefusal(RefusalCode.ACTION_NOT_FOUND, "no step " + ask.action());
         });
 
-        assertThatThrownBy(() -> service.stepProfileSelection(ID, REVIEW))
+        assertThatThrownBy(() -> service.stepProfileSelection(ID, REVIEW, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTION_NOT_FOUND));
@@ -288,62 +301,93 @@ class ProfileCandidatesTest {
                 new ProfileCandidates.Pin.None(),
                 new ProfileCandidates.Fallback.Conflict(List.of("team-a", "team-c"))));
 
-        assertThatThrownBy(() -> service.stepProfileSelection(ID, REVIEW))
+        assertThatThrownBy(() -> service.stepProfileSelection(ID, REVIEW, EnvironmentLens.NONE))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.FALLBACK_PROFILE_CONFLICT));
     }
 
     @Test
-    void theStepSelectionTagNamesTheStepAndTheContextAndNeverMatchesTheRoleKeyedRead() {
+    void theStepSelectionTagNamesTheStepAndTheEnvAndNeverMatchesTheRoleKeyedRead() {
         ClosureSnapshot closure = closure(CLOSURE);
         Set<EffectiveTag> tags = Set.of(
-                EffectiveTag.stepSelection(stored.revision(), closure, REVIEW),
+                EffectiveTag.stepSelection(stored.revision(), closure, REVIEW, NO_ENV),
                 EffectiveTag.stepSelection(
                         stored.revision(),
                         closure,
-                        new EffectiveTag.StepSelectionQuery(
-                                "software-dev", "implement", Optional.empty(), Optional.empty())),
+                        new EffectiveTag.StepSelectionQuery("software-dev", "implement"),
+                        NO_ENV),
                 EffectiveTag.stepSelection(
-                        stored.revision(),
-                        closure,
-                        new EffectiveTag.StepSelectionQuery("research", "review", Optional.empty(), Optional.empty())),
-                EffectiveTag.stepSelection(
-                        stored.revision(),
-                        closure,
-                        new EffectiveTag.StepSelectionQuery(
-                                "software-dev", "review", Optional.of("java"), Optional.empty())),
-                EffectiveTag.stepSelection(
-                        stored.revision(),
-                        closure,
-                        new EffectiveTag.StepSelectionQuery(
-                                "software-dev", "review", Optional.empty(), Optional.of("java"))),
-                EffectiveTag.selection(stored.revision(), closure, REVIEWER));
+                        stored.revision(), closure, new EffectiveTag.StepSelectionQuery("research", "review"), NO_ENV),
+                EffectiveTag.stepSelection(stored.revision(), closure, REVIEW, JAVA),
+                EffectiveTag.selection(stored.revision(), closure, REVIEWER, NO_ENV));
 
-        assertThat(tags).as("each step, context and read is a tag of its own").hasSize(6);
+        assertThat(tags).as("each step, env and read is a tag of its own").hasSize(5);
+    }
+
+    // ---- the marking (I-1 A2)
+
+    @Test
+    void eachCandidateAndTheFallbackThatWriteConditionsAreMarkedInTheStatedEnvironment() {
+        packs.profileCandidates((role, query) -> tie());
+        Applicability.Condition java =
+                new Applicability.Condition("built-in::language", Applicability.Mode.ANY_OF, List.of("java"));
+        packs.conditions((artifact, pack) -> switch (artifact.id()) {
+            case "reviewer-renata", "generic-agent" -> List.of(java);
+            default -> List.of();
+        });
+
+        EffectiveReadService.SelectionRead read =
+                service.profileSelection(ID, REVIEWER, EnvironmentLens.of(List.of("language:python"), Set.of()));
+
+        assertThat(read.marks()).containsOnlyKeys("reviewer-renata", "generic-agent");
+        assertThat(read.marks().get("reviewer-renata").outcome()).isEqualTo(Applicability.Outcome.INAPPLICABLE);
+        assertThat(read.marks().get("generic-agent").outcome()).isEqualTo(Applicability.Outcome.INAPPLICABLE);
+        assertThat(read.environment().facts()).singleElement().satisfies(fact -> {
+            assertThat(fact.facet()).isEqualTo("built-in::language");
+            assertThat(fact.values()).containsExactly("python");
+        });
+        assertThat(read.etag())
+                .as("the tag digests the resolved env")
+                .isNotEqualTo(service.profileSelection(ID, REVIEWER, EnvironmentLens.NONE)
+                        .etag());
+        assertThat(service.profileSelection(ID, REVIEWER, EnvironmentLens.NONE)
+                        .marks()
+                        .get("reviewer-renata")
+                        .outcome())
+                .as("with nothing stated, a condition is open")
+                .isEqualTo(Applicability.Outcome.UNDETERMINED);
+    }
+
+    @Test
+    void anEnvStatementTheClosureCannotResolveIsValidationFailedBeforeTheConflicts() {
+        packs.profileCandidates((role, query) -> new ProfileCandidates(
+                tie().candidates(),
+                new ProfileCandidates.Pin.None(),
+                new ProfileCandidates.Fallback.Conflict(List.of("team-a", "team-c"))));
+
+        assertThatThrownBy(() ->
+                        service.profileSelection(ID, REVIEWER, EnvironmentLens.of(List.of("language:cobol"), Set.of())))
+                .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
+                    assertThat(refused.code()).isEqualTo(RefusalCode.VALIDATION_FAILED);
+                    assertThat(refused.violations())
+                            .extracting(RefusalViolation::code)
+                            .containsExactly("environment_value_unknown");
+                });
     }
 
     // ---- the tag
 
     @Test
-    void theSelectionTagNamesTheRoleAndTheContextAndNoOtherReadSharesIt() {
+    void theSelectionTagNamesTheRoleAndTheEnvAndNoOtherReadSharesIt() {
         ClosureSnapshot closure = closure(CLOSURE);
-        EffectiveTag reviewer = EffectiveTag.selection(stored.revision(), closure, REVIEWER);
+        EffectiveTag reviewer = EffectiveTag.selection(stored.revision(), closure, REVIEWER, NO_ENV);
         Set<EffectiveTag> tags = Set.of(
                 reviewer,
                 EffectiveTag.selection(
-                        stored.revision(),
-                        closure,
-                        new EffectiveTag.SelectionQuery("implementer", Optional.empty(), Optional.empty())),
-                EffectiveTag.selection(
-                        stored.revision(),
-                        closure,
-                        new EffectiveTag.SelectionQuery("reviewer", Optional.of("java"), Optional.empty())),
-                EffectiveTag.selection(
-                        stored.revision(),
-                        closure,
-                        new EffectiveTag.SelectionQuery("reviewer", Optional.empty(), Optional.of("java"))),
-                EffectiveTag.selection(stored.revision(), closure(CLOSURE + "2"), REVIEWER),
+                        stored.revision(), closure, new EffectiveTag.SelectionQuery("implementer"), NO_ENV),
+                EffectiveTag.selection(stored.revision(), closure, REVIEWER, JAVA),
+                EffectiveTag.selection(stored.revision(), closure(CLOSURE + "2"), REVIEWER, NO_ENV),
                 EffectiveTag.activation(stored.revision(), closure),
                 EffectiveTag.profile(
                         stored.revision(),
@@ -351,8 +395,9 @@ class ProfileCandidatesTest {
                         new EffectiveTag.ArtifactQuery(ArtifactKind.AGENT_PROFILE, "reviewer", 0)));
 
         assertThat(tags)
-                .as("each role, context, closure and read is a tag of its own")
-                .hasSize(7);
-        assertThat(EffectiveTag.selection(stored.revision(), closure, REVIEWER)).isEqualTo(reviewer);
+                .as("each role, env, closure and read is a tag of its own")
+                .hasSize(6);
+        assertThat(EffectiveTag.selection(stored.revision(), closure, REVIEWER, NO_ENV))
+                .isEqualTo(reviewer);
     }
 }

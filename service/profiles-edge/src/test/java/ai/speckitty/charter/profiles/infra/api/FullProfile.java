@@ -60,12 +60,7 @@ final class FullProfile {
                 .initializationDeclaration(Optional.of("I am Full."))
                 .performer(Optional.of(Performer.HUMAN))
                 .specializationContext(new SpecializationContext(
-                        List.of("java", "kotlin"),
-                        List.of("spring"),
-                        List.of("src/**"),
-                        List.of("maven"),
-                        List.of("pragmatic", "terse"),
-                        List.of("low", "high")))
+                        List.of("src/**"), List.of("maven"), List.of("pragmatic", "terse"), List.of("low", "high")))
                 .applicability(new ApplicabilityCondition(
                         FacetReference.parse("language"),
                         ApplicabilityCondition.Mode.ANY_OF,

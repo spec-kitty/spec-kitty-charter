@@ -57,7 +57,7 @@ public record EffectiveTag(String token) {
      * answers another body for the same inputs: {@code getEffectiveGraph} answers each tension in force once, with its
      * words and {@code reconciledBy}, and the action context a required {@code tensions} member; the activation's own
      * read links its tensions.
-     * {@code v5} is shared by two changes that answer another body for the same inputs ({@code v4} was released,
+     * {@code v5} is shared by three changes that answer another body for the same inputs ({@code v4} was released,
      * contract 0.2.0-rc.3, so a tag a client kept from {@code v4} never matches again):
      * <ul>
      *   <li>#707, #713 (ADR-0078 decision 4 as amended 2026-12-12): a role pinned to a human keeps human-performed
@@ -70,7 +70,11 @@ public record EffectiveTag(String token) {
      *       §3.2), riding the same unreleased {@code v5}, the target of an overrider with conditions stays in force as
      *       {@code conditionally_overridden}, and its mark may carry {@code replacedBy} or
      *       {@code replacementUndetermined}; with J5, riding it too, {@code include} is repeatable and its value
-     *       {@code body} serves each item's body inline, and the lens line names every value asked.
+     *       {@code body} serves each item's body inline, and the lens line names every value asked;
+     *   <li>I-1 A2 (#712): profile selection, by role and by step, marks each candidate in the stated environment, never
+     *       answers an inapplicable one, prefers an applicable one to an undetermined one, and answers the
+     *       {@code environment} and every candidate it {@code considered}; its {@code language} and {@code framework}
+     *       parameters give way to {@code env}, so its tags digest the read's lens as the list's do.
      * </ul>
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";
@@ -274,69 +278,49 @@ public record EffectiveTag(String token) {
     }
 
     /**
-     * The query of {@code selectAgentProfile}, as it selects a representation: the role and the asked context, an absent
-     * dimension the same representation however the request spelled its absence.
+     * The query of {@code selectAgentProfile}, as it selects a representation: the role. The read's lens is digested
+     * beside it ({@link #selection}).
      *
      * @param role the role of the path
-     * @param language the asked language, if the request sent one
-     * @param framework the asked framework, if the request sent one
      */
-    public record SelectionQuery(String role, Optional<String> language, Optional<String> framework) {
+    public record SelectionQuery(String role) {
 
         /**
-         * Checks the fields.
+         * Checks the role.
          *
          * @param role the role
-         * @param language the asked language
-         * @param framework the asked framework
          */
         public SelectionQuery {
             Objects.requireNonNull(role, "role");
-            Objects.requireNonNull(language, "language");
-            Objects.requireNonNull(framework, "framework");
         }
 
-        /** The query as one unambiguous line: an absent part is {@code -}, a present one is marked {@code +}. */
         private String normalized() {
-            return "role=" + role
-                    + "\nlanguage=" + language.map(value -> "+" + value).orElse("-")
-                    + "\nframework=" + framework.map(value -> "+" + value).orElse("-");
+            return "role=" + role;
         }
     }
 
     /**
-     * The query of {@code selectAgentProfileForStep}, as it selects a representation: the step and the asked context, an
-     * absent dimension the same representation however the request spelled its absence.
+     * The query of {@code selectAgentProfileForStep}, as it selects a representation: the step. The read's lens is
+     * digested beside it ({@link #stepSelection}).
      *
      * @param missionType the mission type of the path
      * @param action the step of the path
-     * @param language the asked language, if the request sent one
-     * @param framework the asked framework, if the request sent one
      */
-    public record StepSelectionQuery(
-            String missionType, String action, Optional<String> language, Optional<String> framework) {
+    public record StepSelectionQuery(String missionType, String action) {
 
         /**
          * Checks the fields.
          *
          * @param missionType the mission type
          * @param action the step
-         * @param language the asked language
-         * @param framework the asked framework
          */
         public StepSelectionQuery {
             Objects.requireNonNull(missionType, "missionType");
             Objects.requireNonNull(action, "action");
-            Objects.requireNonNull(language, "language");
-            Objects.requireNonNull(framework, "framework");
         }
 
-        /** The query as one unambiguous line: an absent part is {@code -}, a present one is marked {@code +}. */
         private String normalized() {
-            return "missionType=" + missionType
-                    + "\naction=" + action
-                    + "\nlanguage=" + language.map(value -> "+" + value).orElse("-")
-                    + "\nframework=" + framework.map(value -> "+" + value).orElse("-");
+            return "missionType=" + missionType + "\naction=" + action;
         }
     }
 
@@ -552,30 +536,34 @@ public record EffectiveTag(String token) {
     }
 
     /**
-     * The tag of one profile selection: the role and the asked context, over the revision (what is in force) and the
+     * The tag of one profile selection: the role and the read's lens, over the revision (what is in force) and the
      * closure's fingerprint (every profile's body, every policy and every descriptor of the closure's packs).
      *
      * @param revision the activation's revision
      * @param closure the closure the answer was computed from
-     * @param query the role and the context
+     * @param query the role
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
      * @return the tag
      */
-    public static EffectiveTag selection(Revision revision, ClosureSnapshot closure, SelectionQuery query) {
-        return of(Read.SELECTION, revision, closure, query.normalized());
+    public static EffectiveTag selection(
+            Revision revision, ClosureSnapshot closure, SelectionQuery query, String lens) {
+        return of(Read.SELECTION, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**
-     * The tag of one step-keyed profile selection: the step and the asked context, over the revision (what is in force)
+     * The tag of one step-keyed profile selection: the step and the read's lens, over the revision (what is in force)
      * and the closure's fingerprint (the mission type that names the step's role, and every profile's body, policy and
      * descriptor of the closure's packs).
      *
      * @param revision the activation's revision
      * @param closure the closure the answer was computed from
-     * @param query the step and the context
+     * @param query the step
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
      * @return the tag
      */
-    public static EffectiveTag stepSelection(Revision revision, ClosureSnapshot closure, StepSelectionQuery query) {
-        return of(Read.STEP_SELECTION, revision, closure, query.normalized());
+    public static EffectiveTag stepSelection(
+            Revision revision, ClosureSnapshot closure, StepSelectionQuery query, String lens) {
+        return of(Read.STEP_SELECTION, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**
