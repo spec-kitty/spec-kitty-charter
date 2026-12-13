@@ -96,7 +96,8 @@ properties:
       $ref: OverriddenArtifact.yaml
     description: >-
       The artifacts hidden by an active overrides edge, each once, with every active artifact that overrides it, by
-      level then URN (#439).
+      level then URN (#439). Only an overrider that writes no applicability condition hides its target; the target of
+      one that writes conditions stays in force as conditionally_overridden (L22), and is not listed here.
     x-derived:
       rule: The targets of the overrides edges from active artifacts, a locked target excepted.
       inputs:

@@ -21,6 +21,10 @@ nodes:
   kind: styleguides
   title: REASONS Canvas Writing Styleguide
   body_path: styleguides/reasons-canvas-writing.styleguide.yaml
+- id: java-conventions-while-implementing
+  kind: styleguides
+  title: Java Conventions While Implementing
+  body_path: styleguides/java-conventions-while-implementing.styleguide.yaml
 - id: spdd-specify
   kind: step_enhancements
   title: REASONS Guidance - Specify
@@ -65,6 +69,11 @@ edges:
 - source: step_enhancement:spdd-review
   target: built-in::action:software-dev/review
   relation: enhances
+# The org's implementation-only Java conventions specialise built-in's general ones (L22): the styleguide writes a
+# condition, so the override is conditional and java-conventions stays in force, replaced only while implementing.
+- source: styleguide:java-conventions-while-implementing
+  target: built-in::styleguide:java-conventions
+  relation: overrides
 # The org's enhancement of the built-in reviewer (ruling D5): it restates her and adds a directive reference.
 - source: agent_profile:reviewer-renata-org
   target: built-in::agent_profile:reviewer-renata
