@@ -114,9 +114,14 @@ class EnvironmentMarkingPropertyTest {
                                 .isTrue();
                     });
             int judgedRound = round;
-            overriders.forEach((target, by) -> judged(judgedRound, with.value(), target, by));
+            overriders.forEach((target, by) -> judged(judgedRound, with.value(), target, by, conditions.get(target)));
             count(with.value());
         }
+        assertEveryShapeReached();
+    }
+
+    /** The counters: every outcome, classification and L22 branch was reached, so the property is not vacuous. */
+    private void assertEveryShapeReached() {
         assertThat(reached)
                 .as("the rounds reach every outcome and classification, and the empty marking")
                 .containsKeys(
@@ -130,33 +135,47 @@ class EnvironmentMarkingPropertyTest {
                         "unmarked",
                         "replaced",
                         "replacementUndetermined",
-                        "overriddenJudgedOnItsOwn");
+                        "overriddenJudgedOnItsOwn",
+                        "pendingButOwnConditionsFail");
     }
 
-    /** The rule of a conditionally overridden item (L22), checked on its overriders' marks. */
-    private void judged(int round, Page page, ArtifactRef target, List<ArtifactRef> by) {
-        Optional<Applicability> mark = page.marking().markOf(target);
+    /** The rule of a conditionally overridden item (L22), checked on its overriders' marks and its own conditions. */
+    private void judged(
+            int round, Page page, ArtifactRef target, List<ArtifactRef> by, List<Applicability.Condition> conditions) {
+        Applicability mark = page.marking().markOf(target).orElse(Applicability.UNCONDITIONED);
+        Applicability own = Applicability.evaluate(conditions, page.marking().environment(), FACETS);
         List<Applicability.Outcome> outcomes = by.stream()
                 .map(overrider -> page.marking().markOf(overrider).orElseThrow().outcome())
                 .toList();
         boolean applies = outcomes.contains(Applicability.Outcome.APPLICABLE);
-        assertThat(mark.flatMap(Applicability::replacedBy).isPresent())
+        boolean pending = outcomes.contains(Applicability.Outcome.UNDETERMINED);
+        assertThat(mark.replacedBy().isPresent())
                 .as("round %d: %s is replaced exactly when an overrider applies", round, target)
                 .isEqualTo(applies);
-        mark.flatMap(Applicability::replacedBy).ifPresent(overrider -> {
-            assertThat(overrider).isEqualTo(by.get(outcomes.indexOf(Applicability.Outcome.APPLICABLE)));
+        if (applies) {
+            assertThat(mark.replacedBy()).contains(by.get(outcomes.indexOf(Applicability.Outcome.APPLICABLE)));
+            assertThat(mark.outcome()).isEqualTo(Applicability.Outcome.INAPPLICABLE);
             reached.merge("replaced", 1, Integer::sum);
-        });
-        mark.flatMap(Applicability::replacementUndetermined).ifPresent(pending -> {
-            assertThat(applies)
-                    .as("round %d: no overrider of %s applies", round, target)
-                    .isFalse();
-            assertThat(pending.overrider()).isEqualTo(by.get(outcomes.indexOf(Applicability.Outcome.UNDETERMINED)));
-            reached.merge("replacementUndetermined", 1, Integer::sum);
-        });
-        if (!outcomes.isEmpty() && outcomes.stream().allMatch(Applicability.Outcome.INAPPLICABLE::equals)) {
-            reached.merge("overriddenJudgedOnItsOwn", 1, Integer::sum);
+            return;
         }
+        boolean ownFails = own.outcome() == Applicability.Outcome.INAPPLICABLE;
+        assertThat(mark.replacementUndetermined().isPresent())
+                .as(
+                        "round %d: %s is pending exactly when an overrider is undetermined and its own conditions hold or"
+                                + " are open",
+                        round, target)
+                .isEqualTo(pending && !ownFails);
+        if (pending && !ownFails) {
+            assertThat(mark.replacementUndetermined().orElseThrow().overrider())
+                    .isEqualTo(by.get(outcomes.indexOf(Applicability.Outcome.UNDETERMINED)));
+            assertThat(mark.outcome()).isEqualTo(Applicability.Outcome.UNDETERMINED);
+            reached.merge("replacementUndetermined", 1, Integer::sum);
+            return;
+        }
+        assertThat(mark)
+                .as("round %d: %s is judged on its own conditions", round, target)
+                .isEqualTo(own);
+        reached.merge(pending ? "pendingButOwnConditionsFail" : "overriddenJudgedOnItsOwn", 1, Integer::sum);
     }
 
     /**

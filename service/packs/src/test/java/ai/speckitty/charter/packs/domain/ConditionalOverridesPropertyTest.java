@@ -67,11 +67,27 @@ class ConditionalOverridesPropertyTest {
                 InForceResolution.resolve(closure, new Edges(replacing, Map.of(), Map.of(), Map.of()), request);
 
         with.states()
-                .forEach((urn, state) -> assertThat(state.state())
-                        .as(what + ": the state of " + urn)
-                        .isEqualTo(without.states().get(urn).state()));
+                .forEach((urn, state) -> unchanged(urn, state, without.states().get(urn), what));
         replacing.forEach((overrider, targets) -> replaced(closure, with, overrider, targets, what));
         conditional.forEach((overrider, targets) -> specialised(closure, with, overrider, targets, what));
+    }
+
+    /**
+     * The edges of the specialisations change nothing but the reason and the overriders of their targets: every other
+     * artifact keeps its whole state, and a target keeps its state, floor, satisfiers and bucket.
+     */
+    private void unchanged(Urn urn, ArtifactState with, ArtifactState without, String what) {
+        if (with.reason() != Reason.CONDITIONALLY_OVERRIDDEN) {
+            assertThat(with).as(what + ": " + urn + " is untouched").isEqualTo(without);
+            return;
+        }
+        assertThat(with.state()).as(what + ": the state of " + urn).isEqualTo(without.state());
+        assertThat(with.required()).as(what + ": the floor of " + urn).isEqualTo(without.required());
+        assertThat(with.satisfiedBy()).as(what + ": the satisfiers of " + urn).isEqualTo(without.satisfiedBy());
+        assertThat(with.bucket()).as(what + ": the bucket of " + urn).isEqualTo(without.bucket());
+        assertThat(without.overriddenBy())
+                .as(what + ": " + urn + " without the edges")
+                .isEmpty();
     }
 
     private void replaced(MergedClosure closure, InForceStates states, Urn overrider, Set<Urn> targets, String what) {
