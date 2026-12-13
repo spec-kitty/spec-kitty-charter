@@ -44,6 +44,9 @@ class ClosureComposeMemoTest {
 
     private ClosureQueries queries;
 
+    /** The configured packs; a test may configure another one without a file the digest covers. */
+    private final AtomicReference<List<PackLocation>> locations = new AtomicReference<>();
+
     /** A change to make once, right after the next whole-source digest. */
     private final AtomicReference<Runnable> afterDigest = new AtomicReference<>();
 
@@ -62,16 +65,16 @@ class ClosureComposeMemoTest {
                 }
             }
         }
-        List<PackLocation> locations = List.of(new PackLocation("pack-a", PackLevel.ORG, pack));
+        locations.set(List.of(new PackLocation("pack-a", PackLevel.ORG, pack)));
         // The compose reads through a store whose locations count; the catalog and the digest read their own.
         DomainRepositoryService store = new DomainRepositoryService(
                 () -> {
                     composeReads.incrementAndGet();
-                    return locations;
+                    return locations.get();
                 },
                 new YamlSerializationStrategy());
-        DomainRepositoryService catalog = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
-        FileSystemPackSources files = new FileSystemPackSources(() -> locations);
+        DomainRepositoryService catalog = new DomainRepositoryService(locations::get, new YamlSerializationStrategy());
+        FileSystemPackSources files = new FileSystemPackSources(locations::get);
         // The digest the reads verify at; a test may change a file right after one digest is taken.
         PackSources sources = new PackSources() {
             @Override
@@ -91,7 +94,7 @@ class ClosureComposeMemoTest {
         };
         ConsistentRead read = new ConsistentRead(sources);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        queries = new ClosureQueries(offering, catalog, read, store, store, AgentProfileEnhancements.INSTANCE);
+        queries = ClosureQueries.remembering(offering, catalog, read, store, store, AgentProfileEnhancements.INSTANCE);
     }
 
     private ClosureView snapshot() {
@@ -174,6 +177,23 @@ class ClosureComposeMemoTest {
         assertThat(restored.heldIds().get(ArtifactKind.TACTIC))
                 .contains("alpha-tactic")
                 .doesNotContain("delta-tactic");
+    }
+
+    @Test
+    void aChangeOfTheConfiguredPacksWithTheDigestUnchangedIsNotAnsweredFromTheOldCompose() throws IOException {
+        ClosureView before = snapshot();
+        int composed = composeReads.get();
+
+        // An empty pack directory has no digested file, so configuring it leaves the digest where it was.
+        Path empty = Files.createDirectories(root.resolve("pack-b"));
+        locations.set(List.of(
+                new PackLocation("pack-a", PackLevel.ORG, pack), new PackLocation("pack-b", PackLevel.ORG, empty)));
+        ClosureView after = snapshot();
+
+        assertThat(after.fingerprint()).as("the digest did not move").isEqualTo(before.fingerprint());
+        assertThat(composeReads.get())
+                .as("the new configured set composes afresh")
+                .isGreaterThan(composed);
     }
 
     @Test
