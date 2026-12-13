@@ -86,7 +86,9 @@ public class ActivationController implements ActivationApi {
 
     /**
      * The scope a replacing preset needs beside its operation's {@code activation:modify} (ADR-0087 amendment of
-     * 2026-12-13): it removes selections, so a modifier cannot use it to undo what an establishing client adopted.
+     * 2026-12-13): replacing a kind's selections in one write is a composing act, the authority of
+     * {@code replaceActivation}. A modifier keeps its item-by-item unselect and deactivate, each of which reports what it
+     * removed.
      */
     private static final String REPLACING_SCOPE = "activation:compose";
 

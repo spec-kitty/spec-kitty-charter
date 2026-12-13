@@ -179,14 +179,20 @@ record is their home.
 ## Amendment 2026-12-13: a replacing preset also needs `activation:compose`
 
 Decision 3 above says a preset only expands into `selected` and drops stale pins. Journey J3 showed that a preset
-also removed selections: each `selected.<kind>` it listed became exactly its members, so a modifier could silently
-undo what an establishing client adopted. The dispatcher ruled (B2-3, modification cannot circumvent establishment or
+also removed selections: each `selected.<kind>` it listed became exactly its members, and the answer did not say which
+ids it removed. The dispatcher ruled (B2-3, modification cannot circumvent establishment or
 replacement):
 
 - A preset is **additive** by default: its members join each kind it lists and every selection is kept. It adds
   selections, which is modification, so it stays under `activation:modify`.
-- A **replacing** preset (`PresetApplication.replace: true`) makes each kind it lists exactly its members, so it
-  removes adopted selections. It needs `activation:compose` as well, the scope of `replaceActivation`. A token without
+- A **replacing** preset (`PresetApplication.replace: true`) makes each kind it lists exactly its members in one
+  write. Replacing a kind's selections in one write is a composing act, the authority of `replaceActivation`, so it
+  needs `activation:compose` as well.
+- **The gap this leaves open.** B2-3 says modification must not circumvent establishment or replacement, and the
+  piecemeal route is such a circumvention: today a modifier can still remove composed selections one at a time with
+  `unselectActivationArtifact` or `deactivateActivationArtifact` under `activation:modify`. Each of those writes
+  reports what it removed (`change: removed`, below), so the removal is never silent, but it is not refused. Whether
+  those writes also need `activation:compose` is referred to the Architect; this amendment does not gate them. A token without
   it is refused `403 scope_missing` with the guard's body and `WWW-Authenticate: Bearer error="insufficient_scope",
   scope="activation:compose"`.
 - The scope depends on the body, so the guard, which judges the method and the path, cannot judge it. The service
@@ -253,6 +259,8 @@ A legacy reader beside the new one, which the model rules forbid (AGENTS.md, "Mo
 
 ## Not decided here
 
+- Whether `unselectActivationArtifact` and `deactivateActivationArtifact` also need `activation:compose` when they
+  remove a composed selection (the gap the amendment of 2026-12-13 states; referred to the Architect).
 - Per-activation entitlement (decision 7).
 - Whether an in-force item's body belongs to consulting the activation (`activation:read` alone). It is
   deliberately left open: decision 7 requires `offering:read` for `include=body` as well, since relaxing a

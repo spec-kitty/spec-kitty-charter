@@ -16,7 +16,8 @@ put:
     scoped by kind that the client asks for; the selections of those kinds the preset does not name are removed. In
     both modes a key the preset does not list is left as it is, and languages are never changed; a preset
     never adds or removes a pack (only an unheld pin is dropped, as below). The scope is activation:modify; replace true also needs activation:compose
-    (ADR-0087 amendment of 2026-12-13), since it removes what an establishing client adopted. A token without it is
+    (ADR-0087 amendment of 2026-12-13): replacing a kind's selections in one write is a composing act, the authority
+    of replaceActivation; a modifier keeps its item-by-item unselect and deactivate. A token without it is
     refused 403 scope_missing naming activation:compose, with WWW-Authenticate Bearer error="insufficient_scope", once
     the body is read and before anything is looked up: before the 428, the 404 and the 412 below. A preset has no kind gate: a pack whose
     preset carries the key activated_kinds is refused as 500 pack_unreadable when it is loaded (a 422 when the pack is
