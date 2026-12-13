@@ -2,7 +2,7 @@
 title: "ADR-0087: Scoped bearer tokens: four authorities over the service, one scope per operation"
 description: "Accepted, 2026-12-12. A plain bearer scheme with five role-name scopes keeps publication, establishment, modification and consultation apart; per-activation visibility is deferred."
 doc_status: active
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-12-12'
 type: ADR
@@ -119,7 +119,8 @@ record is their home.
      holds and expands into `selected`; it never adds or removes a pack (a preset member the closure does not hold is
      `422 activation_invalid`). Like every write other than a create, it also drops a version pin no pack holds any
      more into `droppedPins` (ADR-0085 decision 2, ADR-0059 B1): that reconciles the stored document with a closure
-     the pin already no longer constrained, and adds no pack.
+     the pin already no longer constrained, and adds no pack. A replacing preset (`replace: true`) also needs
+     `activation:compose`; see the amendment of 2026-12-13.
    - A dry run and `getPackRegistration` take `offering:publish`: a dry run spools and judges an untrusted upload
      with the resources of a registration, and only the writer that started a registration needs to poll it.
    - The three operations that say what the service is stay behind a valid token; none becomes anonymous.
@@ -174,6 +175,26 @@ record is their home.
 9. **Version** (B2-6). The change lands in contract `0.2.0-SNAPSHOT` under `### Breaking`: the scheme is renamed,
    every operation gets a requirement, and a refusal code is added. 0.2.0 has no final release, and a release
    candidate is never a baseline (ADR-0022 R1).
+
+## Amendment 2026-12-13: a replacing preset also needs `activation:compose`
+
+Decision 3 above says a preset only expands into `selected` and drops stale pins. Journey J3 showed that a preset
+also removed selections: each `selected.<kind>` it listed became exactly its members, so a modifier could silently
+undo what an establishing client adopted. The dispatcher ruled (B2-3, modification cannot circumvent establishment or
+replacement):
+
+- A preset is **additive** by default: its members join each kind it lists and every selection is kept. It adds
+  selections, which is modification, so it stays under `activation:modify`.
+- A **replacing** preset (`PresetApplication.replace: true`) makes each kind it lists exactly its members, so it
+  removes adopted selections. It needs `activation:compose` as well, the scope of `replaceActivation`. A token without
+  it is refused `403 scope_missing` with the guard's body and `WWW-Authenticate: Bearer error="insufficient_scope",
+  scope="activation:compose"`.
+- The scope depends on the body, so the guard, which judges the method and the path, cannot judge it. The service
+  judges it once the body is read, before anything is looked up or written, and answers it as the guard does. The
+  operation's security requirement stays `activation:modify`; its description states the second scope. The matrix of
+  decision 3 is unchanged.
+- Each entry of an `ActivationChange.applied` now says whether the write `added` or `removed` it, so a removal is
+  never silent.
 
 ## Consequences
 
