@@ -9,7 +9,7 @@ import java.util.List;
 public sealed interface SelectionAnswer permits SelectionAnswer.Matched, SelectionAnswer.NoMatch {
 
     /**
-     * Every profile that took the role (after the pin and the performer), with what became of it, sorted by closure
+     * Every profile that took the role (after the pin, the performer and the role fit), with what became of it, sorted by closure
      * position then id; empty for a step that names no role.
      *
      * @return the considered profiles

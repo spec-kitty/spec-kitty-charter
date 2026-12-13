@@ -34,9 +34,11 @@ get:
     request states (env), on its own conditions (its applicability), as the effective reads mark an item:
     applicable, inapplicable or undetermined; a profile that writes no conditions is applicable. An inapplicable
     profile never remains. When an applicable profile remains, the undetermined ones do not; otherwise the undetermined
-    ones remain. The pinned profile always remains, whatever its mark: a pin is the adopter's established allocation,
-    not an operational candidate, so it is answered with its mark, inapplicable included, and never falls through to
-    another profile or the fallback; a deeper in-force specialization of it that remains is answered before it.
+    ones remain. Through a pin, the pinned profile and its in-force specializations are ranked alike, by mark first and
+    then by the steps below, and the pinned profile is answered, marked inapplicable, as the last resort when every
+    specialization of it is inapplicable too: a pin to a profile in force is the adopter's established allocation, so
+    it is never dropped and never falls through to the fallback. A pin to a profile that is not in force narrows to its
+    specializations as before, and with none left the fallback rules of step 10 apply.
     6. Tier. The best fit left: primary over alt.
     7. Depth. The longest in-force specializes_from chain.
     8. Priority. The highest routing-priority, an absent one counting as 50.

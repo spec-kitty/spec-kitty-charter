@@ -220,6 +220,72 @@ class ProfileSelectionTest {
         }
 
         @Test
+        @DisplayName(
+                "through a pin, an applicable pinned profile is preferred to an undetermined specialization (E1 iii)")
+        void applicablePinBeforeUndeterminedSpecialization() {
+            List<SelectionCandidate> candidates = List.of(IVAN, marked(JENNY, Applicable.UNDETERMINED));
+
+            assertThat(picked(ProfileSelection.select(
+                            "implementer", pinned(candidates, "implementer-ivan", Set.of("java-jenny")))))
+                    .isEqualTo(single("implementer-ivan", BUILT_IN, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("through a pin, the mark ranks before the tier: an applicable alt specialization beats an "
+                + "undetermined primary pin (E1 iii)")
+        void markBeforeTierThroughAPin() {
+            SelectionCandidate altSpecialist =
+                    candidate(profile("ivan-reviewing", "reviewer").altRole("implementer"), PROJECT, 2, 1);
+            List<SelectionCandidate> candidates = List.of(marked(IVAN, Applicable.UNDETERMINED), altSpecialist);
+
+            assertThat(picked(ProfileSelection.select(
+                            "implementer", pinned(candidates, "implementer-ivan", Set.of("ivan-reviewing")))))
+                    .isEqualTo(single("ivan-reviewing", PROJECT, Fit.ALT));
+        }
+
+        @Test
+        @DisplayName("regression: adding an applicable specialization never turns the answer into the inapplicable pin")
+        void addingAnApplicableSpecializationIsMonotonic() {
+            SelectionCandidate deeper = candidate(profile("ivan-deeper", "implementer"), PROJECT, 2, 2);
+            SelectionCandidate altSpecialist =
+                    candidate(profile("ivan-reviewing", "reviewer").altRole("implementer"), PROJECT, 2, 1);
+            SelectionCandidate inapplicablePin = marked(IVAN, Applicable.INAPPLICABLE);
+
+            assertThat(picked(ProfileSelection.select(
+                            "implementer",
+                            pinned(
+                                    List.of(inapplicablePin, marked(deeper, Applicable.UNDETERMINED)),
+                                    "implementer-ivan",
+                                    Set.of("ivan-deeper")))))
+                    .isEqualTo(new SelectionAnswer.Matched(
+                            List.of(new Pick("ivan-deeper", PROJECT, Fit.PRIMARY, Applicable.UNDETERMINED)),
+                            false,
+                            List.of()));
+            assertThat(picked(ProfileSelection.select(
+                            "implementer",
+                            pinned(
+                                    List.of(inapplicablePin, marked(deeper, Applicable.UNDETERMINED), altSpecialist),
+                                    "implementer-ivan",
+                                    Set.of("ivan-deeper", "ivan-reviewing")))))
+                    .as("the applicable specialization is answered, not the inapplicable pin")
+                    .isEqualTo(single("ivan-reviewing", PROJECT, Fit.ALT));
+        }
+
+        @Test
+        @DisplayName(
+                "a pin to a profile out of force, whose specializations are all inapplicable, falls back as before "
+                        + "(E1 b)")
+        void pinOutOfForceFallsBackAsBefore() {
+            assertThat(picked(ProfileSelection.select(
+                            "implementer",
+                            pinnedTo(
+                                    List.of(marked(JENNY, Applicable.INAPPLICABLE)),
+                                    new Candidates.Pin(IVAN.profile()),
+                                    Set.of("java-jenny")))))
+                    .isEqualTo(FALLBACK);
+        }
+
+        @Test
         @DisplayName("a role pinned to an inapplicable human stays with that human (ADR-0078 decision 4)")
         void inapplicablePinnedHumanStaysWithTheHuman() {
             SelectionCandidate inapplicableHuman = marked(HUMAN_REVIEWER, Applicable.INAPPLICABLE);

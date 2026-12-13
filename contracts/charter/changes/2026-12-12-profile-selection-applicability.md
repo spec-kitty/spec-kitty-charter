@@ -8,9 +8,10 @@
     `validation_failed` with its `environment_*` violation, before the conflicts.
   - **Selection:** each candidate is marked in the environment the activation establishes and the request states,
     on its own conditions (`applicability`): an inapplicable profile is never selected, an applicable one is preferred
-    to an undetermined one, and today's order applies within each group. The pinned profile is the exception: a pin
-    is the adopter's allocation, so it is answered whatever its mark and never falls through to another profile or
-    the fallback. The fallback is answered with its own mark, and an inapplicable fallback is never answered: the
+    to an undetermined one, and today's order applies within each group. Through a pin, the pinned profile and its
+    specializations are ranked alike, and the pinned profile is answered, marked, as the last resort when every
+    specialization is inapplicable: a pin to a profile in force is the adopter's allocation, so it is never dropped
+    and never falls through to the fallback. A pin to a profile out of force behaves as before. The fallback is answered with its own mark, and an inapplicable fallback is never answered: the
     read is then 404 `no_profile_matched`. A specialization is no longer judged only when its parent is in force, and
     a specialist is no longer dropped when no language is asked: it is undetermined.
   - **Answer:** `ProfileSelectionRead` loses `context` (and `ProfileSelectionContext` is removed) and gains a required

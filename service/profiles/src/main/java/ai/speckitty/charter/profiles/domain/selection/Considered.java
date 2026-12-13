@@ -19,7 +19,7 @@ public record Considered(String profileId, String pack, Applicable applicable, O
         PICKED,
         /**
          * It fits, and another candidate came first: a better mark, role fit, depth or priority; a pinned profile a
-         * deeper specialization came before is outranked, whatever its mark.
+         * specialization of it came before is outranked, whatever its mark.
          */
         OUTRANKED,
         /** Its conditions fail in the asked environment, so it is never answered; never the pinned profile. */

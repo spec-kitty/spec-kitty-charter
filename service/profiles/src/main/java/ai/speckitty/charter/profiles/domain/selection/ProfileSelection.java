@@ -24,9 +24,11 @@ import java.util.stream.Collectors;
  *   <li>role fit: a candidate that takes the role, as primary or alt-role;
  *   <li>applicability (I-1 §3.1, A2): a candidate inapplicable in the asked environment is never selected, and an
  *       applicable one is preferred to an undetermined one, each judged on its own conditions: the undetermined ones
- *       remain only when no applicable one does. The pinned profile always remains, whatever its mark: a pin is the
- *       adopter's established allocation, not an operational candidate, so it is answered with its mark and never
- *       falls through to another candidate or the fallback (E1, I-1 §3.1; ADR-0078 decision 4);
+ *       remain only when no applicable one does. Through a pin, the pinned profile and its specializations are
+ *       ranked alike; the pinned profile is answered, marked, as the last resort when every specialization is
+ *       inapplicable: a pin in force is the adopter's established allocation, so it is never dropped and never falls
+ *       through to the fallback (E1's rulings, I-1 §3.1; ADR-0078 decision 4). A pin to a profile out of force behaves
+ *       as before;
  *   <li>tier: the best role fit;
  *   <li>depth: the longest in-force chain;
  *   <li>priority: the highest {@code routing-priority}, absent counting as {@value #DEFAULT_ROUTING_PRIORITY};
@@ -123,14 +125,20 @@ public final class ProfileSelection {
                 || candidates.isPinnedSpecialization(candidate);
     }
 
-    // Step 5 (I-1 §3.1, A2): never an inapplicable candidate; the applicable ones when any is left, else the
-    // undetermined ones; and the pinned profile always, with whatever mark it has (E1: a pin is an allocation).
+    // Step 5 (I-1 §3.1, A2, E1's ruling (iii)): the applicable candidates when any is left, else the undetermined ones,
+    // the pinned profile and its specializations ranked alike; the pinned profile, marked, as the last resort when
+    // every
+    // other candidate is inapplicable, so a pin is never dropped.
     private static List<SelectionCandidate> byApplicability(List<SelectionCandidate> taking, Candidates candidates) {
         boolean anyApplicable = taking.stream().anyMatch(candidate -> candidate.applicable() == Applicable.APPLICABLE);
         Applicable kept = anyApplicable ? Applicable.APPLICABLE : Applicable.UNDETERMINED;
-        return taking.stream()
-                .filter(candidate -> candidate.applicable() == kept || candidates.isPinned(candidate))
+        List<SelectionCandidate> left = taking.stream()
+                .filter(candidate -> candidate.applicable() == kept)
                 .toList();
+        if (!left.isEmpty()) {
+            return left;
+        }
+        return taking.stream().filter(candidates::isPinned).toList();
     }
 
     // Every candidate that took the role, with what became of it, in the tie order.

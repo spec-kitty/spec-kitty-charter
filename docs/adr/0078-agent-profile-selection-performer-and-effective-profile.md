@@ -108,8 +108,9 @@ It **amends**, each with a dated note where it stands:
      applicability, and `language` and `framework` by the request's `env`. Each candidate is marked on its own
      conditions in the environment the activation establishes and the request states: an inapplicable one is never
      selected, an applicable one is preferred to an undetermined one, and the order above applies within each group.
-     The pinned profile is answered whatever its mark and never falls through; the fallback carries its own mark and
-     is never answered inapplicable. `specialization-context` loses `languages` and `frameworks`, which a profile
+     Through a pin, the pinned profile and its specializations are ranked alike, and the pinned profile is answered,
+     marked, as the last resort when every specialization is inapplicable, so a pin in force never falls through; the
+     fallback carries its own mark and is never answered inapplicable. `specialization-context` loses `languages` and `frameworks`, which a profile
      states as `applicability`. The answer names the environment and every candidate considered. On the example
      packs: `implementer` answers `implementer-ivan` (java-jenny and python-pedro are undetermined); with
      `env=activity:implementation&env=language:java`, `java-jenny`; with `env=language:shell`, `implementer-ivan`. This

@@ -16,10 +16,6 @@ value:
   - id: implementer-ivan
     pack: built-in
     fit: primary
-    applicability:
-      outcome: applicable
-      failed: []
-      open: []
     _links:
       effective-artifact:
         href: /api/v1/activations/a-1/artifacts/agent_profile/implementer-ivan
