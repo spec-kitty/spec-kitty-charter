@@ -65,6 +65,17 @@ class ProfileSelectionTest {
         return new SelectionCandidate(profile.build(), pack, position, depth, Applicable.APPLICABLE);
     }
 
+    // The candidate as the marking marks it where an overrider with conditions replaces it (L22's replacedBy).
+    private static SelectionCandidate replaced(SelectionCandidate candidate, SelectionCandidate overrider) {
+        return new SelectionCandidate(
+                candidate.profile(),
+                candidate.pack(),
+                candidate.closurePosition(),
+                candidate.depth(),
+                Applicable.INAPPLICABLE,
+                Optional.of(overrider.profileId()));
+    }
+
     // The candidate as the activation's marking marks it in some environment (I-1 A2): the domain judges the mark, the
     // activations slice computes it.
     private static SelectionCandidate marked(SelectionCandidate candidate, Applicable applicable) {
@@ -555,6 +566,55 @@ class ProfileSelectionTest {
             assertThat(ProfileSelection.selectForAnyRole(candidates))
                     .isEqualTo(new SelectionAnswer.NoMatch(
                             SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE, List.of()));
+        }
+
+        @Test
+        @DisplayName("a fallback an applicable agent overrider replaces answers the overrider, as the fallback")
+        void replacedFallbackAnswersItsOverrider() {
+            SelectionCandidate overrider =
+                    candidate(profile("generic-implementing", AgentProfile.GENERIC_ROLE), PROJECT, 2, 0);
+            Candidates candidates =
+                    Candidates.unpinned(List.of(IVAN, overrider), Optional.of(replaced(GENERIC, overrider)));
+            SelectionAnswer.Matched asFallback = single("generic-implementing", PROJECT, Fit.FALLBACK);
+
+            assertThat(picked(ProfileSelection.select("facilitator", candidates)))
+                    .isEqualTo(asFallback);
+            assertThat(ProfileSelection.selectForAnyRole(candidates)).isEqualTo(asFallback);
+            assertThat(picked(ProfileSelection.select(AgentProfile.OPERATOR_ROLE, candidates)))
+                    .as("operator never falls back, so never to the replacement")
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR, List.of()));
+            assertThat(picked(ProfileSelection.select(
+                            "reviewer",
+                            new Candidates(
+                                    List.of(IVAN, overrider),
+                                    Optional.of(new Candidates.Pin(HUMAN_REVIEWER.profile())),
+                                    Set.of(),
+                                    Optional.of(replaced(GENERIC, overrider))))))
+                    .as("a role pinned to a human never falls back, so never to the replacement")
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.PINNED_TO_HUMAN, List.of()));
+        }
+
+        @Test
+        @DisplayName("a replaced fallback whose overrider is not applicable, or is human-performed, is no match")
+        void replacedFallbackWithoutASuitableOverriderIsNoMatch() {
+            SelectionCandidate undetermined = marked(
+                    candidate(profile("generic-maybe", AgentProfile.GENERIC_ROLE), PROJECT, 2, 0),
+                    Applicable.UNDETERMINED);
+            SelectionCandidate human = candidate(
+                    profile("generic-human", AgentProfile.GENERIC_ROLE).performer(Optional.of(Performer.HUMAN)),
+                    PROJECT,
+                    2,
+                    0);
+            SelectionAnswer.NoMatch inapplicable =
+                    new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE, List.of());
+
+            for (SelectionCandidate overrider : List.of(undetermined, human)) {
+                Candidates candidates =
+                        Candidates.unpinned(List.of(overrider), Optional.of(replaced(GENERIC, overrider)));
+                assertThat(picked(ProfileSelection.select("facilitator", candidates)))
+                        .as(overrider.profileId())
+                        .isEqualTo(inapplicable);
+            }
         }
 
         @Test

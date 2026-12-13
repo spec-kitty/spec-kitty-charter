@@ -51,9 +51,12 @@ get:
     9. Tie. Every profile left is answered, in the order of its pack in the closure, then by id; tie is true when more
     than one is.
     10. None. With no profile left, the fallback in force (the fallback_profile of the most derived declaring pack of
-    the closure) is answered with fit fallback and its own mark; for operator, for a role pinned to a human-performed
-    profile (the fallback is agent-performed), with no fallback in force, or when the fallback is itself inapplicable,
-    the read is refused 404 no_profile_matched.
+    the closure) is answered with fit fallback and its mark, marked as the effective reads mark it, whether or not
+    the activation selects it. Where a conditional overrider of the fallback replaces it (replacedBy) and that
+    overrider is applicable and agent-performed, the overrider is answered in its place, with fit fallback; an
+    overrider only undetermined replaces nothing. For operator, for a role pinned to a human-performed profile (the
+    fallback is agent-performed), with no fallback in force, or when the fallback is inapplicable and no such
+    overrider answers in its place, the read is refused 404 no_profile_matched.
 
     The answer names the environment, and every profile that took the role after step 4 is listed in considered with
     its mark and what became of it: picked, outranked or inapplicable, so an inapplicable profile is shown, not
@@ -121,8 +124,8 @@ get:
       description: >-
         Refused with 404, in this order: the activation (activation_not_found, also for an activation this client may
         not see, so ids do not leak), then a role no profile in force fills, with no fallback in force, with a fallback
-        that is inapplicable in the stated environment, for the role operator, or for a role pinned to a
-        human-performed profile (no_profile_matched).
+        that is inapplicable in the stated environment and that no applicable agent-performed overrider replaces, for
+        the role operator, or for a role pinned to a human-performed profile (no_profile_matched).
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml

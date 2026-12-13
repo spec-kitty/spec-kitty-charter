@@ -24,8 +24,8 @@ Feature: The profile that fills a role is selected under an activation
   applicable one is preferred to an undetermined one; a pin is kept whatever its mark, as the constraint, and an
   inapplicable pin is never answered as suitable nor passed over), the tier, the
   longest specializes_from chain and routing-priority; every candidate left is answered, marked a tie when there is
-  more than one; with none left, the fallback in force, never for operator, a role pinned to a human or an
-  inapplicable fallback. The answer names the environment and every profile it considered, the inapplicable ones
+  more than one; with none left, the fallback in force, or the applicable agent-performed conditional overrider that
+  replaces it, never for operator, a role pinned to a human or an inapplicable fallback. The answer names the environment and every profile it considered, the inapplicable ones
   included.
   An enhancer is never a candidate. The refusals come in one order: the activation, the conflicts
   of the closure (the fallback's, then the pin's), then no_profile_matched, each before any If-None-Match.
@@ -412,8 +412,7 @@ Feature: The profile that fills a role is selected under an activation
     conditionally_overridden. While implementing, implementer-ivan is inapplicable with replacedBy, and the overrider is
     answered, for the role and for the software-dev step implement, which names it; during analysis the overrider is
     inapplicable and implementer-ivan, unmarked, is answered; with the activity unstated, both are undetermined and tie,
-    implementer-ivan naming the overrider that may replace it. The team's fallback team-generic is replaced the same
-    way while implementing, so it is not answered, and the 404 names its overrider.
+    implementer-ivan naming the overrider that may replace it.
     Given the example pack "built-in" of the charter
     And the org pack "impl-team" with the file "pack.yaml":
       """
@@ -423,7 +422,6 @@ Feature: The profile that fills a role is selected under an activation
       name: impl-team
       pack_level: org
       pack_drg: drg/fragment.yaml
-      fallback_profile: team-generic
       depends_on:
         - pack_id: 01ARWG13C000000000000000FG
           range: '>=1.0,<2'
@@ -435,30 +433,6 @@ Feature: The profile that fills a role is selected under an activation
       - source: agent_profile:ivan-while-implementing
         target: built-in::agent_profile:implementer-ivan
         relation: overrides
-      - source: agent_profile:team-generic-implementing
-        target: agent_profile:team-generic
-        relation: overrides
-      """
-    And the org pack "impl-team" with the file "agent_profiles/team-generic.agent.yaml":
-      """
-      profile-id: team-generic
-      name: Team Generic
-      role: generic
-      purpose: Serve the team when no profile fits.
-      specialization:
-        primary-focus: Any work
-      """
-    And the org pack "impl-team" with the file "agent_profiles/team-generic-implementing.agent.yaml":
-      """
-      profile-id: team-generic-implementing
-      name: Team Generic While Implementing
-      role: generic
-      purpose: Serve the team's implementation work when no profile fits.
-      specialization:
-        primary-focus: Implementation work
-      applicability:
-        - facet: built-in::activity
-          any_of: [implementation]
       """
     And the org pack "impl-team" with the file "agent_profiles/ivan-while-implementing.agent.yaml":
       """
@@ -474,7 +448,7 @@ Feature: The profile that fills a role is selected under an activation
       """
     And the activation "o" holds:
       """
-      {"schemaVersion": 2, "packs": [{"packId": "impl-team"}], "selected": {"mission_type": ["software-dev"], "agent_profile": ["implementer-ivan", "ivan-while-implementing", "team-generic", "team-generic-implementing"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "impl-team"}], "selected": {"mission_type": ["software-dev"], "agent_profile": ["implementer-ivan", "ivan-while-implementing"]}}
       """
     When I GET "/activations/o/roles/implementer/profile-selection?env=activity:implementation"
     Then the response status is 200
@@ -519,16 +493,152 @@ Feature: The profile that fills a role is selected under an activation
       ivan-while-implementing in impl-team as primary
       """
     And the field at "/considered/0/replacedBy/artifactId" is "ivan-while-implementing"
-    When I GET "/activations/o/roles/facilitator/profile-selection?env=activity:analysis"
+
+  Scenario: A selected fallback a conditional overrider replaces answers the overrider as the fallback where it applies
+    I-1 A2 with L22 (provisional, 2026-12-13): the fallback is marked as the effective reads mark it.
+    team-generic-implementing overrides the team's fallback team-generic and applies only while implementing; both are
+    selected, so team-generic stays in force, conditionally_overridden. While implementing, team-generic is inapplicable,
+    replaced there by team-generic-implementing, which is applicable and agent-performed, so it is answered in its place,
+    as the fallback. During analysis the overrider is inapplicable and team-generic is answered. operator never falls
+    back, so its read is still no_profile_matched.
+    Given the example pack "built-in" of the charter
+    And the org pack "generic-team" with the file "pack.yaml":
+      """
+      pack_id: 01M9A2R0000000000000000FB1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: generic-team
+      pack_level: org
+      pack_drg: drg/fragment.yaml
+      fallback_profile: team-generic
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "generic-team" with the file "drg/fragment.yaml":
+      """
+      nodes: []
+      edges:
+      - source: agent_profile:team-generic-implementing
+        target: agent_profile:team-generic
+        relation: overrides
+      """
+    And the org pack "generic-team" with the file "agent_profiles/team-generic.agent.yaml":
+      """
+      profile-id: team-generic
+      name: Team Generic
+      role: generic
+      purpose: Serve the team when no profile fits.
+      specialization:
+        primary-focus: Any work
+      """
+    And the org pack "generic-team" with the file "agent_profiles/team-generic-implementing.agent.yaml":
+      """
+      profile-id: team-generic-implementing
+      name: Team Generic While Implementing
+      role: generic
+      purpose: Serve the team's implementation work when no profile fits.
+      specialization:
+        primary-focus: Implementation work
+      applicability:
+        - facet: built-in::activity
+          any_of: [implementation]
+      """
+    And the activation "f" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "generic-team"}], "selected": {"agent_profile": ["team-generic", "team-generic-implementing"]}}
+      """
+    When I GET "/activations/f/roles/facilitator/profile-selection?env=activity:implementation"
     Then the response status is 200
     And the selection answers exactly:
       """
-      team-generic in impl-team as fallback
+      team-generic-implementing in generic-team as fallback
       """
-    When I GET "/activations/o/roles/facilitator/profile-selection?env=activity:implementation"
+    And the field at "/candidates/0/applicability/outcome" is "applicable"
+    When I GET "/activations/f/roles/facilitator/profile-selection?env=activity:analysis"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      team-generic in generic-team as fallback
+      """
+    And the field at "/candidates/0/applicability" is absent
+    When I GET "/activations/f/roles/operator/profile-selection?env=activity:implementation"
     Then the response status is 404
     And the problem code is "no_profile_matched"
-    And the field at "/detail" contains "team-generic is inapplicable in the stated environment, replaced there by the agent_profile team-generic-implementing"
+
+  Scenario: A fallback left unselected is marked as a selected one is, so its conditional overrider answers in its place
+    I-1 A2 with L22 (provisional, 2026-12-13): only team-generic-implementing is selected, so the fallback team-generic
+    is out of force, and it is marked through the marking pass all the same, as it would be in force. While
+    implementing the overrider applies and is answered as the fallback, never team-generic beside it; during analysis
+    the overrider is inapplicable and team-generic is answered; with the activity unstated, team-generic is answered
+    undetermined, naming the overrider that may replace it.
+    Given the example pack "built-in" of the charter
+    And the org pack "generic-team" with the file "pack.yaml":
+      """
+      pack_id: 01M9A2R0000000000000000FB1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: generic-team
+      pack_level: org
+      pack_drg: drg/fragment.yaml
+      fallback_profile: team-generic
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "generic-team" with the file "drg/fragment.yaml":
+      """
+      nodes: []
+      edges:
+      - source: agent_profile:team-generic-implementing
+        target: agent_profile:team-generic
+        relation: overrides
+      """
+    And the org pack "generic-team" with the file "agent_profiles/team-generic.agent.yaml":
+      """
+      profile-id: team-generic
+      name: Team Generic
+      role: generic
+      purpose: Serve the team when no profile fits.
+      specialization:
+        primary-focus: Any work
+      """
+    And the org pack "generic-team" with the file "agent_profiles/team-generic-implementing.agent.yaml":
+      """
+      profile-id: team-generic-implementing
+      name: Team Generic While Implementing
+      role: generic
+      purpose: Serve the team's implementation work when no profile fits.
+      specialization:
+        primary-focus: Implementation work
+      applicability:
+        - facet: built-in::activity
+          any_of: [implementation]
+      """
+    And the activation "u" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "generic-team"}], "selected": {"agent_profile": ["team-generic-implementing"]}}
+      """
+    When I GET "/activations/u/roles/facilitator/profile-selection?env=activity:implementation"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      team-generic-implementing in generic-team as fallback
+      """
+    When I GET "/activations/u/roles/facilitator/profile-selection?env=activity:analysis"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      team-generic in generic-team as fallback
+      """
+    When I GET "/activations/u/roles/facilitator/profile-selection"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      team-generic in generic-team as fallback
+      """
+    And the field at "/candidates/0/applicability/outcome" is "undetermined"
+    And the field at "/candidates/0/applicability/replacementUndetermined/artifactId" is "team-generic-implementing"
 
   Scenario: A pin stays the constraint even where a conditional overrider replaces it, naming the overrider
     The dispatcher's ruling (a) of 2026-12-13 and the Architect's on #747: a pin is the adopter's allocation and an

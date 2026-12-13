@@ -8,6 +8,7 @@ import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
+import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.profiles.application.SelectionCandidates;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.selection.Applicable;
@@ -34,6 +35,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public final class ActivationsSelectionCandidates implements SelectionCandidates {
+
+    private static final String AGENT_PROFILE = ArtifactKind.AGENT_PROFILE.token();
 
     private final EffectiveReadService effective;
 
@@ -159,13 +162,15 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
 
     private static SelectionCandidate candidate(
             ProfileCandidates.Candidate candidate, Map<String, ConditionMark> marks) {
+        Optional<ConditionMark> mark = Optional.ofNullable(marks.get(candidate.id()));
         return new SelectionCandidate(
                 AgentProfile.class.cast(candidate.profile()),
                 candidate.pack(),
                 candidate.closurePosition(),
                 candidate.depth(),
-                Optional.ofNullable(marks.get(candidate.id()))
-                        .map(ConditionMark::outcome)
-                        .orElse(Applicable.APPLICABLE));
+                mark.map(ConditionMark::outcome).orElse(Applicable.APPLICABLE),
+                mark.flatMap(ConditionMark::replacedBy)
+                        .filter(by -> AGENT_PROFILE.equals(by.kind()))
+                        .map(ConditionMark.Replacement::id));
     }
 }

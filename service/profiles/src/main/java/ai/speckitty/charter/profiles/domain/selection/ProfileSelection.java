@@ -3,6 +3,7 @@ package ai.speckitty.charter.profiles.domain.selection;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.RoleFit;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,7 +37,8 @@ import java.util.stream.Collectors;
  *   <li>tie: every candidate left, sorted by closure position then id;
  *   <li>none: an unsuitable pin when the pinned profile took the role, else the fallback, or no match; never the
  *       fallback under such a pin, for {@code operator}, for a role pinned to a human, or when the fallback is itself
- *       inapplicable.
+ *       inapplicable. Where an overrider with conditions replaces the fallback, the overrider that applies is answered
+ *       in its place, as the fallback, when it is agent-performed (provisional, 2026-12-13).
  * </ol>
  *
  * <p>Every candidate that takes the role is answered as {@link Considered}, with what became of it. The answer is a
@@ -213,8 +215,10 @@ public final class ProfileSelection {
         return new SelectionAnswer.Matched(picks, picks.size() > 1, considered);
     }
 
-    // Step 10: the fallback in force, with its own mark; never an inapplicable one (I-1 §3.1). Operator and a role
-    // pinned to a human never reach it (see select): the fallback is agent-performed.
+    // Step 10: the fallback, with its mark; never an inapplicable one (I-1 §3.1). Where an overrider with conditions
+    // replaces it (L22's replacedBy), the overrider that applies is answered in its place, as the fallback, when it is
+    // agent-performed (provisional, 2026-12-13). Operator and a role pinned to a human never reach this step (see
+    // select): the fallback is agent-performed, and so is any replacement answered for it.
     private static SelectionAnswer fallback(Candidates candidates, List<Considered> considered) {
         Optional<SelectionCandidate> fallback = candidates.fallback();
         if (fallback.isEmpty()) {
@@ -222,10 +226,35 @@ public final class ProfileSelection {
         }
         SelectionCandidate held = fallback.orElseThrow();
         if (held.applicable() == Applicable.INAPPLICABLE) {
+            held = replacement(held, candidates).orElse(held);
+        }
+        if (held.applicable() == Applicable.INAPPLICABLE) {
             return new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE, considered);
         }
         return new SelectionAnswer.Matched(
                 List.of(new Pick(held.profileId(), held.pack(), Fit.FALLBACK, held.applicable())), false, considered);
+    }
+
+    // The in-force overrider that replaces a fallback here: along the replacedBy chain to its top, which is answered
+    // only when it applies (not merely undetermined) and is agent-performed.
+    private static Optional<SelectionCandidate> replacement(SelectionCandidate fallback, Candidates candidates) {
+        Set<String> seen = new HashSet<>();
+        Optional<String> next = fallback.replacedBy();
+        while (next.isPresent() && seen.add(next.orElseThrow())) {
+            String id = next.orElseThrow();
+            Optional<SelectionCandidate> overrider = candidates.candidates().stream()
+                    .filter(candidate -> candidate.profileId().equals(id))
+                    .findFirst();
+            if (overrider.isEmpty()) {
+                return Optional.empty();
+            }
+            SelectionCandidate found = overrider.orElseThrow();
+            if (found.applicable() == Applicable.APPLICABLE) {
+                return found.profile().humanPerformed() ? Optional.empty() : overrider;
+            }
+            next = found.replacedBy();
+        }
+        return Optional.empty();
     }
 
     private record Scored(SelectionCandidate candidate, RoleFit fit) {}

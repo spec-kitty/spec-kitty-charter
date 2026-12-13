@@ -34,11 +34,13 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.CostTier;
 import ai.speckitty.charter.kernel.domain.ModelBearer;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.TermHolder;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -813,7 +815,8 @@ public class EffectiveReadService {
      * The candidates of a role from one session, judged for conflicts, then marked in the stated environment (I-1 A2)
      * and tagged (research R10's order). A candidate in force is marked as the effective reads mark it, by the marking
      * over the effective set (L22): a conditionally overridden one comes out inapplicable, naming its overrider, where an
-     * overrider with conditions applies. A fallback outside the set is judged on its own conditions.
+     * overrider with conditions applies. A fallback out of force is marked the same way, by its own conditions and the
+     * overriders with conditions in force that name it.
      */
     private static SelectionRead selectionOf(
             ActivationId id,
@@ -830,7 +833,7 @@ public class EffectiveReadService {
         if (candidates.fallback() instanceof ProfileCandidates.Fallback.Held held) {
             marked.add(held.profile());
         }
-        Map<String, Applicability> marks = candidateMarks(stored, session, marked, requested, environment);
+        Map<String, Applicability> marks = candidateMarks(stored, session, marked, requested);
         return new SelectionRead(
                 stored,
                 closure.fingerprint(),
@@ -842,31 +845,64 @@ public class EffectiveReadService {
                 tag.token());
     }
 
-    /** Each candidate's mark, by profile id; a candidate that carries none is absent. */
+    /**
+     * Each candidate's mark, by profile id, as the effective reads mark it; a candidate that carries none is absent. A
+     * fallback out of force is marked as it would be in force ({@link #outOfForce}).
+     */
     private static Map<String, Applicability> candidateMarks(
             StoredActivation stored,
             PacksSession session,
             List<ProfileCandidates.Candidate> marked,
-            SortedMap<String, SortedSet<String>> requested,
-            StatedEnvironment environment) {
+            SortedMap<String, SortedSet<String>> requested) {
         Map<ArtifactRef, EffectiveArtifact> inForce = inForce(effectiveSet(stored, session));
         EnvironmentMarking.Inputs inputs = markingInputs(stored, session, inForce, requested);
-        ClosureSnapshot closure = session.snapshot();
         Map<String, Applicability> marks = new LinkedHashMap<>();
         for (ProfileCandidates.Candidate candidate : marked) {
             ArtifactRef ref = new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id());
-            Optional<Applicability> mark;
-            if (inForce.containsKey(ref)) {
-                mark = EnvironmentMarking.markOne(ref, inputs);
-            } else {
-                List<Applicability.Condition> conditions = session.conditions(ref, candidate.pack());
-                mark = conditions.isEmpty()
-                        ? Optional.empty()
-                        : Optional.of(Applicability.evaluate(conditions, environment, closure.facets()));
-            }
+            Optional<Applicability> mark = inForce.containsKey(ref)
+                    ? EnvironmentMarking.markOne(ref, inputs)
+                    : EnvironmentMarking.markOne(ref, outOfForce(ref, candidate.pack(), session, inForce, inputs));
             mark.ifPresent(found -> marks.put(candidate.id(), found));
         }
         return marks;
+    }
+
+    /**
+     * The marking's inputs for a fallback out of force, so it is marked as it would be in force (I-1 A2 with L22,
+     * provisional resolution of 2026-12-13): its own conditions, and the overriders in force that write conditions and
+     * whose own {@code overrides} edge names it, in the resolution's order (the level of the winning pack, then the
+     * URN; #439). An {@code overrides} edge to a target that is not {@code open} is not applied (C27), so it names none.
+     */
+    private static EnvironmentMarking.Inputs outOfForce(
+            ArtifactRef item,
+            String pack,
+            PacksSession session,
+            Map<ArtifactRef, EffectiveArtifact> inForce,
+            EnvironmentMarking.Inputs inputs) {
+        MergedSnapshot merged = session.merged();
+        boolean open = Optional.ofNullable(merged.winners().get(item))
+                .map(winner -> winner.policy() == EffectiveSet.Policy.OPEN)
+                .orElse(false);
+        List<ArtifactRef> overriders = !open
+                ? List.of()
+                : merged.edges().stream()
+                        .filter(edge -> edge.relation() == RelationType.OVERRIDES
+                                && edge.target().equals(item)
+                                && inForce.containsKey(edge.source()))
+                        .map(MergedSnapshot.Edge::source)
+                        .distinct()
+                        .filter(source -> !inputs.conditionsOf().apply(source).isEmpty())
+                        .sorted(Comparator.comparing((ArtifactRef source) -> Objects.requireNonNull(
+                                                inForce.get(source), "an overrider in force")
+                                        .level())
+                                .thenComparing(Comparator.naturalOrder()))
+                        .toList();
+        List<Applicability.Condition> own = session.conditions(item, pack);
+        return new EnvironmentMarking.Inputs(
+                ref -> ref.equals(item) ? own : inputs.conditionsOf().apply(ref),
+                ref -> ref.equals(item) ? overriders : inputs.overridersOf().apply(ref),
+                inputs.environment(),
+                inputs.index());
     }
 
     /**

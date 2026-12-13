@@ -31,8 +31,13 @@
     replaced stays the role's constraint, like any inapplicable pinned profile, and `pin.applicability` names the
     overrider: a pin is the adopter's allocation and an overrider is the publisher's, and publisher authority must not
     be conflated with adopter authority (the Architect's ruling), so an overrider never enters a pinned role; the
-    consumer decides. A fallback so
-    replaced is not answered, and the 404 `no_profile_matched` names its overrider. A pick's
+    consumer decides. The fallback is marked the same way whether or not the activation selects it. Where an
+    overrider with conditions replaces it (`replacedBy`) and that overrider is applicable (not merely undetermined)
+    and agent-performed, the overrider is answered in its place with fit `fallback`; never for `operator` or a role
+    pinned to a human, which never fall back. Otherwise an inapplicable fallback is not answered, and the 404
+    `no_profile_matched` names its overrider. This is a provisional resolution (the dispatcher's of 2026-12-13, with
+    E8's conditions), conforming to the I-1 rulings: before it, a fallback the activation did not select was judged on
+    its own conditions and answered beside its applicable overrider, while a selected one was refused. A pick's
     `applicability` may carry `replacedBy` or `replacementUndetermined`, as an effective item's does.
   - **Agent profile:** `AgentProfileSpecializationContext` loses `languages` and `frameworks`; a profile states the
     languages and frameworks it pertains to as `applicability` on the `language` and `framework` facets.

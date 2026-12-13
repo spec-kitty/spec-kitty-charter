@@ -587,7 +587,8 @@ and toolguides.
   takes the pin's place. Then the
   best role-fit tier, the longest in-force `specializes_from` chain and `routing-priority` (50 when absent). Several
   left are a tie, answered whole and marked (ADR-0032 decision 8); none left, the fallback in force marked `fallback`
-  with its own mark (never for `operator`, a role pinned to a human, or an inapplicable fallback); no fallback,
+  with its mark, or, where an applicable agent-performed conditional overrider replaces it, that overrider marked
+  `fallback` (never for `operator`, a role pinned to a human, or an inapplicable fallback); no fallback,
   `404 no_profile_matched`. The answer names the environment and every profile it considered.
   Each candidate is marked `primary`, `alt` or `fallback`. An enhancer is never a candidate, and selection reads declared fields, never
   inherited ones. The domain is `ProfileSelection` in the profiles slice, a pure service fed by the activations slice.
