@@ -30,9 +30,9 @@ reconciled with it. Amended 2026-12-11 (operator, #699): the directive's text is
 foundation pack (DIRECTIVE_056), and a finding below HIGH is deferred only when its size warrants
 it; the runner sizes review without a fixed squad trigger, and the severity scale leaves
 PROJECT_002's failures and the required gates in force. Amended 2026-12-13 (operator): review
-follows proportionate review and corroboration; a shared session, model or profile does not by
-itself make a review dependent, and a separate session or model does not by itself make one
-independent.
+follows proportionate review and corroboration; independence is a characteristic of the
+assessment, not of the reviewer, and no separate session, model or profile is required merely to
+satisfy a nominal independence criterion.
 
 ## What this repository is for
 
@@ -67,18 +67,21 @@ two.
 - Contract, architecture and domain changes get **adversarial review proportionate to their
   risk** at the plan point and before merge, then operator approval (amended 2026-12-08). The
   review follows **proportionate review and corroboration** (operator, 2026-12-13). Its purpose
-  is confidence in the correctness, suitability and consequences of a contribution, and the
-  runner sizes it to the consequences, uncertainty and nature of the work. Where more assurance
-  is warranted, the review derives its conclusions from the evidence, reproduces reported
-  behavior or findings, challenges assumptions and competing interpretations, applies
-  complementary disciplines, or separates production, assessment and acceptance. A separately
-  reproduced result corroborates even when the same model family ran both executions.
-  Independence belongs to an assessment and its relation to the work, not to the reviewer:
-  another actor, session, profile, model or organization can reduce correlated errors, anchoring
-  and conflicts of interest, but none makes a review independent by being different, and none is
-  required merely to meet a nominal independence criterion. The review states how it was sized
-  and why, what it actually did, and the limitations that materially affect confidence in its
-  conclusions, not ritual disclaimers.
+  is to improve confidence in the correctness, suitability and consequences of a contribution,
+  and the runner selects the review arrangement in proportion to the consequences, uncertainty
+  and nature of the work. Where more assurance is warranted, the runner considers deriving
+  conclusions directly from the relevant evidence, reproducing reported behavior or experimental
+  findings, challenging assumptions and competing interpretations, applying complementary
+  disciplinary perspectives, and separating production, assessment and acceptance. A separately
+  reproduced behavioral result is useful corroboration even when the same model family performed
+  both executions. Independence is a characteristic of an assessment and its relationship to the
+  work, not of the reviewer: separate actors, sessions, profiles, models, organizations and
+  evidence sources may reduce correlated errors, anchoring and conflicts of interest, but none
+  establishes independence merely by being different. No different model, profile or session is
+  required merely to satisfy a nominal independence criterion, and complete independence is not a
+  prerequisite for useful assurance. The review states how it was arranged and why, what it
+  actually did, and the limitations that materially affect confidence in its conclusions, not
+  ritual disclaimers.
 - A call made without review is logged as an open review item, never left implicit.
 - **No PIT in mission work: only `mutation-testing.yml`'s weekly scheduled run (or a manual dispatch) runs it**
   (operator, 2026-11-20; ADR-0062). Implement, review, squad and closeout steps never run `pitest` or
@@ -158,8 +161,6 @@ When a session hands Missions to child cloud sessions, it follows these rules. T
   how each was handled and posts the review as an "Adversarial review (in-session subagents)"
   comment (amended 2026-12-08). The comment describes the review actually performed and the
   limitations that materially affect confidence in it ("How work lands", amended 2026-12-13).
-  Sharing the runner's session or model is not in itself such a limitation; a brief that carried
-  an unchecked assumption into every lens can be.
 - Every commit a Claude agent session makes in this repository ends with the trailer
   `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name (operator, 2026-11-25). No
   commit message or PR body names a model. This replaces the earlier rule, set in session briefs,

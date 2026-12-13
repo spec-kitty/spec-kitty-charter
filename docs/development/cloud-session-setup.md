@@ -263,7 +263,7 @@ ruling of 2026-11-25.
   review sessions open on one open-packs Mission prompted this rule. The comment describes the
   review actually performed and the limitations that materially affect confidence in it
   (`charter.md`, "How work lands": proportionate review and corroboration; operator,
-  2026-12-13). A shared session or model is not by itself such a limitation.
+  2026-12-13).
 - **Run a missing review skill by hand.** If a skill the brief names (for example
   `adversarial-squad`) is not installed, run the squad as parallel subagents, one per lens, each
   with its profile loaded by `spec-kitty agent profile show <id>`. The runner's in-session review

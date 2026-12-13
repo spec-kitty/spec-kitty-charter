@@ -21,7 +21,9 @@ this repository. The charter's "How work lands" now carries it, and the glossary
 Independence belongs to an assessment and its relation to the work, not to the reviewer. A
 shared session, profile or model no longer counts by itself against a review, and a separate one
 no longer counts by itself for it. A separately reproduced result corroborates even when the same
-model family ran both executions.
+model family ran both executions. Where more assurance is warranted, a review may draw on
+evidence, reproduction, challenged assumptions, complementary disciplines and separated
+responsibilities; none of them is required by default.
 
 Wording that tied independence to the reviewer was corrected, without adding guidance:
 
