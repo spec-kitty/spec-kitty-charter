@@ -981,9 +981,12 @@ class InForceResolutionTest {
                 .open("directive:floor", "directive:special")
                 .requires("directive:floor")
                 .overridesConditionally("directive:special", "directive:floor")
-                .select("directive:special");
+                .resolve(urns("directive:special"), urns("directive:floor"));
 
         expect(states, "directive:floor", State.ACTIVE, Reason.CONDITIONALLY_OVERRIDDEN);
+        assertThat(states.denyNotApplied())
+                .as("a deny on it is refused: the conditional overrider does not satisfy the floor")
+                .containsExactly(new DenyNotApplied(u("directive:floor"), DenyReason.REQUIRED));
         assertThat(states.stateOf(u("directive:floor")).orElseThrow().required())
                 .isTrue();
         assertThat(states.stateOf(u("directive:floor")).orElseThrow().satisfiedBy())
