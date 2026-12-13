@@ -51,18 +51,50 @@ final class ArtifactDtos {
      * @return the envelope; the other kind members are {@code null}, and left out of the JSON
      */
     static Artifact artifact(ArtifactReadService.Item item, GuideFormat guides, Map<String, Link> links) {
-        CharterArtifact artifact = item.artifact();
+        return artifact(item.artifact(), guides, links)
+                .orElseThrow(() -> new IllegalStateException("The templated item read answered "
+                        + item.artifact().urn() + ", a kind it has no member for."));
+    }
+
+    /**
+     * The envelope of one artifact of a kind the templated item read answers, from the entity alone: what
+     * {@link #artifact(ArtifactReadService.Item, GuideFormat, Map)} answers for it, and what an effective read serves
+     * inline as an item's body ({@link PackArtifactBodies}, J5).
+     *
+     * @param artifact the artifact as its pack stores it
+     * @param guides the guide format a toolguide's guide is written in
+     * @param links the envelope's links
+     * @return the envelope; empty for an entity of a kind the templated item read does not answer, each named
+     * @throws ClassCastException when an entity of a served kind is not that kind's domain type: a broken invariant
+     */
+    static Optional<Artifact> artifact(CharterArtifact artifact, GuideFormat guides, Map<String, Link> links) {
         Artifact envelope = new Artifact(
                 artifact.kind().token(), artifact.localId(), artifact.packId().value(), links);
-        return switch (item) {
-            case ArtifactReadService.Item.OfTactic tactic -> envelope.tactic(tactic(tactic.artifact()));
-            case ArtifactReadService.Item.OfDirective directive -> envelope.directive(directive(directive.artifact()));
-            case ArtifactReadService.Item.OfStyleguide styleguide ->
-                envelope.styleguide(styleguide(styleguide.artifact()));
-            case ArtifactReadService.Item.OfParadigm paradigm -> envelope.paradigm(paradigm(paradigm.artifact()));
-            case ArtifactReadService.Item.OfToolguide toolguide ->
-                envelope.toolguide(toolguide(toolguide.artifact(), guides));
-            case ArtifactReadService.Item.OfProcedure procedure -> envelope.procedure(procedure(procedure.artifact()));
+        // Exhaustive over the kinds: a kind added to the kernel must say here whether the templated read answers it.
+        return switch (artifact.kind()) {
+            case TACTIC -> Optional.of(envelope.tactic(tactic((ai.speckitty.charter.packs.domain.Tactic) artifact)));
+            case DIRECTIVE ->
+                Optional.of(envelope.directive(directive((ai.speckitty.charter.packs.domain.Directive) artifact)));
+            case STYLEGUIDE ->
+                Optional.of(envelope.styleguide(styleguide((ai.speckitty.charter.packs.domain.Styleguide) artifact)));
+            case PARADIGM ->
+                Optional.of(envelope.paradigm(paradigm((ai.speckitty.charter.packs.domain.Paradigm) artifact)));
+            case TOOLGUIDE ->
+                Optional.of(
+                        envelope.toolguide(toolguide((ai.speckitty.charter.packs.domain.Toolguide) artifact, guides)));
+            case PROCEDURE ->
+                Optional.of(envelope.procedure(procedure((ai.speckitty.charter.packs.domain.Procedure) artifact)));
+            case AGENT_PROFILE,
+                    GLOSSARY,
+                    SKILL,
+                    ANTI_PATTERN,
+                    ASSET,
+                    TEMPLATE,
+                    MISSION_TYPE,
+                    GUARD,
+                    LIFECYCLE,
+                    STEP_ENHANCEMENT,
+                    ROUTING_CATALOG -> Optional.empty();
         };
     }
 

@@ -63,6 +63,8 @@ class ClosureViewGovernanceTest {
     private final Map<String, PackCompositionFacts> facts = new HashMap<>();
     private final Map<String, Pack> stored = new HashMap<>();
     private final AtomicInteger whole = new AtomicInteger();
+    private final AtomicInteger perPack = new AtomicInteger();
+    private final AtomicInteger loads = new AtomicInteger();
     private final Map<String, Map<String, PackCompanionFiles.StepFiles>> stepFiles = new HashMap<>();
     private String digest = "1";
 
@@ -191,6 +193,7 @@ class ClosureViewGovernanceTest {
 
             @Override
             public String fingerprintOf(Collection<String> packNames) {
+                perPack.incrementAndGet();
                 return "sha256:" + digest.repeat(64);
             }
         };
@@ -221,7 +224,10 @@ class ClosureViewGovernanceTest {
         PackCatalogRepository catalog = () -> List.copyOf(configured);
         OfferingReadService offering =
                 new OfferingReadService(catalog, repository, pack -> facts.get(pack.value()), read);
-        PackRepository packs = pack -> stored.get(pack.value());
+        PackRepository packs = pack -> {
+            loads.incrementAndGet();
+            return stored.get(pack.value());
+        };
         PackCompanionFiles companions = (pack, type) -> type.kind() == ArtifactKind.MISSION_TYPE
                 ? stepFiles.getOrDefault(pack.value() + " " + type.localId(), Map.of())
                 : Map.of();
@@ -356,6 +362,47 @@ class ClosureViewGovernanceTest {
         assertThat(winner.holder().level()).isEqualTo(PackLevel.PROJECT);
         assertThat(winner.governance()).isPresent();
         assertThat(listed(winner.governance().orElseThrow())).containsExactly("directive:D");
+    }
+
+    @Test
+    void theWinningEntitiesOfManyArtifactsLoadEachHoldingPackOnceAndCheckTheDigestOnce() {
+        pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P", "Q"), List.of());
+        pack("project", PackLevel.PROJECT, List.of("builtin"), List.of("R"), List.of());
+        ClosureView view = queries().snapshot(everyPack());
+        Urn q = urn("agent_profile:Q");
+        Urn r = urn("agent_profile:R");
+        Urn missing = urn("agent_profile:Missing");
+        view.merged();
+        int loadsBefore = loads.get();
+        int checksBefore = perPack.get();
+        view.effectiveArtifact(ArtifactKind.AGENT_PROFILE, "Q", 0, selecting(view, q));
+        int loadsOfOne = loads.get() - loadsBefore;
+        int checksOfOne = perPack.get() - checksBefore;
+
+        loadsBefore = loads.get();
+        checksBefore = perPack.get();
+        Map<Urn, CharterArtifact> found = view.winningEntities(List.of(P, q, r, missing));
+
+        assertThat(found).containsOnlyKeys(P, q, r);
+        assertThat(found.get(r).label()).isEqualTo("Copy of R in project");
+        assertThat(loads.get() - loadsBefore)
+                .as("one load per holding pack, not one per artifact")
+                .isEqualTo(2)
+                .isLessThan(3 * loadsOfOne);
+        assertThat(perPack.get() - checksBefore)
+                .as("one check of the closure digest for the batch, as one read makes")
+                .isEqualTo(checksOfOne);
+    }
+
+    @Test
+    void aWinningEntityThePackCannotReadIsRefusedAsTheWinnerReadRefusesIt() {
+        pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P"), List.of("directive:D"));
+        ClosureView view = queries().snapshot(everyPack());
+
+        assertThatThrownBy(() -> view.winningEntities(List.of(P, D)))
+                .isInstanceOfSatisfying(
+                        CharterRefusal.class,
+                        refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_UNREADABLE));
     }
 
     @Test

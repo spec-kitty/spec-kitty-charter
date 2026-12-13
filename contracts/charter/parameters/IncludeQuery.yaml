@@ -2,9 +2,21 @@ name: include
 in: query
 required: false
 description: >-
-  What the read serves beyond its default body (I-1): considerations serves each tactic, directive, styleguide,
-  toolguide and procedure item's considerations, and a directive item's explicitAllowances. Left out, neither is
-  served.
+  What the read serves beyond its default body (I-1, J5), repeatable, each value at most once:
+  include=considerations&include=body asks for both. considerations serves each tactic, directive, styleguide, toolguide
+  and procedure item's considerations, and a directive item's explicitAllowances. body serves each tactic, directive,
+  styleguide, paradigm, toolguide and procedure item's body: the Artifact envelope its artifact link answers
+  (getPackArtifact), the same JSON, so a client that assembles a context needs no read per item. An item of another
+  kind carries no body, and its artifact link stays the read of it. Left out, neither is served. A value outside the
+  enum, or a value repeated, is a 400 Problem without a code. The links of the answer (self, and a list's first and
+  next) repeat every value asked, and the tag of the answer digests them. A page of the effective list that asks body holds at most
+  50 items: a pageSize above 50 with include=body is a 400 Problem without a code.
+style: form
+explode: true
 schema:
-  type: string
-  enum: [considerations]
+  type: array
+  maxItems: 2
+  uniqueItems: true
+  items:
+    type: string
+    enum: [considerations, body]

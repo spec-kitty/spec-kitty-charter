@@ -24,7 +24,9 @@ import org.snakeyaml.engine.v2.api.LoadSettings;
  * members): a member of the item that one of them lacks, or spells differently, would make the same fact read two ways
  * under one activation. Each copy repeats every member of the item, with the same schema, except what the item or the copy
  * says apart: {@code _links}, which the copies require and the item leaves optional (the item links only the kinds the
- * pack-scoped routes serve), and {@code suggestion}, which a governance entry replaces with {@code edge}. The skill read
+ * pack-scoped routes serve), {@code suggestion}, which a governance entry replaces with {@code edge}, and {@code body}
+ * (J5), which only the reads that take {@code include} serve, so the governance entry, the profile, skill and glossary
+ * reads do not declare it. The skill read
  * is the artifact read with the winner's skill beside it, and nothing else; the glossary context read and the glossary
  * term read are the artifact read with the winning context, or one of its terms, beside it, and nothing else (#106).
  *
@@ -44,8 +46,15 @@ class EffectiveArtifactCopiesParityTest {
             "EffectiveGlossaryContextRead",
             "EffectiveGlossaryTermRead");
     private static final List<String> APART = List.of("_links");
-    private static final Map<String, List<String>> ABSENT_BY_DESIGN =
-            Map.of("EffectiveGovernanceEntry", List.of("suggestion"));
+    /** The member only the reads that take {@code include} serve (J5): the list, the item and the context reads. */
+    private static final String BODY = "body";
+
+    private static final Map<String, List<String>> ABSENT_BY_DESIGN = Map.of(
+            "EffectiveGovernanceEntry", List.of("suggestion", BODY),
+            "EffectiveAgentProfileRead", List.of(BODY),
+            "EffectiveSkillRead", List.of(BODY),
+            "EffectiveGlossaryContextRead", List.of(BODY),
+            "EffectiveGlossaryTermRead", List.of(BODY));
     private static final String CONTEXT_ITEM = "EffectiveContextArtifact";
 
     @Test
@@ -126,6 +135,7 @@ class EffectiveArtifactCopiesParityTest {
         Map<String, Object> read = properties("EffectiveArtifactRead");
         Map<String, Object> literalRead = properties(copy);
 
+        read.remove(BODY);
         for (Map.Entry<String, Object> member : read.entrySet()) {
             if (APART.contains(member.getKey())) {
                 continue;
@@ -135,11 +145,19 @@ class EffectiveArtifactCopiesParityTest {
                     .containsEntry(member.getKey(), member.getValue());
         }
         assertThat(literalRead.keySet())
-                .as("the one member of its own")
+                .as("the one member of its own, and no body: the literal read takes no include")
                 .containsExactlyInAnyOrderElementsOf(concat(read.keySet(), List.of(own)));
         assertThat(required(copy))
                 .as("the required members of %s", copy)
                 .containsExactlyInAnyOrderElementsOf(concat(required("EffectiveArtifactRead"), List.of(own)));
+    }
+
+    @Test
+    void onlyTheReadsThatTakeIncludeDeclareABody() {
+        assertThat(List.of("EffectiveArtifact", "EffectiveArtifactRead", CONTEXT_ITEM))
+                .allSatisfy(schema -> assertThat(properties(schema)).as(schema).containsKey(BODY));
+        assertThat(ABSENT_BY_DESIGN.keySet())
+                .allSatisfy(schema -> assertThat(properties(schema)).as(schema).doesNotContainKey(BODY));
     }
 
     @Test
