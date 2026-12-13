@@ -21,5 +21,5 @@
   - **Core's seam:** core regenerates its client; sends `include` as repeated parameters; reads an item's `body` in
     place of a GET of its `artifact` link when present, and follows the link otherwise (scenarios:
     `effective-include.feature`).
-  - **Not in this change:** `include=body`'s `offering:read` requirement lands with whichever of #746 and J5 merges
-    second (ADR-0087 decision 7).
+  - **Scope:** `include=body` takes the same scope as the read it extends (`activation:read`), which already reaches
+    the content of the items an activation adopts (ADR-0087 decision 7); no `offering:read` is required.
