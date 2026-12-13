@@ -47,6 +47,12 @@ final class GitCommand {
             "core.symlinks=false",
             "core.fsmonitor=false",
             "transfer.fsckObjects=true",
+            // Repeats a safe default (no bundle URIs), so a later clone or config change cannot reopen CVE-2025-48385.
+            "transfer.bundleURI=false",
+            // Repeats a safe default (no submodule fetch), so a later change cannot reopen the submodule CVEs.
+            "fetch.recurseSubmodules=false",
+            // Repeats a safe default (no credential helper), so no helper can run (CVE-2024-50349, CVE-2024-52006).
+            "credential.helper=",
             // Memory bounds (A5): git inflates and delta-resolves what it fetches in its own address space, so the
             // working set is bounded here, not by the 32 MiB source bound alone. A blob over bigFileThreshold is
             // streamed, never inflated whole; the pack window, the mapped-pack total and the delta base cache are

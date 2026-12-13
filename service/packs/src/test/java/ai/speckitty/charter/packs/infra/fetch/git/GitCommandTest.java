@@ -37,6 +37,9 @@ class GitCommandTest {
             "core.symlinks=false",
             "core.fsmonitor=false",
             "transfer.fsckObjects=true",
+            "transfer.bundleURI=false",
+            "fetch.recurseSubmodules=false",
+            "credential.helper=",
             "core.bigFileThreshold=1m",
             "pack.windowMemory=16m",
             "pack.threads=1",
@@ -83,6 +86,22 @@ class GitCommandTest {
                 .satisfies(call -> assertThat(call.arguments())
                         .containsExactlyElementsOf(pinned("init", "--bare", "--template=", "/work/repo.git")));
         assertThat(GitCommand.PINS).containsExactlyElementsOf(PINS);
+    }
+
+    /**
+     * The hardening of the git floor's review (ADR-0065 D10, note of 2026-12-13): bundle URIs, submodule fetches and
+     * credential helpers are pinned off on every run, though each is git's default, so no later change reopens them.
+     */
+    @Test
+    void everyRunPinsBundleUrisSubmoduleFetchesAndCredentialHelpersOff() throws IOException {
+        command().run(List.of("fetch", "--", "https://git.example.org/a.git"), 1024);
+
+        assertThat(shim.calls())
+                .singleElement()
+                .satisfies(call -> assertThat(call.arguments())
+                        .containsSubsequence("-c", "transfer.bundleURI=false")
+                        .containsSubsequence("-c", "fetch.recurseSubmodules=false")
+                        .containsSubsequence("-c", "credential.helper="));
     }
 
     @Test
