@@ -35,6 +35,10 @@ import tools.jackson.databind.json.JsonMapper;
  */
 final class BodySchema {
 
+    /** The contract patterns compiled for re2j, by their text. */
+    private static final java.util.concurrent.ConcurrentMap<String, com.google.re2j.Pattern> LINEAR =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private static final JsonMapper TREE = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .build();
@@ -135,12 +139,18 @@ final class BodySchema {
             return;
         }
         Pattern pattern = getter.getAnnotation(Pattern.class);
-        if (pattern != null
-                && !java.util.regex.Pattern.compile(pattern.regexp())
-                        .matcher(text)
-                        .matches()) {
+        if (pattern != null && !linear(pattern.regexp()).matcher(text).matches()) {
             violations.add(BodyViolations.patternMismatch(pointer, pattern.regexp()));
         }
+    }
+
+    /**
+     * The contract pattern compiled for re2j, which matches in linear time: the text is request input, so a backtracking
+     * engine would be a denial-of-service surface. The contract's patterns use no lookaround or backreference, which
+     * re2j does not support. Compiled once per pattern.
+     */
+    private static com.google.re2j.Pattern linear(String regexp) {
+        return LINEAR.computeIfAbsent(regexp, com.google.re2j.Pattern::compile);
     }
 
     private static JsonNode read(byte[] body, @Nullable MediaType contentType) {
