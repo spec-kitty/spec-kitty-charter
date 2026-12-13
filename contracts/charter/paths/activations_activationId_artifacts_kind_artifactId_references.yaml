@@ -15,6 +15,9 @@ parameters:
 - $ref: ../parameters/ArtifactId.yaml
 get:
   operationId: listEffectiveArtifactReferences
+  security:
+  - charterToken:
+    - activation:read
   summary: List the references the version of one artifact in force under an activation writes.
   description: >-
     The references of the version in force: the pack read of the winner's pack (ADR-0074 decision 12; FR-012,

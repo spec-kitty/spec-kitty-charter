@@ -126,7 +126,7 @@ token=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
 printf 'header = "Authorization: Bearer %s"\n' "$token" >"$CURL_CFG"
 chmod 600 "$CURL_CFG"
 say "== start the service ($(basename "$JAR"), sha256 $(sha256sum -- "$JAR" | cut -c1-12))"
-CHARTER_WORKTREE_TOKEN=$token "$JAVA" -jar "$JAR" \
+CHARTER_TOKEN=$token "$JAVA" -jar "$JAR" \
     --configRootLocation="$CONFIG" --server.port=0 --server.address=127.0.0.1 \
     --charter.registration.enabled=true \
     --charter.pack-sources.filesystem.enabled=true \

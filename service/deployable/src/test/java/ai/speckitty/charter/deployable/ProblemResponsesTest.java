@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @SpringBootTest(
         classes = {CharterServiceApplication.class, ProblemResponsesTest.Unwritable.class},
-        properties = "charter.worktree-token=" + ProblemResponsesTest.TOKEN)
+        properties = "charter.token=" + ProblemResponsesTest.TOKEN)
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
 class ProblemResponsesTest {

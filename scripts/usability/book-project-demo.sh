@@ -54,7 +54,7 @@ TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
 printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" >"$WORK/curl.cfg"
 chmod 600 "$WORK/curl.cfg"
 echo "== start the service ($JAR)"
-CHARTER_WORKTREE_TOKEN=$TOKEN java -jar "$JAR" --configRootLocation="$WORK/config" --server.port=0 \
+CHARTER_TOKEN=$TOKEN java -jar "$JAR" --configRootLocation="$WORK/config" --server.port=0 \
     >"$WORK/service.log" 2>&1 &
 SERVER_PID=$!
 PORT=""

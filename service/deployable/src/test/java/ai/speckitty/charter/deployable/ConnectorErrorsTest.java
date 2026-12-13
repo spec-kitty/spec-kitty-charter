@@ -28,7 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest(
         classes = CharterServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "charter.worktree-token=" + ConnectorErrorsTest.TOKEN)
+        properties = "charter.token=" + ConnectorErrorsTest.TOKEN)
 class ConnectorErrorsTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

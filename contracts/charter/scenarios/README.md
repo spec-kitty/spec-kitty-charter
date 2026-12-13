@@ -32,15 +32,23 @@ Keep it small; add a step only when a scenario cannot be written without it.
   elements of "<member>" are the remembered ones` — the same elements, in the same order, with the same values of the
   named fields, where other members legitimately differ (the in-force set of reads in different environments, journey
   13). Both steps refuse an answer without elements.
-- Every request carries the worktree token as `Authorization: Bearer <token>`, the token the suite configures the
-  service with, unless one of these steps says otherwise. `<method>` is any HTTP method name, for example `GET` or
+- Every request carries the suite's token (`charter.token`, which holds every scope) as
+  `Authorization: Bearer <token>`, unless one of these steps says otherwise. `<method>` is any HTTP method name, for example `GET` or
   `POST`, and `{token}` in a value stands for the suite's token:
-  - `When I <method> "<path>" without the worktree token`;
+  - `When I <method> "<path>" without a token`;
   - `When I <method> "<path>" with the Authorization "<value>"` — that `Authorization` header instead of the token's;
   - `When I <method> "<path>" with the header "<name>": "<value>"` — an extra header, with the token still sent
     (`Host` replaces the default host `localhost`);
-  - `When I <method> "<path>" without the worktree token and with the header "<name>": "<value>"`;
+  - `When I <method> "<path>" without a token and with the header "<name>": "<value>"`;
   - `When I <method> "<path>" with the headers "<name>": "<value>" and "<name>": "<value>"`.
+- The suite also configures scoped tokens (`charter.scoped-tokens`, ADR-0087), named `reader`
+  (`offering:read activation:read`), `publisher` (`offering:read offering:publish`), `modifier`
+  (`activation:read activation:modify`) and `composer` (`offering:read activation:read activation:compose`):
+  - `Given I use the token "<name>"` — every later request of the scenario sends that token;
+  - `When I <method> "<path>" with the token "<name>"` — one request with that token;
+  - `When I <method> "<path>" with the token "<name>" and the header "<name>": "<value>"`;
+  - `Then the response asks for the scope "<scopes>"` — `WWW-Authenticate` is exactly
+    `Bearer error="insufficient_scope", scope="<scopes>"`.
 - `When I GET "<path>" accepting "<media type>" with If-None-Match the remembered header "<name>"` — the same, with the
   `If-None-Match` a header remembered earlier with `When I remember the header "<name>"` (the `ETag` of an answer the client
   now holds).
@@ -327,7 +335,11 @@ from ready to held, is a breaking change of the contract.
 ## Features
 
 - `service.feature`, `errors.feature`, `security.feature`: the service info (with its `self` and `service-desc` links
-  and the `Link` header only it sends), the failures outside the refusals, and the worktree guard.
+  and the `Link` header only it sends), the failures outside the refusals, and the guard.
+- `scopes.feature`: the scoped tokens (ADR-0087): each scoped token of the suite calls the operations its scopes
+  cover and is refused every other with `403 scope_missing` and `WWW-Authenticate: Bearer error="insufficient_scope"`,
+  before anything is looked up and before the `503` of switched-off registration; a modify-only token cannot re-point
+  an activation's packs; the three operations that say what the service is answer any valid token.
 - `root.feature`: the API root, `GET /` (`/api/v1/`, with the trailing slash), its links and that each one resolves
   (FR-001). The server prefix without the slash, `/api/v1`, is no operation: it answers `308 Permanent Redirect` to
   `/api/v1/`, without a body, and no second mapping of the root is added for it.
@@ -358,15 +370,15 @@ from ready to held, is a breaking change of the contract.
   a `400` and nothing is written, and so is a relationship `DELETE` naming one.
 - `every-operation.feature`, `unexpected-failure.feature`, `read-refusals.feature`, `activation-write-refusals.feature`,
   `pack-write-refusals.feature` and `registration/pack-source-refusals.feature`: the answers each operation declares,
-  asserted on that operation for the switch gate, each refusal with its control. The worktree guard's 401 and 403 on
-  every operation; `500 internal_error` on every operation whose declared 500 a pack read can raise, the failure planted
+  asserted on that operation for the switch gate, each refusal with its control. The guard's 401, 403 and
+  403 `scope_missing` on every operation; `500 internal_error` on every operation whose declared 500 a pack read can raise, the failure planted
   after any stored activation the operation names; and the 304, 400, 404, 409, 412, 413, 415, 422, 428 and 503 answers the feature files above
   leave out for one operation or another. A new operation gets a row in `every-operation.feature`.
 - `activation-register.feature`: the activation register (ADR-0020 D3-D6, ADR-0059 D4-D5, #125, #360): create,
   register, read and remove an activation document in canonical form under its revision, its `ETag`, `If-Match` and
   `If-None-Match`, its refusals (`activation_invalid` with `violations`, `artifact_required` and `artifact_locked`
   with `requiredBy`, `activation_not_found`), and the closure read `GET /activations/{activationId}/packs`.
-- `activation-register-guards.feature`: the guards of the register: the worktree token (401), a browser request
+- `activation-register-guards.feature`: the guards of the register: the token (401), a browser request
   (403), and the preconditions judged before the document (412 on a stale `If-Match`, on `If-None-Match: *` over a
   stored id and on an `If-Match` over an id nothing is stored under).
 - `activation-selections.feature`: the per-artifact writes (ADR-0020 D6, ADR-0059 D2, #291): select and unselect
@@ -484,7 +496,7 @@ vocabulary above.
   `When I PUT "<path>" with the gzip archive "<name>" as "<media type>"` sends the gzip bytes under a media type that
   does not match them; `When I PUT "<path>" with an archive larger than the body limit`. Each also takes `and the header
   "<name>": "<value>"`, `and the headers "<name>": "<value>" and "<name>": "<value>"`, `and the remembered ETag` and
-  `without the worktree token`.
+  `without a token`.
 - `When I POST "<path>" as JSON with the header "<name>": "<value>" and the body:` is the `POST` with an extra header.
 - `When I poll the registration until it ends` follows the `Location` of the last answer, polling until the state is
   `succeeded` or `refused`, and leaves the last status as the answer. `When I remember the Location header`,

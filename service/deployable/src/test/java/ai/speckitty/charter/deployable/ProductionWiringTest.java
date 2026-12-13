@@ -65,7 +65,7 @@ class ProductionWiringTest {
                 """);
         // The token is configured as the launcher does, not with the development flag: the production wiring is
         // guarded.
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> packs.getParent().toString());
     }
 

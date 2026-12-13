@@ -30,8 +30,8 @@ import tools.jackson.databind.ObjectMapper;
  */
 public class ScenarioHttp {
 
-    /** The worktree token the suite configures the service with: 40 characters, as a launcher would generate. */
-    public static final String TOKEN = "scenario-worktree-token-0123456789-abcde";
+    /** The token the suite configures the service with, {@code charter.token}: 40 characters, every scope. */
+    public static final String TOKEN = "scenario-charter-token-0123456789-abcdefg";
 
     private static final String BASE = "/api/v1";
 
@@ -57,6 +57,7 @@ public class ScenarioHttp {
 
     private final MockMvc mvc;
     private final String suiteToken;
+    private String bearer;
     private final List<Exchange> exchanges = new ArrayList<>();
     private final Set<Integer> asserted = new HashSet<>();
 
@@ -64,11 +65,21 @@ public class ScenarioHttp {
      * The seam of one scenario, which sends {@code token} as its bearer token until a step says otherwise.
      *
      * @param mvc the MockMvc the service answers through
-     * @param token the worktree token the suite configures the service with
+     * @param token the token the suite configures the service with, which holds every scope
      */
     ScenarioHttp(MockMvc mvc, String token) {
         this.mvc = mvc;
         this.suiteToken = token;
+        this.bearer = token;
+    }
+
+    /**
+     * Sends {@code token} as the bearer token of every later request of the scenario.
+     *
+     * @param token the token, one of the suite's ({@link ScenarioTokens})
+     */
+    public void useToken(String token) {
+        this.bearer = token;
     }
 
     /**
@@ -83,7 +94,7 @@ public class ScenarioHttp {
      */
     public MvcResult perform(String method, String path, Map<String, String> headers, @Nullable String body)
             throws Exception {
-        return perform(method, path, headers, body, suiteToken);
+        return perform(method, path, headers, body, bearer);
     }
 
     /**
@@ -256,12 +267,12 @@ public class ScenarioHttp {
     }
 
     /**
-     * The worktree token the suite configures the service with.
+     * The bearer token the scenario sends: the suite's, unless a step chose another.
      *
-     * @return the token, never {@code null}
+     * @return the token
      */
-    public String suiteToken() {
-        return suiteToken;
+    public String bearer() {
+        return bearer;
     }
 
     private Exchange last() {

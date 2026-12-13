@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/ContextId.yaml
 get:
   operationId: getEffectiveGlossaryContext
+  security:
+  - charterToken:
+    - activation:read
   summary: Read a glossary context under an activation, with its state and the context as its winning pack declares it.
   description: >-
     One glossary context under an activation (#106, FR-011; ADR-0074 decision 12, research R5 and R7): the winner the

@@ -4,6 +4,9 @@ parameters:
 - $ref: ../parameters/ArtifactIdPath.yaml
 put:
   operationId: deactivateActivationArtifact
+  security:
+  - charterToken:
+    - activation:modify
   summary: Deactivate an artifact, optionally with a cascade.
   description: >-
     Adds the artifact to deactivated and removes it from selected, as charter deactivate does. With cascade, walks as a
@@ -101,6 +104,9 @@ put:
       $ref: ../../_shared/responses/Problem.yaml
 delete:
   operationId: reactivateActivationArtifact
+  security:
+  - charterToken:
+    - activation:modify
   summary: Re-activate an artifact.
   description: >-
     Removes the artifact from deactivated and changes nothing else; the key is left out when its list empties. The

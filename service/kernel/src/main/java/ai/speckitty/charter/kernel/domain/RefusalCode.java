@@ -318,7 +318,13 @@ public enum RefusalCode {
      * A preset item that no pack of the declaring pack's own closure declares as its kind, by a graph node or an
      * artifact file (#632 item 1, rulings R-a, R-k, R-l, R-m). Raised and answered as {@link #PRESET_ITEM_NOT_HELD}.
      */
-    PRESET_ITEM_UNDECLARED("preset_item_undeclared");
+    PRESET_ITEM_UNDECLARED("preset_item_undeclared"),
+    /**
+     * The bearer token is valid but does not hold the scope the operation requires (ADR-0087). Answered as 403 by the
+     * guard, before the request is routed and before anything is looked up, with {@code WWW-Authenticate: Bearer
+     * error="insufficient_scope"} naming the scope (RFC 6750, section 3.1).
+     */
+    SCOPE_MISSING("scope_missing");
 
     /** The codes about what was asked rather than about the offering; {@link #notFound()} answers from it. */
     private static final Set<RefusalCode> NOT_FOUND = EnumSet.of(

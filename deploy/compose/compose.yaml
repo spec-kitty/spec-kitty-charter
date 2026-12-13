@@ -1,5 +1,5 @@
 # An example: the charter service in a container under the container profile (ADR-0041). Copy .env.example to .env,
-# put each secret in ./secrets as a file named after its property (./secrets/charter.worktree-token), then
+# put each secret in ./secrets as a file named after its property (./secrets/charter.token), then
 # `docker compose up`. No image is published yet (#234): set CHARTER_IMAGE to one you built.
 # Never run `docker compose config` with a real .env: it prints the values.
 name: charter

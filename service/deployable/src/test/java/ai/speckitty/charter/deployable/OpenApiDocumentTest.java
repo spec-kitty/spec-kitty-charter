@@ -29,9 +29,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * starts from {@link #document()}, so each refusal is the same request as the {@code 200} that proves the route
  * answers.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + OpenApiDocumentTest.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + OpenApiDocumentTest.TOKEN)
 @AutoConfigureMockMvc
 class OpenApiDocumentTest {
 

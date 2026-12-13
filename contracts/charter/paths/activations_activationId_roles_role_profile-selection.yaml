@@ -14,6 +14,9 @@ parameters:
     maxLength: 64
 get:
   operationId: selectAgentProfile
+  security:
+  - charterToken:
+    - activation:read
   summary: Select the agent profile that fills a role under an activation.
   description: >-
     Which agent profile fills the role {role} under the activation (ADR-0032 decision 1, ADR-0069 decision 4, ADR-0068;

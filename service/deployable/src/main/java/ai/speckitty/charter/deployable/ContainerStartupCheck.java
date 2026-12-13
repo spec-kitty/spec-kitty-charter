@@ -20,7 +20,8 @@ import org.springframework.core.env.PropertySource;
  * The container profile's rules on keys outside {@code charter.container.*} (ADR-0041 decisions 2, 4, 5 and 6), checked
  * when the context starts: a fixed port, an existing absolute configuration root, and neither the development flag
  * nor a worktree's project configuration directory. The secrets directory (decision 3) must be an absolute directory
- * other than the root, and a config tree may set only the token and {@code charter.container.*} keys (not the secrets
+ * other than the root, and a config tree may set only the token, the scoped-token list and {@code charter.container.*}
+ * keys (not the secrets
  * directory itself), so a shared or misplaced mount cannot reconfigure the service; the service-account tree Kubernetes
  * mounts under {@code /run/secrets/kubernetes.io} is left alone. A breach fails the start; the message names the
  * property, the directory or the file, and never a value. Without the profile nothing here runs, so the local start is
@@ -34,7 +35,7 @@ public class ContainerStartupCheck implements InitializingBean {
     static final String CONFIG_ROOT_PROPERTY = "charter.config-root";
     static final String PROJECT_CONFIG_DIR_PROPERTY = "charter.project-config-dir";
 
-    /** The namespace a config tree may set, besides the token. */
+    /** The namespace a config tree may set, besides the token and the scoped-token list. */
     private static final String CONTAINER_PREFIX = "charter.container.";
 
     /** The service-account files Kubernetes mounts under {@code /var/run/secrets}, often {@code /run/secrets}. */
@@ -113,16 +114,22 @@ public class ContainerStartupCheck implements InitializingBean {
                         .toList();
                 if (!foreign.isEmpty()) {
                     throw new StartupRefusal("the config tree " + tree.getSource()
-                            + " may set only " + GuardWiring.TOKEN_PROPERTY + " and " + CONTAINER_PREFIX
+                            + " may set only " + GuardWiring.TOKEN_PROPERTY + ", " + ScopedTokenList.PROPERTY + " and "
+                            + CONTAINER_PREFIX
                             + "* under the container profile: remove " + String.join(", ", foreign));
                 }
             }
         }
     }
 
-    /** The token and the container namespace, but not the secrets directory, which a tree cannot redirect. */
+    /**
+     * The token, the scoped-token list and the container namespace, but not the secrets directory, which a tree cannot
+     * redirect.
+     */
     private static boolean isOwnKey(String name) {
-        if (name.startsWith(KUBERNETES_PREFIX) || GuardWiring.TOKEN_PROPERTY.equals(name)) {
+        if (name.startsWith(KUBERNETES_PREFIX)
+                || GuardWiring.TOKEN_PROPERTY.equals(name)
+                || ScopedTokenList.PROPERTY.equals(name)) {
             return true;
         }
         return name.startsWith(CONTAINER_PREFIX) && !ContainerProperties.SECRETS_DIR_PROPERTY.equals(name);

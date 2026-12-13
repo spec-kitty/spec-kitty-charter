@@ -1,0 +1,9 @@
+description: >-
+  On the 403 of a token that does not hold the operation's scope only (scope_missing): the Bearer challenge of RFC
+  6750, section 3.1, with the error insufficient_scope and the scope the operation requires, for example Bearer
+  error="insufficient_scope", scope="offering:publish". Absent on the 403 of a browser request or of a host the
+  service does not accept.
+required: false
+schema:
+  type: string
+  pattern: '^Bearer error="insufficient_scope", scope="[a-z]+:[a-z]+( [a-z]+:[a-z]+)*"$'

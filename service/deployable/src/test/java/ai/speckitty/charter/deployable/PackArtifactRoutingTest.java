@@ -45,9 +45,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * context is configured as {@link OfferingReadServiceCacheWiringTest}'s, so the two share one cached application
  * context instead of starting another. The activation tree's twin is {@link ActivationRoutingTest}.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationTestWiring.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationTestWiring.TOKEN)
 @AutoConfigureMockMvc
 @Import(ConfigRootTestConfiguration.class)
 class PackArtifactRoutingTest {

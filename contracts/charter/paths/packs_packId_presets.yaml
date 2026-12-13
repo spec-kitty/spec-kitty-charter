@@ -1,5 +1,8 @@
 get:
   operationId: listPackPresets
+  security:
+  - charterToken:
+    - offering:read
   summary: List the presets of a Charter Pack.
   description: >-
     Every activation preset the pack holds (presets/<id>.yaml, ADR-0042; #98), each as getPackPreset answers it: its

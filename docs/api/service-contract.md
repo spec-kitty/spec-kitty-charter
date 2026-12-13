@@ -56,7 +56,7 @@ every `href` starts with `/api/v1` and points to a built operation.
 
 | Operation | Answers | Path |
 |---|---|---|
-| `getApiRoot` | The API root: links to `info`, `offering`, `kinds` (the kind taxonomy), `activations` (`/api/v1/activations`, `method: POST`, the register a client creates an activation in), `artifacts` (the template `/api/v1/packs/{packId}/artifacts{?kind}`) and `service-desc`, plus `self`. The root is `/api/v1/`, with the trailing slash; `/api/v1` is a 404 | `GET /` |
+| `getApiRoot` | The API root: links to `info`, `offering`, `kinds` (the kind taxonomy), `activations` (`/api/v1/activations`, `method: POST`, the register a client creates an activation in), `artifacts` (the template `/api/v1/packs/{packId}/artifacts{?kind}`) and `service-desc`, plus `self`. The root is `/api/v1/`, with the trailing slash; `/api/v1` is no operation and answers a 308 to the root once the token is checked (any valid token passes, whatever its scopes) | `GET /` |
 | `getServiceInfo` | The contract version, the service's build version (`serviceVersion`), the worktree it serves and a fingerprint of the sources it answers from, with `self` and `service-desc` links and a `Link` header to the contract document | `GET /info` |
 | `getOpenApiDocument` | The bundled contract the service was built from, as `application/yaml`, with a strong `ETag`; `304` on a matching `If-None-Match` | `GET /openapi.yaml` |
 | `getOffering` | The configured packs in force, in the merge order (dependencies before the packs that need them, each level contiguous; packs no dependency relates stay in configured-level, then pack-id order), each with its id, `descriptorPackId`, configured level, name, version, resolved `dependsOn` and an `artifacts` link; the offering links `kinds` | `GET /offering` |
@@ -223,7 +223,11 @@ template `/api/v1/activations/{activationId}/artifacts{?kind,state}` of its effe
 (`edit` and `delete` on itself; `select`, `exclude` and `apply-preset`, templated; #409). The relation table is in
 [Hypermedia (HATEOAS)](/development/hypermedia-hateoas/).
 
-Every operation requires the per-worktree bearer token (`charterWorktreeToken`). Every answer
+Every operation requires a bearer token (`charterToken`, ADR-0087), and declares the one scope the token must hold:
+none for `getApiRoot`, `getServiceInfo` and `getOpenApiDocument`, or one of `offering:read`, `offering:publish`,
+`activation:read`, `activation:compose` and `activation:modify`. A token without it gets `403 scope_missing`,
+before anything is looked up. A scope covers every resource of its operations: a token with `activation:read`
+reads every activation (per-activation entitlement is deferred). Every answer
 carries `Charter-Contract-Version` and `Charter-Worktree`. `Charter-Source-Fingerprint` is declared,
 and required, only on the 200 of a verified read: `getServiceInfo`, `getOffering`, `listPackArtifacts`,
 `getPackArtifact`, `listArtifactReferences`, `getPackAgentProfile` and the three pack mission reads ([#175](https://github.com/spec-kitty/spec-kitty-charter/issues/175)). It carries the digest
@@ -355,7 +359,7 @@ does not compute yet (operator ruling 3 on [#126](https://github.com/spec-kitty/
 The action-context walk (R1, #95) and its `depth` parameter
 ([ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/)) are served by `getEffectiveActionContext`
 (PR C). The 1.0 surface that is built also holds `ServiceInfo`, the source
-fingerprint inputs and the per-worktree token
+fingerprint inputs and the bearer token
 ([#113](https://github.com/spec-kitty/spec-kitty-charter/issues/113)).
 
 ## Decided, not built: packs resources (ADR-0019)

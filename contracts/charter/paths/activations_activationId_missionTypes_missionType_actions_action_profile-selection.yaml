@@ -4,6 +4,9 @@ parameters:
 - $ref: ../parameters/ActionPath.yaml
 get:
   operationId: selectAgentProfileForStep
+  security:
+  - charterToken:
+    - activation:read
   summary: Select the agent profile of one step under an activation.
   description: >-
     Which agent profile acts on the step {action} of the mission type {missionType} under the activation (ADR-0032

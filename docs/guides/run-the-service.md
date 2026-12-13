@@ -83,7 +83,7 @@ A built-in pack is only ever placed there: registration writes org and project p
    (`Tomcat started on port ...`):
 
    ```bash
-   CHARTER_WORKTREE_TOKEN="$(cat token)" java -jar charter.jar \
+   CHARTER_TOKEN="$(cat token)" java -jar charter.jar \
      --configRootLocation="$PWD/charter" --server.port=18080
    ```
 
@@ -148,7 +148,7 @@ is a property; as an environment variable, replace the dots with underscores, dr
 For example, with org packs in `sources/`:
 
 ```bash
-CHARTER_WORKTREE_TOKEN="$(cat token)" java -jar charter.jar \
+CHARTER_TOKEN="$(cat token)" java -jar charter.jar \
   --configRootLocation="$PWD/charter" --server.port=18080 \
   --charter.registration.enabled=true \
   --charter.pack-sources.filesystem.enabled=true \

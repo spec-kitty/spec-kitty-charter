@@ -359,7 +359,8 @@ class ReservedRefusalCodesTest {
                 RefusalCode.TASK_TYPE_NOT_FOUND,
                 RefusalCode.PACK_HAS_DEPENDENTS,
                 RefusalCode.PRESET_ITEM_NOT_HELD,
-                RefusalCode.PRESET_ITEM_UNDECLARED
+                RefusalCode.PRESET_ITEM_UNDECLARED,
+                RefusalCode.SCOPE_MISSING
             };
         }
     }

@@ -1,11 +1,15 @@
 get:
   operationId: listActivations
+  security:
+  - charterToken:
+    - activation:read
   summary: List the activations the service holds.
   description: >-
-    Every stored activation this client may see, in activationId order, each with its revision and a self link to its
-    read (getActivation), so a client that does not know an activation's id can find it (#723). Today every client
-    sees every activation; once a token is entitled to a set of activation ids (ADR-0020 D12), the list, unreadable
-    included, holds only that set, so no id leaks. The list is unpaged, deliberately: a service holds the activations
+    Every stored activation, in activationId order, each with its revision and a self link to its
+    read (getActivation), so a client that does not know an activation's id can find it (#723). It needs a token that
+    holds activation:read, and a token that holds it reads every activation the service stores, so the list holds them
+    all, unreadable included (ADR-0087 decision 7): per-activation visibility is deferred (B2-1), and until it is
+    built no list is filtered by token. The list is unpaged, deliberately: a service holds the activations
     of the projects it serves, which are few. A service that holds none answers 200 with an empty list. A stored document that cannot be read is not an entry: its
     id is in unreadable, and its own read (getActivation) answers its fault. The list judges no pack and composes
     nothing, so a pack that cannot be read or packs that do not compose never refuse it. It reads only the stored
@@ -36,6 +40,9 @@ get:
       $ref: ../../_shared/responses/Problem.yaml
 post:
   operationId: createActivation
+  security:
+  - charterToken:
+    - activation:compose
   summary: Create an activation with an id the service mints.
   description: >-
     Stores the document under a ULID the service mints and answers 201 with the Activation, its Location and its ETag

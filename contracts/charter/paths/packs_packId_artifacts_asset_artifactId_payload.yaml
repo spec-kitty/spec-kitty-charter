@@ -1,5 +1,8 @@
 get:
   operationId: getPackAssetPayload
+  security:
+  - charterToken:
+    - offering:read
   summary: Read the payload of one asset of a Charter Pack, its bytes.
   description: >-
     The payload file the asset names (#105, ADR-0074 decisions 11 and 13), byte for byte: the bytes the pack holds at
