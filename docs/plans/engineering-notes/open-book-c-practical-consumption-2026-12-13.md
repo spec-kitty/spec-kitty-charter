@@ -136,7 +136,7 @@ read `jenny-reviewing` itself: the replacement is named, and the pin's owner dec
   candidate. That is the intended reading (a pin is not silently re-allocated), but an actor has to know it.
 - On main, the single-profile read (`/artifacts/agent_profile/java-jenny?env=language:python`) serves
   `applicability: null`, while the list marks it. #760 (the profile read takes `env`, and the profile's governance
-  entries are marked) is the change that closes this; see the note on #760 below.
+  entries are marked) closed this on main; see the note on #760 below.
 - A pin naming a profile that does not take the role is refused when the pack is stored (`role_pin_not_fitting`). The
   first draft of the fixture pinned `reviewer: human-in-charge`, whose role is operator with no alt-roles. The script
   does not reproduce this.
@@ -262,24 +262,25 @@ nothing adopted it.
 
 ## Note on #760
 
-PR #760 (open, held for landing) makes the single-profile read take `env` and marks the profile's governance entries.
-The script run against its head (`e9b643d0`) still passes every check, and the read shows the following:
+PR #760 makes the single-profile read take `env` and marks the profile's governance entries. It was open when this run
+was made; the script run against its head (`e9b643d0`) passed every check, and the read showed the following:
 
 - Scenario 2's gap closes: `/artifacts/agent_profile/java-jenny?env=language:python` serves `inapplicable`, deciding on
-  `foundation::language`.
+  `foundation::language` *(checked)*.
 - With `language: java` and `medium: human-facing-text` stated, `java-jenny` is `undetermined` (activity unstated,
   `replacementUndetermined: jenny-reviewing`) and lists `conditionallyOverriddenBy: jenny-reviewing`.
-- Her governance entry `DIRECTIVE_034` is marked `inapplicable`, so scenario 1's test-first limit reaches an actor who
-  loads the profile, not only one who reads the directive.
+- Where the activation adopts `DIRECTIVE_034`, her governance entry for it is marked `inapplicable` *(checked)*, so
+  scenario 1's test-first limit reaches an actor who loads the profile, not only one who reads the directive. An entry
+  out of force carries no mark.
 
-This is to be confirmed on main once #760 lands.
+#760 landed on main as `0bda577e`; the script checks both marks there.
 
 ## Summary
 
 | # | Representable | Operational | Useful without guessing |
 | --- | --- | --- | --- |
 | 1 | yes | yes | yes, from the body text; the two test-first tactics are marked since Open-Packs #400 |
-| 2 | yes | yes (selection, list); the single-profile read needs #760 | yes |
+| 2 | yes | yes (selection, list, and the single-profile read since #760) | yes |
 | 3 | yes, as prose | guidance served; no computed level, by design | yes, assembled from three items; the session-separation tension closed by Open-Packs #401 |
 | 4 | yes | yes | yes; `none_declared` untested on real content; shadowing unannounced |
 | 5 | only with `depends_on` | yes, with adoption explicit | yes when a dependency is acceptable; no pointer-only relation |

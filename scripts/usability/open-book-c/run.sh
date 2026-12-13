@@ -59,7 +59,7 @@ echo "== Open-Packs at $(git -C "$OPEN_PACKS" rev-parse --short HEAD 2>/dev/null
 TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
 printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" >"$WORK/curl.cfg"
 chmod 600 "$WORK/curl.cfg"
-CHARTER_WORKTREE_TOKEN=$TOKEN java -jar "$JAR" --configRootLocation="$WORK/config" --server.port=0 \
+CHARTER_TOKEN=$TOKEN java -jar "$JAR" --configRootLocation="$WORK/config" --server.port=0 \
     >"$WORK/service.log" 2>&1 &
 SERVER_PID=$!
 PORT=""
@@ -159,6 +159,14 @@ check "the effective list marks java-jenny inapplicable, deciding on language" \
           and .applicability.failed[0].facet == "foundation::language"' <<<"$L")"
 P=$(get "/activations/$A/artifacts/agent_profile/java-jenny?env=language:python")
 show "the profile read of java-jenny under python: applicability $(jq -c .applicability <<<"$P")"
+check "the profile read marks java-jenny inapplicable under python, deciding on language (#760)" \
+    "$(jq '.applicability.outcome == "inapplicable" and .applicability.failed[0].facet == "foundation::language"' <<<"$P")"
+# An entry out of force carries no mark, so this activation also adopts DIRECTIVE_034.
+G=$(activate '{"schemaVersion":2,"packs":[{"packId":"obc-pin"}],
+  "selected":{"agent_profile":["java-jenny","jenny-reviewing"],"directive":["DIRECTIVE_034"]}}')
+P=$(get "/activations/$G/artifacts/agent_profile/java-jenny?env=language:java&env=medium:human-facing-text")
+check "her governance entry DIRECTIVE_034 is marked inapplicable on prose (#760)" \
+    "$(jq '[.governance[]? | select(.artifactId == "DIRECTIVE_034") | .applicability.outcome] == ["inapplicable"]' <<<"$P")"
 
 echo
 echo "== 3. A contribution needs review: what Charter serves to weigh corroboration"
