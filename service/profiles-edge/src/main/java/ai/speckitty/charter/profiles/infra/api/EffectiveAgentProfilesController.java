@@ -8,7 +8,7 @@ import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.profiles.application.EffectiveProfiles;
 import ai.speckitty.charter.profiles.application.ProfileReadService;
 import ai.speckitty.charter.profiles.application.ProfileSelectionService;
-import java.util.ArrayList;
+import ai.speckitty.charter.web.WholeListValues;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -116,35 +116,14 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
     }
 
     /**
-     * Keeps each {@code env} entry whole (I-1 A2), as the activation reads do: the entry's grammar separates a facet's
-     * values with {@code ,}, and the default conversion of one query value to a list splits at every comma, so
-     * {@code env=language:java,python} would reach the contract's pattern as two entries and be refused 400. A list is
-     * converted from the values as the query repeats them, each kept as written; {@code env} is the only list parameter
-     * of these operations.
+     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} is the only list
+     * parameter of these operations.
      *
      * @param binder the binder of this controller's requests
      */
     @InitBinder
     void keepListValuesWhole(WebDataBinder binder) {
-        binder.registerCustomEditor(List.class, new WholeValues());
-    }
-
-    /** A list of the query's values for one parameter, each value as written. */
-    private static final class WholeValues extends java.beans.PropertyEditorSupport {
-
-        @Override
-        public void setAsText(String text) {
-            setValue(new ArrayList<>(List.of(text)));
-        }
-
-        @Override
-        public void setValue(@Nullable Object value) {
-            if (value instanceof String[] values) {
-                super.setValue(new ArrayList<>(List.of(values)));
-            } else {
-                super.setValue(value);
-            }
-        }
+        WholeListValues.register(binder);
     }
 
     private ResponseEntity<ProfileSelectionRead> answer(ProfileSelectionService.Outcome outcome) {

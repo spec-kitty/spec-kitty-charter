@@ -1,6 +1,7 @@
 package ai.speckitty.charter.profiles.domain.selection;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * What selection answers for a role (ADR-0069 decision 4, ADR-0078, I-1 §3.1): the picked profiles, an unsuitable pin,
@@ -63,7 +64,7 @@ public sealed interface SelectionAnswer
          *     inapplicable
          */
         public PinUnsuitable {
-            java.util.Objects.requireNonNull(pin, "pin");
+            Objects.requireNonNull(pin, "pin");
             considered = List.copyOf(considered);
             if (!considered.contains(pin)
                     || considered.stream().anyMatch(profile -> profile.outcome() != Considered.Outcome.INAPPLICABLE)) {
@@ -88,7 +89,7 @@ public sealed interface SelectionAnswer
          * @param considered every profile judged for the role
          */
         public NoMatch {
-            java.util.Objects.requireNonNull(reason, "reason");
+            Objects.requireNonNull(reason, "reason");
             considered = List.copyOf(considered);
         }
 
