@@ -510,4 +510,3 @@ at landing by another session.
 | D.1 option 3 | a term reference on a principle entry | One optional field |
 | D.2-4 (a) | D.2-4's wording, recorded as a mapping (in full in E5's input, annex B) | Only if D.2-4 (a) is chosen |
 | U1-R4 (b) | `tension` and `reconciles_tension` edges | Existing relations |
-

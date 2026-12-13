@@ -85,8 +85,8 @@ carry dated clarifications, marked with their date, that correct a reading of it
   the V-B and V-D rulings recorded; creeds and value assessments reassessed with Principle, Paradigm and K4's design
   transfer as invariants rather than representations; and the incremental interview recovered and run through the
   book project. Pending with the Architect: V-A, V-C (as invariants), I-A and P-1 to P-3.
-- [Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts, 2026-12-13](/plans/engineering-notes/open-book-d-discussion-package-2026-12-13/) —
-  one discussion package for the Architect and K4: replacement versus conditional specialisation and E8's R1 to R3,
+- [Open Book, work stream D: decisions on relationships, values, interview, principles and contracts, 2026-12-13](/plans/engineering-notes/open-book-d-discussion-package-2026-12-13/) —
+  one discussion package for the Architect and K4: replacement versus conditional specialization and E8's R1 to R3,
   V-A, V-C, I-A, P-1 to P-3, U-1's content referrals, Principle and Paradigm compared on real artifacts, and the
   collaboration contracts.
 - [Reviewable governance, version selection, and governance mechanisms: findings, 2026-12-12](/plans/engineering-notes/n1-n3-j4-findings-2026-12-12/) —
