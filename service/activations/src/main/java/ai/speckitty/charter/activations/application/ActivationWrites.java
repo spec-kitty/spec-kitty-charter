@@ -78,8 +78,11 @@ public class ActivationWrites {
     private static final String KIND_POINTER = "/kind";
     private static final String ARTIFACT_ID_POINTER = "/artifactId";
     private static final String WHOLE_REQUEST = "";
-    /** The scope of A2, composition and establishment, which undoing or undermining an established choice needs. */
-    private static final String COMPOSE_SCOPE = "activation:compose";
+    /**
+     * The scope of A2, composition and establishment, which undoing or undermining an established choice needs; the
+     * inbound adapter's {@code RequestWriteAuthority} reads it too.
+     */
+    public static final String COMPOSE_SCOPE = "activation:compose";
 
     private final ActivationRepository repository;
     private final AvailablePacks packs;
@@ -438,17 +441,18 @@ public class ActivationWrites {
     }
 
     /**
-     * The roles each agent profile in force under a request can take, primary and alt-roles, read from the write's
-     * session.
+     * The roles each agent profile in force under a request can take, primary and alt-roles, with its in-force
+     * ancestors, read from the write's session.
      */
-    private static Map<String, Set<String>> profileRoles(PacksSession session, MergedSnapshot.InForceQuery query) {
-        Map<String, Set<String>> roles = new TreeMap<>();
+    private static Map<String, EstablishedChoices.ProfileRoles> profileRoles(
+            PacksSession session, MergedSnapshot.InForceQuery query) {
+        Map<String, EstablishedChoices.ProfileRoles> roles = new TreeMap<>();
         for (ProfileCandidates.Candidate candidate :
                 session.profileCandidates(Optional.empty(), query).candidates()) {
             if (candidate.profile() instanceof RoleBearer bearer) {
                 Set<String> taken = new TreeSet<>(bearer.altRoles());
                 taken.add(bearer.role());
-                roles.put(candidate.id(), taken);
+                roles.put(candidate.id(), new EstablishedChoices.ProfileRoles(taken, candidate.ancestors()));
             }
         }
         return roles;

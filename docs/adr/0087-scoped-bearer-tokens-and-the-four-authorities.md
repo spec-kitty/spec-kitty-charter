@@ -230,7 +230,9 @@ activation has established. It may never undo or undermine it.
   - Clear an exclusion: a select clears its target's own, and `includeDeactivated` and a preset's `force` clear others.
   - Leave an artifact in force before it overridden after it, or out of force for any other reason. An override comes
     from an `overrides` edge of a selection, a preset member or what a cascade reaches, and a required artifact is
-    judged as any other.
+    judged as any other. An overrider with conditions (L22) is judged as one without: its target stays in force,
+    marked `conditionally_overridden`, but every reader whose environment meets the conditions has it replaced, so an
+    override under a condition is still an override, as a conflict under a condition is still a conflict.
   - Put an artifact in force in a tension with one in force before it that nothing in force reconciles (a conflict).
     A tension that states a condition (`when`) is judged as one that does not: a conflict under a condition is still
     a conflict, and the refusal only routes the write to a holder of `activation:compose`.
@@ -245,7 +247,10 @@ activation has established. It may never undo or undermine it.
     roles come from the profiles in force, which the kernel's `RoleBearer` describes, so no slice port is needed. The
     refusal names the role and the competitor, such as `agent_profile:reviewer-java would compete for the role
     reviewer, which agent_profile:reviewer-ann fills`. A profile for a role no established profile can take stays
-    allowed, and so does an addition that is not a profile.
+    allowed, and so does an addition that is not a profile. The same holds for an addition that changes the
+    in-force `specializes_from` ancestors of an established profile which shares a role with another established
+    one: depth ranks before `routing-priority`, so a deeper chain may hand it the role, and the refusal names the
+    profile it would take the role from.
     This conservative choice is deliberate and accepted by the Architect (2026-12-13): a modify-only write cannot
     add any profile able to take a role an established profile fills, even one that would never win it. The Architect
     may revisit it later.
@@ -302,10 +307,19 @@ activation has established. It may never undo or undermine it.
   pack is briefly registered without an artifact a composer selected, a modifier's write can therefore drop that
   selection for good, though it is stale only for the moment. This predates the compose guarantee, which treats the
   drop as reconciliation; making it composing is out of this amendment's scope.
-- **The effect check costs a second in-force resolution** of the document a modify-only write starts from, and a
-  tensions read when the write puts an artifact in force, and, when it puts an agent profile in force, one read of
-  the roles of the profiles in force per document. It runs only for a token without
+- **The effect check costs further in-force resolutions**: the session keeps one query's answer, and the check asks
+  the document the write starts from and the one it would store in turn, so a modify-only write resolves two to four
+  more times (four when it puts an agent profile in force, whose roles and ancestors are read per document), plus a
+  tensions read when it puts an artifact in force. Each is bounded by the closure. It runs only for a token without
   `activation:compose`.
+- **A modifier's write drops stale deny entries** (rule W11) as well as stale selections. When a re-registration
+  briefly removes an excluded artifact, a modifier's write can drop its exclusion for good, so the artifact, if it is
+  required or locked, comes back into force when the pack does. The drop is measured outside `cleared`, as
+  reconciliation; making it composing is out of this amendment's scope.
+- **A refusal names what is in force.** Its detail names established choices, their overriders, tensions and roles,
+  so a token with `activation:modify` and without `activation:read` learns from refused writes, which store nothing,
+  some of what a read would show it. A deployer who issues `activation:modify` without `activation:read` accepts
+  this.
 
 ## Alternatives considered
 

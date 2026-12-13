@@ -14,7 +14,9 @@ import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceQuery;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.ScopeMissingException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -112,6 +114,20 @@ class ActivationWritesComposeGuaranteeTest {
                     assertThat(missing.scopes()).isEqualTo("activation:compose");
                     assertThat(missing.reason()).contains("directive:T would be overridden by directive:E");
                 });
+        assertThat(repository.find(ID).orElseThrow()).isEqualTo(before);
+    }
+
+    @Test
+    void aModifiersWriteRefusedForItsContentIsRefusedForThatBeforeItsEffectIsJudged() {
+        // The 403 of the compose guarantee comes after the content's refusals: a write that would both undermine an
+        // established choice and fail to compose answers its content's refusal, whatever the token.
+        CharterRefusal slotMissing = new CharterRefusal(
+                RefusalCode.PROMPT_SLOT_MISSING,
+                "step_enhancement:x fills a slot the prompt in force does not declare");
+        packs.composes(query -> query.selected().contains(E) ? Optional.of(slotMissing) : Optional.empty());
+        StoredActivation before = stored(ActivationDocument.builder().selected(ArtifactKind.DIRECTIVE, List.of("T")));
+
+        assertThatThrownBy(() -> select(WriteAuthority.MODIFYING, "E", before)).isSameAs(slotMissing);
         assertThat(repository.find(ID).orElseThrow()).isEqualTo(before);
     }
 

@@ -16,7 +16,8 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   of the token reshape's decision pack (section 3.3); 10 (the container health check), 11 (the start-up refusals) and
   12 (the audit entry) are judged by the service's own tests, which configure what a contract scenario cannot.
 
-  The pack alpha holds DIRECTIVE_001 to DIRECTIVE_006: DIRECTIVE_003 overrides DIRECTIVE_001, DIRECTIVE_004 is in a
+  The pack alpha holds DIRECTIVE_001 to DIRECTIVE_007: DIRECTIVE_003 overrides DIRECTIVE_001, and so does DIRECTIVE_007,
+  which applies where the language is java (an overrider with conditions, L22); DIRECTIVE_004 is in a
   tension with DIRECTIVE_001 that nothing reconciles, DIRECTIVE_005 requires DIRECTIVE_002 and DIRECTIVE_006 requires
   DIRECTIVE_003. Its preset second names DIRECTIVE_002 and its preset overrider names DIRECTIVE_003. It holds three
   agent profiles that take the role reviewer: reviewer-ann at the default routing-priority, reviewer-max at 90,
@@ -25,7 +26,8 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   facets language, framework, build and platform); reviewer-not-go, which applies wherever the language is not go;
   reviewer-polyglot, which specializes reviewer-ann and applies where the language is both java and kotlin; and
   reviewer-wide, which specializes reviewer-ann with a condition on each of the four facets; and implementer-ida, who
-  takes the role implementer. The activation a-1 selects DIRECTIVE_001.
+  takes the role implementer, and mentor-gus, who takes the role implementer too and whom reviewer-ann specializes.
+  The activation a-1 selects DIRECTIVE_001.
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -91,6 +93,17 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       title: Sixth directive
       intent: Do the sixth thing, which needs the third
       enforcement: required
+      """
+    And the org pack "alpha" with the file "directives/DIRECTIVE_007.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: DIRECTIVE_007
+      title: Seventh directive
+      intent: Do the first thing the Java way
+      enforcement: required
+      applicability:
+        - facet: language
+          any_of: [java]
       """
     And the org pack "alpha" with the file "facets.yaml":
       """
@@ -231,6 +244,15 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       specialization:
         primary-focus: Implementation
       """
+    And the org pack "alpha" with the file "agent_profiles/mentor-gus.agent.yaml":
+      """
+      profile-id: mentor-gus
+      name: Gus
+      role: implementer
+      purpose: Implement, and mentor the reviewers who build on him.
+      specialization:
+        primary-focus: Mentoring
+      """
     And the org pack "alpha" with the file "presets/overrider.yaml":
       """
       schema_version: '1.0'
@@ -258,6 +280,12 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       - source: directive:DIRECTIVE_006
         target: directive:DIRECTIVE_003
         relation: requires
+      - source: directive:DIRECTIVE_007
+        target: directive:DIRECTIVE_001
+        relation: overrides
+      - source: agent_profile:reviewer-ann
+        target: agent_profile:mentor-gus
+        relation: specializes_from
       - source: agent_profile:reviewer-java
         target: agent_profile:reviewer-ann
         relation: specializes_from
@@ -592,6 +620,31 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       added directive:DIRECTIVE_003
       """
 
+  Scenario: A modifier's select of an overrider with conditions of an established choice is refused; a curator's applies
+    L22: DIRECTIVE_007 overrides DIRECTIVE_001 where the language is java, so DIRECTIVE_001 stays in force, marked
+    conditionally_overridden, and a reader that states java has it replaced. An override under a condition is still an
+    override of an established choice, so a modifier's select is refused; a curator's applies.
+    Given I use the token "modifier"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_007" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "directive:DIRECTIVE_001 would be overridden by directive:DIRECTIVE_007 wherever their conditions hold"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_007" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    When I GET "/activations/a-1/artifacts/directive/DIRECTIVE_001"
+    Then the field at "/state" is "active"
+    And the field at "/reason" is "conditionally_overridden"
+
   Scenario: A modifier's select that conflicts with an established choice is refused; a curator's is applied
     DIRECTIVE_004 is in a tension with DIRECTIVE_001 that nothing in force reconciles, so selecting it would set an
     unreconciled conflict against an established choice.
@@ -753,6 +806,37 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       """
       added agent_profile:reviewer-max
       """
+
+  Scenario: A modifier's select of an ancestor that deepens an established profile is refused; a curator's applies
+    reviewer-ann and reviewer-max both take reviewer, and reviewer-max fills it by routing-priority 90. mentor-gus takes
+    no established role, but reviewer-ann specializes him: in force, he makes her chain deeper, and depth ranks before
+    routing-priority, so she would take reviewer from reviewer-max. A modifier's select is refused; a curator's applies.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann", "reviewer-max"]}}
+      """
+    And I use the token "modifier"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection"
+    Then the response status is 200
+    And the field at "/candidates/0/id" is "reviewer-max"
+    When I PUT "/activations/a-x/selections/agent_profile/mentor-gus" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "agent_profile:reviewer-ann would compete for the role reviewer, which agent_profile:reviewer-max fills"
+    When I GET "/activations/a-x"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/mentor-gus" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    When I GET "/activations/a-x/roles/reviewer/profile-selection"
+    Then the field at "/candidates/0/id" is "reviewer-ann"
 
   Scenario: A modifier's select of a specialization that wins a role only where its conditions hold is refused
     reviewer-java specializes reviewer-ann and applies where the language is java: with nothing stated, reviewer-ann

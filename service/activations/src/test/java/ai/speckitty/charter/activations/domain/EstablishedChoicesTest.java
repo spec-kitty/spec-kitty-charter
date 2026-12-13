@@ -3,6 +3,7 @@ package ai.speckitty.charter.activations.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.activations.domain.EstablishedChoices.Effect;
+import ai.speckitty.charter.activations.domain.EstablishedChoices.ProfileRoles;
 import ai.speckitty.charter.activations.domain.EstablishedChoices.Undermining;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -35,13 +37,18 @@ class EstablishedChoicesTest {
     private static final ArtifactRef BOB = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "bob");
     private static final ArtifactRef CARA = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "cara");
     private static final ArtifactRef DAN = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "dan");
+    private static final ArtifactRef GAIL = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "gail");
 
     /** The roles each stand-in profile can take: dan takes tester, and reviewer as an alt-role. */
     private static final Map<String, Set<String>> ROLES = Map.of(
             "alice", Set.of("reviewer"),
             "bob", Set.of("reviewer"),
             "cara", Set.of("implementer"),
-            "dan", Set.of("tester", "reviewer"));
+            "dan", Set.of("tester", "reviewer"),
+            "gail", Set.of("architect"));
+
+    /** The specializes_from ancestors of the stand-in profiles: bob specializes gail. */
+    private static final Map<String, Set<String>> ANCESTORS = Map.of("bob", Set.of("gail"));
 
     /** E overrides T: when both are selected, T is out of force, overridden by E. */
     private static final Map<ArtifactRef, ArtifactRef> OVERRIDES = Map.of(T, E);
@@ -60,7 +67,7 @@ class EstablishedChoicesTest {
 
     private static InForceAnswer resolve(InForceQuery query) {
         Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>();
-        for (ArtifactRef ref : List.of(ALICE, BOB, CARA, DAN, E, R, T, U)) {
+        for (ArtifactRef ref : List.of(ALICE, BOB, CARA, DAN, GAIL, E, R, T, U)) {
             states.put(ref, stateOf(ref, query));
         }
         return new InForceAnswer(states, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
@@ -95,12 +102,18 @@ class EstablishedChoicesTest {
                 new TensionSnapshot(NodeRef.of(T), NodeRef.of(U), Optional.empty(), Optional.empty(), reconcilers));
     }
 
-    /** The roles of the stand-in profiles a query puts in force. */
-    private static Map<String, Set<String>> roles(InForceQuery query) {
-        Map<String, Set<String>> roles = new TreeMap<>();
+    /** The roles of the stand-in profiles a query puts in force, each with its ancestors in force. */
+    private static Map<String, ProfileRoles> roles(InForceQuery query) {
+        Map<String, ProfileRoles> roles = new TreeMap<>();
+        Set<String> inForce = new TreeSet<>();
         query.selected().stream()
                 .filter(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)
-                .forEach(ref -> roles.put(ref.id(), ROLES.get(ref.id())));
+                .forEach(ref -> inForce.add(ref.id()));
+        inForce.forEach(id -> {
+            Set<String> ancestors = new TreeSet<>(ANCESTORS.getOrDefault(id, Set.of()));
+            ancestors.retainAll(inForce);
+            roles.put(id, new ProfileRoles(ROLES.get(id), ancestors));
+        });
         return roles;
     }
 
@@ -215,35 +228,55 @@ class EstablishedChoicesTest {
     }
 
     @Test
-    void anOverriderWithConditionsHidesNothingSoItUnderminesNothing() {
-        // L22: an overrider that writes conditions marks its target, which stays in force.
+    void anOverriderWithConditionsUnderminesItsTarget() {
+        // L22: the target stays in force, marked, but every reader meeting the conditions has it replaced.
         ActivationDocument before = document(List.of("T"), List.of());
         ActivationDocument after = before.withSelected(ArtifactKind.DIRECTIVE, "E");
-        ArtifactState marked = new ArtifactState(
-                T,
-                EffectiveSet.State.ACTIVE,
-                EffectiveSet.Reason.CONDITIONALLY_OVERRIDDEN,
-                false,
-                List.of(),
-                List.of(E),
-                Optional.empty());
-        InForceAnswer afterAnswer = new InForceAnswer(
-                Map.of(T, marked, E, state(E, EffectiveSet.State.ACTIVE, EffectiveSet.Reason.SELECTED, List.of())),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.of(),
-                Map.of());
 
         List<Undermining> found = EstablishedChoices.undermined(
                 before,
                 ActivationChange.of(before, after, SkippedReport.empty()),
-                query -> query.selected().contains(E) ? afterAnswer : resolve(query),
+                query -> query.selected().contains(E) ? conditionallyOverridden(List.of(E)) : resolve(query),
+                query -> List.of(),
+                query -> Map.of());
+
+        assertThat(found).containsExactly(new Undermining(T, Effect.CONDITIONALLY_OVERRIDDEN, List.of(E)));
+        assertThat(found.getFirst().describe())
+                .isEqualTo("directive:T would be overridden by directive:E wherever their conditions hold");
+    }
+
+    @Test
+    void aConditionalOverriderTheTargetAlreadyHadUnderminesNothing() {
+        ActivationDocument before = document(List.of("T", "E"), List.of());
+        ActivationDocument after = before.withSelected(ArtifactKind.DIRECTIVE, "U");
+
+        List<Undermining> found = EstablishedChoices.undermined(
+                before,
+                ActivationChange.of(before, after, SkippedReport.empty()),
+                query -> conditionallyOverridden(List.of(E)),
                 query -> List.of(),
                 query -> Map.of());
 
         assertThat(found).isEmpty();
+    }
+
+    // T in force, marked conditionally overridden by the given overriders, which are in force with U.
+    private static InForceAnswer conditionallyOverridden(List<ArtifactRef> overriders) {
+        Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>();
+        states.put(
+                T,
+                new ArtifactState(
+                        T,
+                        EffectiveSet.State.ACTIVE,
+                        EffectiveSet.Reason.CONDITIONALLY_OVERRIDDEN,
+                        false,
+                        List.of(),
+                        overriders,
+                        Optional.empty()));
+        for (ArtifactRef ref : List.of(E, U)) {
+            states.put(ref, state(ref, EffectiveSet.State.ACTIVE, EffectiveSet.Reason.SELECTED, List.of()));
+        }
+        return new InForceAnswer(states, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
     }
 
     @Test
@@ -325,6 +358,24 @@ class EstablishedChoicesTest {
         assertThat(undermined(withAlice(), after))
                 .containsExactly(
                         new Undermining(ALICE, Effect.ROLE_CONTESTED, List.of(BOB, DAN), Optional.of("reviewer")));
+    }
+
+    @Test
+    void anAncestorThatDeepensAnEstablishedProfileContestsTheRoleItShares() {
+        // gail takes no established role, but bob specializes her: his depth, which ranks before
+        // routing-priority, grows, so he may take reviewer from alice.
+        ActivationDocument both = withAlice().withSelected(ArtifactKind.AGENT_PROFILE, "bob");
+
+        assertThat(undermined(both, both.withSelected(ArtifactKind.AGENT_PROFILE, "gail")))
+                .containsExactly(new Undermining(ALICE, Effect.ROLE_CONTESTED, List.of(BOB), Optional.of("reviewer")));
+    }
+
+    @Test
+    void anAncestorOfAProfileThatSharesNoRoleUnderminesNothing() {
+        ActivationDocument bob = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "bob");
+
+        assertThat(undermined(bob, bob.withSelected(ArtifactKind.AGENT_PROFILE, "gail")))
+                .isEmpty();
     }
 
     @Test

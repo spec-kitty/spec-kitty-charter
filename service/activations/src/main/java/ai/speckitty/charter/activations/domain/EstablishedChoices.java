@@ -27,7 +27,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A write undermines one when, judged by its effect and not by its operation's name, it removes a selection or adds
  * an exclusion ({@link Effect#REMOVED}), clears an exclusion ({@link Effect#EXCLUSION_CLEARED}), leaves an artifact in
- * force before it overridden after it ({@link Effect#OVERRIDDEN}) or out of force for any other reason
+ * force before it overridden after it ({@link Effect#OVERRIDDEN}), gives it an overrider with conditions it did not
+ * have ({@link Effect#CONDITIONALLY_OVERRIDDEN}), leaves it out of force for any other reason
  * ({@link Effect#OUT_OF_FORCE}), puts an artifact in force in a tension that nothing in force reconciles with an
  * artifact in force before it ({@link Effect#CONFLICT}, whatever condition the tension states: a conflict under a
  * condition is still a conflict, and the refusal only routes the write to a composer), or puts an agent profile in
@@ -38,15 +39,19 @@ import org.jspecify.annotations.Nullable;
  * <p>The version of an artifact in force cannot change within a write: a write never changes {@code packs} other than
  * by dropping a pin no pack holds, the in-force resolution does not consult pins, and the write reads one snapshot of
  * the closure (rule W9). So another artifact takes an established choice's place only through an {@code overrides}
- * edge ({@link Effect#OVERRIDDEN}) or a role's selection ({@link Effect#ROLE_CONTESTED}). An overrider that writes
- * conditions hides nothing (L22): its target stays in force, marked {@code conditionally_overridden}, so it undermines
- * nothing by that edge.
+ * edge ({@link Effect#OVERRIDDEN}, {@link Effect#CONDITIONALLY_OVERRIDDEN}) or a role's selection
+ * ({@link Effect#ROLE_CONTESTED}). An overrider that writes conditions keeps its target in force, marked
+ * {@code conditionally_overridden} (L22), but every reader whose environment meets the conditions has the target
+ * replaced: as a conflict under a condition is still a conflict, an override under a condition is still an override.
  *
  * <p>A role is judged by its structure, not by a selection: which profile a selection read picks depends on the
  * environment the reader states, and any new competitor for a role an established profile can take wins it in some
- * environment (by applicability, tier, depth, {@code routing-priority} or a tie). So the rule is sound for every
- * reader's environment, costs one pass over the roles of the profiles in force, and is conservative: a profile for a
- * role no established profile can take stays allowed.
+ * environment (by applicability, tier, depth, {@code routing-priority} or a tie). The same holds when the write changes
+ * the in-force {@code specializes_from} ancestors of an established profile that shares a role with another established
+ * one: its depth, which ranks before {@code routing-priority}, may change which of the two fills the role. So the rule is
+ * sound for every reader's environment, costs one pass over the roles of the profiles in force, and is conservative: a
+ * profile for a role no established profile can take, and an ancestor of a profile that shares no role with another
+ * established one, stay allowed.
  */
 public final class EstablishedChoices {
 
@@ -60,6 +65,11 @@ public final class EstablishedChoices {
         EXCLUSION_CLEARED,
         /** The artifact is in force before the write, and an artifact in force after it overrides it. */
         OVERRIDDEN,
+        /**
+         * The artifact is in force before the write and stays in force after it, and an artifact in force after it that
+         * did not before overrides it under conditions (L22): every reader whose environment meets them has it replaced.
+         */
+        CONDITIONALLY_OVERRIDDEN,
         /** The artifact is in force before the write, and out of force after it for a reason other than an override. */
         OUT_OF_FORCE,
         /**
@@ -69,7 +79,8 @@ public final class EstablishedChoices {
         CONFLICT,
         /**
          * The agent profile is in force before the write and can take a role, and the write puts in force another agent
-         * profile that can take it too: a competitor that some reader's environment would let fill the role.
+         * profile that can take it too, or changes the in-force ancestors of an established one that can: a competitor
+         * that some reader's environment would let fill the role.
          */
         ROLE_CONTESTED
     }
@@ -123,6 +134,8 @@ public final class EstablishedChoices {
                 case REMOVED -> urn + " would be removed";
                 case EXCLUSION_CLEARED -> "the exclusion of " + urn + " would be cleared";
                 case OVERRIDDEN -> urn + " would be overridden by " + others;
+                case CONDITIONALLY_OVERRIDDEN ->
+                    urn + " would be overridden by " + others + " wherever their conditions hold";
                 case OUT_OF_FORCE -> urn + " would leave force";
                 case CONFLICT -> urn + " would be in an unreconciled tension with " + others;
                 case ROLE_CONTESTED ->
@@ -150,13 +163,35 @@ public final class EstablishedChoices {
     public interface RoleFacts {
 
         /**
-         * The roles each agent profile in force under a request can take, its primary role and its alt-roles.
+         * The roles each agent profile in force under a request can take, its primary role and its alt-roles, with its
+         * in-force {@code specializes_from} ancestors.
          *
          * @param query what the document selects, denies and filters
-         * @return the roles, by profile id
+         * @return the roles and ancestors, by profile id
          * @throws ai.speckitty.charter.kernel.domain.CharterRefusal when the closure cannot be resolved
          */
-        Map<String, Set<String>> roles(InForceQuery query);
+        Map<String, ProfileRoles> roles(InForceQuery query);
+    }
+
+    /**
+     * The roles an agent profile in force can take and its in-force {@code specializes_from} ancestors, which set its
+     * depth.
+     *
+     * @param roles its primary role and its alt-roles
+     * @param ancestors the ids of its in-force ancestors
+     */
+    public record ProfileRoles(Set<String> roles, Set<String> ancestors) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param roles the roles
+         * @param ancestors the ancestors
+         */
+        public ProfileRoles {
+            roles = Set.copyOf(Objects.requireNonNull(roles, "roles"));
+            ancestors = Set.copyOf(Objects.requireNonNull(ancestors, "ancestors"));
+        }
     }
 
     /**
@@ -184,12 +219,19 @@ public final class EstablishedChoices {
         change.cleared()
                 .forEach(ref -> found.putIfAbsent(ref, new Undermining(ref, Effect.EXCLUSION_CLEARED, List.of())));
         InForceQuery afterQuery = EffectiveSet.queryOf(change.after());
-        Set<ArtifactRef> established = active(inForce.inForce(EffectiveSet.queryOf(before)));
+        InForceAnswer beforeAnswer = inForce.inForce(EffectiveSet.queryOf(before));
+        Set<ArtifactRef> established = active(beforeAnswer);
         InForceAnswer after = inForce.inForce(afterQuery);
         for (ArtifactRef ref : established) {
             ArtifactState state = after.states().get(ref);
             if (state == null || state.state() != EffectiveSet.State.ACTIVE) {
                 found.putIfAbsent(ref, leftForce(ref, state));
+            } else {
+                List<ArtifactRef> newOverriders =
+                        newConditionalOverriders(beforeAnswer.states().get(ref), state);
+                if (!newOverriders.isEmpty()) {
+                    found.putIfAbsent(ref, new Undermining(ref, Effect.CONDITIONALLY_OVERRIDDEN, newOverriders));
+                }
             }
         }
         Set<ArtifactRef> arrived = active(after);
@@ -211,29 +253,51 @@ public final class EstablishedChoices {
     private static Map<ArtifactRef, Undermining> contests(
             Set<ArtifactRef> established,
             Set<ArtifactRef> arrived,
-            Map<String, Set<String>> rolesBefore,
-            Map<String, Set<String>> rolesAfter) {
+            Map<String, ProfileRoles> rolesBefore,
+            Map<String, ProfileRoles> rolesAfter) {
         Map<String, Set<String>> takenBy = new TreeMap<>();
         established.stream()
                 .filter(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)
-                .forEach(ref -> rolesBefore
-                        .getOrDefault(ref.id(), Set.of())
+                .forEach(ref -> rolesOf(rolesBefore, ref.id())
                         .forEach(role -> takenBy.computeIfAbsent(role, _ -> new TreeSet<>())
                                 .add(ref.id())));
+        Map<ArtifactRef, Undermining> found = new TreeMap<>();
         Map<String, Set<ArtifactRef>> competitors = new TreeMap<>();
         arrived.stream()
                 .filter(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)
-                .forEach(ref -> rolesAfter.getOrDefault(ref.id(), Set.of()).stream()
+                .forEach(ref -> rolesOf(rolesAfter, ref.id()).stream()
                         .filter(takenBy::containsKey)
                         .forEach(role -> competitors
                                 .computeIfAbsent(role, _ -> new TreeSet<>())
                                 .add(ref)));
-        Map<ArtifactRef, Undermining> found = new TreeMap<>();
-        competitors.forEach((role, by) -> takenBy.getOrDefault(role, Set.of())
+        // An established profile whose in-force ancestors change ranks anew against the other established profiles
+        // that share a role with it: its depth ranks before routing-priority.
+        takenBy.forEach((role, ids) -> ids.stream()
+                .filter(id -> !ancestorsOf(rolesBefore, id).equals(ancestorsOf(rolesAfter, id)))
+                .forEach(id ->
+                        competitors.computeIfAbsent(role, _ -> new TreeSet<>()).add(profile(id))));
+        competitors.forEach((role, by) -> takenBy.getOrDefault(role, Set.of()).stream()
+                .filter(id -> !(by.size() == 1 && by.contains(profile(id))))
                 .forEach(id -> found.putIfAbsent(
                         profile(id),
-                        new Undermining(profile(id), Effect.ROLE_CONTESTED, List.copyOf(by), Optional.of(role)))));
+                        new Undermining(
+                                profile(id),
+                                Effect.ROLE_CONTESTED,
+                                by.stream()
+                                        .filter(other -> !other.equals(profile(id)))
+                                        .toList(),
+                                Optional.of(role)))));
         return found;
+    }
+
+    private static Set<String> rolesOf(Map<String, ProfileRoles> roles, String id) {
+        ProfileRoles held = roles.get(id);
+        return held == null ? Set.of() : held.roles();
+    }
+
+    private static Set<String> ancestorsOf(Map<String, ProfileRoles> roles, String id) {
+        ProfileRoles held = roles.get(id);
+        return held == null ? Set.of() : held.ancestors();
     }
 
     private static ArtifactRef profile(String id) {
@@ -251,6 +315,17 @@ public final class EstablishedChoices {
         return "This write needs activation:compose, which the token does not hold: only activation:compose may undo or"
                 + " undermine a choice the activation has established, and this write would: "
                 + undermined.stream().map(Undermining::describe).collect(Collectors.joining("; ")) + ".";
+    }
+
+    // The overriders with conditions an established artifact has after the write and did not have before it (L22).
+    private static List<ArtifactRef> newConditionalOverriders(@Nullable ArtifactState before, ArtifactState after) {
+        if (after.reason() != EffectiveSet.Reason.CONDITIONALLY_OVERRIDDEN) {
+            return List.of();
+        }
+        Set<ArtifactRef> had = before != null && before.reason() == EffectiveSet.Reason.CONDITIONALLY_OVERRIDDEN
+                ? Set.copyOf(before.overriddenBy())
+                : Set.of();
+        return after.overriddenBy().stream().filter(ref -> !had.contains(ref)).toList();
     }
 
     private static Undermining leftForce(ArtifactRef ref, @Nullable ArtifactState state) {
