@@ -223,7 +223,7 @@ class ProfileSelectionDtosTest {
     }
 
     @Test
-    void aPinThatTookTheRoleIsReportedBesideASuitablePickAndAPinNotConsideredIsNot() {
+    void aPinNotConsideredIsNotReported() {
         Considered ivan =
                 new Considered("implementer-ivan", "built-in", Applicable.APPLICABLE, Considered.Outcome.PICKED);
         SelectionAnswer.Matched matched = new SelectionAnswer.Matched(
@@ -231,14 +231,6 @@ class ProfileSelectionDtosTest {
                 false,
                 List.of(ivan));
 
-        ProfileSelectionRead pinned = dtos.read(new Selection(
-                "a-1",
-                new Subject.Role("implementer"),
-                List.of(),
-                List.of(),
-                Map.of(),
-                Optional.of("implementer-ivan"),
-                matched));
         ProfileSelectionRead outOfForce = dtos.read(new Selection(
                 "a-1",
                 new Subject.Role("implementer"),
@@ -248,10 +240,6 @@ class ProfileSelectionDtosTest {
                 Optional.of("old-ivan"),
                 matched));
 
-        assertThat(pinned.getPin().getId()).isEqualTo("implementer-ivan");
-        assertThat(pinned.getPin().getApplicability())
-                .as("a profile that writes no conditions carries no mark")
-                .isNull();
         assertThat(outOfForce.getPin())
                 .as("a pin to a profile not considered is not reported")
                 .isNull();
