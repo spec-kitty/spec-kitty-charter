@@ -239,8 +239,8 @@ presets, assets and skills of a pack (`listPackPresets`, `getPackPreset`, `listP
 `getPackAssetPayload`, `listPackSkills`, `getPackSkill`) and under an activation (`listEffectiveAssets`,
 `getEffectiveAsset`, `getEffectiveAssetPayload`, `listEffectiveSkills`, `getEffectiveSkill`), and
 `listEffectiveArtifactReferences`; and the nine glossary reads of [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106): the three of a pack, their three twins
-under an activation and the three vocabulary reads. `getActivation` and `listActivationPacks` send none: the document
-read depends only on the stored document (ADR-0059 D5), and the closure read reports a change through its `ETag`.
+under an activation and the three vocabulary reads. `listActivations`, `getActivation` and `listActivationPacks` send none: the list and the
+document read depend only on the stored documents (ADR-0059 D5), and the closure read reports a change through its `ETag`.
 No refusal, write, root, contract-document or kind-taxonomy answer carries it.
 
 **The offering in this version.** `GET /offering` is the pack list only, the smallest Gate-A set (operator ruling
@@ -415,6 +415,7 @@ sequences, is in [Offering and activation](/architecture/offering-and-activation
 | `GET` | `/offering/kinds` | `getKindTaxonomy`: the kind taxonomy, every kind and every relation with the kinds it may connect. **Built** (slice F, 2026-11-13) | [#112](https://github.com/spec-kitty/spec-kitty-charter/issues/112) |
 | `GET` | `/offering/mission-types…` | Mission types and the action index | [#99](https://github.com/spec-kitty/spec-kitty-charter/issues/99) |
 | `GET` | `/offering/mission-types/{missionType}/actions/{action}/context` | Today's action-context read, **moved here before 1.0.0** | [#95](https://github.com/spec-kitty/spec-kitty-charter/issues/95) |
+| `GET` | `/activations` | `listActivations`: the stored activations in id order, each with its revision, `self` and `collection`, and the ids of any that cannot be read. **Built** | [#723](https://github.com/spec-kitty/spec-kitty-charter/issues/723) |
 | `POST` | `/activations` | `createActivation`: create an activation; the service mints the id. **Built** | [#125](https://github.com/spec-kitty/spec-kitty-charter/issues/125) |
 | `PUT`, `GET`, `DELETE` | `/activations/{activationId}` | `replaceActivation`, `getActivation`, `deleteActivation`: register or replace, read, remove an activation. **Built** | [#125](https://github.com/spec-kitty/spec-kitty-charter/issues/125) |
 | `GET` | `/activations/{activationId}/packs` | `listActivationPacks`: the `depends_on` and `parent_pack` closure rooted at the document's packs. **Built** | [#360](https://github.com/spec-kitty/spec-kitty-charter/issues/360) |
@@ -434,7 +435,8 @@ every activation operation is declared in full under the tag `Activation`, but `
 under the tag `EffectiveAgentProfiles` so that the profiles slice implements it in a controller of its own (#407), as are the two selection reads of slice G (`selectAgentProfile`, `selectAgentProfileForStep`), and
 the reads of slice A2, under the tags `EffectiveAssets`, `EffectiveSkills` and `EffectiveReferences`, and the glossary
 reads of #106, under the tags `EffectiveGlossaries` and `Vocabulary`. The
-register (`createActivation`, `replaceActivation`, `getActivation`, `deleteActivation`), the closure read
+register (`createActivation`, `replaceActivation`, `getActivation`, `deleteActivation`, and the list
+`listActivations`, #723), the closure read
 (`listActivationPacks`, #360) and the five per-artifact and preset writes (#291) are built, and so are the four
 effective reads and the two reads of one artifact (`getEffectiveArtifact` and `getEffectiveAgentProfile`, #407): no operation of the set keeps
 `x-reserved` or answers `501` any more (ADR-0020 D8; the interceptor stays, with a planted-contract control, for a later
