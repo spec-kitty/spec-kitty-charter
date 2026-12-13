@@ -230,7 +230,10 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         for (JacksonException.Reference reference : path) {
             String name = reference.getPropertyName();
             pointer.append('/')
-                    .append(name == null ? String.valueOf(reference.getIndex()) : BodyViolations.escaped(name));
+                    .append(
+                            name == null
+                                    ? String.valueOf(reference.getIndex())
+                                    : BodyViolations.escaped(BodyViolations.capped(name)));
         }
         return pointer.toString();
     }

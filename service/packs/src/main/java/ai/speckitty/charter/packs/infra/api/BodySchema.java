@@ -94,7 +94,7 @@ final class BodySchema {
         }
         List<RefusalViolation> violations = new ArrayList<>();
         for (Map.Entry<String, JsonNode> member : tree.properties()) {
-            String pointer = "/" + BodyViolations.escaped(member.getKey());
+            String pointer = "/" + BodyViolations.escaped(BodyViolations.capped(member.getKey()));
             Method getter = members.get(member.getKey());
             if (getter == null) {
                 violations.add(BodyViolations.unknownMember(pointer));

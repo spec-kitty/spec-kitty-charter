@@ -305,12 +305,13 @@ class PackSourceRegistrationTest {
     /** Every breach of the body is named in one answer: in document order, then each required member left out. */
     @Test
     void everyBreachOfTheBodyIsNamedAtItsPointerInOneAnswer() throws Exception {
-        sendJudged("{\"kind\":\"svn\",\"url\":null,\"sha256\":\"ABC\",\"branch\":\"main\",\"path\":7}")
+        sendJudged("{\"kind\":\"svn\",\"url\":null,\"sha256\":\"ABC\",\"branch\":\"main\",\"path\":7,\""
+                        + "k".repeat(100) + "\":1}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("The request body breaks its schema in 6 place(s)."))
+                .andExpect(jsonPath("$.detail").value("The request body breaks its schema in 7 place(s)."))
                 .andExpect(jsonPath("$.violations[*].pointer")
                         .value(org.hamcrest.Matchers.contains(
-                                "/kind", "/url", "/sha256", "/branch", "/path", "/packId")))
+                                "/kind", "/url", "/sha256", "/branch", "/path", "/" + "k".repeat(64), "/packId")))
                 .andExpect(jsonPath("$.violations[*].code")
                         .value(org.hamcrest.Matchers.contains(
                                 "not_one_of",
@@ -318,13 +319,17 @@ class PackSourceRegistrationTest {
                                 "pattern_mismatch",
                                 "unknown_member",
                                 "unreadable_body",
+                                "unknown_member",
                                 "missing_member")))
                 .andExpect(
                         jsonPath("$.violations[0].detail")
                                 .value(
                                         "The value at '/kind' is \"svn\", which is not one of https_archive, git or filesystem."))
                 .andExpect(jsonPath("$.violations[2].detail")
-                        .value("The value at '/sha256' does not match the pattern ^[0-9a-f]{64}$."));
+                        .value("The value at '/sha256' does not match the pattern ^[0-9a-f]{64}$."))
+                .andExpect(jsonPath("$.violations[5].pointer").value("/" + "k".repeat(64)))
+                .andExpect(jsonPath("$.violations[5].detail")
+                        .value("The body has a member '/" + "k".repeat(63) + "…' its schema does not declare."));
     }
 
     @ParameterizedTest

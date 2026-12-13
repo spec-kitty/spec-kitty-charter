@@ -27,6 +27,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class BodyViolations {
 
+    private static final int MAX_NAME_CODE_POINTS = 64;
+
     private static final java.util.regex.Pattern INDEX = java.util.regex.Pattern.compile("\\[(\\d+)]");
 
     private BodyViolations() {}
@@ -185,6 +187,19 @@ public final class BodyViolations {
             pointer.append('/').append(escaped(segment));
         }
         return pointer.toString();
+    }
+
+    /**
+     * A member name cut after 64 code points, as the detail cuts the pointer it quotes, so a request cannot make the
+     * pointer longer than the detail.
+     *
+     * @param member the member name
+     * @return the name, or its first 64 code points
+     */
+    public static String capped(String member) {
+        return member.codePointCount(0, member.length()) <= MAX_NAME_CODE_POINTS
+                ? member
+                : member.substring(0, member.offsetByCodePoints(0, MAX_NAME_CODE_POINTS));
     }
 
     /**
