@@ -97,6 +97,8 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Then the response status is 422
     And the problem code is "validation_failed"
     And the field at "/violations/0/code" is "environment_facet_unknown"
+
+  Scenario: A malformed environment statement is a 400
     When I GET "/activations/a-1/artifacts?env=Language:Java"
     Then the response status is 400
     And the problem has no code
