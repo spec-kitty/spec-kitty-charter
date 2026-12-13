@@ -1,4 +1,4 @@
-# LABELLED COPY of packs/foundation/directives/034-test-first-development.directive.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/directives/034-test-first-development.directive.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
 # The one change: its bare facet medium is qualified as book-facets::medium, the copy's own facet pack.
 id: DIRECTIVE_034

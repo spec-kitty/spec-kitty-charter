@@ -1,4 +1,4 @@
-# LABELLED COPY of packs/foundation/tactics/avoid-gold-plating.tactic.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/tactics/avoid-gold-plating.tactic.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
 # Verbatim: it states no condition, so no facet needs qualifying.
 id: avoid-gold-plating
@@ -33,6 +33,8 @@ steps:
   - 'A proposed retry abstraction: 12 failures in the last 30 deployments, impact measured, simpler options tried -- proceed, and record the decision per DIRECTIVE_003.'
 failure_modes:
 - Complexity creep — each small addition looks reasonable in isolation, but the cumulative effect degrades simplicity and the system becomes harder to understand and maintain.
+notes: |
+  Provenance: imported into Spec Kitty core from the Penguin Pragmatic Patterns article "Avoid Gold Plating". The import ledger, spec-kitty/spec-kitty@623057f97 src/doctrine/_reference/penguin-pragmatic-patterns/candidates/avoid-gold-plating.import.yaml, records only a local path (content/practices/avoid_gold_plating.md) and the adaptation intent at import as "Translate the practice's solution steps and self-assessment questions into a concise tactic that agents apply whenever a proposed design introduces abstractions or generalisations not demanded by current requirements." The public repository sddevelopment-be/penguin-pragmatic-patterns holds an article at that path on its default branch, develop, at commit fbffe04ace4a6acb9187f2c4949711cd8fdefcd4 (2026-02-08), which predates the import, so whether that is the imported revision is not established. The article is published at https://patterns.sddevelopment.be/practices/avoid_gold_plating/.
 considerations:
   enabling_forces:
   - text: 'Clear immediate requirements: the problem is well-defined and unlikely to change drastically in the short term'
@@ -110,5 +112,5 @@ considerations:
     basis: source-stated
     ref: penguin-pragmatic-patterns@fbffe04 content/practices/avoid_gold_plating.md#Criticism
   - text: Typically applied when designing, implementing or reviewing a design or an implementation, design review included, because that is where proposed abstractions surface. These are typical applications, not a boundary on when the challenge applies.
-    basis: current
+    basis: derived
     ref: purpose

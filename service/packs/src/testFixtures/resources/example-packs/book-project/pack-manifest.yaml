@@ -1,5 +1,5 @@
 schema_version: '1.0'
-manifest_hash: 69d829189d7166603f88637639e7d2fb3e3bf12005c2f5f86d8d934ab375eb34
+manifest_hash: 58003dfd9f911bddcbd157c3b49a0d51d3c2a0f0f2a0cc8166eeb2826bc28675
 constituents:
 - kind: agent_profile
   id: cobol-colette
@@ -12,15 +12,19 @@ constituents:
 - kind: directive
   id: DIRECTIVE_034
   path: directives/034-test-first-development.directive.yaml
-  content_hash: 2ce96355b02934cd1a37d4fbc09904dc011aaf6e086088b602d9d43863e910f8
+  content_hash: 0577cf32795c4b5bbb1cecf5fc1a1af0e2c95fef16ecbffc342a1cc1728b64b7
 - kind: directive
   id: DIRECTIVE_047
   path: directives/047-audience-oriented-writing.directive.yaml
-  content_hash: a8647cf65c07c99152fb50659b02735bfc679a46bea287fa3be5d6b0cb35a046
+  content_hash: 4e58d1f17d1ef946e1c0b43563bec83f23e72b863e5c5057447f07835dfcc6f1
 - kind: directive
   id: DIRECTIVE_050
   path: directives/050-credential-handling-discipline.directive.yaml
-  content_hash: f32d2d8aa9d382d16ab332ada23480b3c752dbbaf964e186bec71f4b7d2f49fc
+  content_hash: f35c84f2e3c506812effd26ba9e84514ec4bc599df9c90ed2caf9ae75670c68a
+- kind: directive
+  id: BOOK_FIXTURE_NO_ALLOWANCE
+  path: directives/book-fixture-no-allowance.directive.yaml
+  content_hash: c9f3b3460cee7dcb6d407705a80d08e559d1439c0ed8454a478040c02839a8d4
 - kind: directive
   id: BOOK_LISTINGS
   path: directives/book-listings.directive.yaml
@@ -32,7 +36,7 @@ constituents:
 - kind: tactic
   id: avoid-gold-plating
   path: tactics/avoid-gold-plating.tactic.yaml
-  content_hash: ef7f6c54c8df6fa05dd3b42338988a9996491cff6ae937e1eb10108838ea87ef
+  content_hash: fd023b54746748839c0a91b5aaeb3699065a252cd6bf53386e5a418fffcbd1e9
 - kind: tactic
   id: cobol-characterisation
   path: tactics/cobol-characterisation.tactic.yaml
@@ -40,8 +44,8 @@ constituents:
 - kind: tactic
   id: easy-to-change
   path: tactics/easy-to-change.tactic.yaml
-  content_hash: f8178ee6ab0f95d816062f71294efa57ab6100b813fd63d9c922ecf6b17bbb06
+  content_hash: 57d01b184b16cf671dd4459d09141cad6cff5b736494830aa822337a44c04529
 - kind: tactic
   id: safe-to-fail-experiment
   path: tactics/safe-to-fail-experiment.tactic.yaml
-  content_hash: 457f10e371fe99a6a14848ac3460dd0929fba6944b050307a7c6ae1e7c1fe3e8
+  content_hash: c644e7ef9117a142c52a1544f7c1f57e0a231e5284f049e6bae040de17755096

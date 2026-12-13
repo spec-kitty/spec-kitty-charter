@@ -7,7 +7,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
 ```text
 == start the service (service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar)
 == adopt the guidance once (packs: book-project)
-   activation 01M9QFV54N80TCG5BWKWC0BQNK, revision sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470
+   activation 01M9QY7A56819AMYJ3X5MZ6BVQ, revision sha256:93f9eb2a0fb5d8858aa7a33f9b690a242bcc0bbe8f10457b2c3c51fab8fc9481
    established: book-facets::language = cobol, java
    established: book-facets::medium = human-facing-text, source-code
 
@@ -19,6 +19,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    inapplicable  directive:BOOK_LISTINGS  (book-facets::activity is analysis (request))
    inapplicable  directive:DIRECTIVE_047  (book-facets::medium is source-code (request))
    inapplicable  styleguide:java-migration-style  (book-facets::language is cobol (request))
+   unconditioned directive:BOOK_FIXTURE_NO_ALLOWANCE
    unconditioned directive:DIRECTIVE_050
    unconditioned tactic:avoid-gold-plating
    unconditioned tactic:easy-to-change
@@ -33,6 +34,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    inapplicable  directive:BOOK_LISTINGS  (book-facets::activity is implementation (request))
    inapplicable  directive:DIRECTIVE_047  (book-facets::medium is source-code (request))
    inapplicable  tactic:cobol-characterisation  (book-facets::language is java (request))
+   unconditioned directive:BOOK_FIXTURE_NO_ALLOWANCE
    unconditioned directive:DIRECTIVE_050
    unconditioned tactic:avoid-gold-plating
    unconditioned tactic:easy-to-change
@@ -47,6 +49,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    applies       styleguide:java-migration-style
    applies       tactic:cobol-characterisation
    inapplicable  directive:BOOK_LISTINGS  (book-facets::activity is review (request))
+   unconditioned directive:BOOK_FIXTURE_NO_ALLOWANCE
    unconditioned directive:DIRECTIVE_050
    unconditioned tactic:avoid-gold-plating
    unconditioned tactic:easy-to-change
@@ -63,6 +66,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    inapplicable  directive:DIRECTIVE_034  (book-facets::medium is human-facing-text (request))
    inapplicable  styleguide:java-migration-style  (book-facets::medium is human-facing-text (request))
    inapplicable  tactic:cobol-characterisation  (book-facets::medium is human-facing-text (request))
+   unconditioned directive:BOOK_FIXTURE_NO_ALLOWANCE
    unconditioned directive:DIRECTIVE_050
    unconditioned tactic:avoid-gold-plating
    unconditioned tactic:easy-to-change
@@ -91,6 +95,7 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    inapplicable  directive:DIRECTIVE_034  (book-facets::medium is human-facing-text (request))
    inapplicable  styleguide:java-migration-style  (book-facets::medium is human-facing-text (request))
    inapplicable  tactic:cobol-characterisation  (book-facets::medium is human-facing-text (request))
+   unconditioned directive:BOOK_FIXTURE_NO_ALLOWANCE
    unconditioned directive:DIRECTIVE_050
    unconditioned tactic:avoid-gold-plating
    unconditioned tactic:easy-to-change
@@ -100,9 +105,12 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    state active, applicability inapplicable
    enforcement required, as authored, from the pack-scoped read
 
-== the discretion DIRECTIVE_050 leaves (env=activity:drafting)
+== allowances none declared (BOOK_FIXTURE_NO_ALLOWANCE, a charter test fixture, env=activity:drafting)
    applicability unconditioned; allowances none_declared
-   note: The author's integrity rule names one practice it excludes: "Never write a working credential into a durable artifact (file, commit, log) even temporarily 'to debug and remove later.'"
+   note: A charter test fixture: its author declares that this directive grants no allowance. That says nothing of what a governing authority may authorize.
+
+== allowances unspecified (DIRECTIVE_050 as Open-Packs publishes it, env=activity:drafting)
+   applicability unconditioned; allowances unspecified
 
 == alternatives are served too (safe-to-fail-experiment)
    applicability unconditioned
@@ -110,12 +118,13 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
 
 == checks
    ok   the in-force set is identical across the five reads
-   ok   the activation's revision is unchanged (sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470)
+   ok   the activation's revision is unchanged (sha256:93f9eb2a0fb5d8858aa7a33f9b690a242bcc0bbe8f10457b2c3c51fab8fc9481)
    ok   DIRECTIVE_047 follows the medium: inapplicable to the code work, applicable to the review and the chapter
    ok   drafting: DIRECTIVE_047 serves forces, disadvantages, mitigations and qualifications
    ok   review: easy-to-change, which states no condition, serves its contraindication ci-legacy
    ok   drafting the chapter's text: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)
-   ok   DIRECTIVE_050 shows allowances none declared, with no allowance and no prohibition member
+   ok   the fixture shows allowances none declared, with no allowance and no prohibition member
+   ok   DIRECTIVE_050 leaves its allowances unspecified, with no allowance, note or reference
    ok   drafting: BOOK_LISTINGS applies and shows its two specified allowances
    ok   safe-to-fail-experiment serves an alternative, and states no condition: its typical activity is a qualification
    ok   analysis in COBOL: the COBOL tactic applies, the Java styleguide does not
@@ -123,5 +132,5 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    ok   drafting the chapter's text: the code guidance (COBOL tactic, Java styleguide) is inapplicable
    ok   analysis in COBOL proposes cobol-colette; java-jules considered, inapplicable
    ok   implementation in Java proposes java-jules; cobol-colette considered, inapplicable
-summary: 14/14 checks hold; in-force items: 11
+summary: 15/15 checks hold; in-force items: 12
 ```

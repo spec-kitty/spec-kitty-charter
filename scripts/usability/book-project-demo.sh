@@ -89,7 +89,7 @@ holds() { [[ $1 == "$2" ]] && echo true || echo false; }
 
 ACTIVATION='{"schemaVersion":2,"packs":[{"packId":"book-project"}],
   "selected":{
-    "directive":["BOOK_LISTINGS","DIRECTIVE_034","DIRECTIVE_047","DIRECTIVE_050"],
+    "directive":["BOOK_FIXTURE_NO_ALLOWANCE","BOOK_LISTINGS","DIRECTIVE_034","DIRECTIVE_047","DIRECTIVE_050"],
     "tactic":["avoid-gold-plating","cobol-characterisation","easy-to-change","safe-to-fail-experiment"],
     "styleguide":["java-migration-style"],
     "agent_profile":["cobol-colette","java-jules"]},
@@ -182,13 +182,20 @@ jq -r '"   enforcement \(.directive.enforcement), as authored, from the pack-sco
 D034_MARK="$(jq -r '[.state, .applicability.outcome] | join(" ")' <<<"$D034") $(jq -r .directive.enforcement <<<"$D034_BODY")"
 
 echo
-echo "== the discretion DIRECTIVE_050 leaves (env=activity:drafting)"
+echo "== allowances none declared (BOOK_FIXTURE_NO_ALLOWANCE, a charter test fixture, env=activity:drafting)"
+DNONE=$(get "/activations/$AID/artifacts/directive/BOOK_FIXTURE_NO_ALLOWANCE?include=considerations&env=activity:drafting")
+jq -r '"   applicability \(.applicability.outcome // "unconditioned"); allowances \(.explicitAllowances.state)"' <<<"$DNONE"
+jq -r '"   note: \(.explicitAllowances.note)"' <<<"$DNONE"
+NONE_DECLARED=$(jq -r '.explicitAllowances.state' <<<"$DNONE")
+NOT_A_BAN=$(jq -r '(.explicitAllowances.allowances | length) == 0
+    and ([.explicitAllowances | keys[]] - ["allowances", "note", "ref", "state"] | length) == 0' <<<"$DNONE")
+
+echo
+echo "== allowances unspecified (DIRECTIVE_050 as Open-Packs publishes it, env=activity:drafting)"
 D050=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_050?include=considerations&env=activity:drafting")
 jq -r '"   applicability \(.applicability.outcome // "unconditioned"); allowances \(.explicitAllowances.state)"' <<<"$D050"
-jq -r '"   note: \(.explicitAllowances.note)"' <<<"$D050"
-NONE_DECLARED=$(jq -r '.explicitAllowances.state' <<<"$D050")
-NOT_A_BAN=$(jq -r '(.explicitAllowances.allowances | length) == 0
-    and ([.explicitAllowances | keys[]] - ["allowances", "note", "ref", "state"] | length) == 0' <<<"$D050")
+UNSPECIFIED=$(jq -r '[.explicitAllowances.state, (.explicitAllowances.allowances | length | tostring),
+    ((.explicitAllowances.note == null and .explicitAllowances.ref == null) | tostring)] | join(" ")' <<<"$D050")
 
 echo
 echo "== alternatives are served too (safe-to-fail-experiment)"
@@ -212,8 +219,10 @@ check "review: easy-to-change, which states no condition, serves its contraindic
     "$([[ $O3_ETC == none && $CI_LEGACY == 1 ]] && echo true || echo false)"
 check "drafting the chapter's text: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)" \
     "$(holds "$D034_MARK" "active inapplicable required")"
-check "DIRECTIVE_050 shows allowances none declared, with no allowance and no prohibition member" \
+check "the fixture shows allowances none declared, with no allowance and no prohibition member" \
     "$([[ $NONE_DECLARED == none_declared && $NOT_A_BAN == true ]] && echo true || echo false)"
+check "DIRECTIVE_050 leaves its allowances unspecified, with no allowance, note or reference" \
+    "$(holds "$UNSPECIFIED" "unspecified 0 true")"
 check "drafting: BOOK_LISTINGS applies and shows its two specified allowances" \
     "$(holds "$SPECIFIED" "applicable specified 2")"
 check "safe-to-fail-experiment serves an alternative, and states no condition: its typical activity is a qualification" \

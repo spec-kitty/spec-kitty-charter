@@ -73,10 +73,13 @@ information and legitimate discretion, not about storage and retrieval.
    the chapter's text, with the deciding fact: the medium is human-facing text. It stays in force:
    inapplicable is not exempt. `BOOK_LISTINGS`, a charter-authored directive for the chapter's code
    listings, applies now too and shows the two allowances its author specifies.
-6. Throughout, `DIRECTIVE_050`, Credential Handling Discipline, is in force and unconditioned. Its
-   allowances read "none declared", with the author's note that this says nothing of what a governing
-   authority may authorize.
-7. Across all five reads the same eleven items are in force, with the same states and reasons, and
+6. Throughout, the three states of a directive's allowances are served apart. `BOOK_LISTINGS`
+   specifies two. `DIRECTIVE_050`, Credential Handling Discipline, as Open-Packs publishes it, says
+   nothing of allowances: they read "unspecified", which is neither a grant nor a declaration that none
+   exists. `BOOK_FIXTURE_NO_ALLOWANCE`, a charter test fixture that is not Open-Packs content, declares
+   that it grants none: its allowances read "none declared", with its note that this says nothing of
+   what a governing authority may authorize.
+7. Across all five reads the same twelve items are in force, with the same states and reasons, and
    the activation's revision does not change.
 
 ## Diagram
@@ -87,7 +90,7 @@ sequenceDiagram
     participant S as Charter service
     Note over S: one activation over book-facets and book-project, establishing<br/>medium [human-facing-text, source-code], language [cobol, java]
     A->>S: effective list, env=activity:analysis&env=language:cobol&env=medium:source-code
-    S-->>A: 11 in force, COBOL tactic applies, Java styleguide inapplicable (language is cobol)
+    S-->>A: 12 in force, COBOL tactic applies, Java styleguide inapplicable (language is cobol)
     A->>S: profile selection for implementer, same env
     S-->>A: cobol-colette, java-jules considered, inapplicable
     A->>S: effective list, env=activity:review
@@ -120,9 +123,9 @@ prose in Open-Packs artifacts and in the practice sources they quote.
   (L22), is not in the example yet. It joins once conditional overrides land.
 - The specification sketches two facet packs (activity and medium; language). The example has one,
   `book-facets`, because the Open-Packs file it copies declares all three facets.
-- The copies in `book-project` follow Open-Packs pull request #394 at `95ea90c`, after the Architect's
-  ruling on conditions: a condition marks an actual boundary, and typical activities are
-  qualifications. They are not kept in sync.
+- The copies in `book-project` follow Open-Packs main at `7bb23fb`, where pull request #394 merged
+  with the Architect's ruling on conditions: a condition marks an actual boundary, and typical
+  activities are qualifications. They are not kept in sync.
 
 ## Scenarios
 

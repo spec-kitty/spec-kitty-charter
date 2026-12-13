@@ -15,8 +15,7 @@ The facet pack of the book-project example (I-1 specification §5): it declares 
 
 | Source | Commit |
 | --- | --- |
-| spec-kitty-open-packs pull request #394, head | `95ea90cf` |
-| The Architect's ruling on conditions, the commit the head carries | `a0b47b0c` |
+| spec-kitty-open-packs main, where pull request #394 merged | `7bb23fb5` |
 
 The copy is verbatim apart from its header. It is not authoritative and is not kept in sync: the Open-Packs file is.
 Example packs cannot depend on Open-Packs (ADR-0070), so the example carries a copy under a pack name of its own, so

@@ -1,4 +1,4 @@
-# LABELLED COPY of packs/foundation/tactics/easy-to-change.tactic.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/tactics/easy-to-change.tactic.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
 # Verbatim: it states no condition, so no facet needs qualifying.
 id: easy-to-change
@@ -28,6 +28,8 @@ steps:
   examples:
   - Extract payment-provider integration behind a port/adapter interface to isolate future provider changes.
   - Add an architecture test that fails if the domain layer imports infrastructure packages.
+notes: |
+  Provenance: imported into Spec Kitty core from the Penguin Pragmatic Patterns article "Easy to Change". The import ledger, spec-kitty/spec-kitty@623057f97 src/doctrine/_reference/penguin-pragmatic-patterns/candidates/easy-to-change.import.yaml, records only a local path (content/practices/easy_to_change.md) and the adaptation intent at import as "Extract the solution steps (surface volatility, prefer composition, automate safety nets, continuously refactor, document decisions) into a design-review tactic focused on evaluating change-cost proportionality." The public repository sddevelopment-be/penguin-pragmatic-patterns holds an article at that path on its default branch, develop, at commit fbffe04ace4a6acb9187f2c4949711cd8fdefcd4 (2026-02-08), which predates the import, so whether that is the imported revision is not established.
 considerations:
   enabling_forces:
   - text: A culture that budgets for refactoring and treats it as feature work
@@ -90,5 +92,5 @@ considerations:
     basis: source-stated
     ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Criticism
   - text: 'Typically applied wherever a design is made, revised or assessed: design, design review, implementation (where design decisions are made or revised), review, and the analysis of an existing design. These are typical applications, not a boundary.'
-    basis: current
+    basis: derived
     ref: purpose

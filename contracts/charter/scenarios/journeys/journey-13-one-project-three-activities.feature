@@ -28,7 +28,7 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
       """
       {"schemaVersion": 2, "packs": [{"packId": "book-project"}],
        "selected": {
-         "directive": ["BOOK_LISTINGS", "DIRECTIVE_034", "DIRECTIVE_047", "DIRECTIVE_050"],
+         "directive": ["BOOK_FIXTURE_NO_ALLOWANCE", "BOOK_LISTINGS", "DIRECTIVE_034", "DIRECTIVE_047", "DIRECTIVE_050"],
          "tactic": ["avoid-gold-plating", "cobol-characterisation", "easy-to-change", "safe-to-fail-experiment"],
          "styleguide": ["java-migration-style"],
          "agent_profile": ["cobol-colette", "java-jules"]},
@@ -44,7 +44,7 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
     # 1. The COBOL specialist analyses.
     When I GET "/activations/book/artifacts?env=activity:analysis&env=language:cobol&env=medium:source-code&pageSize=200"
     Then the response status is 200
-    And the field at "/items" holds exactly 11 items
+    And the field at "/items" holds exactly 12 items
     And I remember the fields "kind,artifactId,state,reason" of the elements of "items"
     And the field "artifactId" of the elements of "inapplicable" is, in order:
       """
@@ -151,12 +151,24 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
     And the field at "/considerations/alternatives" holds exactly 1 item
 
   Scenario: A directive that declares no allowance says so, and says nothing of what may be authorised
-    When I GET "/activations/book/artifacts/directive/DIRECTIVE_050?env=activity:drafting&include=considerations"
+    BOOK_FIXTURE_NO_ALLOWANCE is a charter test fixture, not Open-Packs content: its author declares that it grants no
+    allowance, with a note.
+    When I GET "/activations/book/artifacts/directive/BOOK_FIXTURE_NO_ALLOWANCE?env=activity:drafting&include=considerations"
     Then the response status is 200
     And the field at "/applicability" is absent
     And the field at "/explicitAllowances/state" is "none_declared"
     And the field at "/explicitAllowances/allowances" holds exactly 0 items
-    And the field at "/explicitAllowances/ref" is "integrity_rules[1]"
+    And the field at "/explicitAllowances/note" starts with "A charter test fixture"
+
+  Scenario: A directive whose author says nothing of allowances leaves them unspecified
+    DIRECTIVE_050, as Open-Packs publishes it, writes no explicit_allowances: its allowances are unspecified (D10), which
+    is neither a grant nor a declaration that none exists.
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_050?env=activity:drafting&include=considerations"
+    Then the response status is 200
+    And the field at "/applicability" is absent
+    And the field at "/explicitAllowances/state" is "unspecified"
+    And the field at "/explicitAllowances/allowances" holds exactly 0 items
+    And the field at "/explicitAllowances/note" is null
 
   Scenario: A directive whose author specifies allowances shows them while it applies
     When I GET "/activations/book/artifacts/directive/BOOK_LISTINGS?env=activity:drafting&include=considerations"

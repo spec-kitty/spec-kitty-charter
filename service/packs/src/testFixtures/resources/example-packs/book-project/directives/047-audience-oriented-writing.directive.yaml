@@ -1,4 +1,4 @@
-# LABELLED COPY of packs/writing/directives/047-audience-oriented-writing.directive.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/writing/directives/047-audience-oriented-writing.directive.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
 # The one change: its facet foundation::medium is qualified as book-facets::medium.
 id: DIRECTIVE_047

@@ -1,10 +1,10 @@
-# LABELLED COPY of packs/foundation/facets.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/facets.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs file is. Example packs cannot depend on Open-Packs (ADR-0070).
 schema_version: '1.0'
 facets:
 - id: activity
   title: Kind of activity
-  description: The kind of work being done at the moment guidance is asked for.
+  description: The kind of work being done at the moment guidance is asked for. One value per request, because a request asks about one activity; a session that implements and then reviews states each activity in the read it makes for it.
   use: applicability
   cardinality: one
   values:
@@ -31,7 +31,8 @@ facets:
   cardinality: many
   values:
   - id: human-facing-text
-    title: Text written for human readers
+    title: Content for human readers
+    description: Text, diagrams, slides and other content meant for a human reader rather than for a machine.
   - id: source-code
     title: Source code
   - id: machine-output
