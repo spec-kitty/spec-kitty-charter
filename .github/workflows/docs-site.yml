@@ -110,7 +110,7 @@ jobs:
       !cancelled() && !contains(needs.*.result, 'failure')
       && (needs.service.result == 'success' || needs.javadoc.result == 'success')
     runs-on: ubuntu-24.04
-    # Diagrams render at build time (DocKitty 0.7.0): Mermaid through Chromium, PlantUML through the
+    # Diagrams render at build time (since DocKitty 0.7.0): Mermaid through Chromium, PlantUML through the
     # self-hosted service below. The Playwright image carries Chromium and its OS libraries, so there is
     # no `playwright install` step. Pinned by the multi-arch index digest, resolved on 2026-11-02 with
     #   docker buildx imagetools inspect mcr.microsoft.com/playwright:v1.62.1-noble
@@ -242,6 +242,10 @@ jobs:
           missing=$(grep -LE '<figure class="dk-diagram"[^>]*><svg' "${pages[@]}" || true)
           test -z "$missing" || { echo "::error::schema pages without a rendered diagram: $missing"; exit 1; }
           echo "${#pages[@]} schema pages, each with a rendered diagram"
+      - name: Check that every diagram on the site was drawn
+        # DocKitty's own gate (since 0.7.1): fails on a diagram shipped as a code block, a client-side
+        # <pre class="mermaid">, a PlantUML error, a figure with no <svg> or a plantuml.com URL, on any page.
+        run: npx --no-install dockitty-assert-diagrams dist
       - name: Check the published OpenAPI contract is the bundled one
         # DocKitty's own .sha256 covers its published copy, so it always verifies. The real check is that the
         # published file is the bundle the build produced: same SHA-256 as the bundler's.
