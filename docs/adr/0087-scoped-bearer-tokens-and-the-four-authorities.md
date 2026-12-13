@@ -1,6 +1,6 @@
 ---
 title: "ADR-0087: Scoped bearer tokens: four authorities over the service, one scope per operation"
-description: "Accepted, 2026-12-12. A plain bearer scheme with five role-name scopes keeps publication, establishment, modification and consultation apart; per-activation visibility is deferred."
+description: "Accepted 2026-12-12, amended 2026-12-13. Five role-name bearer scopes keep four authorities apart; modification never undoes an established choice."
 doc_status: active
 updated: 2026-12-13T00:00:00Z
 decision_status: Accepted
@@ -28,6 +28,8 @@ audience:
   - profile: core-maintainer
     guidance_text: Read this for what core's seam must change when it integrates (the scheme name, the env var and the scopes it asks a deployer for).
 ---
+
+<!-- cspell:ignore behavioural -->
 
 # ADR-0087: Scoped bearer tokens: four authorities over the service, one scope per operation
 
@@ -81,8 +83,8 @@ The decision pack (section 2) separates four authorities over the service:
 | # | Authority | What it does |
 | --- | --- | --- |
 | A1 | Publication | Put pack content into the offering, change it, or remove it |
-| A2 | Composition and establishment | Choose the packs an activation is built on, which fixes the governance in force; create or remove that activation |
-| A3 | Modification | Within an established closure, change what is selected or excluded |
+| A2 | Composition and establishment | Choose the packs an activation is built on, which fixes the governance in force; create or remove that activation; undo or undermine a choice it has established (amended 2026-12-13) |
+| A3 | Modification | Within an established closure, add to what is selected, leaving every established choice in force (amended 2026-12-13) |
 | A4 | Consultation | Read the service, the offering, pack content and the governance in force |
 
 A holder meant only to toggle selections (A3) must not be able to re-point an activation to other packs (A2), and a
@@ -95,14 +97,15 @@ record is their home.
    consultation, as defined above. Publication authority is separate from composing governance and from modifying an
    activation. **Modify must not circumvent establishment**: an A3 write never changes which packs an activation is
    built on, so it never changes its closure. Selection, exclusion and preset writes are consequential: they need a
-   write scope, never a read scope.
+   write scope, never a read scope. Nor does an A3 write undo or undermine a choice the activation has established,
+   directly or through its effect (the amendment of 2026-12-13, B2-3's compose guarantee).
 2. **A plain `http` bearer scheme with role-name scopes** (B2-2). The scheme is `charterToken` (`type: http`,
    `scheme: bearer`); no name says "worktree". Every operation declares exactly one security requirement on it, with
    no scope or with exactly one role name. OpenAPI 3.1 allows role names on a scheme that is not OAuth. The service
    decides which scopes a token holds from its configuration; no client asks for them. Rejected: D12's `oauth2` with
    `openIdConnect`, which commits to an issuer before ADR-0034 decision 5 is ruled, and needs an issuer or an exemption
    in the local profile.
-3. **Five scopes and the matrix** (B2-3). Over the 79 operations of the contract:
+3. **Five scopes and the matrix** (B2-3, as amended on 2026-12-13). Over the 79 operations of the contract:
 
    | Scope | Authority | Operations | Count |
    | --- | --- | --- | --- |
@@ -110,8 +113,8 @@ record is their home.
    | `offering:read` | A4 | `getOffering`, `getKindTaxonomy` and every `GET` under `/packs/{packId}` | 23 |
    | `offering:publish` | A1 | `registerPackFromSource`, `registerPackFromArchive` (a `dryRun` included), `getPackRegistration`, `deletePack`, the eight per-artifact writes, `deletePackArtifact`, `putPackRelationship`, `deletePackRelationship` | 15 |
    | `activation:read` | A4 | `getActivation` and every `GET` under `/activations/{activationId}` | 30 |
-   | `activation:compose` | A2 | `createActivation`, `replaceActivation`, `deleteActivation` | 3 |
-   | `activation:modify` | A3 | `selectActivationArtifact`, `unselectActivationArtifact`, `deactivateActivationArtifact`, `reactivateActivationArtifact`, `applyActivationPreset` | 5 |
+   | `activation:compose` | A2 | `createActivation`, `replaceActivation`, `deleteActivation`, `unselectActivationArtifact`, `deactivateActivationArtifact`, `reactivateActivationArtifact` | 6 |
+   | `activation:modify` | A3 | `selectActivationArtifact`, `applyActivationPreset` | 2 |
 
    - `replaceActivation` takes `activation:compose` always: it is a full-document `PUT` whose body carries `packs`,
      so it cannot be split by operation. A client limited to A3 uses the sub-resource writes.
@@ -120,7 +123,11 @@ record is their home.
      `422 activation_invalid`). Like every write other than a create, it also drops a version pin no pack holds any
      more into `droppedPins` (ADR-0085 decision 2, ADR-0059 B1): that reconciles the stored document with a closure
      the pin already no longer constrained, and adds no pack. A replacing preset (`replace: true`) also needs
-     `activation:compose`; see the amendment of 2026-12-13.
+     `activation:compose`, and a select or an additive preset whose effect would undermine an established choice is
+     refused naming it; see the amendment of 2026-12-13.
+   - `unselectActivationArtifact`, `deactivateActivationArtifact` and `reactivateActivationArtifact` take
+     `activation:compose` always: each undoes a choice the activation has established (the amendment of 2026-12-13).
+     A client limited to A3 selects and applies presets.
    - A dry run and `getPackRegistration` take `offering:publish`: a dry run spools and judges an untrusted upload
      with the resources of a registration, and only the writer that started a registration needs to poll it.
    - The three operations that say what the service is stay behind a valid token; none becomes anonymous.
@@ -176,31 +183,63 @@ record is their home.
    every operation gets a requirement, and a refusal code is added. 0.2.0 has no final release, and a release
    candidate is never a baseline (ADR-0022 R1).
 
-## Amendment 2026-12-13: a replacing preset also needs `activation:compose`
+## Amendment 2026-12-13: modification adds; undoing an established choice needs `activation:compose`
 
-Decision 3 above says a preset only expands into `selected` and drops stale pins. Journey J3 showed that a preset
-also removed selections: each `selected.<kind>` it listed became exactly its members, and the answer did not say which
-ids it removed. The dispatcher ruled (B2-3, modification cannot circumvent establishment or
-replacement):
+Decision 3 above said a preset only expands into `selected` and drops stale pins. Journey J3 showed that a preset also
+removed selections: each `selected.<kind>` it listed became exactly its members, and the answer did not say which ids it
+removed. B2-3 says modification must not circumvent establishment or replacement. The dispatcher ruled the preset half
+first. The piecemeal route that ruling left open, a modifier unselecting or excluding composed selections one write at
+a time, was referred to the Architect, who approved the stronger guarantee on 2026-12-13, verbatim:
 
-- A preset is **additive** by default: its members join each kind it lists and every selection is kept. It adds
-  selections, which is modification, so it stays under `activation:modify`.
-- A **replacing** preset (`PresetApplication.replace: true`) makes each kind it lists exactly its members in one
-  write. Replacing a kind's selections in one write is a composing act, the authority of `replaceActivation`, so it
-  needs `activation:compose` as well.
-- **The gap this leaves open.** B2-3 says modification must not circumvent establishment or replacement, and the
-  piecemeal route is such a circumvention: today a modifier can still remove composed selections one at a time with
-  `unselectActivationArtifact` or `deactivateActivationArtifact` under `activation:modify`. Each of those writes
-  reports what it removed (`change: removed`, below), so the removal is never silent, but it is not refused. Whether
-  those writes also need `activation:compose` is referred to the Architect; this amendment does not gate them. A token without
-  it is refused `403 scope_missing` with the guard's body and `WWW-Authenticate: Bearer error="insufficient_scope",
-  scope="activation:compose"`.
-- The scope depends on the body, so the guard, which judges the method and the path, cannot judge it. The service
-  judges it once the body is read, before anything is looked up or written, and answers it as the guard does. The
-  operation's security requirement stays `activation:modify`; its description states the second scope. The matrix of
-  decision 3 is unchanged.
-- Each entry of an `ActivationChange.applied` now says whether the write `added` or `removed` it, so a removal is
-  never silent.
+> Approved: implement the stronger B2-3 guarantee. Unselecting, excluding and replacing established selections require
+> compose authority. Modify authority must not provide an alternative route to circumvent that restriction. One
+> qualification: consider effective consequences, not merely operation names. Additive selections, additive presets
+> and pin changes must not indirectly undermine established choices through overrides, conflicts or revision
+> substitution. Preserve legitimate additive modification without granting implicit replacement authority. Choose a
+> proportionate enforcement mechanism; routine implementation decisions remain delegated. Include representative
+> behavioural verification of direct and indirect circumvention.
+
+**The compose guarantee.** A token that holds `activation:modify` and not `activation:compose` may add to what an
+activation has established. It may never undo or undermine it.
+
+- **Established choices.** They are judged on the document a write starts from: the stored one less its stale ids and
+  unheld pins (rule W11). They are every selection and every exclusion (deny entry) it holds, and every artifact its
+  in-force resolution puts in force (selected, required or locked).
+- **The direct routes are composing, and declare it.** `unselectActivationArtifact` and `deactivateActivationArtifact`
+  undo a selection. `reactivateActivationArtifact` undoes an exclusion, which is a composed choice like a selection.
+  Each declares `activation:compose` as its one requirement, so the guard refuses a modifier `403 scope_missing` from
+  the method and the path, before the `428`, the `404` and the `412`. The matrix of decision 3 is amended: six
+  operations under `activation:compose`, two under `activation:modify`. A composer could already write any selection
+  with `replaceActivation`, so it gains no power from them.
+- **A replacing preset** (`PresetApplication.replace: true`) makes each kind it lists exactly its members, which is
+  composing, so it also needs `activation:compose`. The scope depends on the body: the service judges it once the body
+  is read and before anything is looked up, and answers it as the guard does. The operation's requirement stays
+  `activation:modify`; its description states the second scope.
+- **The indirect routes are judged by their effect.** A preset is additive by default: its members join each kind it
+  lists. A select and an additive preset stay under `activation:modify`. Once the change is computed and the document
+  rules and the slot check have passed, the shared write flow (`ActivationWrites`) compares the document with the one
+  the write starts from, over the in-force resolution the service already computes (`EstablishedChoices`). For a token
+  without `activation:compose` the write is refused `403 scope_missing` naming that scope, with `WWW-Authenticate:
+  Bearer error="insufficient_scope", scope="activation:compose"` and a detail naming each choice, when it would do any
+  of the following. Nothing is stored.
+  - Remove a selection, or add an exclusion.
+  - Clear an exclusion: a select clears its target's own, and `includeDeactivated` and a preset's `force` clear others.
+  - Leave an artifact in force before it overridden after it, or out of force for any other reason. An override comes
+    from an `overrides` edge: a selection or a preset member that substitutes another revision for an established
+    choice.
+  - Put an artifact in force in a tension with one in force before it that nothing in force reconciles (a conflict).
+
+  A write that only adds, leaving every established choice in force as it was, stays allowed; so does a no-op, which
+  stores nothing. A token that holds `activation:compose` is not judged so. Only these two operations are judged: the
+  other activation writes require `activation:compose` already.
+- **Pins.** A write never changes `packs` other than by dropping a pin no pack holds (decision 3, B1). The in-force
+  resolution does not consult pins (ADR-0085 decision 2), and a write reads one snapshot of the closure (rule W9). So
+  no version in force changes within a write: the drop is reconciliation and stays allowed under `activation:modify`.
+  A revision can be substituted for an established choice only through an `overrides` edge, which the effect check
+  refuses. If pins become honoured, the drop of a pin that still constrains the closure is a substitution and needs
+  `activation:compose` (Risks, "A dropped version pin").
+- Each entry of an `ActivationChange.applied` says whether the write `added` or `removed` it, so a removal is never
+  silent.
 
 ## Consequences
 
@@ -217,7 +256,9 @@ replacement):
 
 - Every client that names the scheme `charterWorktreeToken`, or sets `CHARTER_WORKTREE_TOKEN`, changes. Open-packs CI
   changes its env var at its next charter pin bump; core is unaffected now (`launchable=False`).
-- A client limited to A3 cannot use the full-document `PUT`; it uses the five sub-resource writes.
+- A client limited to A3 cannot use the full-document `PUT`, and cannot unselect, exclude or re-activate: it selects and
+  applies presets, and a write whose effect would undermine an established choice is refused (the amendment of
+  2026-12-13). A client that curates an activation holds both `activation:compose` and `activation:modify`.
 - Scopes on an `http` scheme may be ignored by some generators and linters; the `@contract` scenarios
   (`scopes.feature`, `every-operation.feature`) and `OperationScopesContractTest` carry the enforcement.
 
@@ -234,7 +275,10 @@ replacement):
   recomposes it. The last is the identifier-collision decision B3-4, not this record.
 - **A dropped version pin.** Decision 3 counts the drop of an unheld pin on an A3 write as reconciliation. If pins
   become honoured (ADR-0085 decision 2's gap closed), an A3 write must not drop a pin that still constrains the
-  closure; that record must revisit this point.
+  closure: that drop substitutes a revision, which the compose guarantee of the amendment of 2026-12-13 reserves to
+  `activation:compose`; that record must revisit this point.
+- **The effect check costs a second in-force resolution** of the document a modify-only write starts from, and a
+  tensions read when the write puts an artifact in force. It runs only for a token without `activation:compose`.
 
 ## Alternatives considered
 
@@ -259,8 +303,6 @@ A legacy reader beside the new one, which the model rules forbid (AGENTS.md, "Mo
 
 ## Not decided here
 
-- Whether `unselectActivationArtifact` and `deactivateActivationArtifact` also need `activation:compose` when they
-  remove a composed selection (the gap the amendment of 2026-12-13 states; referred to the Architect).
 - Per-activation entitlement (decision 7).
 - Whether an in-force item's body belongs to consulting the activation (`activation:read` alone). It is
   deliberately left open: decision 7 requires `offering:read` for `include=body` as well, since relaxing a

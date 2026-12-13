@@ -226,7 +226,10 @@ template `/api/v1/activations/{activationId}/artifacts{?kind,state}` of its effe
 Every operation requires a bearer token (`charterToken`, ADR-0087), and declares the one scope the token must hold:
 none for `getApiRoot`, `getServiceInfo` and `getOpenApiDocument`, or one of `offering:read`, `offering:publish`,
 `activation:read`, `activation:compose` and `activation:modify`. A token without it gets `403 scope_missing`,
-before anything is looked up. A scope covers every resource of its operations: a token with `activation:read`
+before anything is looked up. Modification adds and never undoes or undermines an established choice (ADR-0087
+amendment of 2026-12-13, B2-3): unselect, deactivate and re-activate declare `activation:compose`, and a select or a
+preset under `activation:modify` alone whose effect would clear an exclusion, override an artifact in force, take one
+out of force or set an unreconciled tension against one is refused `403 scope_missing` naming `activation:compose`. A scope covers every resource of its operations: a token with `activation:read`
 reads every activation (per-activation entitlement is deferred). Every answer
 carries `Charter-Contract-Version` and `Charter-Worktree`. `Charter-Source-Fingerprint` is declared,
 and required, only on the 200 of a verified read: `getServiceInfo`, `getOffering`, `listPackArtifacts`,
