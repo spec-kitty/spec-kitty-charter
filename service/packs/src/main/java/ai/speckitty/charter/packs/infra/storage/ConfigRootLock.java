@@ -170,8 +170,9 @@ public final class ConfigRootLock implements AutoCloseable {
             // As the first write creates it: the domain directories inside take the same default permissions.
             Files.createDirectories(root);
         } catch (IOException | UnsupportedOperationException | SecurityException e) {
-            LOGGER.warn("charter.config-root does not exist and cannot be created, so no writer lock is taken: "
-                    + e.getMessage());
+            LOGGER.warn(
+                    "charter.config-root does not exist and cannot be created, so no writer lock is taken and the root"
+                            + " is unguarded until the service restarts: " + e.getMessage());
             return false;
         }
         LOGGER.info("charter.config-root did not exist, so it is created to take the writer lock");
