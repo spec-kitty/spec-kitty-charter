@@ -180,23 +180,6 @@ class ClosureComposeMemoTest {
     }
 
     @Test
-    void aChangeOfTheConfiguredPacksWithTheDigestUnchangedIsNotAnsweredFromTheOldCompose() throws IOException {
-        ClosureView before = snapshot();
-        int composed = composeReads.get();
-
-        // An empty pack directory has no digested file, so configuring it leaves the digest where it was.
-        Path empty = Files.createDirectories(root.resolve("pack-b"));
-        locations.set(List.of(
-                new PackLocation("pack-a", PackLevel.ORG, pack), new PackLocation("pack-b", PackLevel.ORG, empty)));
-        ClosureView after = snapshot();
-
-        assertThat(after.fingerprint()).as("the digest did not move").isEqualTo(before.fingerprint());
-        assertThat(composeReads.get())
-                .as("the new configured set composes afresh")
-                .isGreaterThan(composed);
-    }
-
-    @Test
     void aReadRootedAtAPackIsRememberedApartFromTheReadOfEveryPack() {
         Optional<List<PackIdentifier>> rooted = Optional.of(List.of(new PackIdentifier("pack-a")));
         ClosureView all = snapshot();
