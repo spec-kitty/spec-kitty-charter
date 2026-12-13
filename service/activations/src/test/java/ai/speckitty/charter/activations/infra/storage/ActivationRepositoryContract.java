@@ -126,7 +126,11 @@ abstract class ActivationRepositoryContract {
     @Test
     void aStoredDocumentThatCarriesTheRetiredLanguagesIsLeftOutAndTheOthersAreListed() {
         repository.create(OTHER, document(2));
-        storeBytes(repository, ID, "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}".getBytes(StandardCharsets.UTF_8));
+        storeBytes(
+                repository,
+                ID,
+                "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}"
+                        .getBytes(StandardCharsets.UTF_8));
 
         assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));
     }
@@ -211,7 +215,8 @@ abstract class ActivationRepositoryContract {
     /** Stored documents that do not read: bytes that are no activation, and one carrying the retired languages. */
     private static final List<byte[]> UNREADABLE = List.of(
             "not an activation".getBytes(StandardCharsets.UTF_8),
-            "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}".getBytes(StandardCharsets.UTF_8));
+            "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}"
+                    .getBytes(StandardCharsets.UTF_8));
 
     @Test
     void aDocumentThatDoesNotReadIsHeldAsUnreadableAndItsReadStillRefuses() {
