@@ -15,7 +15,7 @@ value:
     explicitAllowances:
       state: none_declared
       allowances: []
-      note: The gate is never waived.
+      note: The author knows of no case that warrants an allowance.
       ref: null
     applicability:
       - facet: foundation::activity
