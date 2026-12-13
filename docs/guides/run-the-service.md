@@ -143,7 +143,7 @@ is a property; as an environment variable, replace the dots with underscores, dr
 | Any source | `charter.registration.enabled=true` |
 | A local directory | `charter.pack-sources.filesystem.enabled=true` and `charter.pack-sources.filesystem.root=<dir>`, a directory outside the configuration root |
 | An https archive (`.tar.gz` or `.zip`) | `charter.pack-sources.https.enabled=true` and `charter.pack-sources.https.allowed-hosts=<host>,...` |
-| A git repository | `charter.pack-sources.git.enabled=true`, `charter.pack-sources.git.allowed-hosts=<host>,...` and **git 2.50.1 or later** on the `PATH` or at `charter.pack-sources.git.executable` |
+| A git repository | `charter.pack-sources.git.enabled=true`, `charter.pack-sources.git.allowed-hosts=<host>,...` and **git 2.43.0 or later** on the `PATH` or at `charter.pack-sources.git.executable` |
 
 For example, with org packs in `sources/`:
 
@@ -184,7 +184,7 @@ has the version rule, the dry run and the refusals of a registration.
   log with where you copied them.
 - **`503 pack_source_unavailable`.** Its `detail` names what to set: registration or the source kind switched off
   (the property and its environment variable), or, for git, that no git was found, or the version found and the
-  2.50.1 the source needs.
+  2.43.0 the source needs.
 - **`400` on `POST /packs`.** The body breaks the `PackSource` schema. The problem's `violations` name each breach at
   its JSON pointer, for example `/packId` with `missing_member`.
 - **`422` on `POST /activations`.** The activation document is refused; its `violations` name each refused part.

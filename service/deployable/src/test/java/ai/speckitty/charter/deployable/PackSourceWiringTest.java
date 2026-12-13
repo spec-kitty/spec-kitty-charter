@@ -110,7 +110,7 @@ class PackSourceWiringTest {
 
     @Test
     void aHostWithNoGitOfTheMinimumVersionServesTheOtherKindsAndRefusesGitAsUnavailable() throws IOException {
-        PackSourceStagers stagers = stagers(properties(true, root, true, git("old-git", "git version 2.43.0")));
+        PackSourceStagers stagers = stagers(properties(true, root, true, git("old-git", "git version 2.42.0")));
 
         assertThat(stagers.fetcherFor(PackSourceKind.GIT)).isEmpty();
         assertThat(stagers.fetcherFor(PackSourceKind.HTTPS_ARCHIVE)).isPresent();
@@ -121,8 +121,8 @@ class PackSourceWiringTest {
                 .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE);
                     assertThat(refusal.getMessage())
-                            .startsWith("The git source is not available: the service's git is 2.43.0, older"
-                                    + " than the 2.50.1 the source requires.")
+                            .startsWith("The git source is not available: the service's git is 2.42.0, older"
+                                    + " than the 2.43.0 the source requires.")
                             .contains("CHARTER_PACKSOURCES_GIT_EXECUTABLE");
                 });
         PackSourceRequest filesystem =
@@ -142,7 +142,7 @@ class PackSourceWiringTest {
 
     @Test
     void aHostWithGitOfTheMinimumVersionServesGit() throws IOException {
-        PackSourceStagers stagers = stagers(properties(true, root, true, git("new-git", "git version 2.50.1")));
+        PackSourceStagers stagers = stagers(properties(true, root, true, git("new-git", "git version 2.43.0")));
 
         assertThat(stagers.fetcherFor(PackSourceKind.GIT)).isPresent();
     }

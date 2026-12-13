@@ -1,7 +1,7 @@
 ---
 okf_version: "0.2"
 title: A consumer can run the service from the jar to an activation
-description: A quickstart from the jar to an activation, a redirect for /api/v1, named schema breaches, and a git source that says why it is off.
+description: A quickstart from the jar to an activation, a redirect for /api/v1, named schema breaches, and a git source that says why it is off and runs on git 2.43.0.
 doc_status: active
 updated: 2026-12-13T00:00:00Z
 type: Changelog
@@ -28,3 +28,5 @@ audience:
   the rest) instead of a bare `400`.
 - **The git source says why it is off.** Its `503 pack_source_unavailable` names a missing git, or the version found
   and the floor, and what to set; a switched-off kind or registration names its property and environment variable.
+  The floor is git 2.43.0, not 2.50.1: no flaw fixed between them is in a path the source runs (ADR-0065 D10, note of
+  2026-12-13).

@@ -678,7 +678,7 @@ class GitSourceFetcherTest {
         assertThat(fetcher().available()).isTrue();
         assertThat(fetcher().kind()).isEqualTo(PackSourceKind.GIT);
 
-        GitShim old = GitShim.in(temp.resolve("old")).version("git version 2.43.0\n");
+        GitShim old = GitShim.in(temp.resolve("old")).version("git version 2.42.0\n");
         GitSourceFetcher unavailable = new GitSourceFetcher(
                 GitVersionCheck.resolve(old.executable(), null),
                 new GuideAllowlist(Set.of("git.example.org")),
@@ -693,7 +693,7 @@ class GitSourceFetcherTest {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE);
                     assertThat(refusal.getMessage())
                             .isEqualTo(unavailable.unavailableReason())
-                            .contains("git is 2.43.0, older than the 2.50.1");
+                            .contains("git is 2.42.0, older than the 2.43.0");
                 });
         assertThat(old.calls()).hasSize(1);
     }

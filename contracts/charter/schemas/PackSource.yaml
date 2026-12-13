@@ -23,7 +23,7 @@ properties:
       - filesystem
     description: >-
       The source kind. A kind whose charter.pack-sources.<kind>.enabled flag is off, or git on a host whose system git
-      is missing or older than 2.50.1, is answered 503 pack_source_unavailable.
+      is missing or older than 2.43.0, is answered 503 pack_source_unavailable.
     x-derived:
       rule: The source kind the client chose.
       inputs:

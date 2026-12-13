@@ -2,8 +2,8 @@
 title: "ADR-0065: Registering a pack replaces the whole pack"
 description: Registering a whole pack replaces the known pack, removals included; per-artifact writes are helpers; removal is by DELETE; registration is asynchronous and impact-checked.
 doc_status: active
-updated: 2026-11-19T00:00:00Z
-decision_status: Accepted; D1 and D12 amended 2026-11-11 (excluded files are not held; readers read the aside copy during a swap, #451, #490); D1 extended 2026-11-15 (an unmodelled file is not held, #554); D2, D4 and D9 amended 2026-11-19 (ADR-0081, #517)
+updated: 2026-12-13T00:00:00Z
+decision_status: Accepted; D1 and D12 amended 2026-11-11 (excluded files are not held; readers read the aside copy during a swap, #451, #490); D1 extended 2026-11-15 (an unmodelled file is not held, #554); D2, D4 and D9 amended 2026-11-19 (ADR-0081, #517); D10's git floor lowered to 2.43.0 2026-12-13 (journey J11), pending operator approval
 decision_date: '2026-11-07'
 type: ADR
 kind: ADR
@@ -314,7 +314,24 @@ A `POST /packs` names one source:
   private refspec, then the tree read with `ls-tree` and `cat-file`. Only regular-file and directory modes are
   accepted. A work tree is never checked out, and JGit is not used. The resolved commit is answered in the
   registration. The host requirement is the system `git` at version 2.50.1 or later, checked at startup; below 2.50.1 or without the binary the git source is disabled and answers
-  `503 pack_source_unavailable` (NFR-011).
+  `503 pack_source_unavailable` (NFR-011), whose detail says whether git is missing, too old (naming the version found
+  and the floor) or does not say its version, and how to fix it.
+
+  *Note of 2026-12-13 (journey J11): the floor was 2.50.1 and is 2.43.0.* 2.50.1 was chosen as the then-current
+  release, not for a fix the source needs. The flaws fixed from 2.43.0 to 2.50.1 lie in paths the source never runs:
+  a clone with submodules or a work tree (CVE-2024-32002, CVE-2025-48384), a local clone (CVE-2024-32004, -32020,
+  -32021, -32465), bundle URIs during a clone (CVE-2025-48385), credential helpers and prompts (CVE-2024-50349,
+  CVE-2024-52006), the Windows credential manager (CVE-2025-48386), and gitk and Git GUI (CVE-2025-27613, -27614,
+  -46334, -46835). The source runs `init --bare`, a shallow `fetch` over https, `rev-parse`, `ls-tree` and `cat-file`,
+  with hooks, system and global config, submodules, LFS, prompts and every other transport off. What it needs of git
+  are its pins: `http.curloptResolve` (git 2.37) holds the checked address, and `GIT_CONFIG_GLOBAL` (git 2.32) keeps the
+  user's config out. `:packs:gitHostTest` passes on 2.43.0, the git of Ubuntu 24.04, the pinned address, the refused
+  redirect, submodule, link and transport cases included. A distribution's 2.43.0 carries its backported fixes under
+  the same version string, which a version floor cannot see, so the floor is the oldest git the pins and the real-git
+  tests were proven on. The `git-source` CI job runs the tests on the runner's git, which is newer. The floor holds
+  only while the source runs no subcommand but `init`, `fetch`, `rev-parse`, `ls-tree` and `cat-file` (the note of
+  2026-12-13 at the end of this decision; `GitCommandTest`,
+  `aSubcommandOutsideTheAllowedSetIsRefusedBeforeAProcessStarts`, and `GitProcessStartTest`).
 - **A local path**: relative to `charter.pack-sources.filesystem.root` and confined to it, read without following
   links.
 

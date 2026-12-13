@@ -18,11 +18,23 @@ import org.jspecify.annotations.Nullable;
  * {@link #MINIMUM_VERSION}, without a binary, or with one that does not answer with a version, the git source is off
  * and answers {@code 503 pack_source_unavailable}, whose detail says which of the three it is and what to do
  * ({@link #refusalDetail()}); nothing else changes, and the other kinds of source keep working.
+ *
+ * <p>The floor is what the source needs of git, not a release that fixed a security flaw (ADR-0065 D10, note of
+ * 2026-12-13): every {@code -c} pin and environment variable it sets is honoured from it on ({@code http.curloptResolve}
+ * since 2.37, {@code GIT_CONFIG_GLOBAL} since 2.32), and the real-git tests ({@code :packs:gitHostTest}) pass on it. The
+ * flaws fixed between 2.43.0 and 2.50.1 lie in paths the source never runs: a clone with submodules or a work tree, a
+ * local clone, bundle URIs, credential helpers and prompts, and gitk and Git GUI. The source runs {@code init --bare},
+ * {@code fetch --depth 1} over https only, {@code rev-parse}, {@code ls-tree} and {@code cat-file}, with hooks, system
+ * and global config, submodules, LFS, prompts and every other transport off ({@link GitCommand}, {@link GitEnvironment}).
+ * The floor holds only while that is so: {@code GitCommand.SUBCOMMANDS} refuses any other subcommand.
+ *
+ * <p>The binary is started with an argument list that is fixed and an environment built from empty ({@link
+ * GitEnvironment}), under a deadline, and only {@code --version} is asked of it.
  */
 public final class GitVersionCheck {
 
-    /** The oldest git the source runs (C-008, NFR-011). */
-    public static final GitVersion MINIMUM_VERSION = new GitVersion(2, 50, 1);
+    /** The oldest git the source runs (C-008, NFR-011; ADR-0065 D10, note of 2026-12-13). */
+    public static final GitVersion MINIMUM_VERSION = new GitVersion(2, 43, 0);
 
     private static final String BINARY = "git";
     private static final long ASK_SECONDS = 10;

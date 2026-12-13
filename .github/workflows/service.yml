@@ -4,7 +4,7 @@ name: service
 # objects, breaking-change check), contract generation, unit tests, the architecture gate, the BDD
 # contracts, the example-pack round-trip, the aggregated Javadoc and coverage
 # (./gradlew verifyAll). It uploads three artifacts: `javadoc`, `coverage` and `contract-bundle`.
-# The git-source job runs the real-git tests of the git source (:packs:gitHostTest, tag `git-host`) on a git of 2.50.1 or
+# The git-source job runs the real-git tests of the git source (:packs:gitHostTest, tag `git-host`) on a git of 2.43.0 or
 # later, which verifyAll leaves out.
 # The jar job builds the service's jar, starts it with scripts/release/smoke-service.sh and uploads it as
 # `service-jar`; then it builds the pack-doctor jar, times `validate --round-trip` over the example packs (NFR-002 of
@@ -159,7 +159,7 @@ jobs:
   # The git source against real git (WP18, T152, C-008, NFR-011): bare repositories served over https by `git http-backend`
   # behind a test HTTPS server, fetched by the production fetcher with the host git. The tests carry the `git-host` tag,
   # which `verifyAll` leaves out, so this job is where they run. It is required, not `continue-on-error`: the git must be
-  # 2.50.1 or later, the job fails first when it is not, and -PrequireGitHost=true makes the tests fail rather than skip on
+  # 2.43.0 or later, the job fails first when it is not, and -PrequireGitHost=true makes the tests fail rather than skip on
   # a git that is too old, so they cannot stay green by skipping. Everything else of the git source (argument list,
   # environment, version check, deadline) runs in `verifyAll` against a fake git.
   git-source:
@@ -173,11 +173,11 @@ jobs:
           persist-credentials: false
 
       # The runner image carries a recent git; when it carries an older one, the git-core PPA's is installed. Either way the
-      # step ends by failing when `git --version` is lower than 2.50.1: the test is never weakened to fit the image.
-      - name: Select a git of 2.50.1 or later
+      # step ends by failing when `git --version` is lower than 2.43.0: the test is never weakened to fit the image.
+      - name: Select a git of 2.43.0 or later
         run: |
           set -euo pipefail
-          need=2.50.1
+          need=2.43.0
           at_least() { [ "$(printf '%s\n%s\n' "$need" "$1" | sort -V | head -n1)" = "$need" ]; }
           have="$(git --version | awk '{ print $3 }')"
           if ! at_least "$have"; then

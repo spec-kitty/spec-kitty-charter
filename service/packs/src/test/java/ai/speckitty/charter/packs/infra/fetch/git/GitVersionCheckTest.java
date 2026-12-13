@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Whether the host has a git the source may use (T088, T152, NFR-011, C-008): the version is read once from
- * {@code git --version} and the source is off below 2.50.1 and without a binary. The binary is the fake git of
+ * {@code git --version} and the source is off below 2.43.0 and without a binary. The binary is the fake git of
  * {@link GitShim}, so no host git is needed.
  */
 class GitVersionCheckTest {
@@ -36,13 +36,15 @@ class GitVersionCheckTest {
     @CsvSource(
             delimiter = '|',
             value = {
-                "git version 2.43.0|TOO_OLD",
-                "git version 2.50.0|TOO_OLD",
+                "git version 2.42.9|TOO_OLD",
+                "git version 2.43.0|ENABLED",
+                "git version 2.50.0|ENABLED",
                 "git version 2.50.1|ENABLED",
                 "git version 2.51.0|ENABLED",
                 "git version 3.0.0|ENABLED",
                 "git version 2.50.1.windows.1|ENABLED",
                 "git version 2.39.5 (Apple Git-154)|TOO_OLD",
+                "git version 2.43.0.windows.1|ENABLED",
                 "git version 2.51.0-rc1|ENABLED",
                 "git version 1.99.99|TOO_OLD",
             })
@@ -164,7 +166,7 @@ class GitVersionCheckTest {
     @Test
     void theConfiguredPathWinsOverThePath() throws IOException {
         GitShim configured = GitShim.in(temp.resolve("a")).version("git version 2.50.1\n");
-        GitShim onPath = GitShim.in(temp.resolve("b")).version("git version 2.43.0\n");
+        GitShim onPath = GitShim.in(temp.resolve("b")).version("git version 2.42.0\n");
 
         GitVersionCheck found = GitVersionCheck.resolve(
                 configured.executable(), onPath.directory().toString());
@@ -207,16 +209,20 @@ class GitVersionCheckTest {
 
     @Test
     void anUnenabledCheckHasNoExecutableToRun() {
-        GitVersionCheck found = check("git version 2.43.0\n");
+        GitVersionCheck found = check("git version 2.42.0\n");
 
         assertThatThrownBy(found::executable).isInstanceOf(IllegalStateException.class);
     }
 
+    /**
+     * The floor is the oldest git the source's pins and the real-git tests were proven on (ADR-0065 D10, note of
+     * 2026-12-13), the git of Ubuntu 24.04.
+     */
     @Test
-    void theMinimumIsTwoFiftyOne() {
-        assertThat(GitVersionCheck.MINIMUM_VERSION).isEqualTo(new GitVersion(2, 50, 1));
+    void theMinimumIsTwoFortyThree() {
+        assertThat(GitVersionCheck.MINIMUM_VERSION).isEqualTo(new GitVersion(2, 43, 0));
         assertThat(Optional.of(GitVersionCheck.MINIMUM_VERSION).map(GitVersion::toString))
-                .contains("2.50.1");
+                .contains("2.43.0");
     }
 
     /** A git older than the floor: the refusal says the version found, the floor and how to fix it, not the path. */
@@ -227,8 +233,8 @@ class GitVersionCheckTest {
         GitVersionCheck found = GitVersionCheck.resolve(shim.executable(), null);
 
         assertThat(found.refusalDetail())
-                .isEqualTo("The git source is not available: the service's git is 2.39.5, older than the 2.50.1 the"
-                        + " source requires. Install git 2.50.1 or later on the service's PATH, or name its absolute"
+                .isEqualTo("The git source is not available: the service's git is 2.39.5, older than the 2.43.0 the"
+                        + " source requires. Install git 2.43.0 or later on the service's PATH, or name its absolute"
                         + " path with charter.pack-sources.git.executable (env CHARTER_PACKSOURCES_GIT_EXECUTABLE),"
                         + " and restart the service.")
                 .doesNotContain(shim.executable().toString());
@@ -237,7 +243,7 @@ class GitVersionCheckTest {
     @Test
     void theRefusalWithoutAGitSaysNoneWasFound() {
         assertThat(GitVersionCheck.resolve(null, temp.toString()).refusalDetail())
-                .startsWith("The git source is not available: the service found no executable git. Install git 2.50.1")
+                .startsWith("The git source is not available: the service found no executable git. Install git 2.43.0")
                 .contains("charter.pack-sources.git.executable (env CHARTER_PACKSOURCES_GIT_EXECUTABLE)");
     }
 
