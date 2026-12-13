@@ -1,0 +1,60 @@
+title: ProfileSelectionConsidered
+description: >-
+  One profile a selection judged for the role (I-1 A2): the profile, the pack that holds the version in force, its
+  mark in the stated environment and what became of it. replacedBy names the overrider with conditions that applies in
+  the stated environment and so replaces the profile here (L22): the profile is then inapplicable. It is absent when no
+  overrider replaces it.
+type: object
+additionalProperties: false
+required:
+- id
+- pack
+- outcome
+- selection
+properties:
+  id:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The profile's declared profile-id.
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
+      symbol: Considered.profileId
+  pack:
+    type: string
+    minLength: 1
+    description: The configured identifier of the pack that holds the version of the profile in force.
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
+      symbol: Considered.pack
+  outcome:
+    type: string
+    enum:
+    - applicable
+    - inapplicable
+    - undetermined
+    description: >-
+      The profile's mark in the stated environment, as an effective item's applicability.outcome: applicable for a
+      profile that writes no conditions and that no conditional overrider decides.
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Applicable.java
+      symbol: Applicable
+  selection:
+    type: string
+    enum:
+    - picked
+    - outranked
+    - inapplicable
+    description: >-
+      What selection made of the profile: picked when it is answered; outranked when another remained before it (an
+      applicable one before an undetermined one, then the better role fit, the longer chain or the higher
+      routing-priority), or, for the pinned profile, a specialization of it; inapplicable when its conditions fail or a
+      conditional overrider replaces it, so it is never answered, the pinned profile included: the pin then stays the
+      role's constraint (ProfileSelectionRead.pin) and is not presented as a suitable allocation.
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
+      symbol: Considered.Outcome
+  replacedBy:
+    $ref: ApplicabilityReplacement.yaml
+x-source:
+  path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
+  symbol: Considered
