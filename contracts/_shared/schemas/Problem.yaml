@@ -26,7 +26,8 @@ properties:
       malformed request parameter it names where the parameter is (query, path or header), its name, the value it
       carried (quoted, its quotes, backslashes and control characters escaped, cut after 64 code points) and what it
       accepts, for example: The query parameter kind is "bogus", which is not one of tactic, directive, ... or
-      mission_type. It is for a person to read; a client branches on the status, never on the detail.
+      mission_type. On a 400 for a request body that breaks its schema it counts the breaches, which violations lists. It
+      is for a person to read; a client branches on the status, never on the detail.
   instance:
     type: string
     description: A URI reference that identifies this occurrence of the problem.
@@ -44,7 +45,12 @@ properties:
   violations:
     type: array
     description: >-
-      On a 422 activation_invalid, one entry per refused part of the request body; on the 422 validation_failed of a
+      On a 400 without a code for a request body that breaks its operation's schema, one entry per breach (a required
+      member left out, missing_member (or left out or null, where the service cannot tell the two apart); a member the schema does not declare, unknown_member; a null, null_value; a
+      member repeated, duplicate_member; a value outside its list, not_one_of; its pattern, pattern_mismatch; or its
+      length, length_out_of_range; a value of another JSON type or a body that is not a JSON object, unreadable_body;
+      any other constraint, invalid_value), at the pointer of the member; on a 422 activation_invalid, one entry per
+      refused part of the request body; on the 422 validation_failed of a
       registration, one entry per fault of the pack; on the 422 validation_failed of a per-file write or removal whose pack
       would not revalidate, one entry per fault the write would add, at its file; on a 500 pack_unreadable of a pack whose
       graph documents cannot be read, or hold an edge that joins an artifact to itself, one entry per such fault, as a

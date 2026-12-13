@@ -156,6 +156,11 @@ Feature: An effective read marks what applies in the environment it is asked in,
     And the problem code is "validation_failed"
     And the field at "/violations/0/code" is "environment_facet_unknown"
 
+  Scenario: A malformed environment statement is a 400
+    When I GET "/activations/a-1/artifacts?env=Language:Java"
+    Then the response status is 400
+    And the problem has no code
+
   Scenario: adoption, force and applicability are three facts: a required directive in force and inapplicable here
     D1 (#752), the Architect's direction of 2026-12-13: org-base's ORG_RELEASE_GATE is required and pertains to
     implementation and review. During analysis the item reads state active (adopted), enforcement required (its force)

@@ -17,6 +17,12 @@
     longer satisfied by it. On the write side, a stored deny entry of a floor item satisfied only by an overrider with
     conditions is now listed in `SkippedReport.denyNotApplied` (reason `required`) and the item stays in force, and a
     write that adds such a deny entry is refused `409 artifact_required`.
+  - **Chains:** an overrider replaces its target by its own conditions, not by its final mark: in `T ← O ← P`, all
+    conditional, `T` is `replacedBy` `O` wherever `O`'s own conditions hold, so the chain leaves only `P` applicable (a
+    provisional resolution that conforms to the I-1 rulings; replacement versus conditional specialisation stays open
+    for the Architect's relationship-semantics discussion, E8 R1). A replacement of an overrider takes over its edges
+    with its own conditionality: in `T ← O ← R`, with `O` conditional and `R` a replacement, `R` hides `O` and `T` at
+    adoption, as before L22.
   - **Marks:** `EffectiveApplicability` gains the optional `replacedBy` `{kind, artifactId}` (an applicable overrider
     replaces the item: outcome `inapplicable`) and `replacementUndetermined` `{kind, artifactId, open}` (an
     undetermined overrider: outcome `undetermined`, unless the item's own conditions make it inapplicable). `failed`

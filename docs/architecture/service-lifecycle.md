@@ -135,12 +135,28 @@ lower-impact items.
   - a replica over the same configuration root. A deployment runs one replica until a hosting option is chosen
     ([ADR-0061](/adr/0061-one-replica-per-deployment/));
   - a hand edit to a pack's directory while a commit is copying or swapping that pack. The swap moves the
-    directory that holds the edit aside and deletes it.
-- **What enforces it today.** Nothing. The rule holds in every arrangement, but no arrangement enforces it:
-  core's launcher, which would start one daemon per worktree, is not built
-  ([#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70)). The service has no cross-process
-  lock of its own. A fail-fast guard is [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349).
-  A deployer who starts the service by hand, as First Light does, carries this as an operating risk.
+    directory that holds the edit aside and deletes it;
+  - `pack-doctor remediate` run on a pack of a root a service is serving: it rewrites the pack in place and takes
+    no lock.
+- **What enforces it.** A service takes an exclusive lock on `.charter-service.lock` in its configuration root
+  when it starts, and holds it until it stops
+  ([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)). A second service started on the same
+  root refuses to start: "charter.config-root is in use by another charter service". The lock is the operating
+  system's advisory file lock, so a service that crashes leaves nothing to clean up. The application contexts of
+  one process share it, as they share the pack write locks, whichever spelling of the root each names.
+  - A root that does not exist when the service starts is created and locked
+    ([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)); nothing inside it is created until the
+    first write. A root that cannot be created takes no lock, and logs a warning that the root is unguarded until the service restarts. Under the container profile the
+    root is never created: it must be the mounted volume.
+  - A root the service cannot write to has no writer to guard: it takes no lock, and logs a warning.
+  - A root it can write to refuses the start when the lock file cannot be opened (another user's file), or when
+    the file system refuses the lock (a network volume without locking).
+  - On a network volume, a `nolock` or `local_lock` NFS mount grants locks per host only, so services on two hosts
+    both start. On NFSv4 the lock of a crashed client persists for the lease (about 90 seconds), so a prompt restart
+    is refused as in use until it expires.
+
+  The lock does not catch a hand edit or `pack-doctor remediate`, and it does not make several replicas safe
+  ([ADR-0061](/adr/0061-one-replica-per-deployment/)).
 
 ## Who starts it
 
@@ -200,7 +216,9 @@ scope the local profile's default, not a condition of every deployment.
   (every kind in the registry, `KindBindings`, at any depth), each followed by its companion files (a
   skill's body), and the declared graph inputs (root
   `*.graph.yaml` shards, then `drg/fragment.yaml`), each as its path under the pack's configured
-  name and its bytes; and, when configured, `config.yaml` and `charter.yaml` under the project
+  name and its bytes, then each link and special file of the pack by name alone, never read
+  (#734: the composing read refuses a pack that holds one, so one appearing must move the
+  fingerprint); and, when configured, `config.yaml` and `charter.yaml` under the project
   configuration directory, with presence.
   The project configuration directory is `charter.project-config-dir`; the launcher sets it to
   the worktree's `.kittify`. An absent file and an empty one fingerprint differently. A configured directory that does not exist fails

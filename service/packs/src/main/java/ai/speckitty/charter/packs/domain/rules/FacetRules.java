@@ -142,9 +142,12 @@ public final class FacetRules {
                 switch (catalog.resolveInContent(pack, condition.facet())) {
                     case FacetCatalog.Resolution.Found found -> {
                         FacetCatalog.Facet facet = catalog.facet(found.id()).orElseThrow();
-                        judge(facet, condition)
-                                .ifPresent(code -> faults.add(
-                                        fault(packs, code, artifact, shown + ", " + wording(code, facet, condition))));
+                        judge(facet, condition, catalog.reachOf(pack))
+                                .ifPresent(code -> faults.add(fault(
+                                        packs,
+                                        code,
+                                        artifact,
+                                        shown + ", " + wording(code, facet, condition, catalog.reachOf(pack)))));
                         byFacet.computeIfAbsent(found.id(), id -> new ArrayList<>())
                                 .add(condition);
                     }
@@ -185,24 +188,35 @@ public final class FacetRules {
         return faults;
     }
 
-    /** The fault of one condition on a facet it resolves to, when it has one. */
-    private static Optional<String> judge(FacetCatalog.Facet facet, ApplicabilityCondition condition) {
+    /**
+     * The fault of one condition on a facet it resolves to, when it has one. A value counts only when a pack the writer
+     * reaches gave it: a value another pack of the compose adds is not the writer's to name, or the same pack would
+     * pass in one composition and fail in another.
+     */
+    private static Optional<String> judge(
+            FacetCatalog.Facet facet, ApplicabilityCondition condition, Set<PackIdentifier> reach) {
         if (facet.declaration().use() == FacetUse.VALUE_SCOPING) {
             return Optional.of(NOT_APPLICABLE_USE);
         }
-        if (!facet.valueIds().containsAll(condition.values())) {
+        if (!condition.values().stream().allMatch(value -> reaches(facet, value, reach))) {
             return Optional.of(VALUE_UNKNOWN);
         }
         return Optional.empty();
     }
 
-    private static String wording(String code, FacetCatalog.Facet facet, ApplicabilityCondition condition) {
+    private static boolean reaches(FacetCatalog.Facet facet, String value, Set<PackIdentifier> reach) {
+        PackIdentifier contributor = facet.contributors().get(value);
+        return contributor != null && reach.contains(contributor);
+    }
+
+    private static String wording(
+            String code, FacetCatalog.Facet facet, ApplicabilityCondition condition, Set<PackIdentifier> reach) {
         return switch (code) {
             case NOT_APPLICABLE_USE -> "a value-scoping facet, which no condition may name";
             default ->
                 "whose values do not include "
                         + condition.values().stream()
-                                .filter(value -> !facet.valueIds().contains(value))
+                                .filter(value -> !reaches(facet, value, reach))
                                 .map(value -> "'" + value + "'")
                                 .collect(Collectors.joining(", "));
         };
@@ -211,7 +225,9 @@ public final class FacetRules {
     /**
      * Whether some statement of the facet satisfies every condition on it: for a {@code one} facet, a single value in
      * every {@code any_of} and in no {@code none_of}; for a {@code many} facet, each {@code any_of} keeps a value no
-     * {@code none_of} excludes. A condition with no values holds for no statement.
+     * {@code none_of} excludes. A condition with no values holds for no statement. A {@code none_of} that covers every
+     * value the facet declares is deliberately not refused: a larger closure can extend the facet with a value it
+     * leaves open.
      */
     static boolean satisfiable(FacetCatalog.Facet facet, List<ApplicabilityCondition> conditions) {
         Set<String> excluded = new HashSet<>();

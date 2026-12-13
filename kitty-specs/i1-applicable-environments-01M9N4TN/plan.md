@@ -6,6 +6,28 @@
 `24ec4c3`; current `f93a2d9`).
 **Status**: Approved by E1 against the I-1 spec (`f93a2d9`), with the corrections folded in; plan-point review folded in below.
 
+## Amendment (landing, 2026-12-13)
+
+This record is kept as written at the plan point. Where it differs from what PR #741 delivered, the delivered scope
+governs. The lines this amendment supersedes carry a "superseded: see Amendment" mark below.
+
+- **Staging B is superseded by Architect ruling A1, revised 2026-12-12.** The language filter did not stay. A language
+  is a facet. `applies_to_languages` / `appliesToLanguages`, `ActivationConfig.languages`, the language filter,
+  `languageFiltered` and the language reservation are removed outright, with no deprecation window and no second reader
+  (the charter's canonical model). A write that sends `languages` is `422 removed_member`, naming `environment.facts`;
+  a stored document that carries it is `422 activation_invalid`. In-force resolution takes no language or environment
+  input, and a read only marks.
+- **The change is breaking.** It is a breaking 0.x minor of both contracts (`### Breaking` in
+  `contracts/charter/changes/2026-12-12-applicable-environments.md` and `contracts/packs/CHANGELOG.md`), not additive.
+  NFR-001 is superseded, and NFR-003 holds only for answers that do not involve language.
+- **Deferred to later increments.** Markers (a) to (d) and L22 conditional overrides: PR #748. The book-project
+  demonstration and its example pack: PR #749. A2 profile selection, which closes #712: PR #747. The profile
+  `specialization-context` `languages` and `frameworks` stay until then.
+- **Delivered here.** Facets (`facets.yaml`); `applicability` on six kinds; `considerations` and the three-state
+  `explicit_allowances`; `environment.facts`; `env` and `include=considerations` on the effective reads, with marks and
+  the `inapplicable` index; tag domain v5; the `built-in` and `org-base` example content; the demonstration
+  `scripts/usability/applicable-environments-demo.sh`.
+
 ## Summary
 
 There are five work packages, done in order, with one draft PR into `main`. The pure core (facet catalogue,
@@ -35,9 +57,9 @@ re-read at `a14e7e5`.
 
 ## Constitution check (`charter.md`)
 
-- **Canonical model.** No dual reader. `applies_to_languages` is unchanged in I-1, because staging B is approved.
+- **Canonical model.** No dual reader. `applies_to_languages` is unchanged in I-1, because staging B is approved. *Superseded: see Amendment.*
   Tests and examples carry only the canonical shapes.
-- **Contract versioning.** The change is additive, a 0.x minor with no `### Breaking` entry (NFR-001). The
+- **Contract versioning.** The change is additive, a 0.x minor with no `### Breaking` entry (NFR-001). *Superseded: see Amendment.* The
   changelog fragments go under `contracts/charter/changes/`.
 - **Review.** An in-session adversarial review runs at the plan point and before merge, sized to the risk. The
   risk is a contract and domain change of medium size, so one squad of three lenses at each point:
@@ -94,7 +116,7 @@ re-read at `a14e7e5`.
   - `applicability_value_unknown`;
   - `applicability_condition_unsatisfiable`;
   - `applicability_facet_not_applicable_use`;
-  - `applicability_language_reserved`;
+  - `applicability_language_reserved`; *superseded: see Amendment* (the language reservation is removed);
   - `considerations_reference_unknown`.
 
   Each is checked against the closure's `FacetCatalog`, with bare names meaning the pack's own facet.
@@ -118,7 +140,7 @@ re-read at `a14e7e5`.
     this one refuses a document that carries it, which the changelog fragment notes;
   - validation at write, with `environment_facet_unknown`, `environment_value_unknown` and
     `environment_facet_ambiguous` (`422`);
-  - `languages` is unchanged.
+  - `languages` is unchanged. *Superseded: see Amendment.*
 - **Domain** (pure):
   - `StatedEnvironment.classify(established, request, catalog)` gives facts with an origin (`established` or
     `request`) and a class (`supplement`, `refinement` or `contradiction`; an established-only fact has class
@@ -153,7 +175,8 @@ re-read at `a14e7e5`.
 - **Marker (c)** on a floor item whose satisfaction rests only on such an overrider (`satisfiedBy` entries with outcomes).
 - **Marker (d)** on a context item reached only through roots that are inapplicable: `reachedThrough` with the roots'
   outcomes.
-- All markers are additive and computed after marking, from facts that adoption already holds.
+- All markers are additive and computed after marking, from facts that adoption already holds. *Superseded: see
+  Amendment.* Markers (a) to (d) are deferred to PR #748.
 
 ### WP05: Example packs, scenarios, demonstration and records
 

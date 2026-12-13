@@ -31,6 +31,16 @@ public interface PackSourceFetcher {
     }
 
     /**
+     * Why this fetcher cannot serve a request, for the detail of the {@code 503 pack_source_unavailable}: what the host
+     * lacks and what an operator does about it (J11). Read only when {@link #available()} is false.
+     *
+     * @return one or two sentences that name nothing the client sent
+     */
+    default String unavailableReason() {
+        return "The " + kind().wire() + " source is not available in this service.";
+    }
+
+    /**
      * Fetches the source into the job's staging directory.
      *
      * @param request the source as the request named it

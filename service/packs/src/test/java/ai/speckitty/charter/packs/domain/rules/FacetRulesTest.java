@@ -149,12 +149,21 @@ class FacetRulesTest {
                         declaration("tone", FacetUse.VALUE_SCOPING, FacetCardinality.ONE, "formal"),
                         declaration("language", FacetUse.APPLICABILITY, FacetCardinality.MANY, "java")),
                 List.of());
-        List<PackUnderResolution> closure = List.of(pack(FOUNDATION), pack("book", FOUNDATION), pack("other"));
+        List<PackUnderResolution> closure = List.of(
+                pack(FOUNDATION),
+                pack("mid", FOUNDATION),
+                pack("book", FOUNDATION, "mid"),
+                pack("other"),
+                pack("org", FOUNDATION));
         Map<String, PackCompositionFacts> facts = Map.of(
                 FOUNDATION,
                 facts(foundation),
+                "mid",
+                facts(extension("foundation::activity", "deploy")),
                 "other",
                 facts(declares("medium", "text")),
+                "org",
+                facts(extension("foundation::activity", "ship")),
                 "book",
                 facts(
                         FacetsDocument.EMPTY,
@@ -162,10 +171,17 @@ class FacetRulesTest {
                                 "directive:D",
                                 List.of(
                                         condition("foundation::activity", ApplicabilityCondition.Mode.ANY_OF, "test"),
+                                        // a value only org adds: outside book's depends_on closure, so not its to name
+                                        condition("foundation::activity", ApplicabilityCondition.Mode.NONE_OF, "ship"),
                                         condition("foundation::tone", ApplicabilityCondition.Mode.ANY_OF, "formal"),
                                         condition("foundation::language", ApplicabilityCondition.Mode.ANY_OF, "java"),
                                         condition("nowhere", ApplicabilityCondition.Mode.ANY_OF, "x"),
-                                        condition("other::medium", ApplicabilityCondition.Mode.ANY_OF, "text")))));
+                                        condition("other::medium", ApplicabilityCondition.Mode.ANY_OF, "text")),
+                                // positive control: a value a non-foundation pack inside book's closure adds is its to
+                                // name
+                                "directive:E",
+                                List.of(condition(
+                                        "foundation::activity", ApplicabilityCondition.Mode.ANY_OF, "deploy")))));
 
         List<ClosureFault> faults = PackRulesets.references(
                 closure, member -> facts.get(member.configured().id().value()));
@@ -173,7 +189,11 @@ class FacetRulesTest {
         assertThat(faults)
                 .flatExtracting(ClosureFault::violations)
                 .extracting(RefusalViolation::code)
-                .containsExactly(FacetRules.VALUE_UNKNOWN, FacetRules.NOT_APPLICABLE_USE, FacetRules.FACET_UNKNOWN);
+                .containsExactly(
+                        FacetRules.VALUE_UNKNOWN,
+                        FacetRules.VALUE_UNKNOWN,
+                        FacetRules.NOT_APPLICABLE_USE,
+                        FacetRules.FACET_UNKNOWN);
         assertThat(faults).extracting(ClosureFault::code).contains(RefusalCode.PACK_REFERENCE_PACK_MISSING);
         assertThat(faults)
                 .flatExtracting(ClosureFault::violations)

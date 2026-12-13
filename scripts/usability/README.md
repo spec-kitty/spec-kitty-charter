@@ -1,5 +1,20 @@
 # Service usability run
 
+`quickstart.sh` is the consumer's quickstart, [Run the service](../../docs/guides/run-the-service.md), run end to end
+from a fresh temporary directory over charter's example packs (journey J11): path `a` places `built-in` and `org-base`
+in `<config-root>/packs/` before the start, path `b` registers `org-base` through `POST /packs` with a filesystem
+source. Each path creates an activation and reads its effective directives, checks every step, and prints its count of
+consumer steps and the time from the start of the service to the first effective read. It exits 0 only when every
+check holds.
+
+```bash
+scripts/usability/quickstart.sh [--jar <path>] [--path a|b|both] [--keep]
+```
+
+Without `--jar` it builds `:deployable:bootJar`. Like the run below, it is a manual tool, not a test.
+
+## The open-packs usability run
+
 `service-usability-run.sh` plays a client's part against the charter service. It starts the service, loads the
 spec-kitty-open-packs, activates this repository's charter and reads an agent profile (default `java-jenny`) with
 its governance, both from the pack and under the activation. After `GET /api/v1/` it follows only `_links`: it never
@@ -155,15 +170,38 @@ only when `--jar` is not given.
 table and to appear in the translated document. A wrong id in the table fails it; it would otherwise reach the service
 as a 422 `unknown_artifact` and look like a pack gap. `service-usability-run.sh --self-check` runs it among its own.
 
+## Context walk latency
+
+`context-walk-latency.py` measures what a client pays to assemble one coherent context per action of a mission type
+(J5): it creates an activation, optionally applies a preset, then for each action reads the action context, each
+in-force item's `artifact` and `references` links, and the action prompt. It counts every call and its wall time and
+caches nothing on the client side, so the numbers are the service's. Use it for a before and an after with the same
+packs, mission type and preset; the last line is a JSON summary.
+
+```bash
+python3 -I scripts/usability/context-walk-latency.py http://127.0.0.1:8080 <token-file> software-dev \
+  --preset built-in/default
+```
+
+The J5 baseline and its after were taken with it over all 19 spec-kitty-open-packs packs at `8cdc2ea` (1,020 files),
+the `default` preset of `built-in`, and `software-dev` (13 actions, 65 calls). The median of three runs per jar on one
+machine:
+
+| Jar | Walk | Context | Artifact | Prompt | Bytes |
+| --- | --- | --- | --- | --- | --- |
+| main `7d75452` | 21.5 s | 0.356 s | 0.270 s | 0.489 s | 393,109 |
+| with the J5 memos | 8.7 s | 0.094 s | 0.121 s | 0.212 s | 393,109 |
+
+The per-kind columns are average seconds per call. The bytes are the same: the memos change the time a read takes,
+never what it answers.
+
 ## The context walk with inline bodies (J5)
 
 `context-walk-include-body.py` counts the HTTP calls and the wall time a client spends assembling the context of every
 action of a mission type when it reads each action context with `include=body`: an item that carries its `body` needs
 no read of its `artifact` link, so a walk is one context read and one prompt read per action. It is the variant of the
-J5 baseline walk, `context-walk-latency.py` (the same walk with a read per item), which lives on E7's branch
-`origin/claude/e7-j5-composition-memo`, not on this one (`git show
-origin/claude/e7-j5-composition-memo:scripts/usability/context-walk-latency.py`). Both take the same arguments and print
-the same JSON summary on their last line, so the two compare call for call on one jar:
+J5 baseline walk, `context-walk-latency.py` (above; the same walk with a read per item). Both take the same arguments
+and print the same JSON summary on their last line, so the two compare call for call on one jar:
 
 ```bash
 python3 -I scripts/usability/context-walk-include-body.py http://127.0.0.1:<port> <token file> software-dev --packs built-in

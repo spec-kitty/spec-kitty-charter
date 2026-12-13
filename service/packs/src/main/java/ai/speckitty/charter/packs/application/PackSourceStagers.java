@@ -46,6 +46,20 @@ public final class PackSourceStagers {
     }
 
     /**
+     * Why a kind is not served, for the detail of the {@code 503 pack_source_unavailable}: the reason its fetcher gives
+     * when it is built but not available (a git source without a usable git), else that it is not available.
+     *
+     * @param kind the kind
+     * @return the detail
+     */
+    public String unavailableReason(PackSourceKind kind) {
+        PackSourceFetcher fetcher = fetchers.get(kind);
+        return fetcher == null
+                ? "The " + kind.wire() + " source is not available in this service."
+                : fetcher.unavailableReason();
+    }
+
+    /**
      * The stager of a request: it runs in the job, outside every lock.
      *
      * @param request the source as the request named it
@@ -55,9 +69,8 @@ public final class PackSourceStagers {
      */
     public Stager stagerFor(PackSourceRequest request, String target) {
         PackSourceFetcher fetcher = fetcherFor(request.kind())
-                .orElseThrow(() -> new CharterRefusal(
-                        RefusalCode.PACK_SOURCE_UNAVAILABLE,
-                        "The " + request.kind().wire() + " source is not available in this service."));
+                .orElseThrow(() ->
+                        new CharterRefusal(RefusalCode.PACK_SOURCE_UNAVAILABLE, unavailableReason(request.kind())));
         return directory -> {
             Staged staged = fetcher.fetch(request, directory);
             return new Staged(staged.pack().declaring(target), staged.source());
