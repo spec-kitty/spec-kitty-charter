@@ -1,0 +1,35 @@
+title: ActivationListEntry
+description: >-
+  One stored activation in the list of activations (listActivations): its id, its revision and, in _links, self (the
+  activation's read, getActivation) and collection (the list it is an entry of, listActivations).
+type: object
+additionalProperties: false
+required:
+  - activationId
+  - revision
+  - _links
+properties:
+  activationId:
+    allOf:
+      - $ref: ActivationId.yaml
+    description: The activation's id.
+    x-derived:
+      rule: The id the activation is stored under.
+      inputs:
+        - the activations/ directory of the configuration root
+  revision:
+    allOf:
+      - $ref: Sha256Digest.yaml
+    description: >-
+      The activation's revision, as Activation.revision states it: the token its writes answer, quoted, as their ETag
+      and take as If-Match.
+    x-derived:
+      rule: SHA-256 over the JCS serialization of the canonical ActivationConfig.
+      inputs:
+        - schemas/ActivationConfig.yaml
+  _links:
+    $ref: Links.yaml
+x-derived:
+  rule: One stored activation document, read.
+  inputs:
+    - the activations/ directory of the configuration root

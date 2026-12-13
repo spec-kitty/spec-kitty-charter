@@ -62,7 +62,7 @@ class OperationScopesContractTest {
                         "(any valid token)", 3,
                         "offering:read", 23,
                         "offering:publish", 15,
-                        "activation:read", 30,
+                        "activation:read", 31,
                         "activation:compose", 6,
                         "activation:modify", 2));
     }

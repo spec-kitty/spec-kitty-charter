@@ -18,6 +18,7 @@ import ai.speckitty.charter.api.ActivationApi;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationChange;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.ActivationList;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.ActivationSkippedReport;
 import ai.speckitty.charter.api.model.ActivationTensions;
@@ -54,7 +55,8 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * The activation set (ADR-0020). The register is built: {@code createActivation}, {@code getActivation},
+ * The activation set (ADR-0020). The register is built: {@code createActivation}, {@code listActivations} (#723),
+ * {@code getActivation},
  * {@code replaceActivation}, {@code deleteActivation} and the closure read {@code listActivationPacks} answer through
  * {@link ActivationService}; the per-artifact writes ({@code selectActivationArtifact},
  * {@code unselectActivationArtifact}, {@code deactivateActivationArtifact} and {@code reactivateActivationArtifact}) and
@@ -191,6 +193,11 @@ public class ActivationController implements ActivationApi {
     public ResponseEntity<Void> deleteActivation(String activationId, @Nullable String ifMatch) {
         activations.delete(new ActivationId(activationId), ifMatch);
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<ActivationList> listActivations() {
+        return ResponseEntity.ok(mapper.toList(activations.list()));
     }
 
     @Override

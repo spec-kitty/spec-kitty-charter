@@ -37,6 +37,8 @@ files:
   - AppliedChange.yaml
   - ActivationConfig.yaml
   - ActivationId.yaml
+  - ActivationList.yaml
+  - ActivationListEntry.yaml
   - ActivationPackList.yaml
   - ActivationSkippedReport.yaml
   - ActivationSummary.yaml
