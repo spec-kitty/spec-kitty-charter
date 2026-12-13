@@ -177,7 +177,20 @@ scoped replacement are told apart. It starts the service over the example pack `
 holding both write scopes. The composer selects `DIRECTIVE_024`, `DIRECTIVE_030` and a tactic, the modifier
 `DIRECTIVE_032`; the modifier's `{}` application of the preset `minimal` keeps all four and adds the preset's members,
 each `applied` entry `added`; the modifier is refused `replaceActivation` and `{"replace": true}` with
-`403 scope_missing` naming `activation:compose`; the modifier's unselect of one of the preset's members is reported
-`removed`; the curator's `{"replace": true}` makes each kind the preset lists exactly its members, reporting the
-missing member as `added` and the removals as `removed`; the packs never change. The last line is a summary; it exits
+`403 scope_missing` naming `activation:compose`, and so is its unselect of one of the preset's members (B2-3, the
+compose guarantee), which the curator's unselect then reports `removed`; the curator's `{"replace": true}` makes each
+kind the preset lists exactly its members, reporting the missing member as `added` and the removals as `removed`; the
+packs never change. The last line is a summary; it exits
 0 only when every check holds. It needs `bash` 4, `curl`, `jq`, `sha256sum` and a JDK 25.
+
+## Compose guarantee demo
+
+`b2-3-compose-guarantee-demo.sh [--jar <path>] [--keep]` shows B2-3's compose guarantee (ADR-0087 amendment of
+2026-12-13) against the built jar: a token that holds `activation:modify` alone adds to what an activation has
+established and never undoes or undermines it. It starts the service over the example packs `built-in` and `tensions`
+with a composer, a modifier and a curator, as the additive presets demo does. The composer establishes an activation
+that selects `TENSION_UNREC_A` and `TENSION_ONE_A`. The modifier's unselect of `TENSION_ONE_A` (a direct route) and its
+select of `TENSION_UNREC_B` (an indirect route: an unreconciled tension with the established `TENSION_UNREC_A`) are
+each `403 scope_missing` naming `activation:compose`, the second with a detail naming the conflict, and nothing is
+stored; its select of `TENSION_REC_A`, which disturbs nothing, is `200`. The curator makes both refused writes. The
+last line is a summary; it exits 0 only when every check holds. It needs what the additive presets demo needs.

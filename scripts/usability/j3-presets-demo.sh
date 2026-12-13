@@ -14,8 +14,9 @@
 #     added, and every applied entry says added;
 #   - the modifier is refused replaceActivation and a preset with {"replace": true}: 403 scope_missing, each naming
 #     activation:compose;
-#   - the modifier unselects DIRECTIVE_001, one of the preset's members, and the answer reports it removed (the
-#     item-by-item route a modifier keeps; ADR-0087 amendment of 2026-12-13);
+#   - the modifier tries to unselect DIRECTIVE_001, one of the preset's members: 403 scope_missing naming
+#     activation:compose, since unselecting undoes an established choice (B2-3, the compose guarantee); the curator
+#     unselects it, and the answer reports it removed;
 #   - the curator applies minimal with {"replace": true}: each kind the preset lists becomes exactly its members, the
 #     member that was missing is reported as added and the removals as removed;
 #   - the activation's packs never change.
@@ -30,7 +31,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --jar) JAR=${2:?--jar needs a path}; shift 2 ;;
         --keep) KEEP=1; shift ;;
-        -h|--help) sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -148,10 +149,16 @@ echo "   WWW-Authenticate: $W4B"
 call modifier GET "/activations/$AID" >/dev/null
 DIRECTIVES4=$(selected directive)
 
-echo "== 5. the modifier unselects DIRECTIVE_001, one of the preset's members"
-S5U=$(call modifier DELETE "/activations/$AID/selections/directive/DIRECTIVE_001" '' "$(tag modifier)")
+echo "== 5. the modifier tries to unselect DIRECTIVE_001, one of the preset's members; the curator unselects it"
+S5M=$(call modifier DELETE "/activations/$AID/selections/directive/DIRECTIVE_001" '' "$(tag modifier)")
+C5M=$(jq -r '.code // empty' "$WORK/body.json")
+W5M=$(header WWW-Authenticate)
+show "DELETE …/selections/directive/DIRECTIVE_001 (modifier)" "$S5M"
+call modifier GET "/activations/$AID" >/dev/null
+DIRECTIVES5M=$(selected directive)
+S5U=$(call curator DELETE "/activations/$AID/selections/directive/DIRECTIVE_001" '' "$(tag curator)")
 APPLIED5U=$(jq -c '[.applied[] | "\(.change) \(.kind):\(.artifactId)"]' "$WORK/body.json")
-show "DELETE …/selections/directive/DIRECTIVE_001 (modifier)" "$S5U"
+show "DELETE …/selections/directive/DIRECTIVE_001 (curator)" "$S5U"
 echo "   applied: $APPLIED5U"
 
 echo "== 6. the curator (activation:compose + activation:modify) applies minimal with {\"replace\":true}"
@@ -184,10 +191,12 @@ check "curator replacing preset: 200, the listed kinds are exactly the preset's"
     "$(holds eval '[[ $S5 == 200 ]] && same "$DIRECTIVES5" "[\"DIRECTIVE_001\"]" && same "$TACTICS5" "[\"adversarial-qa-handoff\"]" && same "$MISSIONS5" "[\"software-dev\"]"')"
 check "curator replacing preset: 024, 030, 032 and the tactic reported as removed" \
     "$(holds eval 'has "$APPLIED5" "removed directive:DIRECTIVE_024" && has "$APPLIED5" "removed directive:DIRECTIVE_030" && has "$APPLIED5" "removed directive:DIRECTIVE_032" && has "$APPLIED5" "removed tactic:autonomous-operation-protocol"')"
-check "modifier unselect: 200, DIRECTIVE_001 reported removed" \
+check "modifier unselect: 403 scope_missing, asks for activation:compose, nothing changed" \
+    "$(holds eval '[[ $S5M == 403 && $C5M == scope_missing && $W5M == "$SCOPE_CHALLENGE" ]] && same "$DIRECTIVES5M" "$DIRECTIVES3"')"
+check "curator unselect: 200, DIRECTIVE_001 reported removed" \
     "$(holds eval '[[ $S5U == 200 ]] && same "$APPLIED5U" "[\"removed directive:DIRECTIVE_001\"]"')"
 check "curator replacing preset: the missing member DIRECTIVE_001 reported as added, beside the removals" \
     "$(holds eval 'has "$APPLIED5" "added directive:DIRECTIVE_001" && [[ $(jq "any(startswith(\"added \")) and any(startswith(\"removed \"))" <<<"$APPLIED5") == true ]]')"
 check "a preset never changes the packs" "$(holds same "$PACKS_AFTER" "$PACKS_BEFORE")"
-echo "summary: $((TOTAL - FAILED))/$TOTAL checks hold; additive preset kept 024/030/032 and the tactic, modifier refused replace (403 activation:compose), curator replaced with $(jq '[.[] | select(startswith("added "))] | length' <<<"$APPLIED5") added and $(jq '[.[] | select(startswith("removed "))] | length' <<<"$APPLIED5") removed reported, packs unchanged"
+echo "summary: $((TOTAL - FAILED))/$TOTAL checks hold; additive preset kept 024/030/032 and the tactic, modifier refused replace and unselect (403 activation:compose), curator replaced with $(jq '[.[] | select(startswith("added "))] | length' <<<"$APPLIED5") added and $(jq '[.[] | select(startswith("removed "))] | length' <<<"$APPLIED5") removed reported, packs unchanged"
 [[ $FAILED -eq 0 ]]
