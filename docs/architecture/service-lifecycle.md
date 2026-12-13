@@ -200,7 +200,9 @@ scope the local profile's default, not a condition of every deployment.
   (every kind in the registry, `KindBindings`, at any depth), each followed by its companion files (a
   skill's body), and the declared graph inputs (root
   `*.graph.yaml` shards, then `drg/fragment.yaml`), each as its path under the pack's configured
-  name and its bytes; and, when configured, `config.yaml` and `charter.yaml` under the project
+  name and its bytes, then each link and special file of the pack by name alone, never read
+  (#734: the composing read refuses a pack that holds one, so one appearing must move the
+  fingerprint); and, when configured, `config.yaml` and `charter.yaml` under the project
   configuration directory, with presence.
   The project configuration directory is `charter.project-config-dir`; the launcher sets it to
   the worktree's `.kittify`. An absent file and an empty one fingerprint differently. A configured directory that does not exist fails
