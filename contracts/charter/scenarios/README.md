@@ -375,8 +375,9 @@ from ready to held, is a breaking change of the contract.
   one artifact or mission type under `…/selections/{kind}/{artifactId}`, deactivate and re-activate one under
   `…/exclusions/{kind}/{artifactId}`, the cascade (`enhances` among its relations), the `ActivationChange` each answers, their
   preconditions (`428`, `412`, `400`) and their refusals.
-- `activation-presets.feature`: applying a preset, `PUT …/presets/{presetId}` (ADR-0059 D6, #291): the keys it
-  replaces, `force`, `preset_not_found` and a stale preset member.
+- `activation-presets.feature`: applying a preset, `PUT …/presets/{presetId}` (ADR-0059 D6, #291, J3): the members it
+  adds by default, the keys it replaces with `replace: true`, each `applied` entry's change, `force`,
+  `preset_not_found` and a stale preset member.
 - `activation-kind-model.feature`: the one kind model of the activation document (IC-20, FR-040 to FR-042): mission
   types selected and denied as a kind, the removed `activatedKinds` and `missionTypes` refused `422
   validation_failed`, a stored `schemaVersion: 1` document upgraded on read and stored as version 2 on the next write,

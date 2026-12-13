@@ -37,8 +37,9 @@ properties:
       write changed both lists for an artifact, selected decides; an artifact is one entry.
     x-derived:
       rule: >-
-        added when the stored document after the write selects the id and before it did not, or denied it before and
-        no longer does; removed otherwise.
+        selected decides: added when the document after the write selects the id and the document before did not,
+        removed when it selected it before and no longer does. Only when selected did not change for the id does
+        deactivated decide: added when the id was denied before and no longer is, removed when it is newly denied.
       inputs:
       - schemas/ActivationConfig.yaml
 x-derived:

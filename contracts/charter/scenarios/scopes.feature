@@ -197,6 +197,27 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       DIRECTIVE_002
       """
 
+  Scenario: A modifier's replacing preset is 403 before the activation is looked up and before If-Match is judged
+    The scope a replacing preset adds is judged before any lookup: against an activation that does not exist it is
+    403, not 404, and with a stale If-Match it is 403, not 412.
+    Given I use the token "modifier"
+    When I PUT "/activations/no-such-activation/presets/second" with If-Match "\"sha256:1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f\"" and the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I PUT "/activations/a-1/presets/second" with If-Match "\"sha256:1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f\"" and the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+
   Scenario: A token holding activation:compose and activation:modify applies a replacing preset, each entry its change
     Given I use the token "curator"
     When I PUT "/activations/a-1/presets/second" with the stored ETag and the body:

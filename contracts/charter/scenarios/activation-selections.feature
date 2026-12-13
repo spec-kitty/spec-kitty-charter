@@ -271,13 +271,13 @@ Feature: Selecting, unselecting, deactivating and re-activating one artifact of 
     Then the response status is 200
     And the response header "ETag" is the quoted field "/revision"
     And the response header "ETag" differs from the stored ETag
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:D
-      tactic:t
-      tactic:t2
-      tactic:t3
-      tactic:xt
+      added directive:D
+      added tactic:t
+      added tactic:t2
+      added tactic:t3
+      added tactic:xt
       """
     And the field at "/cleared" holds exactly 0 items
     And the field at "/skipped/skippedDeactivated" holds exactly the ids:
@@ -528,9 +528,9 @@ Feature: Selecting, unselecting, deactivating and re-activating one artifact of 
     Then the response status is 200
     And the response header "ETag" is the quoted field "/revision"
     And the response header "ETag" differs from the stored ETag
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:D
+      removed directive:D
       """
     And the field at "/cleared" holds exactly 0 items
     When I GET "/activations/a-1"
@@ -968,10 +968,10 @@ Feature: Selecting, unselecting, deactivating and re-activating one artifact of 
     Then the response status is 200
     And the response header "ETag" is the quoted field "/revision"
     And the response header "ETag" differs from the stored ETag
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:D
-      tactic:t
+      removed directive:D
+      removed tactic:t
       """
     And the field at "/cleared" holds exactly 0 items
     And the field at "/skipped/skippedShared" holds exactly the ids:
@@ -1471,9 +1471,9 @@ Feature: Selecting, unselecting, deactivating and re-activating one artifact of 
       """
       tactic:x
       """
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      tactic:x
+      added tactic:x
       """
     When I GET "/activations/a-1"
     Then the response body has no field at "/config/deactivated"

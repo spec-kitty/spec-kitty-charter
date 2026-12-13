@@ -18,9 +18,10 @@ import org.springframework.stereotype.Service;
 /**
  * Applies a preset to an activation (FR-016, ADR-0059 D6, ADR-0020 D6): the preconditions, the one read of the packs,
  * the rules check, the no-op and the compare-and-set are {@link ActivationWrites}'; what the preset changes is
- * {@link PresetRules}': additive by default, a replacement of the kinds it lists when asked (J3). The preset is resolved in the activation's own closure ({@link ClosureSnapshot#presets()}, where
- * the last of two packs holding one preset id in merge order wins), so a preset only a pack outside it holds is
- * {@code 404 preset_not_found} like one no pack holds (FR-010).
+ * {@link PresetRules}': additive by default, a replacement of the kinds it lists when asked (J3). The preset is
+ * resolved in the activation's own closure ({@link ClosureSnapshot#presets()}, where the last of two packs holding one
+ * preset id in merge order wins), so a preset only a pack outside it holds is {@code 404 preset_not_found} like one no
+ * pack holds (FR-010).
  */
 @Service
 public class ActivationPresetService {

@@ -354,6 +354,36 @@ Feature: Applying a preset to an activation
       """
     And the response body has no field at "/config/deactivated"
 
+  Scenario: A replacing preset with force clears its members' deny entries, selects them and removes the rest
+    replace and force together (J3): force-me lists B and M; M is denied, so force clears its deny entry (cleared)
+    and selects it, one entry, added; A, which the preset does not name, is removed.
+    Given the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["A"]}, "deactivated": {"directive": ["M"]}}
+      """
+    When I PUT "/activations/a-1/presets/force-me" with the stored ETag and the body:
+      """
+      {"replace": true, "force": true}
+      """
+    Then the response status is 200
+    And the field at "/cleared" holds exactly the ids:
+      """
+      directive:M
+      """
+    And the field at "/applied" holds exactly the changes:
+      """
+      removed directive:A
+      added directive:B
+      added directive:M
+      """
+    When I GET "/activations/a-1"
+    Then the field at "/config/selected/directive" holds exactly the ids:
+      """
+      B
+      M
+      """
+    And the response body has no field at "/config/deactivated"
+
   Scenario: A replacing preset that lists mission types replaces selected.mission_type
     FR-016, R7: the replaced key's dropped id is in applied too, as removed (A1, J3). Mission types are selected
     under selected.mission_type (IC-20).
