@@ -368,7 +368,7 @@ class ClosureViewGovernanceTest {
     void theWinningEntitiesOfManyArtifactsLoadEachHoldingPackOnceAndCheckTheDigestOnce() {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P", "Q"), List.of());
         pack("project", PackLevel.PROJECT, List.of("builtin"), List.of("R"), List.of());
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
         Urn q = urn("agent_profile:Q");
         Urn r = urn("agent_profile:R");
         Urn missing = urn("agent_profile:Missing");
@@ -397,7 +397,7 @@ class ClosureViewGovernanceTest {
     @Test
     void aWinningEntityThePackCannotReadIsRefusedAsTheWinnerReadRefusesIt() {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P"), List.of("directive:D"));
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         assertThatThrownBy(() -> view.winningEntities(List.of(P, D)))
                 .isInstanceOfSatisfying(
