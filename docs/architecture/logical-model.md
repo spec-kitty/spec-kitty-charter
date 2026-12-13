@@ -579,10 +579,17 @@ and toolguides.
   first: the role pin (`policy.yaml` `role_pins`, the pinned profile and its in-force specializations), the
   performer rule (a human-performed profile serves only `operator` or a role through a pin, as the pinned profile or a
   specialization of it; a role pinned to a human-performed profile keeps human-performed profiles only), role fit
-  (primary or alt-role) and the context (`language`, `framework`, judged only for a specialization that declares `languages` or
-  `frameworks`). Then the best role-fit tier, the longest in-force `specializes_from` chain and `routing-priority`
-  (50 when absent). Several left are a tie, answered whole and marked (ADR-0032 decision 8); none left, the fallback
-  in force marked `fallback` (never for `operator` or a role pinned to a human); no fallback, `404 no_profile_matched`.
+  (primary or alt-role) and applicability (I-1 A2, #712): each candidate is marked as the effective reads mark it, on
+  its own conditions and, with L22, by any overrider with conditions that overrides it (a replaced one is inapplicable,
+  naming the overrider), in the environment the activation establishes and the request states (`env`), an inapplicable one is never selected and an
+  applicable one is preferred to an undetermined one; a pin in force is reported as the role's constraint (`pin`),
+  and when the pinned profile and every specialization of it that takes the role are inapplicable, no candidate is answered and nothing
+  takes the pin's place. Then the
+  best role-fit tier, the longest in-force `specializes_from` chain and `routing-priority` (50 when absent). Several
+  left are a tie, answered whole and marked (ADR-0032 decision 8); none left, the fallback in force marked `fallback`
+  with its mark, or, where an applicable agent-performed conditional overrider replaces it, that overrider marked
+  `fallback` (never for `operator`, a role pinned to a human, or an inapplicable fallback); no fallback,
+  `404 no_profile_matched`. The answer names the environment and every profile it considered.
   Each candidate is marked `primary`, `alt` or `fallback`. An enhancer is never a candidate, and selection reads declared fields, never
   inherited ones. The domain is `ProfileSelection` in the profiles slice, a pure service fed by the activations slice.
   Current state in core: a weighted score, with role as one signal, that accepts a profile id as a role

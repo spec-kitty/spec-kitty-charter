@@ -12,7 +12,6 @@ import ai.speckitty.charter.profiles.application.ProfileSelectionService;
 import ai.speckitty.charter.profiles.application.ProfileSource;
 import ai.speckitty.charter.profiles.application.SelectionCandidates;
 import ai.speckitty.charter.profiles.application.config.ProfilesApplicationConfiguration;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
 import ai.speckitty.charter.profiles.infra.activations.ActivationsEffectiveProfiles;
 import ai.speckitty.charter.profiles.infra.activations.ActivationsSelectionCandidates;
 import ai.speckitty.charter.profiles.infra.activations.config.ProfilesActivationsConfiguration;
@@ -35,12 +34,12 @@ class ProfilesEdgeConfigurationsTest {
 
     private static final SelectionCandidates NO_SELECTION = new SelectionCandidates() {
         @Override
-        public Read read(String activationId, String role, SelectionContext context) {
+        public Read read(String activationId, String role, List<String> env) {
             throw new AssertionError("only the wiring is under test");
         }
 
         @Override
-        public StepRead readForStep(String activationId, String missionType, String action, SelectionContext context) {
+        public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
             throw new AssertionError("only the wiring is under test");
         }
     };

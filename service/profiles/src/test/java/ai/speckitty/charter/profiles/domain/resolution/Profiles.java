@@ -75,8 +75,8 @@ final class Profiles {
                 .maxConcurrentTasks(Optional.of(8))
                 .collaboration(REVIEW_COLLABORATION)
                 .modeDefault(new ModeDefault("code-review", "Line-by-line review", "Pull requests"))
-                .specializationContext(new SpecializationContext(
-                        List.of("java", "python"), List.of("spring"), List.of(), List.of(), List.of(), List.of()))
+                .specializationContext(
+                        new SpecializationContext(List.of("src/**/*.java"), List.of("review"), List.of(), List.of()))
                 .directiveReference(D001)
                 .directiveReference(D030)
                 .tacticReference(new ArtifactReference("code-review-incremental", "Read intent first"));

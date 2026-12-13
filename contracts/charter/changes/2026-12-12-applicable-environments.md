@@ -38,11 +38,12 @@
     consideration whose `addresses` names no consideration of the item is 422 `validation_failed` at that field.
   - **Tags:** the effective-read tag domain is v5, shared with the human-pin change
     (`2026-12-12-human-pin-stays-human.md`), with L22's conditional overrides
-    (`2026-12-12-conditional-overrides.md`), with J5's repeatable `include` (`2026-12-13-include-body.md`) and with
-    the directive's enforcement (`2026-12-13-directive-enforcement.md`): all five move every tag once, together. The
-    list, item and context tags also digest the `env` and `include` lens, so one tag never serves two environments.
-    Each of the five changes the same bodies under v5, so no service release is cut until all five have landed;
-    otherwise one v5 tag would name two different bodies.
+    (`2026-12-12-conditional-overrides.md`), with profile selection on applicability
+    (`2026-12-12-profile-selection-applicability.md`), with J5's repeatable `include` (`2026-12-13-include-body.md`)
+    and with the directive's enforcement (`2026-12-13-directive-enforcement.md`): all six move every tag once,
+    together. The list, item and context tags also digest the `env` and `include` lens, so one tag never serves two
+    environments. Each of the six changes the same bodies under v5, so no service release is cut until all six have
+    landed; otherwise one v5 tag would name two different bodies.
   - **Core's seam:** core regenerates its client; stops sending `languages` and sends `environment.facts`; reads
     `applicability` in place of `appliesToLanguages`; drops `languageFiltered`; and treats every v4 tag as stale
     (scenarios: `applicable-environments.feature`).
