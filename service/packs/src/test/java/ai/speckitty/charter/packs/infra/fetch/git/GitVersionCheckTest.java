@@ -225,7 +225,7 @@ class GitVersionCheckTest {
                 .contains("2.43.0");
     }
 
-    /** A git older than the floor: the refusal says the version found, the floor and how to fix it, not the path. */
+    /** A git older than the floor: the refusal says the floor and how to fix it, not the version or the path; the log line has the version. */
     @Test
     void theRefusalOfAnOldGitNamesItsVersionTheFloorAndTheFix() {
         GitShim shim = GitShim.in(temp).version("git version 2.39.5\n");
@@ -233,11 +233,13 @@ class GitVersionCheckTest {
         GitVersionCheck found = GitVersionCheck.resolve(shim.executable(), null);
 
         assertThat(found.refusalDetail())
-                .isEqualTo("The git source is not available: the service's git is 2.39.5, older than the 2.43.0 the"
+                .isEqualTo("The git source is not available: the service's git is older than the 2.43.0 the"
                         + " source requires. Install git 2.43.0 or later on the service's PATH, or name its absolute"
                         + " path with charter.pack-sources.git.executable (env CHARTER_PACKSOURCES_GIT_EXECUTABLE),"
                         + " and restart the service.")
-                .doesNotContain(shim.executable().toString());
+                .doesNotContain(shim.executable().toString())
+                .doesNotContain("2.39.5");
+        assertThat(found.describe()).contains("git 2.39.5").contains("older than 2.43.0");
     }
 
     @Test

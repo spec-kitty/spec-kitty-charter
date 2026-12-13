@@ -121,7 +121,7 @@ class PackSourceWiringTest {
                 .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE);
                     assertThat(refusal.getMessage())
-                            .startsWith("The git source is not available: the service's git is 2.42.0, older"
+                            .startsWith("The git source is not available: the service's git is older"
                                     + " than the 2.43.0 the source requires.")
                             .contains("CHARTER_PACKSOURCES_GIT_EXECUTABLE");
                 });

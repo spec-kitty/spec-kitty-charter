@@ -693,7 +693,8 @@ class GitSourceFetcherTest {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SOURCE_UNAVAILABLE);
                     assertThat(refusal.getMessage())
                             .isEqualTo(unavailable.unavailableReason())
-                            .contains("git is 2.42.0, older than the 2.43.0");
+                            .contains("git is older than the 2.43.0")
+                            .doesNotContain("2.42.0");
                 });
         assertThat(old.calls()).hasSize(1);
     }

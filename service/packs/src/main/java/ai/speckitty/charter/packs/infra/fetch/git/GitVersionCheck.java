@@ -246,7 +246,7 @@ public final class GitVersionCheck {
     /**
      * The detail of the {@code 503 pack_source_unavailable} a git source answers when the source is off (J11): why
      * (no git, a git older than the floor, or one that does not say its version) and what an operator does. It names
-     * the version found, never the path of the binary.
+     * the floor, never the version found or the path of the binary: the version is in {@link #describe()}, the log.
      *
      * @return the detail; for an enabled source, that the source is available
      */
@@ -257,7 +257,7 @@ public final class GitVersionCheck {
             case ENABLED -> "The git source is available.";
             case MISSING -> "The git source is not available: the service found no executable git." + fix;
             case TOO_OLD ->
-                "The git source is not available: the service's git is " + version + ", older than the " + minimum
+                "The git source is not available: the service's git is older than the " + minimum
                         + " the source requires." + fix;
             case UNREADABLE ->
                 "The git source is not available: the service's git did not answer --version with a version." + fix;
