@@ -22,6 +22,9 @@ public class EffectiveReadSteps {
     private static final String ETAG = HttpHeaders.ETAG;
     private static final String CURSOR_FIELD = "/pageInfo/nextPageCursor";
     private static final String JSON_TYPE = "application/json";
+    /** The kinds whose artifact link the templated pack read answers, the kinds include=body serves a body of (J5). */
+    private static final java.util.Set<String> BODY_KINDS =
+            java.util.Set.of("tactic", "directive", "styleguide", "paradigm", "toolguide", "procedure");
 
     private final ScenarioHttp http;
     private final CharterSteps charter;
@@ -49,6 +52,48 @@ public class EffectiveReadSteps {
     public void followIfNoneMatchRemembered(String relation, String header) throws Exception {
         String path = CharterSteps.belowBase(CharterSteps.linkOf(JSON.readTree(http.body()), relation));
         http.perform("GET", path, Map.of(HttpHeaders.IF_NONE_MATCH, rememberedHeader(header)), null);
+    }
+
+    /**
+     * Every element of {@code member} that carries a {@code body} carries exactly what its {@code artifact} link answers,
+     * the same JSON, and every element of a kind the templated pack read answers carries one (J5, include=body). A
+     * parity of nothing proves nothing, so at least {@code atLeast} elements must carry one.
+     */
+    @Then("each item of {string} carries as its body what its artifact link answers, and {int} or more do")
+    public void bodiesAreTheArtifactReads(String member, int atLeast) throws Exception {
+        JsonNode answer = JSON.readTree(http.body());
+        JsonNode items = answer.path(member);
+        int bodies = 0;
+        for (JsonNode item : items) {
+            String urn =
+                    item.path("kind").asString() + ":" + item.path("artifactId").asString();
+            JsonNode body = item.path("body");
+            assertThat(body.isMissingNode()
+                            == !BODY_KINDS.contains(item.path("kind").asString()))
+                    .as("%s carries a body exactly when its kind is one the templated pack read answers", urn)
+                    .isTrue();
+            if (body.isMissingNode()) {
+                continue;
+            }
+            http.get(CharterSteps.belowBase(CharterSteps.linkOf(item, "artifact")));
+            assertThat(http.response().getStatus())
+                    .as("the artifact link of %s", urn)
+                    .isEqualTo(200);
+            assertThat(body).as("the body of %s", urn).isEqualTo(JSON.readTree(http.body()));
+            bodies++;
+        }
+        assertThat(bodies).as("the items of %s that carry a body", member).isGreaterThanOrEqualTo(atLeast);
+    }
+
+    /** The member is the JSON its answer's link answers, followed (J5: an item's body and its artifact link). */
+    @Then("the field at {string} is what the link {string} answers")
+    public void fieldIsWhatTheLinkAnswers(String pointer, String relation) throws Exception {
+        JsonNode answer = JSON.readTree(http.body());
+        JsonNode field = answer.at(pointer);
+        assertThat(field.isObject()).as("%s is an object: %s", pointer, answer).isTrue();
+        http.get(CharterSteps.belowBase(CharterSteps.linkOf(answer, relation)));
+        assertThat(http.response().getStatus()).as("the link %s", relation).isEqualTo(200);
+        assertThat(field).isEqualTo(JSON.readTree(http.body()));
     }
 
     @When("I PUT {string} with If-Match the remembered header {string} and the body:")

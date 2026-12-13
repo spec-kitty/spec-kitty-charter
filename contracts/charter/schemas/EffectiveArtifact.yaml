@@ -6,7 +6,10 @@ description: >-
   that overrides it and so satisfies the requirement, never an enhancer (research R11), by level then URN (#439). suggestion is present only for an artifact whose reason is not_selected and whose suggesting artifact is in force, reached only through a suggests edge,
   with that edge's when and reason, and absent for one reached through requires or another hard relation (#408 ruling 3).
   conditionallyOverriddenBy is present exactly for the reason conditionally_overridden (L22): it names every active
-  overrider with applicability conditions of the artifact, by level then URN (#439).
+  overrider with applicability conditions of the artifact, by level then URN (#439). considerations and
+  explicitAllowances are served on include=considerations, and body on include=body (J5): the Artifact envelope the
+  item's artifact link answers, the same JSON, for a tactic, directive, styleguide, paradigm, toolguide or procedure
+  item, absent for every other kind and on every read that does not ask for it.
 
   _links holds effective-artifact, the read of this artifact under the activation (getEffectiveArtifact, or
   getEffectiveMissionType for a mission_type), and artifact, the pack-scoped read of the artifact in the pack that holds
@@ -138,5 +141,7 @@ properties:
     $ref: Considerations.yaml
   explicitAllowances:
     $ref: ExplicitAllowances.yaml
+  body:
+    $ref: Artifact.yaml
   _links:
     $ref: Links.yaml

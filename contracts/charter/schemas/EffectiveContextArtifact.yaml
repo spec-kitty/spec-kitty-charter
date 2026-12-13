@@ -5,7 +5,9 @@ description: >-
   ownership rule that lists it for this action (operator ruling of 2026-11-12, Decision Moment
   01M774HQ8N5EVYDRTP16MBJCN3). appliesThrough is about one action, so the activation-wide listing does not carry it. The
   schema is closed and carries no allOf of EffectiveArtifact; the two are kept equal by a parity test. _links is the
-  item's: effective-artifact and artifact, only for a kind the pack-scoped artifact routes serve.
+  item's: effective-artifact and artifact, only for a kind the pack-scoped artifact routes serve. On include=body, an
+  item of a kind the templated pack read answers (tactic, directive, styleguide, paradigm, toolguide, procedure) carries
+  body, what its artifact link answers, so a client assembling the context reads no item on its own (J5).
 type: object
 additionalProperties: false
 required:
@@ -130,6 +132,8 @@ properties:
     $ref: Considerations.yaml
   explicitAllowances:
     $ref: ExplicitAllowances.yaml
+  body:
+    $ref: Artifact.yaml
   _links:
     $ref: Links.yaml
   appliesThrough:

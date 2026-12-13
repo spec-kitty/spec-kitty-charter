@@ -47,16 +47,15 @@ import ai.speckitty.charter.api.model.PageInfo;
 import ai.speckitty.charter.api.model.RequiredNotInForce;
 import ai.speckitty.charter.api.model.SkippedReport;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
-import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.RelationType;
+import ai.speckitty.charter.web.ArtifactBodies;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
-import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -88,6 +87,7 @@ public class EffectiveReadMapper {
 
     private final ActivationMapper activations;
     private final Supplier<List<ArtifactKind>> linkedKinds;
+    private final ItemIncludes includes;
 
     /**
      * A mapper that names the activation through the document mapper's paths and links the items of the kinds the
@@ -95,10 +95,11 @@ public class EffectiveReadMapper {
      *
      * @param activations the document mapper, whose {@code self} path is the activation's
      * @param effective the effective reads, which know the kinds the pack-scoped artifact routes serve
+     * @param bodies the bodies the pack-scoped item read answers, served on {@code include=body} (J5)
      */
     @Autowired
-    public EffectiveReadMapper(ActivationMapper activations, EffectiveReadService effective) {
-        this(activations, Objects.requireNonNull(effective, "effective")::listedKinds);
+    public EffectiveReadMapper(ActivationMapper activations, EffectiveReadService effective, ArtifactBodies bodies) {
+        this(activations, Objects.requireNonNull(effective, "effective")::listedKinds, bodies);
     }
 
     /**
@@ -106,10 +107,12 @@ public class EffectiveReadMapper {
      *
      * @param activations the document mapper, whose {@code self} path is the activation's
      * @param linkedKinds the kinds an item can be linked by, asked at each read
+     * @param bodies the bodies served on {@code include=body}
      */
-    EffectiveReadMapper(ActivationMapper activations, Supplier<List<ArtifactKind>> linkedKinds) {
+    EffectiveReadMapper(ActivationMapper activations, Supplier<List<ArtifactKind>> linkedKinds, ArtifactBodies bodies) {
         this.activations = Objects.requireNonNull(activations, "activations");
         this.linkedKinds = Objects.requireNonNull(linkedKinds, "linkedKinds");
+        this.includes = new ItemIncludes(bodies);
     }
 
     /**
@@ -127,10 +130,17 @@ public class EffectiveReadMapper {
                 new PageInfo(next.isPresent(), next.orElse(null), page.query().pageSize());
         List<ai.speckitty.charter.api.model.EffectiveArtifact> items = items(id, page.items());
         for (int i = 0; i < items.size(); i++) {
+            EffectiveArtifact item = page.items().get(i);
+            ai.speckitty.charter.api.model.EffectiveArtifact wire = items.get(i);
             page.marking()
-                    .markOf(page.items().get(i).ref())
+                    .markOf(item.ref())
                     .map(EnvironmentDtos::applicability)
-                    .ifPresent(items.get(i)::setApplicability);
+                    .ifPresent(wire::setApplicability);
+            includes.serve(
+                    page.query().lens().includes(),
+                    item.packId(),
+                    page.entities().get(item.ref()),
+                    new ItemIncludes.Setters(wire::setConsiderations, wire::setExplicitAllowances, wire::setBody));
         }
         return new EffectiveArtifactList(
                 id,
@@ -233,7 +243,7 @@ public class EffectiveReadMapper {
                 read.query().missionType(),
                 read.query().action(),
                 context.artifacts().stream()
-                        .map(item -> guidedContextItem(id, item, served, read))
+                        .map(item -> includedContextItem(id, item, served, read, lens))
                         .toList(),
                 context.enhancements().stream()
                         .map(enhancement -> new ActionEnhancement(
@@ -427,23 +437,21 @@ public class EffectiveReadMapper {
     }
 
     /**
-     * A context item with its mark in the read's environment and, when the read asks {@code include=considerations},
-     * its considerations and allowances (I-1).
+     * A context item with its mark in the read's environment and what the read's {@code include} asks of it: its
+     * considerations and allowances, its body (I-1, J5).
      */
-    private EffectiveContextArtifact guidedContextItem(
-            String id, EffectiveContext.Item item, List<ArtifactKind> served, ContextRead read) {
+    private EffectiveContextArtifact includedContextItem(
+            String id, EffectiveContext.Item item, List<ArtifactKind> served, ContextRead read, EnvironmentLens lens) {
         EffectiveContextArtifact wire = contextItem(id, item, served);
         read.marking()
                 .markOf(item.artifact().ref())
                 .map(EnvironmentDtos::applicability)
                 .ifPresent(wire::setApplicability);
-        @Nullable CharterArtifact entity = read.guided().get(item.artifact().ref());
-        if (entity != null) {
-            entity.writtenGuidance()
-                    .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
-                    .ifPresent(wire::setConsiderations);
-            entity.writtenAllowances().map(EnvironmentDtos::allowances).ifPresent(wire::setExplicitAllowances);
-        }
+        includes.serve(
+                lens.includes(),
+                item.artifact().packId(),
+                read.entities().get(item.artifact().ref()),
+                new ItemIncludes.Setters(wire::setConsiderations, wire::setExplicitAllowances, wire::setBody));
         return wire;
     }
 

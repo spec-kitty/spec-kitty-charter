@@ -52,7 +52,7 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
 
     @Override
     public Read read(String activationId, String role, List<String> env) {
-        EnvironmentLens lens = EnvironmentLens.of(env, false);
+        EnvironmentLens lens = EnvironmentLens.of(env, Set.of());
         EffectiveReadService.SelectionRead read =
                 effective.profileSelection(new ActivationId(activationId), new EffectiveTag.SelectionQuery(role), lens);
         return readOf(read, lens);
@@ -60,7 +60,7 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
 
     @Override
     public StepRead readForStep(String activationId, String missionType, String action, List<String> env) {
-        EnvironmentLens lens = EnvironmentLens.of(env, false);
+        EnvironmentLens lens = EnvironmentLens.of(env, Set.of());
         EffectiveReadService.SelectionRead read = effective.stepProfileSelection(
                 new ActivationId(activationId), new EffectiveTag.StepSelectionQuery(missionType, action), lens);
         return new StepRead(read.role(), readOf(read, lens));

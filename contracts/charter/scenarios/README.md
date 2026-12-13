@@ -247,6 +247,12 @@ Keep it small; add a step only when a scenario cannot be written without it.
   "<name>" and the body:` sends it as `If-Match`. `When I GET "<path>" with the remembered cursor` appends
   `pageCursor=<value>` (with `?` or `&`), the value being the field remembered with `When I remember the field
   "/pageInfo/nextPageCursor" of the response body` (a field of the body is named by a name or by a JSON pointer).
+- `Then each item of "<member>" carries as its body what its artifact link answers, and <n> or more do` — every
+  element of the array that carries a `body` carries exactly the JSON its `artifact` link answers, an element carries
+  one exactly when its kind is one the templated pack read answers, and at least `<n>` do (J5, `include=body`). It
+  follows each link, so the last answer is the last link's.
+- `Then the field at "<json-pointer>" is what the link "<relation>" answers` — the member is an object equal to the
+  JSON the answer's link answers, followed; the last answer is then the link's.
 - `Then the field at "<json-pointer>" holds exactly the ids:` followed by a doc string, one id per line — the member
   is an array whose ids are those lines, in order: a string item as it is, and an item with a `kind` and an
   `artifactId` (an `ArtifactReference`, a skipped entry) as `<kind>:<artifactId>`.
