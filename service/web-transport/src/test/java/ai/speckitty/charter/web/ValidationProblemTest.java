@@ -118,6 +118,7 @@ class ValidationProblemTest {
 
         assertThat(answer.getStatusCode().value()).isEqualTo(400);
         assertThat(answer.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(answer.getBody()).isEqualTo(new Problem("Bad Request", 400));
     }
 
     @Test

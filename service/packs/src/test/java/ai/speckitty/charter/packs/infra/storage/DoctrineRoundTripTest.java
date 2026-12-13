@@ -375,7 +375,7 @@ class DoctrineRoundTripTest {
     }
 
     @Test
-    void aConsiderationWithNoTextIsUnreadableNotAnException() {
+    void aBlankConsiderationTextIsUnreadableNotAnException() {
         String head = """
                 id: D
                 schema_version: '1.0'

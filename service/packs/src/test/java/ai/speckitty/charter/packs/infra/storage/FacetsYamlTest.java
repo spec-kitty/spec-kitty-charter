@@ -61,7 +61,7 @@ class FacetsYamlTest {
     }
 
     @Test
-    void anEmptyDocumentWritesOnlyItsVersion() {
+    void anEmptyDocumentRoundTrips() {
         assertThat(FacetsYaml.read(FacetsYaml.write(FacetsDocument.EMPTY))).isEqualTo(FacetsDocument.EMPTY);
     }
 
