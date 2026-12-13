@@ -28,6 +28,10 @@ Keep it small; add a step only when a scenario cannot be written without it.
   without their links, are the remembered ones` — a parity of two reads whose `items` agree member for member while
   each links into its own tree (a pack read and its twin under an activation). Both steps refuse an answer without
   items.
+- `When I remember the fields "<a,b,…>" of the elements of "<member>"`, then `Then the fields "<a,b,…>" of the
+  elements of "<member>" are the remembered ones` — the same elements, in the same order, with the same values of the
+  named fields, where other members legitimately differ (the in-force set of reads in different environments, journey
+  13). Both steps refuse an answer without elements.
 - Every request carries the worktree token as `Authorization: Bearer <token>`, the token the suite configures the
   service with, unless one of these steps says otherwise. `<method>` is any HTTP method name, for example `GET` or
   `POST`, and `{token}` in a value stands for the suite's token:

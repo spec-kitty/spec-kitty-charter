@@ -338,10 +338,12 @@ class ProfileCorpusTest {
     void everyProfileFileOfEachExamplePackIsServedAndNothingElse() throws Exception {
         for (String pack : PACKS) {
             Set<String> onDisk = profilesOf(pack).keySet();
-            // Every pack holds profiles but org-alt, org-mandate and tensions, which hold none and are served none.
+            // Every pack holds profiles but org-alt, org-mandate, tensions and book-facets, which hold none and are
+            // served none.
             if (ExamplePacks.ORG_ALT.equals(pack)
                     || ExamplePacks.ORG_MANDATE.equals(pack)
-                    || ExamplePacks.TENSIONS.equals(pack)) {
+                    || ExamplePacks.TENSIONS.equals(pack)
+                    || ExamplePacks.BOOK_FACETS.equals(pack)) {
                 assertThat(onDisk).as("%s profile files", pack).isEmpty();
             } else {
                 assertThat(onDisk).as("%s profile files", pack).isNotEmpty();

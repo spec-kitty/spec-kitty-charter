@@ -104,11 +104,16 @@ class SurfaceSubsetTest {
 
     /**
      * Example packs added after the frozen baseline (#358: org-alt, the sibling whose contest the project pack settles;
-     * ADR-0080 and the operator ruling of 2026-11-18 on #108: org-mandate, whose preset requires its routing catalog; #602: tensions, one case of each tension).
+     * ADR-0080 and the operator ruling of 2026-11-18 on #108: org-mandate, whose preset requires its routing catalog; #602: tensions, one case of each tension;
+     * I-1 §5: book-facets and book-project, the book project's installation).
      * The baseline predates them, so the registration has nothing to answer as before: it must refuse nothing.
      */
-    private static final Set<String> NEWER_EXAMPLES =
-            Set.of("example-packs/org-alt", "example-packs/org-mandate", "example-packs/tensions");
+    private static final Set<String> NEWER_EXAMPLES = Set.of(
+            "example-packs/org-alt",
+            "example-packs/org-mandate",
+            "example-packs/tensions",
+            "example-packs/book-facets",
+            "example-packs/book-project");
 
     /**
      * Plants added after the frozen baseline for D1 of #478 (#597): the baseline predates them, and the registration

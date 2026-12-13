@@ -46,5 +46,21 @@
     "declared" : [ "directive:TENSION_ONE_A", "directive:TENSION_ONE_B", "directive:TENSION_REC_A", "directive:TENSION_REC_B", "directive:TENSION_REG_A", "directive:TENSION_REG_B", "directive:TENSION_REQ_A", "directive:TENSION_REQ_B", "directive:TENSION_UNREC_A", "directive:TENSION_UNREC_B", "tactic:reconcile-half", "tactic:reconcile-rec" ],
     "referable" : [ "directive:TENSION_ONE_A", "directive:TENSION_ONE_B", "directive:TENSION_REC_A", "directive:TENSION_REC_B", "directive:TENSION_REG_A", "directive:TENSION_REG_B", "directive:TENSION_REQ_A", "directive:TENSION_REQ_B", "directive:TENSION_UNREC_A", "directive:TENSION_UNREC_B", "tactic:reconcile-half", "tactic:reconcile-rec" ],
     "heldTerms" : [ ]
+  },
+  "book-facets" : {
+    "packId" : "01M7B00K000000000000FACETS",
+    "changed" : [ ],
+    "held" : [ ],
+    "declared" : [ ],
+    "referable" : [ ],
+    "heldTerms" : [ ]
+  },
+  "book-project" : {
+    "packId" : "01M7B00K0000000000B00KPRJ1",
+    "changed" : [ ],
+    "held" : [ "directive:DIRECTIVE_034", "directive:DIRECTIVE_047", "directive:DIRECTIVE_050", "directive:BOOK_FIXTURE_NO_ALLOWANCE", "directive:BOOK_LISTINGS", "tactic:avoid-gold-plating", "tactic:cobol-characterisation", "tactic:easy-to-change", "tactic:safe-to-fail-experiment", "styleguide:java-migration-style", "agent_profile:cobol-colette", "agent_profile:java-jules" ],
+    "declared" : [ "directive:DIRECTIVE_034", "directive:DIRECTIVE_047", "directive:DIRECTIVE_050", "directive:BOOK_FIXTURE_NO_ALLOWANCE", "directive:BOOK_LISTINGS", "tactic:avoid-gold-plating", "tactic:cobol-characterisation", "tactic:easy-to-change", "tactic:safe-to-fail-experiment", "styleguide:java-migration-style", "agent_profile:cobol-colette", "agent_profile:java-jules" ],
+    "referable" : [ "directive:DIRECTIVE_034", "directive:DIRECTIVE_047", "directive:DIRECTIVE_050", "directive:BOOK_FIXTURE_NO_ALLOWANCE", "directive:BOOK_LISTINGS", "tactic:avoid-gold-plating", "tactic:cobol-characterisation", "tactic:easy-to-change", "tactic:safe-to-fail-experiment", "styleguide:java-migration-style", "agent_profile:cobol-colette", "agent_profile:java-jules" ],
+    "heldTerms" : [ ]
   }
 }

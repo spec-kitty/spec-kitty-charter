@@ -1,5 +1,5 @@
 schema_version: '1.0'
-manifest_hash: 6bcd93cb282d9fa4de44384e3cdb83379bdb57e00c02d171ad14381cd7375ba2
+manifest_hash: 906deeec1bca638461dd03faac253426c3bb2e91c9f0bc49be4602b2859d36ad
 constituents:
 - kind: agent_profile
   id: generic-agent
@@ -12,11 +12,11 @@ constituents:
 - kind: agent_profile
   id: java-jenny
   path: agent_profiles/java-jenny.agent.yaml
-  content_hash: 78217fb41f3c169e8f771596a0872a0002abb793652c72695b3fe037d19c87c2
+  content_hash: 3d4ec0c87f45fdf694686ee95a3b312f08bc1074062fd12f74e9c5bcf7147e09
 - kind: agent_profile
   id: python-pedro
   path: agent_profiles/python-pedro.agent.yaml
-  content_hash: 0536cf28c3936cd265c8a0d675ea2c8f125076467a6cfcddb47dc75a5172f804
+  content_hash: b4ee15733a17d881f34a9bf5ebbf9b555d57517497a7cfb0d7db58856650f74e
 - kind: agent_profile
   id: reviewer-renata
   path: agent_profiles/reviewer-renata.agent.yaml

@@ -1,0 +1,91 @@
+# LABELLED COPY of packs/writing/directives/047-audience-oriented-writing.directive.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
+# Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
+# The one change: its facet foundation::medium is qualified as book-facets::medium.
+id: DIRECTIVE_047
+schema_version: '1.0'
+title: Audience-Oriented Writing
+intent: |
+  Any artifact intended for a human reader must be tailored to a named, identifiable audience rather than written for an undefined or generic reader. Identifying who the reader is, what they already know, and what they need from the artifact must happen before drafting, not after. Artifacts that skip this step tend to over-explain to experts, under-explain to newcomers, or bury the point the reader actually needs.
+enforcement: advisory
+scope: |
+  Applies to any agent-authored artifact meant for human consumption: reports, summaries, documentation pages, release notes, stakeholder updates, executive summaries, and presentation content briefs. Does not apply to machine-readable artifacts (code, config, structured data) with no direct human reader.
+integrity_rules:
+- An artifact names its target audience before drafting; without a named reader it tends to over-explain to experts, under-explain to newcomers, or bury the point the reader needs.
+- Audience calibration must not be used to justify omitting facts the audience needs, only to justify how those facts are framed and ordered.
+validation_criteria:
+- The artifact names its target persona.
+- A reader unfamiliar with the artifact's origin can infer, from tone and detail level alone, roughly who it was written for.
+- For Common Docs pages, the named persona is expressed as an `audience:` frontmatter field that resolves to the project's persona source, or names the persona in plain words where the project keeps none (see DIRECTIVE_042 and the common-docs styleguide).
+applicability:
+- facet: book-facets::medium
+  any_of:
+  - human-facing-text
+considerations:
+  enabling_forces:
+  - text: 'A diverse audience: one piece of content serves several roles'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Enablers
+  - text: Long-form content such as courses, whitepapers or documentation
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Enablers
+  - text: Concepts that vary in difficulty and must be framed differently by reader expertise
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Enablers
+  - text: The purpose of the content is clearly defined
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Enablers
+  resisting_forces:
+  - text: 'Time constraints: crafting personas takes additional effort'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Deterrents
+  - text: Highly specialised content for an ultra-niche audience
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Deterrents
+  - text: 'Audience homogeneity: all readers share the same background and expertise'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Deterrents
+  benefits:
+  - text: Aligns content with real reader expectations instead of an abstract, undefined reader
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Rationale
+  - text: Keeps technical clarity without alienating different skill levels
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Rationale
+  disadvantages:
+  - id: dis-seg
+    text: 'Over-segmentation: too many personas fragment the content'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Consequences
+  - id: dis-valid
+    text: Misalignment when personas rest on assumptions rather than real audience insight
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Consequences
+  - id: dis-stale
+    text: Personas become outdated as audiences change
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Consequences
+  - text: Cognitive load on writers switching between personas
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Consequences
+  mitigations:
+  - text: Limit to 2-4 core personas and consolidate overlaps
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Mitigation
+    addresses:
+    - dis-seg
+  - text: Test personas against real readers
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Mitigation
+    addresses:
+    - dis-valid
+  - text: Maintain personas as living artefacts
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Mitigation
+    addresses:
+    - dis-stale
+  qualifications:
+  - text: Use personas to drive decisions, but retain flexibility for readers who do not fit neatly into any single profile
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/target_audience_personas.md#Criticism
+  - text: Under a homogeneous audience, naming the audience still holds; segmenting into personas may not add value
+    basis: derived
