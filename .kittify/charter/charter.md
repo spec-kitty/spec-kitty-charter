@@ -29,7 +29,10 @@ wins over conflicting text; the fold rule, review squads, review labels and test
 reconciled with it. Amended 2026-12-11 (operator, #699): the directive's text is read from the
 foundation pack (DIRECTIVE_056), and a finding below HIGH is deferred only when its size warrants
 it; the runner sizes review without a fixed squad trigger, and the severity scale leaves
-PROJECT_002's failures and the required gates in force.
+PROJECT_002's failures and the required gates in force. Amended 2026-12-13 (operator): review
+follows proportionate review and corroboration; a shared session, model or profile does not by
+itself make a review dependent, and a separate session or model does not by itself make one
+independent.
 
 ## What this repository is for
 
@@ -63,8 +66,19 @@ two.
   land by pull request.
 - Contract, architecture and domain changes get **adversarial review proportionate to their
   risk** at the plan point and before merge, then operator approval (amended 2026-12-08). The
-  runner sizes the review, and the review states how it was sized and why, what it covered,
-  what it left unverified and how independent it was.
+  review follows **proportionate review and corroboration** (operator, 2026-12-13). Its purpose
+  is confidence in the correctness, suitability and consequences of a contribution, and the
+  runner sizes it to the consequences, uncertainty and nature of the work. Where more assurance
+  is warranted, the review derives its conclusions from the evidence, reproduces reported
+  behavior or findings, challenges assumptions and competing interpretations, applies
+  complementary disciplines, or separates production, assessment and acceptance. A separately
+  reproduced result corroborates even when the same model family ran both executions.
+  Independence belongs to an assessment and its relation to the work, not to the reviewer:
+  another actor, session, profile, model or organization can reduce correlated errors, anchoring
+  and conflicts of interest, but none makes a review independent by being different, and none is
+  required merely to meet a nominal independence criterion. The review states how it was sized
+  and why, what it actually did, and the limitations that materially affect confidence in its
+  conclusions, not ritual disclaimers.
 - A call made without review is logged as an open review item, never left implicit.
 - **No PIT in mission work: only `mutation-testing.yml`'s weekly scheduled run (or a manual dispatch) runs it**
   (operator, 2026-11-20; ADR-0062). Implement, review, squad and closeout steps never run `pitest` or
@@ -142,10 +156,10 @@ When a session hands Missions to child cloud sessions, it follows these rules. T
 - No reviewer sessions (operator, 2026-11-25): the child session (runner) runs its own adversarial
   review with in-session subagents, handles each finding by severity ("How work lands"), confirms
   how each was handled and posts the review as an "Adversarial review (in-session subagents)"
-  comment (amended 2026-12-08). The comment states the review's actual independence: the
-  subagents run in the runner's session, on the runner's model, from a brief the runner wrote, so
-  they are independent of the runner's context but not of its framing. It is not called
-  independent without that statement.
+  comment (amended 2026-12-08). The comment describes the review actually performed and the
+  limitations that materially affect confidence in it ("How work lands", amended 2026-12-13).
+  Sharing the runner's session or model is not in itself such a limitation; a brief that carried
+  an unchecked assumption into every lens can be.
 - Every commit a Claude agent session makes in this repository ends with the trailer
   `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name (operator, 2026-11-25). No
   commit message or PR body names a model. This replaces the earlier rule, set in session briefs,

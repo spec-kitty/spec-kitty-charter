@@ -7,8 +7,8 @@ glossary_context: "Governance"
 doc_status: active
 generated:
   by: "doc-kitty-glossary/0.7.0"
-  at: "2026-12-12T12:14:35Z"
-  content_hash: "sha256:fde08efdbf42"
+  at: "2026-12-13T09:49:26Z"
+  content_hash: "sha256:98628adf3298"
 ---
 
 # Governance
@@ -206,6 +206,16 @@ How the service picks the profile in force for a role, or for the role a step na
 ## Profile tie
 
 Two or more equally fitting profiles after profile selection. There is no hidden tie-break: the service returns every equal candidate, marks the answer as a tie, and the client picks (ADR-0032 decision 8). A pinned profile is never in a tie, since its surviving specializations are never tied with it (ADR-0078).
+
+**Meta:**
+
+- **status:** `canonical`
+
+{#proportionate-review-and-corroboration}
+
+## Proportionate review and corroboration
+
+How review is arranged here (charter, "How work lands"; operator, 2026-12-13). Review exists to improve confidence in the correctness, suitability and consequences of a contribution, and its arrangement is chosen in proportion to the consequences, uncertainty and nature of the work. Independence is a characteristic of an assessment and its relationship to the work assessed, not of the reviewer: separate actors, sessions, profiles, models, organizations and evidence sources may reduce correlated errors, anchoring and conflicts of interest, but none establishes independence merely by being different. Where more assurance is warranted, a review derives its conclusions from the evidence, reproduces reported behavior or experimental findings (a separately reproduced result corroborates even when the same model family ran both executions), challenges assumptions and competing interpretations, applies complementary disciplines, or separates production, assessment and acceptance. It describes the review actually performed and discloses the limitations that materially affect confidence in its conclusions. Different models, profiles or sessions are not required merely to meet a nominal independence criterion, and complete independence is not a prerequisite for useful assurance.
 
 **Meta:**
 
