@@ -48,9 +48,9 @@ class ProfileCandidatesTest {
     private static final List<String> LANGUAGES = List.of("java", "python");
     private static final FacetIndex FACETS =
             new FacetIndex(List.of(new FacetIndex.Facet("built-in::language", true, LANGUAGES, Set.of())));
-    private static final String NO_ENV = EnvironmentLens.normalized(Map.of(), false);
+    private static final String NO_ENV = EnvironmentLens.normalized(Map.of(), Set.of());
     private static final String JAVA = EnvironmentLens.normalized(
-            new TreeMap<>(Map.of("built-in::language", new TreeSet<>(Set.of("java")))), false);
+            new TreeMap<>(Map.of("built-in::language", new TreeSet<>(Set.of("java")))), Set.of());
 
     private final InMemoryActivationRepository repository = new InMemoryActivationRepository();
     private FakeAvailablePacks packs;
@@ -338,7 +338,7 @@ class ProfileCandidatesTest {
         });
 
         EffectiveReadService.SelectionRead read =
-                service.profileSelection(ID, REVIEWER, EnvironmentLens.of(List.of("language:python"), false));
+                service.profileSelection(ID, REVIEWER, EnvironmentLens.of(List.of("language:python"), Set.of()));
 
         assertThat(read.marks()).containsOnlyKeys("reviewer-renata", "generic-agent");
         assertThat(read.marks().get("reviewer-renata").outcome()).isEqualTo(Applicability.Outcome.INAPPLICABLE);
@@ -367,7 +367,7 @@ class ProfileCandidatesTest {
                 new ProfileCandidates.Fallback.Conflict(List.of("team-a", "team-c"))));
 
         assertThatThrownBy(() ->
-                        service.profileSelection(ID, REVIEWER, EnvironmentLens.of(List.of("language:cobol"), false)))
+                        service.profileSelection(ID, REVIEWER, EnvironmentLens.of(List.of("language:cobol"), Set.of())))
                 .isInstanceOfSatisfying(CharterRefusal.class, refused -> {
                     assertThat(refused.code()).isEqualTo(RefusalCode.VALIDATION_FAILED);
                     assertThat(refused.violations())

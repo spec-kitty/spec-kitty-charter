@@ -1412,7 +1412,10 @@ overrides, I-1 spec §3.2) rides the same unreleased `v5`: the target of an over
 inputs that no released tag served. The same `v5` carries I-1 A2 (#712): the profile selections, by
 role and by step, mark each candidate in the stated environment and answer its mark, the `environment` and every
 candidate `considered`, and their `query` takes the read's lens in place of the retired `language` and `framework`.
-These changes move the domain once, together.
+J5 (the context-read request count) rides it too: `include` is repeatable, `considerations` and `body`, and `body`
+serves each tactic, directive, styleguide, paradigm, toolguide and procedure item the envelope its `artifact` link
+answers. The lens line digests every value asked (`include=considerations,body`, in that order, or `-`), so a read
+with bodies never shares a tag with one without. These changes move the domain once, together.
 **Built (slice C).** *Pinned by:* `EffectiveTagTest` (`theContextTagOfAFixedInputIsAFixedLiteral`,
 `thePromptHasATagOfItsOwnPerStepThatMovesWithTheClosureAndNotWithAPackOutsideIt`),
 `ClosureQueriesTest.theClosureFingerprintIsTheSameWhateverOrderThePacksAreConfiguredIn`, `EffectivePromptDeterminismTest`
