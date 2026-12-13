@@ -72,7 +72,8 @@ class EffectiveArtifactMapperTest {
                 return Optional.empty();
             }
         };
-        return new EffectiveArtifactAnswer(stored, "sha256:source", "sha256:closure", winner, entity, Optional.empty());
+        return new EffectiveArtifactAnswer(
+                stored, "sha256:source", "sha256:closure", winner, entity, Optional.empty(), Optional.empty(), false);
     }
 
     private static EffectiveArtifact winner(

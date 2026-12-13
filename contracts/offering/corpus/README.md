@@ -8,16 +8,15 @@ in `service/packs`) and with the scenario validator (`ActivationConfigConformanc
 
 - `valid/`: each document passes, at `schemaVersion: 2` (the one kind model, IC-20). They pin the
   three states (`selected.mission_type: []` and absent, `selected.skill: []`), packs with and without
-  `version`, every activatable kind (`mission_type` and `step_enhancement` included, selected and denied), and the
-  languages
-  pattern.
+  `version`, every activatable kind (`mission_type` and `step_enhancement` included, selected and denied), and
+  `environment.facts`, empty and stated.
 - `invalid/`: each document fails, for one reason its name gives: a missing or wrong
   `schemaVersion` (`1` included: a stored version 1 document is upgraded by the service, never
   validated as is); an unknown member at the top or in a pack; a kind that is not activatable
   (`template`, `asset` as a deny kind); `null` in place of a member; an empty deny list (of a
   mission type too), an empty `packs` or none at all (an activation names its root packs, ruling B3-4, #704); a malformed id, a pinned `packId` outside the pack id grammar
   (upper case, `_`, 64 characters; #583) included; and the members left out by ruling
-  (`appliedPresets`, `contextActivations`, and the remnant `activatedKinds` and `missionTypes`).
+  (`appliedPresets`, `contextActivations`, and the remnant `activatedKinds`, `missionTypes` and `languages`).
 - `invalid-reasons.json`: the reasons each invalid document fails for, so a test pins why it fails, not only
   that it does (#295). A reason is the JSON Schema `keyword` that refuses it, the instance location `at` as a
   JSON Pointer and, for `required` and `additionalProperties`, the `member` it is about; most documents have

@@ -26,5 +26,79 @@ commands:
 - gh --body-file
 - git commit -F
 last_updated: '2026-07-28'
-applies_to_languages:
-- shell
+applicability:
+  - facet: language
+    any_of: [shell]
+  - facet: activity
+    none_of: [analysis]
+considerations:
+  importance:
+    - id: local-tooling-importance
+      text: The importance of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  enabling_forces:
+    - id: local-tooling-enabling-forces
+      text: The enabling forces of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  resisting_forces:
+    - id: local-tooling-resisting-forces
+      text: The resisting forces of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  contraindications:
+    - id: local-tooling-contraindications
+      text: The contraindications of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  benefits:
+    - id: local-tooling-benefits
+      text: The benefits of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  disadvantages:
+    - id: local-tooling-disadvantages
+      text: The disadvantages of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  mitigations:
+    - id: local-tooling-mitigations
+      text: The mitigations of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  rationale:
+    - id: local-tooling-rationale
+      text: The rationale of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  qualifications:
+    - id: local-tooling-qualifications
+      text: The qualifications of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  alternatives:
+    - id: local-tooling-alternatives
+      text: The alternatives of local-tooling, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, local-tooling
+      addresses: [local-tooling-disadvantages]
+      artefact: directive:DIRECTIVE_010

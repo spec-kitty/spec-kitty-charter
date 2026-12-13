@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 import org.snakeyaml.engine.v2.api.Load;
 import org.snakeyaml.engine.v2.api.LoadSettings;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * Checks a response against the split contract on the test classpath ({@code contract/charter/openapi.yaml} and
@@ -41,7 +42,7 @@ import tools.jackson.databind.JsonNode;
  * {@code additionalProperties} ({@code false}, or a schema each undeclared member is checked against: a map such as
  * {@code Links}; {@code true}, {@code {}}, a mapping of annotations only and {@code null} are refused, so the contract
  * stays closed),
- * {@code items}, {@code enum}, {@code pattern}, {@code minLength}, {@code maxLength}, {@code minItems},
+ * {@code items}, {@code propertyNames} (each member name, as a string), {@code enum}, {@code pattern}, {@code minLength}, {@code maxLength}, {@code minItems},
  * {@code maxItems},
  * {@code minimum} and {@code maximum}. Any other keyword fails the check, so a constraint the contract adds is
  * never ignored in silence: the check walks every schema of the contract once when it is built, not only the
@@ -191,8 +192,8 @@ final class ContractConformance {
                         vetNode(new Located(mapping(property.getValue(), property.getKey()), schema.file()), vetted);
                     }
                 }
-                case "items" ->
-                    vetNode(new Located(mapping(argument, schema.file() + " items"), schema.file()), vetted);
+                case "items", "propertyNames" ->
+                    vetNode(new Located(mapping(argument, schema.file() + " " + key), schema.file()), vetted);
                 case "additionalProperties" -> {
                     if (isSchema(argument)) {
                         vetNode(
@@ -504,6 +505,7 @@ final class ContractConformance {
                 case "properties" -> validateProperties(value, argument, resolved, at, violations);
                 case "additionalProperties" -> validateAdditional(value, argument, resolved, at, violations);
                 case "items" -> validateItems(value, argument, resolved, at, violations);
+                case "propertyNames" -> validatePropertyNames(value, argument, resolved, at, violations);
                 default -> {
                     if (CONSTRAINTS.contains(key)) {
                         constrain(value, key, argument, at, violations);
@@ -526,6 +528,20 @@ final class ContractConformance {
                         member,
                         new Located(mapping(property.getValue(), property.getKey()), resolved.file()),
                         at + "." + property.getKey(),
+                        violations);
+            }
+        }
+    }
+
+    /** {@code propertyNames}: each member name of an object, as a string, against the schema. */
+    private void validatePropertyNames(
+            JsonNode value, @Nullable Object argument, Located resolved, String at, List<String> violations) {
+        if (value.isObject()) {
+            for (String name : value.propertyNames()) {
+                validate(
+                        JsonNodeFactory.instance.stringNode(name),
+                        new Located(mapping(argument, at + " propertyNames"), resolved.file()),
+                        at + " member name '" + name + "'",
                         violations);
             }
         }

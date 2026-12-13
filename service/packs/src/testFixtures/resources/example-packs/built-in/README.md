@@ -19,3 +19,10 @@ to this file; that file is machine-written only and must never be hand-edited
 
 Authored in this repository as the charter's own example pack (ADR-0070). It is a fixture of the
 whole-pack round trip, not a copy of the pack that ships with Spec Kitty.
+
+## Facets
+
+`facets.yaml` declares the facets `language` and `activity` on this pack, and `org-base` extends them. The qualifier
+`built-in::` in the examples (`built-in::language`) is example-only: real content qualifies a facet by the pack that
+declares it, as the open packs do with `foundation::language`. A bare statement such as `env=language:java` works
+against either.

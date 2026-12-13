@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -48,7 +50,7 @@ class ProcedureEntityTest {
         Procedure procedure = valid("p-1")
                 .step(operatorStep)
                 .notes("note")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .build();
 
         assertThat(procedure.id()).isEqualTo(new ProcedureIdentifier("p-1"));
@@ -62,7 +64,7 @@ class ProcedureEntityTest {
         assertThat(procedure.exitCondition()).isEqualTo("done");
         assertThat(procedure.steps()).containsExactly(step("Do it"), operatorStep);
         assertThat(procedure.notes()).contains("note");
-        assertThat(procedure.appliesToLanguages()).containsExactly("java");
+        assertThat(procedure.guidance()).isEqualTo(LanguageApplicability.guidance("java"));
     }
 
     @Test
@@ -71,7 +73,7 @@ class ProcedureEntityTest {
         Procedure procedure = valid("p").build();
 
         assertThat(procedure.notes()).isEmpty();
-        assertThat(procedure.appliesToLanguages()).isEmpty();
+        assertThat(procedure.guidance()).isEqualTo(Guidance.NONE);
     }
 
     @Test

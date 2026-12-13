@@ -48,7 +48,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
@@ -156,7 +155,7 @@ class EffectiveSetTest {
             return EffectiveSet.of(
                     document,
                     closure,
-                    new MergedSnapshot(winners, Map.of(), edges, List.of()),
+                    new MergedSnapshot(winners, edges, List.of()),
                     new InForceAnswer(states, stale, denies, overrides, notHeld, notInForce, targets));
         }
 
@@ -228,17 +227,6 @@ class EffectiveSetTest {
         assertThat(only(set, "tactic:D").reason()).isEqualTo(Reason.DEACTIVATED);
         assertThat(set.skipped().skippedDeactivated())
                 .containsExactly(new SkippedDeactivated(ref("tactic:D"), false, List.of()));
-    }
-
-    @Test
-    void anArtifactTheLanguageFilterExcludesIsInactiveAndListedAsLanguageFiltered() {
-        EffectiveSet set = new Scene()
-                .artifact("tactic:J", State.INACTIVE, Reason.LANGUAGE_FILTERED)
-                .bucket("tactic:J", Bucket.LANGUAGE_FILTERED)
-                .of();
-
-        assertThat(only(set, "tactic:J").reason()).isEqualTo(Reason.LANGUAGE_FILTERED);
-        assertThat(set.skipped().languageFiltered()).containsExactly(ref("tactic:J"));
     }
 
     @Test
@@ -526,7 +514,6 @@ class EffectiveSetTest {
         Map<String, Reason> outOfForce = Map.of(
                 "tactic:Denied", Reason.DEACTIVATED,
                 "tactic:Hidden", Reason.OVERRIDDEN,
-                "tactic:Filtered", Reason.LANGUAGE_FILTERED,
                 "tactic:Unbound", Reason.MISSION_TYPE_NOT_IN_FORCE,
                 "tactic:Ungrounded", Reason.ENHANCED_TARGET_NOT_IN_FORCE);
         outOfForce.forEach((urn, reason) -> scene.artifact(
@@ -615,7 +602,6 @@ class EffectiveSetTest {
         Map<String, Reason> outOfForce = Map.of(
                 "tactic:Denied", Reason.DEACTIVATED,
                 "tactic:Hidden", Reason.OVERRIDDEN,
-                "tactic:Filtered", Reason.LANGUAGE_FILTERED,
                 "tactic:Unbound", Reason.MISSION_TYPE_NOT_IN_FORCE,
                 "tactic:Ungrounded", Reason.ENHANCED_TARGET_NOT_IN_FORCE);
         outOfForce.forEach((urn, reason) -> scene.artifact(
@@ -694,11 +680,10 @@ class EffectiveSetTest {
     }
 
     @Test
-    void theQueryCarriesTheSelectionTheDenyEntriesTheLanguagesAndThePinsOfEveryKind() {
+    void theQueryCarriesTheSelectionTheDenyEntriesAndThePinsOfEveryKind() {
         ActivationDocument document = ActivationDocument.builder()
                 .packs(List.of(
                         PackRef.pinned(new PackIdentifier("alpha"), "1.0.0"), PackRef.of(new PackIdentifier("beta"))))
-                .languages(List.of("java", "python"))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D1"))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("software-dev"))
                 .deactivated(ArtifactKind.TACTIC, List.of("T9"))
@@ -709,20 +694,7 @@ class EffectiveSetTest {
 
         assertThat(query.selected()).containsExactlyInAnyOrder(ref("directive:D1"), ref("mission_type:software-dev"));
         assertThat(query.deactivated()).containsExactly(ref("tactic:T9"));
-        assertThat(query.languages()).contains(Set.of("java", "python"));
         assertThat(query.pins()).containsExactly(Map.entry("alpha", "1.0.0"));
-    }
-
-    @Test
-    void aDocumentWithNoLanguagesAsksForNoFilterWhichIsNotAFilterNamingNoLanguage() {
-        InForceQuery query = EffectiveSet.queryOf(ActivationDocument.builder()
-                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
-                .build()
-                .document());
-
-        assertThat(query.languages()).isEmpty();
-        assertThat(query.selected()).isEmpty();
-        assertThat(query.pins()).isEmpty();
     }
 
     // ---- OD-6: the effective set of a step enhancer, through the session over a real closure -----------------------
@@ -778,8 +750,7 @@ class EffectiveSetTest {
                 List.of(),
                 MutabilityPolicySource.empty(),
                 List.of(),
-                List.of(link, enhances),
-                Map.of());
+                List.of(link, enhances));
         PackCatalogRepository catalog = () -> List.of(configured);
         ConsistentRead read = new ConsistentRead(() -> "sha256:" + "1".repeat(64));
         OfferingReadService offering = new OfferingReadService(catalog, repository, pack -> facts, read);

@@ -3,9 +3,9 @@ package ai.speckitty.charter.packs.infra.storage;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.mappings;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.optional;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
-import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.packs.domain.PackContents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +48,12 @@ enum ProcedureYaml implements YamlFormat<ProcedureDso> {
                 required(root, "exit_condition"),
                 steps,
                 optional(root, "notes"),
-                strings(root, "applies_to_languages"));
+                GuidanceYaml.read(root));
+    }
+
+    @Override
+    public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
+        return GuidanceYaml.rules(root, file);
     }
 
     @Override
@@ -63,7 +68,7 @@ enum ProcedureYaml implements YamlFormat<ProcedureDso> {
             YamlDumpEmitter.scalarInto(out, "on_failure", step.onFailure());
             steps.add(out);
         }
-        return new YamlDumpEmitter()
+        YamlDumpEmitter emitter = new YamlDumpEmitter()
                 .scalar("schema_version", procedure.schemaVersion())
                 .scalar("id", procedure.id())
                 .scalar("title", procedure.title())
@@ -71,8 +76,7 @@ enum ProcedureYaml implements YamlFormat<ProcedureDso> {
                 .scalar("entry_condition", procedure.entryCondition())
                 .scalar("exit_condition", procedure.exitCondition())
                 .mappings("steps", steps)
-                .scalar("notes", procedure.notes())
-                .strings("applies_to_languages", procedure.appliesToLanguages())
-                .dump();
+                .scalar("notes", procedure.notes());
+        return GuidanceYaml.write(emitter, procedure.guidance()).dump();
     }
 }

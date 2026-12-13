@@ -75,7 +75,7 @@ Feature: Journey 12 — a team walks a whole mission under one activation
       directive:DIRECTIVE_003 requires via agent_profile:java-jenny hops 1 active/selected in built-in linked edge {when "when an implementation choice departs from the plan" because "An implementer records the decision it takes, so the reviewer reads why the code differs from the plan."}
       directive:DIRECTIVE_010 requires via agent_profile:java-jenny hops 1 active/selected in built-in linked edge {}
       procedure:adversarial-squad-deployment requires via agent_profile:java-jenny hops 1 active/selected in built-in linked edge {}
-      styleguide:java-conventions requires via agent_profile:java-jenny hops 1 active/selected in built-in linked edge {because "A language-specialist profile requires the conventions styleguide of each of its applies_to_languages (java)."}
+      styleguide:java-conventions requires via agent_profile:java-jenny hops 1 active/selected in built-in linked edge {because "A language-specialist profile requires the conventions styleguide of each language its applicability names (java)."}
       """
 
   Scenario: The software-dev mission is governed step by step

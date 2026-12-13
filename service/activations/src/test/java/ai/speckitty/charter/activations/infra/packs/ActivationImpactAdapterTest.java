@@ -273,7 +273,6 @@ class ActivationImpactAdapterTest {
                         MutabilityPolicySource.empty(),
                         List.of(),
                         edges,
-                        Map.of(),
                         prompts));
     }
 

@@ -137,8 +137,8 @@ class ActivationBodyAdviceTest {
     @Test
     void aValueOfTheWrongTypeIsRefusedAtItsPointer() throws Exception {
         refused(
-                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"languages\": \"en\"}"),
-                "/languages",
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"environment\": \"en\"}"),
+                "/environment",
                 "unreadable_body");
         refused(
                 putBody(
@@ -154,8 +154,9 @@ class ActivationBodyAdviceTest {
                 "/schemaVersion",
                 "unreadable_body");
         refused(
-                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"languages\": [7]}"),
-                "/languages/0",
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}],"
+                        + " \"environment\": {\"facts\": [{\"facet\": \"language\", \"values\": [7]}]}}"),
+                "/environment/facts/0/values/0",
                 "unreadable_body");
         refused(
                 putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"alpha\", \"version\": 1}]}"),
@@ -288,6 +289,26 @@ class ActivationBodyAdviceTest {
         assertThat(both.at("/violations/0/pointer").asString()).isEqualTo("/missionTypes");
         assertThat(both.at("/violations/1/pointer").asString()).isEqualTo("/zz");
         assertThat(both.at("/violations/1/code").asString()).isEqualTo("unknown_member");
+    }
+
+    /**
+     * I-1, A1: {@code languages} is no longer a member of the document; a language is a fact of
+     * {@code environment.facts} like any other. A write that sends it is {@code 422 validation_failed}, one
+     * {@code removed_member} violation whatever its value, whose detail names {@code environment.facts}, and nothing is
+     * stored.
+     */
+    @Test
+    void theRetiredLanguagesIsValidationFailedNamingEnvironmentFactsOnEitherDocumentWrite() throws Exception {
+        JsonNode replaced = remnantRefused(
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"languages\": [\"java\"]}"),
+                "/languages");
+        assertThat(replaced.at("/violations/0/detail").asString()).contains("environment.facts");
+
+        MockHttpServletResponse created = send(post("/api/v1/activations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"languages\": []}"));
+        JsonNode problem = remnantRefused(created, "/languages");
+        assertThat(problem.at("/violations/0/detail").asString()).contains("environment.facts");
     }
 
     private JsonNode remnantRefused(MockHttpServletResponse answer, String... pointers) throws Exception {

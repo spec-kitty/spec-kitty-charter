@@ -107,7 +107,9 @@ public class ActivationBodyAdvice extends RequestBodyAdviceAdapter {
             "activatedKinds",
             "selected.<kind>: the kind gate is gone, and a select brings its artifact into force",
             "missionTypes",
-            "selected.mission_type: a mission type is selected like any kind");
+            "selected.mission_type: a mission type is selected like any kind",
+            "languages",
+            "environment.facts: a language is a fact of the environment like any other (I-1)");
 
     /** The bodies whose {@code depth} (IC-21) is an int32 of at least 0, which the guard judges before the strict bind. */
     private static final Set<Type> DEPTH_BODIES = Set.of(SelectionRequest.class, ExclusionRequest.class);

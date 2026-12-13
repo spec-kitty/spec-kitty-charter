@@ -1,0 +1,30 @@
+title: ApplicabilityOpen
+description: One condition of an item that nothing determines.
+type: object
+additionalProperties: false
+required: [facet, reason, values]
+properties:
+  facet:
+    type: string
+    description: The facet, <pack>::<id>.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Open.facet
+  reason:
+    type: string
+    enum: [unstated, contradicted]
+    description: Nothing states the facet (unstated), or the request contradicts what the activation establishes (contradicted); neither value is chosen.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Reason
+  values:
+    type: array
+    description: The facet's declared values, so an actor can state one or refer.
+    items:
+      type: string
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Open.values
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+  symbol: Applicability.Open

@@ -21,11 +21,24 @@ Feature: Toolguides are read and registered functionally
       requires_core: '>=1.0'
       pack_drg: drg/fragment.yaml
       """
+    And the org pack "qa" with the file "facets.yaml":
+      """
+      schema_version: "1.0"
+      facets:
+        - id: language
+          title: Language
+          description: The languages of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: java
+              title: Java
+      """
 
   Scenario: A registered toolguide is read back value-equal, its guide with the H1 from the title (FR-015, US5 AS1)
     When I PUT "/packs/qa/artifacts/toolguide/git" with the body:
       """
-      {"schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "## Overview\n\nUse git under governance.\n\n## Usage\n\nRun `git status` first.", "summary": "Using git under governance.", "commands": ["git status"], "appliesToLanguages": ["java"], "lastUpdated": "2026-03-03"}
+      {"schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "## Overview\n\nUse git under governance.\n\n## Usage\n\nRun `git status` first.", "summary": "Using git under governance.", "commands": ["git status"], "applicability": [{"facet": "language", "mode": "any_of", "values": ["java"]}], "lastUpdated": "2026-03-03"}
       """
     Then the response status is 201
     When I GET "/packs/qa/artifacts/toolguide/git"
@@ -33,6 +46,9 @@ Feature: Toolguides are read and registered functionally
     And the field "id" of the response body is "git"
     And the field at "/toolguide/tool" is "git"
     And the field at "/toolguide/lastUpdated" is "2026-03-03"
+    And the field at "/toolguide/applicability/0/facet" is "language"
+    And the field at "/toolguide/applicability/0/mode" is "any_of"
+    And the field at "/toolguide/applicability/0/values/0" is "java"
     And the field at "/toolguide/guide" is the lines:
       """
       # How to use git
@@ -207,7 +223,7 @@ Feature: Toolguides are read and registered functionally
         "kind": "toolguide",
         "id": "git",
         "packId": "qa",
-        "toolguide": {"id": "git", "schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "# How to use git\n\n## Overview\n\nUse git.\n", "summary": "Using git.", "commands": [], "appliesToLanguages": [], "lastUpdated": null},
+        "toolguide": {"id": "git", "schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "# How to use git\n\n## Overview\n\nUse git.\n", "summary": "Using git.", "commands": [], "lastUpdated": null, "applicability": [], "considerations": {"importance": null, "enablingForces": null, "resistingForces": null, "contraindications": null, "benefits": null, "disadvantages": null, "mitigations": null, "rationale": null, "qualifications": null, "alternatives": null}},
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/toolguide/git"},
           "collection": {"href": "/api/v1/packs/qa/artifacts?kind=toolguide"}

@@ -14,6 +14,7 @@ import ai.speckitty.charter.packs.domain.Styleguide;
 import ai.speckitty.charter.packs.domain.StyleguideIdentifier;
 import ai.speckitty.charter.packs.domain.StyleguideRepository;
 import ai.speckitty.charter.packs.domain.StyleguideScope;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -186,7 +187,7 @@ class StyleguideReadServiceTest {
                 .principle("Prefer immutability", "Prefer immutability, in one sentence.")
                 .principle("Fail fast", "Fail fast, in one sentence.")
                 .tooling(Map.of("spotless", "google-java-format"))
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .build();
     }
 

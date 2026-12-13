@@ -29,6 +29,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.DenyNotApplied;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.DenyReason;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
@@ -113,7 +114,7 @@ class EffectiveReadServiceTest {
         }
         MergedSnapshot.Edge suggests =
                 new MergedSnapshot.Edge(A, B, RelationType.SUGGESTS, Optional.of("when"), Optional.of("why"));
-        return new MergedSnapshot(winners, Map.of(), List.of(suggests), List.of());
+        return new MergedSnapshot(winners, List.of(suggests), List.of());
     }
 
     private static ArtifactState state(ArtifactRef ref, State state, Reason reason, Optional<Bucket> bucket) {
@@ -137,7 +138,7 @@ class EffectiveReadServiceTest {
     }
 
     private static PageQuery everything() {
-        return new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty());
+        return new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE);
     }
 
     private Page page(PageQuery query) {
@@ -177,11 +178,16 @@ class EffectiveReadServiceTest {
 
     @Test
     void theKindAndTheStateFilterTheListAndNotTheSummary() {
-        Page directives =
-                page(new PageQuery(Optional.of(ArtifactKind.DIRECTIVE), Optional.empty(), 50, Optional.empty()));
-        Page active = page(new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 50, Optional.empty()));
-        Page both = page(
-                new PageQuery(Optional.of(ArtifactKind.TACTIC), Optional.of(State.INACTIVE), 50, Optional.empty()));
+        Page directives = page(new PageQuery(
+                Optional.of(ArtifactKind.DIRECTIVE), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE));
+        Page active = page(
+                new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 50, Optional.empty(), EnvironmentLens.NONE));
+        Page both = page(new PageQuery(
+                Optional.of(ArtifactKind.TACTIC),
+                Optional.of(State.INACTIVE),
+                50,
+                Optional.empty(),
+                EnvironmentLens.NONE));
 
         assertThat(directives.items()).extracting(EffectiveArtifact::ref).containsExactly(A, B, C);
         assertThat(active.items()).extracting(EffectiveArtifact::ref).containsExactly(A, T1);
@@ -194,14 +200,15 @@ class EffectiveReadServiceTest {
 
     @Test
     void aKeysetCursorPagesTheSetAndTheSummaryIsTheSameOnEveryPage() {
-        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 3, Optional.empty()));
+        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 3, Optional.empty(), EnvironmentLens.NONE));
 
         assertThat(first.items()).extracting(EffectiveArtifact::ref).containsExactly(A, B, C);
         assertThat(first.next()).isPresent();
         assertThat(first.next().orElseThrow().position()).isEqualTo(C);
         After after = new After(C, first.next().orElseThrow().setTag(), "cursor-1");
 
-        Page second = page(new PageQuery(Optional.empty(), Optional.empty(), 3, Optional.of(after)));
+        Page second =
+                page(new PageQuery(Optional.empty(), Optional.empty(), 3, Optional.of(after), EnvironmentLens.NONE));
 
         assertThat(second.items()).extracting(EffectiveArtifact::ref).containsExactly(T1);
         assertThat(second.next()).isEmpty();
@@ -212,10 +219,11 @@ class EffectiveReadServiceTest {
 
     @Test
     void aPageHoldsAtMostItsPageSizeAndStopsStrictlyAfterTheCursorsPosition() {
-        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.empty()));
+        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.empty(), EnvironmentLens.NONE));
         After after = new After(A, first.next().orElseThrow().setTag(), "c");
 
-        Page second = page(new PageQuery(Optional.empty(), Optional.empty(), 2, Optional.of(after)));
+        Page second =
+                page(new PageQuery(Optional.empty(), Optional.empty(), 2, Optional.of(after), EnvironmentLens.NONE));
 
         assertThat(first.items()).extracting(EffectiveArtifact::ref).containsExactly(A);
         assertThat(second.items()).extracting(EffectiveArtifact::ref).containsExactly(B, C);
@@ -224,20 +232,34 @@ class EffectiveReadServiceTest {
 
     @Test
     void theCursorBindsTheTagOfItsSetAndAnotherSetRefusesIt() {
-        Page first = page(new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 1, Optional.empty()));
+        Page first = page(
+                new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 1, Optional.empty(), EnvironmentLens.NONE));
         String setTag = first.next().orElseThrow().setTag();
 
-        PageQuery sameSet =
-                new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 1, Optional.of(new After(A, setTag, "c")));
-        PageQuery anotherFilter =
-                new PageQuery(Optional.empty(), Optional.of(State.INACTIVE), 1, Optional.of(new After(A, setTag, "c")));
+        PageQuery sameSet = new PageQuery(
+                Optional.empty(),
+                Optional.of(State.ACTIVE),
+                1,
+                Optional.of(new After(A, setTag, "c")),
+                EnvironmentLens.NONE);
+        PageQuery anotherFilter = new PageQuery(
+                Optional.empty(),
+                Optional.of(State.INACTIVE),
+                1,
+                Optional.of(new After(A, setTag, "c")),
+                EnvironmentLens.NONE);
         PageQuery anotherKind = new PageQuery(
-                Optional.of(ArtifactKind.TACTIC), Optional.of(State.ACTIVE), 1, Optional.of(new After(A, setTag, "c")));
+                Optional.of(ArtifactKind.TACTIC),
+                Optional.of(State.ACTIVE),
+                1,
+                Optional.of(new After(A, setTag, "c")),
+                EnvironmentLens.NONE);
         PageQuery foreign = new PageQuery(
                 Optional.empty(),
                 Optional.of(State.ACTIVE),
                 1,
-                Optional.of(new After(A, "sha256:" + "0".repeat(64), "c")));
+                Optional.of(new After(A, "sha256:" + "0".repeat(64), "c")),
+                EnvironmentLens.NONE);
 
         assertThat(page(sameSet).items()).extracting(EffectiveArtifact::ref).containsExactly(T1);
         for (PageQuery refused : List.of(anotherFilter, anotherKind, foreign)) {
@@ -247,18 +269,20 @@ class EffectiveReadServiceTest {
 
     @Test
     void aCursorOfTheSetBeforeAPackOfTheClosureChangedIsRefused() {
-        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.empty()));
+        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.empty(), EnvironmentLens.NONE));
         After after = new After(A, first.next().orElseThrow().setTag(), "c");
         packs.answer(closure("sha256:changed"));
 
         assertThatThrownBy(() -> service.list(
-                        ID, new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.of(after)), null))
+                        ID,
+                        new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.of(after), EnvironmentLens.NONE),
+                        null))
                 .isInstanceOf(StaleCursorException.class);
     }
 
     @Test
     void aCursorOfTheSetBeforeTheDocumentChangedIsRefused() {
-        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.empty()));
+        Page first = page(new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.empty(), EnvironmentLens.NONE));
         After after = new After(A, first.next().orElseThrow().setTag(), "c");
         repository.replace(
                 ID,
@@ -269,15 +293,19 @@ class EffectiveReadServiceTest {
                         .document());
 
         assertThatThrownBy(() -> service.list(
-                        ID, new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.of(after)), null))
+                        ID,
+                        new PageQuery(Optional.empty(), Optional.empty(), 1, Optional.of(after), EnvironmentLens.NONE),
+                        null))
                 .isInstanceOf(StaleCursorException.class);
     }
 
     @Test
     void theETagIsTheTagOfTheRepresentationReadAndNoOtherRepresentationHasIt() {
         PageQuery plain = everything();
-        PageQuery active = new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 50, Optional.empty());
-        PageQuery smaller = new PageQuery(Optional.empty(), Optional.empty(), 10, Optional.empty());
+        PageQuery active =
+                new PageQuery(Optional.empty(), Optional.of(State.ACTIVE), 50, Optional.empty(), EnvironmentLens.NONE);
+        PageQuery smaller =
+                new PageQuery(Optional.empty(), Optional.empty(), 10, Optional.empty(), EnvironmentLens.NONE);
 
         Read.Found<Page> found = found(service.list(ID, plain, null));
 
@@ -465,7 +493,8 @@ class EffectiveReadServiceTest {
     }
 
     private ContextRead context(EffectiveTag.ContextQuery query) {
-        return found(service.actionContext(ID, query, null)).value();
+        return found(service.actionContext(ID, query, EnvironmentLens.NONE, null))
+                .value();
     }
 
     @Test
@@ -512,11 +541,14 @@ class EffectiveReadServiceTest {
                 .token();
         packs.contexts(ask -> walked());
 
-        assertThat(service.actionContext(ID, IMPLEMENT, EntityTags.quote(tag)))
+        assertThat(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, EntityTags.quote(tag)))
                 .isEqualTo(new Read.NotModified<ContextRead>(tag));
         assertThat(packs.contextAsks()).as("a 304 walks nothing").isEmpty();
         assertThat(service.actionContext(
-                        ID, new EffectiveTag.ContextQuery("software-dev", "implement", 0), EntityTags.quote(tag)))
+                        ID,
+                        new EffectiveTag.ContextQuery("software-dev", "implement", 0),
+                        EnvironmentLens.NONE,
+                        EntityTags.quote(tag)))
                 .as("another depth is another representation")
                 .isInstanceOf(Read.Found.class);
     }
@@ -525,7 +557,8 @@ class EffectiveReadServiceTest {
     void theGraphAndTheContextAnswerTagsOfTheirOwnAndAChangeOfThePacksOfTheClosureMovesBoth() {
         packs.contexts(ask -> walked());
         String graph = found(service.graph(ID, null)).etag();
-        String context = found(service.actionContext(ID, IMPLEMENT, null)).etag();
+        String context = found(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, null))
+                .etag();
         String skipped = found(service.skipped(ID, null)).etag();
 
         assertThat(new HashSet<>(List.of(graph, context, skipped)))
@@ -533,7 +566,9 @@ class EffectiveReadServiceTest {
                 .hasSize(3);
         packs.answer(closure("sha256:changed"));
         assertThat(found(service.graph(ID, null)).etag()).isNotEqualTo(graph);
-        assertThat(found(service.actionContext(ID, IMPLEMENT, null)).etag()).isNotEqualTo(context);
+        assertThat(found(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, null))
+                        .etag())
+                .isNotEqualTo(context);
     }
 
     @Test
@@ -579,7 +614,7 @@ class EffectiveReadServiceTest {
         MergedSnapshot base = merged();
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>(base.winners());
         winners.put(type, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN));
-        packs.merged(new MergedSnapshot(winners, base.languages(), base.edges(), base.layerOverrides()));
+        packs.merged(new MergedSnapshot(winners, base.edges(), base.layerOverrides()));
         packs.resolves(query -> {
             InForceAnswer plain = answer();
             Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>(plain.states());
@@ -634,7 +669,7 @@ class EffectiveReadServiceTest {
                 throw new CharterRefusal(code, "no such name");
             });
 
-            assertThatThrownBy(() -> service.actionContext(ID, IMPLEMENT, "*"))
+            assertThatThrownBy(() -> service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, "*"))
                     .as("a wildcard If-None-Match matches any tag, so only the name check can refuse first")
                     .isInstanceOfSatisfying(
                             CharterRefusal.class,
@@ -653,7 +688,7 @@ class EffectiveReadServiceTest {
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
-        assertThatThrownBy(() -> service.actionContext(unknown, IMPLEMENT, null))
+        assertThatThrownBy(() -> service.actionContext(unknown, IMPLEMENT, EnvironmentLens.NONE, null))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
@@ -662,7 +697,7 @@ class EffectiveReadServiceTest {
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.PACK_UNREADABLE));
-        assertThatThrownBy(() -> service.actionContext(ID, IMPLEMENT, null))
+        assertThatThrownBy(() -> service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, null))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.PACK_UNREADABLE));
@@ -680,7 +715,7 @@ class EffectiveReadServiceTest {
             return walked();
         });
 
-        assertThatThrownBy(() -> service.actionContext(ID, unknown, EntityTags.quote(tag)))
+        assertThatThrownBy(() -> service.actionContext(ID, unknown, EnvironmentLens.NONE, EntityTags.quote(tag)))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refused -> assertThat(refused.code()).isEqualTo(RefusalCode.ACTION_NOT_FOUND));
@@ -690,7 +725,7 @@ class EffectiveReadServiceTest {
         assertThat(packs.merges()).isZero();
         String known = EffectiveTag.context(stored.revision(), closure(CLOSURE), IMPLEMENT)
                 .token();
-        assertThat(service.actionContext(ID, IMPLEMENT, EntityTags.quote(known)))
+        assertThat(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, EntityTags.quote(known)))
                 .as("a known name keeps its 304")
                 .isEqualTo(new Read.NotModified<ContextRead>(known));
     }
@@ -823,7 +858,7 @@ class EffectiveReadServiceTest {
             });
             Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>(merged().winners());
             winners.put(SOFTWARE_DEV, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN));
-            packs.merged(new MergedSnapshot(winners, Map.of(), merged().edges(), List.of()));
+            packs.merged(new MergedSnapshot(winners, merged().edges(), List.of()));
 
             assertThat(context(IMPLEMENT).missionTypeInForce())
                     .as(state.token())

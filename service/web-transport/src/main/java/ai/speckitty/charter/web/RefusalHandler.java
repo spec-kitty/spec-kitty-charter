@@ -448,6 +448,7 @@ public class RefusalHandler {
                 RefusalCode.ROLE_PIN_UNKNOWN,
                 RefusalCode.ROLE_PIN_NOT_FITTING,
                 RefusalCode.ROLE_PIN_CONFLICT,
+                RefusalCode.ROLE_PIN_OVERRIDDEN,
                 RefusalCode.SPECIALIZATION_CYCLE,
                 RefusalCode.PRESET_ITEM_NOT_HELD,
                 RefusalCode.PRESET_ITEM_UNDECLARED);

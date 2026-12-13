@@ -1,5 +1,6 @@
 package ai.speckitty.charter.activations.application;
 
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
@@ -28,6 +29,9 @@ import java.util.Optional;
  *     folded under its in-force ancestors)
  * @param governance a profile's governance, with its lineage, on the profiles slice's route; empty for every other kind
  *     and route
+ * @param applicability the winner's mark in the read's environment (I-1): present only for an in-force winner that
+ *     writes conditions
+ * @param considerations whether the read asks {@code include=considerations}
  */
 public record EffectiveArtifactAnswer(
         StoredActivation stored,
@@ -35,7 +39,9 @@ public record EffectiveArtifactAnswer(
         String governanceFingerprint,
         EffectiveArtifact winner,
         CharterArtifact artifact,
-        Optional<Governance> governance) {
+        Optional<Governance> governance,
+        Optional<Applicability> applicability,
+        boolean considerations) {
 
     /**
      * A profile's governance under an activation.
@@ -202,5 +208,6 @@ public record EffectiveArtifactAnswer(
         Objects.requireNonNull(winner, "winner");
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(governance, "governance");
+        Objects.requireNonNull(applicability, "applicability");
     }
 }

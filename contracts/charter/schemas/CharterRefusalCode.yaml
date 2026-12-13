@@ -55,7 +55,8 @@ description: >-
 
   Every fault of a closure check is named (#556, ADR-0075 slice 7). A write or a removal judged by the closure checks
   answers one refusal for all of its faults: the composition and reference codes, the five relation codes and
-  specialization_cycle, the fallback_profile, role_pin and profile_enhancement_drops_field codes, and
+  specialization_cycle, the fallback_profile and role_pin codes (role_pin_overridden aside, which only the selection
+  reads raise) and profile_enhancement_drops_field, and
   governance_policy_violation (each write the mutability level refuses is one fault). pack_has_dependents already
   names every dependent in its one refusal (ADR-0081), and a removal with a dependent composes nothing more. With one fault the refusal is
   as it was. With several, its code and status are the first fault's, in the order the checks judge them; its detail
@@ -348,6 +349,7 @@ enum:
   - role_pin_unknown
   - role_pin_not_fitting
   - role_pin_conflict
+  - role_pin_overridden
   - specialization_cycle
   - profile_enhancement_drops_field
   - routing_catalog_not_in_force
@@ -1186,6 +1188,16 @@ x-refusal:
       derivation (ADR-0030, ruling D3). Raised by the registration and by the selection reads (selectAgentProfile,
       selectAgentProfileForStep), for the asked role or the role the asked step names, when two unrelated packs that
       pin differently meet in one activation
+  role_pin_overridden:
+    status: 422
+    retryable: false
+    raised: true
+    description: >-
+      a pack pins a role to a profile its own closure holds as human-performed, and another pack of the activation's
+      closure overrides that profile with a version that is not human-performed, so the pin would hand the role to an
+      agent (#717, ADR-0078 decision 4 as amended). Raised by the selection reads (selectAgentProfile,
+      selectAgentProfileForStep) for the pinned role, never by a registration: the overriding pack stays registrable
+      and serves every activation that does not hold the pin
   specialization_cycle:
     status: 422
     retryable: false

@@ -127,6 +127,19 @@ class FileActivationRepositoryTest extends ActivationRepositoryContract {
     }
 
     @Test
+    void aStoredDocumentThatCarriesTheRetiredLanguagesIsNamedUnreadable() throws IOException {
+        FileActivationRepository store = new FileActivationRepository(root());
+        store.create(OTHER, document(2));
+        Files.createDirectories(file(ID).getParent());
+        Files.write(
+                file(ID),
+                "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"pack-1\"}],\"schemaVersion\":2}"
+                        .getBytes(StandardCharsets.UTF_8));
+
+        assertThat(store.unreadable()).containsExactly(ID);
+    }
+
+    @Test
     void readingAVersionOneFileLeavesItsBytesAndModificationTimeAlone() throws IOException {
         byte[] versionOne = "{\"missionTypes\":[\"software-dev\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}"
                 .getBytes(StandardCharsets.UTF_8);

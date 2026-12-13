@@ -72,8 +72,6 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
         DEACTIVATED,
         /** Out of force because the document does not select it. */
         NOT_SELECTED,
-        /** Out of force because the language filter excludes it. */
-        LANGUAGE_FILTERED,
         /** Out of force because an artifact in force overrides it. */
         OVERRIDDEN,
         /** Out of force because the mission type it is bound to is not in force. */
@@ -116,8 +114,6 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
         MISSION_TYPE_NOT_IN_FORCE,
         /** An enhancer without a target in force. */
         ENHANCED_TARGET_NOT_IN_FORCE,
-        /** Excluded by the language filter. */
-        LANGUAGE_FILTERED,
         /** Denied by the document. */
         DEACTIVATED,
         /** Overridden by an artifact in force. */
@@ -319,10 +315,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
                 .forEach(pack -> pack.version()
                         .ifPresent(version -> pins.put(pack.packId().value(), version)));
         return new InForceQuery(
-                ActivationChange.refs(document.selected()),
-                ActivationChange.refs(document.deactivated()),
-                document.languages().map(Set::copyOf),
-                pins);
+                ActivationChange.refs(document.selected()), ActivationChange.refs(document.deactivated()), pins);
     }
 
     /**
@@ -422,7 +415,6 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
                                                 new PinNotHeld(pin.packId().value(), version))
                                         .stream())
                         .toList(),
-                refsIn(states, Bucket.LANGUAGE_FILTERED),
                 refsIn(states, Bucket.MISSION_TYPE_NOT_IN_FORCE),
                 inBucket(states, Bucket.DEACTIVATED)
                         .map(state -> new SkippedDeactivated(state.ref(), false, List.of()))

@@ -23,5 +23,79 @@ steps:
 - title: Run the minutes validation check before returning or publishing
   description: |
     Run the minutes validation check (the validation step of the meeting-minutes-pipeline procedure) before the final Markdown response and before any wiki publish. On an unattributed-action error, stop, list the unattributed items in the same chat and ask for clarification; never return or publish minutes with unowned actions.
-applies_to_languages:
-- markdown
+applicability:
+  - facet: language
+    any_of: [markdown]
+  - facet: activity
+    none_of: [analysis]
+considerations:
+  importance:
+    - id: attribution-gate-importance
+      text: The importance of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  enabling_forces:
+    - id: attribution-gate-enabling-forces
+      text: The enabling forces of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  resisting_forces:
+    - id: attribution-gate-resisting-forces
+      text: The resisting forces of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  contraindications:
+    - id: attribution-gate-contraindications
+      text: The contraindications of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  benefits:
+    - id: attribution-gate-benefits
+      text: The benefits of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  disadvantages:
+    - id: attribution-gate-disadvantages
+      text: The disadvantages of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  mitigations:
+    - id: attribution-gate-mitigations
+      text: The mitigations of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  rationale:
+    - id: attribution-gate-rationale
+      text: The rationale of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  qualifications:
+    - id: attribution-gate-qualifications
+      text: The qualifications of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
+  alternatives:
+    - id: attribution-gate-alternatives
+      text: The alternatives of attribution-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, attribution-gate
+      addresses: [attribution-gate-disadvantages]
+      artefact: directive:DIRECTIVE_010
