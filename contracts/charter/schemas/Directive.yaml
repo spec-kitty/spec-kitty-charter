@@ -44,8 +44,9 @@ properties:
   enforcement:
     type: string
     description: >-
-      How strictly the directive binds, as a token (required, lenient-adherence, advisory), passed through as authored:
-      Charter does not tell an outcome obligation from a procedural one, and does not interpret it as force.
+      The directive's normative force, as its author states it (required, lenient-adherence, advisory): how strictly it
+      binds where it applies. Charter passes the token through as authored and judges no outcome: it does not tell an
+      outcome obligation from a procedural one, and does not decide whether the force is met.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Enforcement.java
       symbol: Enforcement.token
