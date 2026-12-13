@@ -131,6 +131,14 @@ Feature: The API root links to every top-level resource
     And the response body is empty
     And the response has no "Charter-Source-Fingerprint" header
 
-  Scenario: The server prefix without its trailing slash still needs the worktree token
-    When I GET "" without the worktree token
+  Scenario: The server prefix without its trailing slash still needs a token
+    When I GET "" without a token
     Then the response status is 401
+
+  Scenario: The server prefix without its trailing slash redirects a read-only token too
+    A token that holds only offering:read reaches the redirect, as it reaches the root: the redirect is no operation
+    and asks for no scope, only a valid token.
+    When I GET "" with the token "reader"
+    Then the response status is 308
+    And the response header "Location" is "/api/v1/"
+    And the response body is empty
