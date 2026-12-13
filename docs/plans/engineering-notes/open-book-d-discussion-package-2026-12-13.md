@@ -18,7 +18,7 @@ audience:
     guidance_text: Section 8 holds the proposed logical mappings, kept apart from the domain contracts in sections 1 to 7.
 ---
 
-<!-- cspell:ignore Workstream deprioritise behaviour timebox normalise authorised organisational realisation realisations unranked judgement -->
+<!-- cspell:ignore Workstream deprioritise behaviour timebox normalise authorised organisational realisation realisations unranked judgement favourable unfavourable -->
 
 # Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts
 
