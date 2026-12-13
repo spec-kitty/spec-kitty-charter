@@ -7,6 +7,7 @@ import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.Link;
+import ai.speckitty.charter.web.ArtifactBodies;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -33,15 +34,18 @@ import org.springframework.web.util.UriUtils;
 public class EffectiveArtifactMapper {
 
     private final String basePath;
+    private final ItemIncludes includes;
 
     /**
      * A mapper whose links start at the base path the controllers are mapped under.
      *
      * @param basePath the server prefix, for example {@code /api/v1}; a trailing {@code /} is ignored
+     * @param bodies the bodies the pack-scoped item read answers, served on {@code include=body} (J5)
      */
     @Autowired
-    public EffectiveArtifactMapper(@Value("${charter.api.base-path:/api/v1}") String basePath) {
+    public EffectiveArtifactMapper(@Value("${charter.api.base-path:/api/v1}") String basePath, ArtifactBodies bodies) {
         this.basePath = basePath.endsWith("/") ? basePath.substring(0, basePath.length() - 1) : basePath;
+        this.includes = new ItemIncludes(bodies);
     }
 
     /**
@@ -99,16 +103,11 @@ public class EffectiveArtifactMapper {
             wire.setNode(node);
         }
         answer.applicability().map(EnvironmentDtos::applicability).ifPresent(wire::setApplicability);
-        if (answer.considerations()) {
-            answer.artifact()
-                    .writtenGuidance()
-                    .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
-                    .ifPresent(wire::setConsiderations);
-            answer.artifact()
-                    .writtenAllowances()
-                    .map(EnvironmentDtos::allowances)
-                    .ifPresent(wire::setExplicitAllowances);
-        }
+        includes.serve(
+                answer.includes(),
+                winner.packId(),
+                answer.artifact(),
+                new ItemIncludes.Setters(wire::setConsiderations, wire::setExplicitAllowances, wire::setBody));
         return wire;
     }
 

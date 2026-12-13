@@ -43,6 +43,7 @@ import ai.speckitty.charter.packs.domain.rules.FacetRules;
 import ai.speckitty.charter.packs.domain.rules.PackRulesets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -307,6 +308,23 @@ public record ClosureView(
          * @return the entity; empty when the pack holds no readable artifact of that kind and id
          */
         Optional<CharterArtifact> read(PackIdentifier pack, ArtifactKind kind, String id);
+
+        /**
+         * Reads several artifacts, each from the pack that holds it, in one batch: a source over the pack store loads
+         * each holding pack once and checks the closure digest once, after the batch, so a read that asks for many
+         * entities (an effective read's {@code include}, J5) pays one load per pack, not one per artifact.
+         *
+         * @param holders each artifact and the configured pack that holds the version in force
+         * @return the entity of each artifact its pack holds readably; an artifact it does not is left out
+         */
+        default Map<Urn, CharterArtifact> readAll(Map<Urn, PackIdentifier> holders) {
+            Map<Urn, CharterArtifact> found = new LinkedHashMap<>();
+            holders.forEach((urn, pack) -> urn.kind()
+                    .artifactKind()
+                    .flatMap(kind -> read(pack, kind, urn.id()))
+                    .ifPresent(artifact -> found.put(urn, artifact)));
+            return found;
+        }
 
         /**
          * Reads the stored prompt companion of a step in one pack, as {@link PackCompanionFiles#stepFiles} gives it: the
@@ -899,6 +917,34 @@ public record ClosureView(
                 : Optional.empty();
         return Optional.of(
                 new EffectiveArtifactView(artifact, new Holder(won.packId(), won.level()), governance, node));
+    }
+
+    /**
+     * The winning entities of several artifacts under an activation, in one batch ({@link WinnerSource#readAll}): each
+     * read from the pack that holds the version in force, against the closure digest this view was verified at. What
+     * {@link #effectiveArtifact} answers as its {@code artifact} for each, without a governance, for a read that needs
+     * many entities at once (an effective read's {@code include}, J5).
+     *
+     * @param urns the artifacts
+     * @return the entity of each artifact the closure holds, by URN; an artifact no pack of the closure holds is left out
+     * @throws CharterRefusal as {@link #effectiveArtifact} does
+     */
+    public Map<Urn, CharterArtifact> winningEntities(Collection<Urn> urns) {
+        Objects.requireNonNull(urns, "urns");
+        MergedView view = merged();
+        Map<Urn, PackIdentifier> holders = new LinkedHashMap<>();
+        for (Urn urn : urns) {
+            view.closure().winnerOf(urn).ifPresent(winner -> holders.put(urn, winner.packId()));
+        }
+        Map<Urn, CharterArtifact> found = mergeInputs.winners().readAll(holders);
+        holders.forEach((urn, pack) -> {
+            if (!found.containsKey(urn)) {
+                throw new CharterRefusal(
+                        RefusalCode.PACK_UNREADABLE,
+                        "pack `" + pack.value() + "` holds " + urn + " and cannot read it");
+            }
+        });
+        return found;
     }
 
     /**

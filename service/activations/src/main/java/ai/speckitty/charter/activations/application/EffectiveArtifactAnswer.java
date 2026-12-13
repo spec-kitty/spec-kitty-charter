@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
+import ai.speckitty.charter.activations.domain.Include;
 import ai.speckitty.charter.activations.domain.ProfileResolution;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
@@ -12,6 +13,7 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What {@link EffectiveReadService#artifact} answers (FR-007): the winner of one artifact under an activation, with the
@@ -33,7 +35,8 @@ import java.util.Optional;
  * @param node what the holding pack's graph documents declare for the winner's node (ADR-0045 decision 3)
  * @param applicability the winner's mark in the read's environment (I-1): present only for an in-force winner that
  *     writes conditions
- * @param considerations whether the read asks {@code include=considerations}
+ * @param includes what the read asks its item to carry beyond its default body, the values of its query's
+ *     include (I-1, J5)
  */
 public record EffectiveArtifactAnswer(
         StoredActivation stored,
@@ -44,7 +47,7 @@ public record EffectiveArtifactAnswer(
         Optional<Governance> governance,
         ArtifactNodeFacts node,
         Optional<Applicability> applicability,
-        boolean considerations) {
+        Set<Include> includes) {
 
     /**
      * A profile's governance under an activation.
@@ -203,6 +206,8 @@ public record EffectiveArtifactAnswer(
      * @param winner the winner as the list gives it
      * @param artifact the winning entity
      * @param governance the governance
+     * @param applicability the winner's mark
+     * @param includes what is asked beyond the default body
      */
     public EffectiveArtifactAnswer {
         Objects.requireNonNull(stored, "stored");
@@ -212,5 +217,6 @@ public record EffectiveArtifactAnswer(
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(governance, "governance");
         Objects.requireNonNull(applicability, "applicability");
+        includes = Set.copyOf(includes);
     }
 }

@@ -467,6 +467,20 @@ public final class ArtifactReadService {
     }
 
     /**
+     * The provenance and tags the holding pack's graph documents declare for an artifact's node, for a read that serves an
+     * entity it already holds (an effective read's {@code include=body}, J5), so the inline body is what
+     * {@link #itemWithNode} answers.
+     *
+     * @param artifact the artifact, as its holding pack stores it
+     * @return the node's provenance and tags; {@link NodeAttribution#NONE} when it declares none
+     * @throws CharterRefusal with {@code PACK_UNREADABLE} when a graph document of the pack cannot be read
+     */
+    public NodeAttribution nodeOf(CharterArtifact artifact) {
+        Objects.requireNonNull(artifact, "artifact");
+        return nodes.node(artifact.packId(), artifact.urn());
+    }
+
+    /**
      * One artifact of a pack by kind and id, with the digest of the inputs it was read from.
      *
      * @param pack the pack's identity

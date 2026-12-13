@@ -12,17 +12,23 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Suggestion;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
+import ai.speckitty.charter.activations.domain.Include;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
+import ai.speckitty.charter.api.model.Artifact;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackLevel;
+import ai.speckitty.charter.web.ArtifactBodies;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
@@ -31,7 +37,12 @@ import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
 class EffectiveArtifactMapperTest {
 
     private static final ActivationId ID = new ActivationId("a-1");
-    private final EffectiveArtifactMapper mapper = new EffectiveArtifactMapper("/api/v1/");
+    /** The packs slice's body of a tactic, stood in by an envelope that names the pack the link names. */
+    private static final ArtifactBodies BODIES = (packId, entity) -> entity.kind() == ArtifactKind.TACTIC
+            ? Optional.of(new Artifact(entity.kind().token(), entity.localId(), packId, Map.of()))
+            : Optional.empty();
+
+    private final EffectiveArtifactMapper mapper = new EffectiveArtifactMapper("/api/v1/", BODIES);
     private final StoredActivation stored = new InMemoryActivationRepository()
             .create(
                     ID,
@@ -42,6 +53,10 @@ class EffectiveArtifactMapperTest {
             .orElseThrow();
 
     private EffectiveArtifactAnswer answer(EffectiveArtifact winner) {
+        return answer(winner, Set.of());
+    }
+
+    private EffectiveArtifactAnswer answer(EffectiveArtifact winner, Set<Include> includes) {
         CharterArtifact entity = new CharterArtifact() {
             @Override
             public ArtifactKind kind() {
@@ -82,7 +97,7 @@ class EffectiveArtifactMapperTest {
                 Optional.empty(),
                 ArtifactNodeFacts.NONE,
                 Optional.empty(),
-                false);
+                includes);
     }
 
     private static EffectiveArtifact winner(
@@ -165,6 +180,33 @@ class EffectiveArtifactMapperTest {
                 .as("the winner's pack, not the first pack of the activation")
                 .isEqualTo("/api/v1/packs/my%20pack/artifacts/agent_profile/java%20jenny");
         assertThat(wire.getLinks().get("up").getHref()).isEqualTo("/api/v1/activations/a-1");
+    }
+
+    @Test
+    void aReadThatAsksTheBodyServesTheBodyOfItsArtifactLinkAndItsSelfRepeatsTheInclude() {
+        EffectiveArtifact winner = winner(ArtifactKind.TACTIC, "t", "proj", List.of(), Optional.empty());
+        EnvironmentLens lens = new EnvironmentLens(Map.of(), Set.of(Include.BODY));
+
+        EffectiveArtifactRead asked = mapper.toRead(answer(winner, lens.includes()), OptionalInt.empty(), lens);
+        EffectiveArtifactRead unasked = mapper.toRead(answer(winner), OptionalInt.empty());
+
+        assertThat(asked.getBody()).isNotNull();
+        assertThat(asked.getBody().getPackId())
+                .as("the pack the artifact link names")
+                .isEqualTo("proj");
+        assertThat(asked.getConsiderations()).isNull();
+        assertThat(asked.getLinks().get("self").getHref())
+                .isEqualTo("/api/v1/activations/a-1/artifacts/tactic/t?include=body");
+        assertThat(unasked.getBody()).isNull();
+        assertThat(mapper.toRead(
+                                answer(
+                                        winner(ArtifactKind.AGENT_PROFILE, "p", "proj", List.of(), Optional.empty()),
+                                        lens.includes()),
+                                OptionalInt.empty(),
+                                lens)
+                        .getBody())
+                .as("a kind the templated pack read does not answer carries no body")
+                .isNull();
     }
 
     @Test

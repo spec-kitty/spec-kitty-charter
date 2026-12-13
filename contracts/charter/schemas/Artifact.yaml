@@ -111,3 +111,6 @@ properties:
         - schemas/PackGovernanceEntry.yaml
   node:
     $ref: ArtifactNode.yaml
+x-source:
+  path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ArtifactDtos.java
+  symbol: ArtifactDtos.artifact

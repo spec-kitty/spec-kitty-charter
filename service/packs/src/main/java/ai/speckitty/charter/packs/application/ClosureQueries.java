@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
 import ai.speckitty.charter.packs.domain.NodeAttribution;
+import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
@@ -402,6 +403,20 @@ public final class ClosureQueries {
             @Override
             public Optional<CharterArtifact> read(PackIdentifier pack, ArtifactKind kind, String id) {
                 Optional<CharterArtifact> found = artifact(repository, pack, kind, id);
+                checkUnchanged(closure, closureFingerprint);
+                return found;
+            }
+
+            @Override
+            public Map<Urn, CharterArtifact> readAll(Map<Urn, PackIdentifier> holders) {
+                Map<PackIdentifier, Pack> loaded = new HashMap<>();
+                Map<Urn, CharterArtifact> found = new LinkedHashMap<>();
+                holders.forEach((urn, pack) -> urn.kind()
+                        .artifactKind()
+                        .flatMap(kind -> loaded.computeIfAbsent(pack, repository::load).artifacts(kind).stream()
+                                .filter(artifact -> artifact.localId().equals(urn.id()))
+                                .findFirst())
+                        .ifPresent(artifact -> found.put(urn, artifact)));
                 checkUnchanged(closure, closureFingerprint);
                 return found;
             }

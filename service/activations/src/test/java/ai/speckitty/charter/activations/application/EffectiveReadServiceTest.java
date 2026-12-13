@@ -15,9 +15,11 @@ import ai.speckitty.charter.activations.application.EffectiveReadService.Viewed;
 import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
+import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectiveContext;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
@@ -31,6 +33,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.DenyReason
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
+import ai.speckitty.charter.activations.domain.Include;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
@@ -40,6 +43,7 @@ import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -533,6 +537,101 @@ class EffectiveReadServiceTest {
                 .as("the skipped report's tag is no tag of the graph")
                 .isInstanceOf(Read.Found.class);
         assertThat(packs.graphReads()).isEqualTo(1);
+    }
+
+    /** A winner read whose entity is a bare copy of the asked artifact in pack main. */
+    private static Optional<EffectiveArtifactRead> winnerOf(FakeAvailablePacks.EffectiveAsk ask) {
+        CharterArtifact entity = new CharterArtifact() {
+            @Override
+            public ArtifactKind kind() {
+                return ask.kind();
+            }
+
+            @Override
+            public PackIdentifier packId() {
+                return new PackIdentifier("main");
+            }
+
+            @Override
+            public String localId() {
+                return ask.id();
+            }
+
+            @Override
+            public Optional<String> schemaVersion() {
+                return Optional.empty();
+            }
+
+            @Override
+            public String label() {
+                return ask.id();
+            }
+
+            @Override
+            public Optional<String> description() {
+                return Optional.empty();
+            }
+        };
+        return Optional.of(
+                new EffectiveArtifactRead(entity, "main", PackLevel.ORG, Optional.empty(), ArtifactNodeFacts.NONE));
+    }
+
+    @Test
+    void aContextThatAsksBodiesAndConsiderationsReadsItsItemsInOneBatchOfTheSameSessionAndOneThatAsksNothingNone() {
+        packs.contexts(ask -> walked());
+        packs.winners(EffectiveReadServiceTest::winnerOf);
+
+        ContextRead plain = found(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, null))
+                .value();
+        assertThat(plain.entities()).isEmpty();
+        assertThat(packs.entityBatches())
+                .as("a read that asks nothing reads no item")
+                .isEmpty();
+        int sessions = packs.calls();
+
+        ContextRead both = found(service.actionContext(
+                        ID,
+                        IMPLEMENT,
+                        new EnvironmentLens(Map.of(), Set.of(Include.BODY, Include.CONSIDERATIONS)),
+                        null))
+                .value();
+
+        List<ArtifactRef> listed = both.context().artifacts().stream()
+                .map(item -> item.artifact().ref())
+                .toList();
+        assertThat(both.entities()).containsOnlyKeys(listed);
+        assertThat(packs.entityBatches())
+                .as("one batch that names each listed item once, whatever it is asked for")
+                .containsExactly(listed);
+        assertThat(packs.effectiveAsks()).as("no read per item").isEmpty();
+        assertThat(packs.calls() - sessions).as("one verified read").isEqualTo(1);
+    }
+
+    @Test
+    void aListThatAsksBodiesReadsTheItemsOfItsPageOnlyAndItsTagIsNotTheTagOfTheListWithout() {
+        packs.winners(EffectiveReadServiceTest::winnerOf);
+        PageQuery bodies = new PageQuery(
+                Optional.empty(),
+                Optional.empty(),
+                2,
+                Optional.empty(),
+                new EnvironmentLens(Map.of(), Set.of(Include.BODY)));
+
+        Read.Found<Page> found = found(service.list(ID, bodies, null));
+
+        assertThat(found.value().entities().keySet())
+                .containsExactlyInAnyOrderElementsOf(found.value().items().stream()
+                        .map(EffectiveArtifact::ref)
+                        .toList());
+        assertThat(packs.entityBatches()).as("one batch of the page's items").hasSize(1);
+        assertThat(packs.entityBatches().getFirst()).hasSize(2);
+        assertThat(found.etag())
+                .isNotEqualTo(found(service.list(
+                                ID,
+                                new PageQuery(
+                                        Optional.empty(), Optional.empty(), 2, Optional.empty(), EnvironmentLens.NONE),
+                                null))
+                        .etag());
     }
 
     @Test
