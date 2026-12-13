@@ -4,11 +4,12 @@ description: >-
   /activations/{activationId} and POST /activations and the config of every Activation answer. Core keeps its own
   files and maps them to and from this document (content alignment, not file shape).
 
-  The document is packs, selected, deactivated and languages (one kind model, IC-20): mission types, steps and agent
+  The document is packs, selected, deactivated and environment (one kind model, IC-20): mission types, steps and agent
   profiles are ordinary kinds of selected and deactivated. There is no kind gate: the former activatedKinds and
-  missionTypes members are not part of the shape, and a write that sends either is refused 422 validation_failed with
-  one violation per member, code removed_member, naming its replacement (selected.mission_type for missionTypes;
-  selected.<kind> for activatedKinds); any other fault of the body is listed beside them. A document stored at schemaVersion 1 is answered as its version 2 upgrade: its missionTypes become
+  missionTypes members are not part of the shape, nor is languages (I-1, A1: a language is a fact of environment.facts
+  like any other), and a write that sends any of them is refused 422 validation_failed with one violation per member,
+  code removed_member, naming its replacement (selected.mission_type for missionTypes; selected.<kind> for
+  activatedKinds; environment.facts for languages); any other fault of the body is listed beside them. A document stored at schemaVersion 1 is answered as its version 2 upgrade: its missionTypes become
   selected.mission_type, every selection is kept, and activatedKinds is discarded; the upgrade is stored on the next
   write, so its revision and ETag change once.
 
@@ -16,8 +17,7 @@ description: >-
   means exactly those. The two register the same document: the canonical form leaves an empty selected.<kind> out, so
   a client that sends [] for a kind it read as absent keeps the revision and the ETag (FR-042, decision
   DM-01M6RN62PPCMSH6M54D2HXYZEQ). Nothing is in force by default. packs is required: an activation names its root
-  packs, and no pack it does not name or reach is in its closure (ruling B3-4, #704). languages keeps its own absent: no
-  language filter, while languages: [] means no language. null is never a value.
+  packs, and no pack it does not name or reach is in its closure (ruling B3-4, #704). null is never a value.
 
   Canonical form, which the service stores and answers: ids in their declared spelling (a write may spell an id as its
   full URN or in another case, and is normalized to the declared id, ADR-0020 D4); id and token lists deduplicated
@@ -65,16 +65,8 @@ properties:
     $ref: SelectedArtifacts.yaml
   deactivated:
     $ref: DeactivatedArtifacts.yaml
-  languages:
-    type: array
-    items:
-      $ref: LanguageToken.yaml
-    description: >-
-      The project's languages, as authored; languages core derives are not sent. Absent means no language filter;
-      [] means no language.
-    x-source:
-      path: contracts/offering/schemas/ActivationConfig.schema.json
-      symbol: '#/properties/languages'
+  environment:
+    $ref: ActivationEnvironment.yaml
 x-source:
   path: contracts/offering/schemas/ActivationConfig.schema.json
   symbol: '#'

@@ -52,12 +52,16 @@ public record InForceStates(
         REQUIRED,
         /** In force because a pack locks it. */
         LOCKED,
+        /**
+         * In force, and overridden by an artifact in force that writes applicability conditions: a conditional
+         * specialisation, which hides nothing at adoption (I-1 spec §3.2, L22). Whether the overrider replaces it is
+         * decided by the marking of a read, in its environment.
+         */
+        CONDITIONALLY_OVERRIDDEN,
         /** Out of force because the document denies it. */
         DEACTIVATED,
         /** Out of force because the document does not select it. */
         NOT_SELECTED,
-        /** Out of force because the language filter excludes it. */
-        LANGUAGE_FILTERED,
         /** Out of force because an artifact in force overrides it. */
         OVERRIDDEN,
         /** Out of force because the mission type it is bound to is not in force. */
@@ -80,8 +84,6 @@ public record InForceStates(
         MISSION_TYPE_NOT_IN_FORCE,
         /** An enhancer without a target in force. */
         ENHANCED_TARGET_NOT_IN_FORCE,
-        /** Excluded by the language filter. */
-        LANGUAGE_FILTERED,
         /** Denied by the document. */
         DEACTIVATED,
         /** Overridden by an artifact in force. */
@@ -106,8 +108,9 @@ public record InForceStates(
      * @param satisfiedBy every artifact in force that overrides it, directly or through a chain, for a required artifact
      *     that is out of force, by the level of its winning pack (built-in, org, project) and then by URN in code point
      *     order (operator ruling of 2026-11-12 on #439, option (b)); empty otherwise. Never an enhancer
-     * @param overriddenBy every artifact in force that hides it, directly or through a chain, in the same order; non-empty
-     *     exactly when {@code reason} is {@link Reason#OVERRIDDEN}
+     * @param overriddenBy for the reason {@link Reason#OVERRIDDEN}, every artifact in force that hides it, directly or
+     *     through a chain; for {@link Reason#CONDITIONALLY_OVERRIDDEN}, every artifact in force with conditions whose own
+     *     {@code overrides} edge names it; in the same order, and non-empty exactly for those two reasons
      * @param bucket the skipped-report bucket, present only for an artifact the request selects or denies that is not in
      *     force
      */
@@ -128,7 +131,7 @@ public record InForceStates(
          * @param reason the reason
          * @param required whether it is on the floor or locked
          * @param satisfiedBy the artifacts in force that satisfy its requirement
-         * @param overriddenBy the artifacts in force that hide it
+         * @param overriddenBy the artifacts in force that hide it, or that override it conditionally
          * @param bucket its skipped-report bucket
          */
         public ArtifactState {

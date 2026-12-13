@@ -50,9 +50,9 @@ class InForceResolutionTest {
 
         private final Map<Urn, MergedClosure.Winner> winners = new LinkedHashMap<>();
         private final Map<Urn, Set<Urn>> overrides = new LinkedHashMap<>();
+        private final Map<Urn, Set<Urn>> conditional = new LinkedHashMap<>();
         private final Map<Urn, Set<Urn>> enhances = new LinkedHashMap<>();
         private final Map<Urn, Urn> bindings = new LinkedHashMap<>();
-        private final Map<Urn, Set<String>> languages = new LinkedHashMap<>();
         private final Map<Urn, List<String>> required = new LinkedHashMap<>();
         private final Map<Urn, List<String>> unheld = new LinkedHashMap<>();
 
@@ -87,6 +87,11 @@ class InForceResolutionTest {
             return this;
         }
 
+        Closure overridesConditionally(String from, String to) {
+            conditional.computeIfAbsent(u(from), k -> new LinkedHashSet<>()).add(u(to));
+            return this;
+        }
+
         Closure enhances(String from, String to) {
             enhances.computeIfAbsent(u(from), k -> new LinkedHashSet<>()).add(u(to));
             return this;
@@ -102,20 +107,14 @@ class InForceResolutionTest {
             return this;
         }
 
-        Closure languages(String urn, String... declared) {
-            languages.put(u(urn), Set.of(declared));
-            return this;
-        }
-
         Closure unheld(String... urns) {
             Arrays.stream(urns).forEach(urn -> unheld.put(u(urn), List.of(FixtureUlids.of("pack"))));
             return this;
         }
 
         InForceStates resolve(InForceRequest request) {
-            MergedClosure merged =
-                    new MergedClosure(winners, List.of(), languages, Map.of(), new RequiredFloor(required, unheld));
-            return InForceResolution.resolve(merged, new Edges(overrides, enhances, bindings), request);
+            MergedClosure merged = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
+            return InForceResolution.resolve(merged, new Edges(overrides, conditional, enhances, bindings), request);
         }
 
         InForceStates select(String... urns) {
@@ -123,7 +122,7 @@ class InForceResolutionTest {
         }
 
         InForceStates resolve(Set<Urn> selected, Set<Urn> denied) {
-            return resolve(new InForceRequest(selected, denied, Optional.empty(), Map.of()));
+            return resolve(new InForceRequest(selected, denied, Map.of()));
         }
     }
 
@@ -200,36 +199,9 @@ class InForceResolutionTest {
     }
 
     @Test
-    void theLanguageFilterExcludesAnArtifactThatDeclaresOtherLanguages() {
-        Closure closure = new Closure()
-                .open("tactic:Go", "tactic:Java", "tactic:Any")
-                .languages("tactic:Go", "go")
-                .languages("tactic:Java", "java");
-        InForceRequest request = new InForceRequest(
-                urns("tactic:Go", "tactic:Java", "tactic:Any"), Set.of(), Optional.of(Set.of("go")), Map.of());
-
-        InForceStates states = closure.resolve(request);
-
-        expect(states, "tactic:Go", State.ACTIVE, Reason.SELECTED);
-        expect(states, "tactic:Java", State.INACTIVE, Reason.LANGUAGE_FILTERED);
-        expect(states, "tactic:Any", State.ACTIVE, Reason.SELECTED);
-        assertThat(states.stateOf(u("tactic:Java")).orElseThrow().bucket()).contains(Bucket.LANGUAGE_FILTERED);
-    }
-
-    @Test
-    void noLanguageFilterAdmitsEveryLanguage() {
-        InForceStates states = new Closure()
-                .open("tactic:Java")
-                .languages("tactic:Java", "java")
-                .select("tactic:Java");
-
-        expect(states, "tactic:Java", State.ACTIVE, Reason.SELECTED);
-    }
-
-    @Test
     void aLockedArtifactIsInForceWhateverTheDocumentSays() {
-        Closure closure = new Closure().locked("directive:L").languages("directive:L", "java");
-        InForceRequest request = new InForceRequest(Set.of(), urns("directive:L"), Optional.of(Set.of("go")), Map.of());
+        Closure closure = new Closure().locked("directive:L");
+        InForceRequest request = new InForceRequest(Set.of(), urns("directive:L"), Map.of());
 
         InForceStates states = closure.resolve(request);
 
@@ -434,14 +406,6 @@ class InForceResolutionTest {
 
         expect(states, "tactic:T", State.ACTIVE, Reason.REQUIRED);
         assertThat(states.denyNotApplied()).containsExactly(new DenyNotApplied(u("tactic:T"), DenyReason.REQUIRED));
-    }
-
-    @Test
-    void aRequiredArtifactTheLanguageFilterExcludesIsStillPutInForce() {
-        Closure closure = new Closure().open("tactic:T").requires("tactic:T").languages("tactic:T", "java");
-        InForceRequest request = new InForceRequest(urns("tactic:T"), Set.of(), Optional.of(Set.of("go")), Map.of());
-
-        expect(closure.resolve(request), "tactic:T", State.ACTIVE, Reason.REQUIRED);
     }
 
     @Test
@@ -818,33 +782,6 @@ class InForceResolutionTest {
     }
 
     @Test
-    void anEnhancerWhoseTargetIsOutOfForceAndWhoseLanguageIsFilteredIsReportedForItsTargetFirst() {
-        Closure closure = new Closure()
-                .open("tactic:X", "tactic:T")
-                .enhances("tactic:X", "tactic:T")
-                .languages("tactic:X", "java");
-        InForceRequest request =
-                new InForceRequest(urns("tactic:X"), Set.of(), Optional.of(Set.of("python")), Map.of());
-
-        InForceStates states = closure.resolve(request);
-
-        expect(states, "tactic:X", State.INACTIVE, Reason.ENHANCED_TARGET_NOT_IN_FORCE);
-        expectBucket(states, "tactic:X", Bucket.ENHANCED_TARGET_NOT_IN_FORCE);
-    }
-
-    @Test
-    void aDeniedArtifactWhoseLanguageIsFilteredIsReportedForItsLanguageFirstAndIsNotExcluded() {
-        Closure closure = new Closure().open("tactic:X").languages("tactic:X", "java");
-        InForceRequest request =
-                new InForceRequest(urns("tactic:X"), urns("tactic:X"), Optional.of(Set.of("python")), Map.of());
-
-        InForceStates states = closure.resolve(request);
-
-        expect(states, "tactic:X", State.INACTIVE, Reason.LANGUAGE_FILTERED);
-        expectBucket(states, "tactic:X", Bucket.LANGUAGE_FILTERED);
-    }
-
-    @Test
     void aDeniedEnhancerWhoseTargetIsOutOfForceIsInactiveForItsTargetNotExcludedAndNotDeactivated() {
         InForceStates states = new Closure()
                 .open("tactic:X", "tactic:T")
@@ -997,5 +934,131 @@ class InForceResolutionTest {
 
         expect(states, "step_enhancement:x", State.INACTIVE, Reason.ENHANCED_TARGET_NOT_IN_FORCE);
         assertThat(states.enhancedTargets()).containsEntry(u("step_enhancement:x"), List.of(u("action:m/missing")));
+    }
+
+    @Test
+    void anOverriderWithConditionsHidesNothingAndItsTargetIsInForceConditionallyOverridden() {
+        // L22: a conditional specialisation keeps its target in force, naming itself; adoption reads no environment.
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:special")
+                .overridesConditionally("styleguide:special", "styleguide:general")
+                .select("styleguide:general", "styleguide:special");
+
+        expect(states, "styleguide:general", State.ACTIVE, Reason.CONDITIONALLY_OVERRIDDEN);
+        expect(states, "styleguide:special", State.ACTIVE, Reason.SELECTED);
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:special"));
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().bucket())
+                .isEmpty();
+    }
+
+    @Test
+    void anOverriderWithoutConditionsStillHidesItsTarget() {
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:special")
+                .overrides("styleguide:special", "styleguide:general")
+                .select("styleguide:general", "styleguide:special");
+
+        expect(states, "styleguide:general", State.INACTIVE, Reason.OVERRIDDEN);
+    }
+
+    @Test
+    void aConditionalOverriderOutOfForceNamesNothing() {
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:special")
+                .overridesConditionally("styleguide:special", "styleguide:general")
+                .select("styleguide:general");
+
+        expect(states, "styleguide:general", State.ACTIVE, Reason.SELECTED);
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().overriddenBy())
+                .isEmpty();
+    }
+
+    @Test
+    void aRequiredTargetSatisfiedOnlyByAConditionalOverriderStaysInForce() {
+        // L22: a conditional specialisation never satisfies the floor, so the required item stays, under the marking.
+        InForceStates states = new Closure()
+                .open("directive:floor", "directive:special")
+                .requires("directive:floor")
+                .overridesConditionally("directive:special", "directive:floor")
+                .resolve(urns("directive:special"), urns("directive:floor"));
+
+        expect(states, "directive:floor", State.ACTIVE, Reason.CONDITIONALLY_OVERRIDDEN);
+        assertThat(states.denyNotApplied())
+                .as("a deny on it is refused: the conditional overrider does not satisfy the floor")
+                .containsExactly(new DenyNotApplied(u("directive:floor"), DenyReason.REQUIRED));
+        assertThat(states.stateOf(u("directive:floor")).orElseThrow().required())
+                .isTrue();
+        assertThat(states.stateOf(u("directive:floor")).orElseThrow().satisfiedBy())
+                .isEmpty();
+    }
+
+    @Test
+    void aReplacementOfAConditionalOverriderTakesOverItsEdgesAndHidesItsTarget() {
+        // L22, T <- O (conditional) <- R (replacement): R hides O at adoption, and with it what O overrides.
+        InForceStates states = new Closure()
+                .open("styleguide:t", "styleguide:o", "styleguide:r")
+                .overridesConditionally("styleguide:o", "styleguide:t")
+                .overrides("styleguide:r", "styleguide:o")
+                .select("styleguide:t", "styleguide:o", "styleguide:r");
+
+        expect(states, "styleguide:o", State.INACTIVE, Reason.OVERRIDDEN);
+        expect(states, "styleguide:t", State.INACTIVE, Reason.OVERRIDDEN);
+        assertThat(states.stateOf(u("styleguide:t")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:r"));
+    }
+
+    @Test
+    void severalConditionalOverridersAreNamedInTheRuledOrder() {
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:b", "styleguide:a")
+                .overridesConditionally("styleguide:b", "styleguide:general")
+                .overridesConditionally("styleguide:a", "styleguide:general")
+                .select("styleguide:general", "styleguide:a", "styleguide:b");
+
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:a"), u("styleguide:b"));
+    }
+
+    @Test
+    void aConditionalOverrideOfATargetThatIsNotOpenIsNotApplied() {
+        // C27 holds for a conditional specialisation as for a replacement.
+        InForceStates states = new Closure()
+                .open("styleguide:special")
+                .extendable("styleguide:general")
+                .overridesConditionally("styleguide:special", "styleguide:general")
+                .select("styleguide:general", "styleguide:special");
+
+        expect(states, "styleguide:general", State.ACTIVE, Reason.SELECTED);
+        assertThat(states.overrideNotApplied())
+                .containsExactly(new OverrideNotApplied(u("styleguide:general"), List.of(u("styleguide:special"))));
+    }
+
+    @Test
+    void aCycleThroughAConditionalOverrideIsRefused() {
+        Closure closure = new Closure()
+                .open("styleguide:a", "styleguide:b")
+                .overridesConditionally("styleguide:a", "styleguide:b")
+                .overrides("styleguide:b", "styleguide:a");
+
+        assertThatThrownBy(() -> closure.select("styleguide:a", "styleguide:b"))
+                .isInstanceOf(CharterRefusal.class)
+                .hasMessageContaining("override_cycle");
+    }
+
+    @Test
+    void anOverriderFiledAsBothKindsIsRefusedAndTheSplitFilesByConditions() {
+        Map<Urn, Set<Urn>> one = Map.of(u("styleguide:a"), Set.of(u("styleguide:b")));
+        assertThatThrownBy(() -> new Edges(one, one, Map.of(), Map.of())).isInstanceOf(IllegalArgumentException.class);
+        Edges split = new Edges(
+                        Map.of(
+                                u("styleguide:a"), Set.of(u("styleguide:b")),
+                                u("styleguide:c"), Set.of(u("styleguide:b"))),
+                        Map.of(),
+                        Map.of(),
+                        Map.of())
+                .splitBy(u("styleguide:a")::equals);
+        assertThat(split.overrides()).containsOnlyKeys(u("styleguide:c"));
+        assertThat(split.conditionalOverrides()).containsOnlyKeys(u("styleguide:a"));
     }
 }

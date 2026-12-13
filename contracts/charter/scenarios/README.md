@@ -332,8 +332,8 @@ from ready to held, is a breaking change of the contract.
   before anything is looked up and before the `503` of switched-off registration; a modify-only token cannot re-point
   an activation's packs; the three operations that say what the service is answer any valid token.
 - `root.feature`: the API root, `GET /` (`/api/v1/`, with the trailing slash), its links and that each one resolves
-  (FR-001). The server prefix without the slash, `/api/v1`, is not mapped to the root: it answers the 404 of a path
-  no operation defines, a `Problem` without a code, and no second mapping is added for it.
+  (FR-001). The server prefix without the slash, `/api/v1`, is no operation: it answers `308 Permanent Redirect` to
+  `/api/v1/`, without a body, and no second mapping of the root is added for it.
 - `offering.feature`: the configured packs in force, `GET /offering`, in the merge order (configured level, then
   pack id in code-point order), at their configured level, and its refusals (FR-002).
 - `directives.feature`, `styleguides.feature`, `paradigms.feature`, `toolguides.feature`: the registrations of the

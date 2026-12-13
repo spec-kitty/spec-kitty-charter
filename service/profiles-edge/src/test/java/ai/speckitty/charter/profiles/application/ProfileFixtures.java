@@ -98,6 +98,7 @@ public final class ProfileFixtures {
                 "open",
                 "selected",
                 List.of(),
+                List.of(),
                 Optional.empty());
     }
 

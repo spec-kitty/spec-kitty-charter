@@ -43,6 +43,8 @@ required:
 - enhancements
 - tensions
 - skipped
+- environment
+- inapplicable
 - _links
 properties:
   activationId:
@@ -136,5 +138,27 @@ properties:
       - schemas/ActivationConfig.yaml
   skipped:
     $ref: SkippedReport.yaml
+  environment:
+    type: array
+    description: >-
+      Every fact of the environment the context is answered in (I-1, D2): the activation's established facts and the
+      request's env, each with its origin and classification, by facet, the established one first.
+    items:
+      $ref: EnvironmentFact.yaml
+    x-derived:
+      rule: The activation's environment.facts, re-resolved against the closure, and the request's env, classified.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  inapplicable:
+    type: array
+    description: >-
+      The index of the context's items that the read marks inapplicable, in the order of artifacts. They stay in
+      artifacts: inapplicable never means out of force (D4).
+    items:
+      $ref: InapplicableItem.yaml
+    x-derived:
+      rule: The context items whose applicability outcome is inapplicable in the read's environment.
+      inputs:
+      - schemas/ActivationConfig.yaml
   _links:
     $ref: Links.yaml

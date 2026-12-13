@@ -304,6 +304,8 @@ public interface ActivationArtifacts {
      * @param reason the reason's token
      * @param satisfiedBy every override that satisfies its requirement, in the order the resolution gives; empty when
      *     none does
+     * @param conditionallyOverriddenBy every artifact in force with applicability conditions that overrides it, in the
+     *     same order; non-empty exactly for the reason {@code conditionally_overridden} (L22)
      * @param suggestion the words of the edge that suggests it, when it is a suggestion
      */
     record Facts(
@@ -312,6 +314,7 @@ public interface ActivationArtifacts {
             boolean required,
             String reason,
             List<Urn> satisfiedBy,
+            List<Urn> conditionallyOverriddenBy,
             Optional<Words> suggestion) {
 
         /**
@@ -322,6 +325,7 @@ public interface ActivationArtifacts {
          * @param required the required flag
          * @param reason the reason
          * @param satisfiedBy the satisfying overrides
+         * @param conditionallyOverriddenBy the overriders with conditions
          * @param suggestion the suggestion's words
          */
         public Facts {
@@ -329,6 +333,8 @@ public interface ActivationArtifacts {
             Objects.requireNonNull(state, "state");
             Objects.requireNonNull(reason, "reason");
             satisfiedBy = List.copyOf(Objects.requireNonNull(satisfiedBy, "satisfiedBy"));
+            conditionallyOverriddenBy =
+                    List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
         }
     }

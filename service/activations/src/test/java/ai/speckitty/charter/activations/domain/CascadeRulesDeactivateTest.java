@@ -74,6 +74,24 @@ class CascadeRulesDeactivateTest {
     }
 
     @Test
+    void aCascadingDeactivateKeepsTheEnvironmentFacts() {
+        ActivationDocument stated = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .fact("language", List.of("java"))
+                .build()
+                .document();
+        for (ArtifactRef ref : refs("directive:D", "directive:D2", "tactic:T", "tactic:T2")) {
+            stated = stated.withSelected(ref.kind(), ref.id());
+        }
+
+        ActivationDocument after =
+                deactivate(stated, CascadeScope.all(), OTHERS, Set.of()).after();
+
+        assertThat(after.selected(TACTIC).orElseThrow()).as("T is unselected").doesNotContain("T");
+        assertThat(after.facts()).as("the write keeps environment.facts").isEqualTo(stated.facts());
+    }
+
+    @Test
     void theOwnPlanWalksTheSixRelationsAndStopsNowhere() {
         ReachPlan plan = CascadeRules.planDeactivate(US4, D, CascadeScope.all());
 

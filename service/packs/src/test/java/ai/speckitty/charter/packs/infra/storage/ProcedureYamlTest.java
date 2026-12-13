@@ -58,7 +58,7 @@ class ProcedureYamlTest {
                         "exit_condition",
                         "steps",
                         "notes",
-                        "applies_to_languages");
+                        "applicability");
     }
 
     @Test
@@ -82,7 +82,7 @@ class ProcedureYamlTest {
         String written = written(dso);
 
         assertThat(read(written)).isEqualTo(dso);
-        assertThat(map(Yaml.load(written))).doesNotContainKeys("notes", "applies_to_languages");
+        assertThat(map(Yaml.load(written))).doesNotContainKeys("notes", "applicability");
         assertThat(MeaningOfTexts.adr0036().compareTexts("procedure", source, written))
                 .isEmpty();
     }

@@ -1,5 +1,6 @@
 package ai.speckitty.charter.deployable;
 
+import ai.speckitty.charter.packs.infra.storage.config.StorageConfiguration;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -52,7 +53,7 @@ public record ContainerProperties(
             + " any-address";
 
     /** The profile of a containerized service; activated only explicitly, never a default (ADR-0041 decision 1). */
-    public static final String PROFILE = "container";
+    public static final String PROFILE = StorageConfiguration.CONTAINER_PROFILE;
 
     /**
      * The directory the profile's file imports as a required config tree (ADR-0041 decision 3). In the namespace but not

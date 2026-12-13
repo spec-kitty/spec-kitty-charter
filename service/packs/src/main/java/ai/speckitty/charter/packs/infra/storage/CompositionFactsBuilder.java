@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.kernel.markdown.PromptSlots;
 import ai.speckitty.charter.missions.domain.MissionType;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
@@ -24,16 +25,12 @@ import ai.speckitty.charter.packs.domain.PackContents;
 import ai.speckitty.charter.packs.domain.PackContents.Assembly;
 import ai.speckitty.charter.packs.domain.PackElementViolation;
 import ai.speckitty.charter.packs.domain.PackReadout;
-import ai.speckitty.charter.packs.domain.Procedure;
 import ai.speckitty.charter.packs.domain.PromptFacts;
-import ai.speckitty.charter.packs.domain.Styleguide;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
-import ai.speckitty.charter.packs.domain.Tactic;
-import ai.speckitty.charter.packs.domain.Toolguide;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.domain.rules.DescriptorChecks;
 import ai.speckitty.charter.packs.domain.rules.GraphBinding;
 import ai.speckitty.charter.packs.infra.storage.markdown.MarkdownCodec;
-import ai.speckitty.charter.profiles.domain.AgentProfile;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -186,21 +183,21 @@ final class CompositionFactsBuilder {
     }
 
     /**
-     * The composition facts of one pack (#554, T027, P7): from the pack's assembled aggregate, the store's read of it,
-     * its graph documents and the policy its descriptor names, what the compose needs to know about it. See
-     * {@link DomainRepositoryService#compositionFacts(PackIdentifier)} for each fact.
+     * The composition facts of one pack, with the facets its {@code facets.yaml} declares and extends (I-1, D5).
      *
      * @param assembled the pack's aggregate, built by {@link PackAssembly} from {@code read}
      * @param read what the store read of the pack
      * @param graphs the pack's graph documents, the root shards by name then the fragment
      * @param policy the mutability policy the descriptor names, or the empty policy
+     * @param facets the facets file's document, or {@link FacetsDocument#EMPTY} when the pack holds none
      * @return the facts
      */
     static PackCompositionFacts build(
             Pack assembled,
             FilesystemPackStore.PackRead read,
             List<GraphDocument> graphs,
-            MutabilityPolicySource policy) {
+            MutabilityPolicySource policy,
+            FacetsDocument facets) {
         Set<String> changed = new LinkedHashSet<>();
         Set<String> references = new LinkedHashSet<>();
         Set<String> declared = new LinkedHashSet<>();
@@ -209,7 +206,7 @@ final class CompositionFactsBuilder {
             declaredNodes(document).forEach(declared::add);
         }
         Set<String> held = new LinkedHashSet<>();
-        Map<String, List<String>> languages = new LinkedHashMap<>();
+        Map<String, List<ApplicabilityCondition>> conditions = new LinkedHashMap<>();
         Map<Urn, List<String>> steps = new LinkedHashMap<>();
         List<String> terms = new ArrayList<>();
         for (CharterArtifact artifact : assembled.artifacts()) {
@@ -219,9 +216,9 @@ final class CompositionFactsBuilder {
             // ADR-0080), which layers, takes the policy and comes into force as any activatable kind does.
             if (artifact.urn().kind().declarableInGraphs() || artifact.kind().activatable()) {
                 held.add(artifact.urn().toString());
-                List<String> declaredLanguages = languagesOf(artifact);
-                if (!declaredLanguages.isEmpty()) {
-                    languages.put(artifact.urn().toString(), declaredLanguages);
+                List<ApplicabilityCondition> written = PackCompositionFacts.conditionsOf(artifact);
+                if (!written.isEmpty()) {
+                    conditions.put(artifact.urn().toString(), written);
                 }
                 if (artifact instanceof MissionType type) {
                     List<String> declaredSteps = new ArrayList<>();
@@ -246,10 +243,11 @@ final class CompositionFactsBuilder {
                 policy,
                 assembled.presets(),
                 typedEdges(graphs, assembled),
-                languages,
                 PromptFacts.of(promptSlotFacts(read), PackAssembly.stepEnhancementFacts(read, graphs), steps),
                 terms,
-                delegations);
+                delegations,
+                facets,
+                conditions);
     }
 
     /** The terms a glossary context holds, as bare URNs, in authored order; every other kind holds none. */
@@ -278,21 +276,6 @@ final class CompositionFactsBuilder {
             }
         }
         return prompts;
-    }
-
-    /**
-     * The {@code applies_to_languages} an artifact declares: the kinds that carry the field are a tactic, a styleguide,
-     * a toolguide, a procedure and an agent profile; every other kind declares none.
-     */
-    private static List<String> languagesOf(CharterArtifact artifact) {
-        return switch (artifact) {
-            case Tactic tactic -> tactic.appliesToLanguages();
-            case Styleguide styleguide -> styleguide.appliesToLanguages();
-            case Toolguide toolguide -> toolguide.appliesToLanguages();
-            case Procedure procedure -> procedure.appliesToLanguages();
-            case AgentProfile profile -> profile.appliesToLanguages();
-            default -> List.of();
-        };
     }
 
     /**

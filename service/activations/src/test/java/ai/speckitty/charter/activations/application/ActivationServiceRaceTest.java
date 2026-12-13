@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
@@ -165,6 +166,16 @@ class ActivationServiceRaceTest {
         @Override
         public Optional<StoredActivation> find(ActivationId id) {
             return real.find(id);
+        }
+
+        @Override
+        public Held held(ActivationId id) {
+            return real.held(id);
+        }
+
+        @Override
+        public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+            return real.replaceUnreadable(id, document);
         }
 
         @Override

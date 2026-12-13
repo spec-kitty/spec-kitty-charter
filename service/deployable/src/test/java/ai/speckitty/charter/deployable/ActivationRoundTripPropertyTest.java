@@ -45,7 +45,6 @@ class ActivationRoundTripPropertyTest {
     static final List<Long> SEEDS = List.of(20_261_105L);
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final List<String> LANGUAGES = List.of("go", "java", "python", "c++");
 
     /** The kinds whose ids the fixture holds as {@link ActivationTestWiring#IDS}: every activatable kind but one. */
     private static final List<ArtifactKind> ARTIFACT_KINDS = Arrays.stream(ArtifactKind.values())
@@ -123,7 +122,6 @@ class ActivationRoundTripPropertyTest {
         if (random.nextBoolean()) {
             pack.put("version", "1.0.0");
         }
-        maybeList(random, document, "languages", LANGUAGES);
         if (random.nextInt(3) > 0) {
             ObjectNode selected = document.putObject("selected");
             for (ArtifactKind kind : ARTIFACT_KINDS) {

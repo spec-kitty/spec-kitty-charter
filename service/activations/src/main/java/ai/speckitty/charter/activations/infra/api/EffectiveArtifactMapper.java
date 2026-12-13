@@ -2,6 +2,7 @@ package ai.speckitty.charter.activations.infra.api;
 
 import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.Link;
@@ -51,6 +52,18 @@ public class EffectiveArtifactMapper {
      * @return its wire form
      */
     public EffectiveArtifactRead toRead(EffectiveArtifactAnswer answer, OptionalInt depth) {
+        return toRead(answer, depth, EnvironmentLens.NONE);
+    }
+
+    /**
+     * The effective item, its {@code self} link repeating the read's {@code env} and {@code include} (I-1).
+     *
+     * @param answer the answer
+     * @param depth the depth the request named, if it named one
+     * @param lens the read's lens
+     * @return the wire answer
+     */
+    public EffectiveArtifactRead toRead(EffectiveArtifactAnswer answer, OptionalInt depth, EnvironmentLens lens) {
         EffectiveArtifact winner = answer.winner();
         String activationId = answer.stored().id().value();
         String kind = winner.kind().token();
@@ -66,21 +79,36 @@ public class EffectiveArtifactMapper {
                 winner.required(),
                 EffectiveArtifactRead.PolicyEnum.fromValue(winner.policy().token()),
                 EffectiveArtifactRead.ReasonEnum.fromValue(winner.reason().token()),
-                links(activationId, winner, depth));
+                links(activationId, winner, depth, lens));
         EffectiveReadMapper.references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        EffectiveReadMapper.references(winner.conditionallyOverriddenBy())
+                .ifPresent(wire::setConditionallyOverriddenBy);
         winner.suggestion().ifPresent(suggestion -> {
             EffectiveArtifactSuggestion carrier = new EffectiveArtifactSuggestion();
             suggestion.when().ifPresent(carrier::setWhen);
             suggestion.reason().ifPresent(carrier::setReason);
             wire.setSuggestion(carrier);
         });
+        answer.applicability().map(EnvironmentDtos::applicability).ifPresent(wire::setApplicability);
+        if (answer.considerations()) {
+            answer.artifact()
+                    .writtenGuidance()
+                    .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
+                    .ifPresent(wire::setConsiderations);
+            answer.artifact()
+                    .writtenAllowances()
+                    .map(EnvironmentDtos::allowances)
+                    .ifPresent(wire::setExplicitAllowances);
+        }
         return wire;
     }
 
-    private Map<String, Link> links(String activationId, EffectiveArtifact winner, OptionalInt depth) {
+    private Map<String, Link> links(
+            String activationId, EffectiveArtifact winner, OptionalInt depth, EnvironmentLens lens) {
         String kind = winner.kind().token();
         UriComponentsBuilder self = UriComponentsBuilder.fromPath(
                 href("activations", activationId, "artifacts", kind, winner.artifactId()));
+        lens.writeTo(self::queryParam);
         depth.ifPresent(value -> self.queryParam("depth", value));
         Map<String, Link> links = new LinkedHashMap<>();
         links.put("self", new Link(self.build(true).toUriString()));

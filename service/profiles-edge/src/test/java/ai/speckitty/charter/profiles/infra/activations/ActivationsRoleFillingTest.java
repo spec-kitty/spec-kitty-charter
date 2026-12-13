@@ -155,6 +155,17 @@ class ActivationsRoleFillingTest {
     }
 
     @Test
+    void aRoleWhosePinIsOverriddenIsNotJudged() {
+        Map<String, ProfileCandidates.Pin> overridden =
+                Map.of("reviewer", new ProfileCandidates.Pin.Overridden("human-reviewer", "alpha", "beta"));
+
+        assertThat(filling.changes(
+                        new Reading(List.of(ANN)),
+                        new Reading(List.of(ANN, MAX), new ProfileCandidates.Fallback.None(), overridden)))
+                .isEmpty();
+    }
+
+    @Test
     void aRoleWhoseFallbackIsInConflictIsNotJudged() {
         ProfileCandidates.Fallback conflict = new ProfileCandidates.Fallback.Conflict(List.of("alpha", "beta"));
 

@@ -1,0 +1,26 @@
+title: ActivationEnvironment
+description: >-
+  What the project establishes about its environment (I-1, D2, D3): facts over the facets its closure's packs declare,
+  a language among them. Every read evaluates applicability against these facts and the request's env; an
+  inapplicable item stays in force (D4). A write that names a facet or value the closure does not declare is refused
+  422 activation_invalid (environment_facet_unknown, environment_value_unknown, environment_facet_ambiguous and
+  environment_value_cardinality), each at /environment/facts. A stored fact the closure no longer declares is reported
+  as unresolved, treated as unstated, and never refuses a read.
+type: object
+additionalProperties: false
+required: [facts]
+properties:
+  facts:
+    type: array
+    maxItems: 64
+    description: >-
+      One statement per facet, written <id> or <pack>::<id>; stored as <pack>::<id>, sorted by facet, each facet once
+      with its values united and sorted. A statement with no value is left out of the canonical form.
+    items:
+      $ref: EnvironmentStatement.yaml
+    x-source:
+      path: contracts/offering/schemas/ActivationConfig.schema.json
+      symbol: '#/properties/environment/properties/facts'
+x-source:
+  path: contracts/offering/schemas/ActivationConfig.schema.json
+  symbol: '#/properties/environment'

@@ -224,6 +224,38 @@ class EstablishedChoicesTest {
     }
 
     @Test
+    void anOverriderWithConditionsHidesNothingSoItUnderminesNothing() {
+        // L22: an overrider that writes conditions marks its target, which stays in force.
+        ActivationDocument before = document(List.of("T"), List.of());
+        ActivationDocument after = before.withSelected(ArtifactKind.DIRECTIVE, "E");
+        ArtifactState marked = new ArtifactState(
+                T,
+                EffectiveSet.State.ACTIVE,
+                EffectiveSet.Reason.CONDITIONALLY_OVERRIDDEN,
+                false,
+                List.of(),
+                List.of(E),
+                Optional.empty());
+        InForceAnswer afterAnswer = new InForceAnswer(
+                Map.of(T, marked, E, state(E, EffectiveSet.State.ACTIVE, EffectiveSet.Reason.SELECTED, List.of())),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                Map.of());
+
+        List<Undermining> found = EstablishedChoices.undermined(
+                before,
+                ActivationChange.of(before, after, SkippedReport.empty()),
+                query -> query.selected().contains(E) ? afterAnswer : resolve(query),
+                query -> List.of(),
+                (was, now) -> List.of());
+
+        assertThat(found).isEmpty();
+    }
+
+    @Test
     void anArtifactThatLeavesForceForAnotherReasonIsOutOfForce() {
         ActivationDocument before = document(List.of("T"), List.of());
         ActivationDocument after = before.withSelected(ArtifactKind.TACTIC, "r");

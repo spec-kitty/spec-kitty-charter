@@ -4,6 +4,7 @@ import ai.speckitty.charter.activations.application.EffectiveHeldWinner;
 import ai.speckitty.charter.activations.application.PacksSession;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActionContext;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -27,7 +28,9 @@ import ai.speckitty.charter.kernel.domain.CostTier;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.Relationship;
+import ai.speckitty.charter.kernel.domain.RoleBearer;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.application.ActionContextWalk;
 import ai.speckitty.charter.packs.application.ClosureRoleFacts;
 import ai.speckitty.charter.packs.application.ClosureView;
@@ -46,6 +49,7 @@ import ai.speckitty.charter.packs.domain.InForceStates;
 import ai.speckitty.charter.packs.domain.LayerOverride;
 import ai.speckitty.charter.packs.domain.MergedClosure;
 import ai.speckitty.charter.packs.domain.StepHolding;
+import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -318,10 +322,7 @@ final class ClosureViewSession implements PacksSession {
             ProfileCandidates.Pin pin = switch (role.map(facts::pinFor).orElseGet(ClosureRoleFacts.PinFact.None::new)) {
                 case ClosureRoleFacts.PinFact.None _ -> new ProfileCandidates.Pin.None();
                 case ClosureRoleFacts.PinFact.Pinned pinned ->
-                    new ProfileCandidates.Pin.Pinned(
-                            pinned.profileId(),
-                            pinned.pack().value(),
-                            pinnedProfile(pinned.profileId(), inForce, states));
+                    pinOf(role.orElseThrow(), pinned, facts, inForce, states);
                 case ClosureRoleFacts.PinFact.Conflict conflict ->
                     new ProfileCandidates.Pin.Conflict(values(conflict.packs()));
             };
@@ -330,20 +331,69 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The closure's version of the pinned profile, in force or not: selection reads its performer (ADR-0078 decision
-     * 4). An in-force pinned profile is taken from the candidates already resolved; only one out of force is resolved
-     * again. A pin to a profile the closure does not hold is refused at registration ({@code role_pin_unknown}), so
-     * reaching one here is a broken invariant and fails closed.
+     * The pin of a role, judged by its authors' view (#717, ADR-0078 decision 4 as amended). Every pack of the closure
+     * that pins the role is an author, and each sees the pinned profile as the most derived copies its own closure
+     * holds ({@link ClosureView#versionsWithin}). The pin is to a human when any author's copy, or the version that
+     * wins this closure, declares {@code performer: human}. Judging every author means a pack cannot loosen a pin by
+     * repeating it over an override of its own. When an author holds the profile as human-performed and the version
+     * that wins this closure is not, the pin is {@link ProfileCandidates.Pin.Overridden}, which the selection reads
+     * refuse: the override would hand a role pinned to a human to an agent. If a pinner's own closure holds two copies
+     * at one level, one human and one agent, the pinner counts as a human author and the read refuses: deliberately
+     * erring toward refusal.
+     *
+     * <p>The winning version is read from the candidates already resolved when it is in force, and resolved again only
+     * when it is not. Registration refuses a pin to a profile the pinning pack's closure does not hold
+     * ({@code role_pin_unknown}), so a pin whose winner or whose author's copy is missing is a broken invariant, and it
+     * fails closed rather than reading the pin as agent.
      */
-    private CharterArtifact pinnedProfile(
-            String profileId, List<InForceProfiles.Profile> inForce, InForceStates states) {
-        return inForce.stream()
-                .map(InForceProfiles.Profile::profile)
-                .filter(held -> held.localId().equals(profileId))
+    private ProfileCandidates.Pin pinOf(
+            String role,
+            ClosureRoleFacts.PinFact.Pinned pinned,
+            ClosureRoleFacts facts,
+            List<InForceProfiles.Profile> inForce,
+            InForceStates states) {
+        String profileId = pinned.profileId();
+        InForceProfiles.Profile winner = inForce.stream()
+                .filter(held -> held.profile().localId().equals(profileId))
                 .findFirst()
-                .or(() -> InForceProfiles.held(view, profileId, states).map(InForceProfiles.Profile::profile))
+                .or(() -> InForceProfiles.held(view, profileId, states))
                 .orElseThrow(() -> new IllegalStateException(
                         "The pinned agent profile " + profileId + " is not held by the closure."));
+        boolean winnerHuman = humanPerformed(winner.profile());
+        if (winnerHuman) {
+            // A human winner can only be Pinned: no author's copy changes that, so the authors are not read.
+            return new ProfileCandidates.Pin.Pinned(profileId, pinned.pack().value(), winner.profile());
+        }
+        Optional<PackIdentifier> humanAuthor = Optional.empty();
+        for (PackIdentifier author : facts.pinnersOf(role)) {
+            List<CharterArtifact> copies =
+                    view.versionsWithin(ArtifactKind.AGENT_PROFILE, profileId, facts.ownClosureOf(author));
+            if (copies.isEmpty()) {
+                throw new IllegalStateException("The pinned agent profile " + profileId
+                        + " is not held by the closure of the pack " + author.value() + ", which pins it.");
+            }
+            if (humanAuthor.isEmpty() && copies.stream().anyMatch(ClosureViewSession::humanPerformed)) {
+                humanAuthor = Optional.of(author);
+            }
+        }
+        if (humanAuthor.isPresent()) {
+            return new ProfileCandidates.Pin.Overridden(
+                    profileId,
+                    humanAuthor.get().value(),
+                    winner.holder().packId().value());
+        }
+        // Not refused: no author holds the profile as human over a non-human winner, so the pin is to a human exactly
+        // when the version in force is, and the pin carries that version.
+        return new ProfileCandidates.Pin.Pinned(profileId, pinned.pack().value(), winner.profile());
+    }
+
+    /** Whether an agent profile declares {@code performer: human}; every profile the closure holds is a role bearer. */
+    private static boolean humanPerformed(CharterArtifact profile) {
+        if (!(profile instanceof RoleBearer bearer)) {
+            throw new IllegalStateException("The agent profile " + profile.localId() + " is held as a "
+                    + profile.getClass() + ", which declares no performer.");
+        }
+        return bearer.humanPerformed();
     }
 
     private static ProfileCandidates.Candidate candidateOf(InForceProfiles.Profile profile) {
@@ -357,6 +407,35 @@ final class ClosureViewSession implements PacksSession {
 
     private static List<String> values(List<PackIdentifier> packs) {
         return packs.stream().map(PackIdentifier::value).toList();
+    }
+
+    /**
+     * The winner's conditions as its holding pack writes them, each facet resolved in that pack
+     * ({@link FacetCatalog#resolveInContent}).
+     *
+     * @throws IllegalStateException when a condition names no facet of the closure, which registration makes unreachable
+     */
+    @Override
+    public List<Applicability.Condition> conditions(ArtifactRef artifact, String packId) {
+        PackIdentifier holder = new PackIdentifier(packId);
+        FacetCatalog catalog = view.facetCatalog();
+        List<Applicability.Condition> out = new ArrayList<>();
+        for (ApplicabilityCondition condition :
+                view.conditionsOf(holder, Urn.parse(artifact.urn()).orElseThrow())) {
+            if (!(catalog.resolveInContent(holder, condition.facet()) instanceof FacetCatalog.Resolution.Found found)) {
+                // Registration and validate mode refuse a condition that names no facet of the closure, so none reaches
+                // here.
+                throw new IllegalStateException("pack " + packId + " holds " + artifact.urn() + ", whose condition on '"
+                        + condition.facet().written() + "' names no facet of its closure");
+            }
+            out.add(new Applicability.Condition(
+                    found.id().qualified(),
+                    condition.mode() == ApplicabilityCondition.Mode.ANY_OF
+                            ? Applicability.Mode.ANY_OF
+                            : Applicability.Mode.NONE_OF,
+                    condition.values()));
+        }
+        return out;
     }
 
     /** The step's place by the packs slice's one rule ({@link ClosureView#stepPlace}). */
@@ -550,7 +629,7 @@ final class ClosureViewSession implements PacksSession {
      * @return the request
      */
     static InForceRequest requestOf(InForceQuery query) {
-        return new InForceRequest(urns(query.selected()), urns(query.deactivated()), query.languages(), query.pins());
+        return new InForceRequest(urns(query.selected()), urns(query.deactivated()), query.pins());
     }
 
     /**
@@ -563,11 +642,7 @@ final class ClosureViewSession implements PacksSession {
     static MergedSnapshot mergedOf(ClosureView.MergedView merged) {
         MergedClosure closure = merged.closure();
         Map<ArtifactRef, MergedSnapshot.Winner> winners = winnersOf(closure);
-        Map<ArtifactRef, Set<String>> languages = new LinkedHashMap<>();
-        closure.languages()
-                .forEach((urn, declared) ->
-                        activatable(urn).filter(winners::containsKey).ifPresent(ref -> languages.put(ref, declared)));
-        return new MergedSnapshot(winners, languages, edgesOf(merged, winners.keySet()), overridesOf(closure));
+        return new MergedSnapshot(winners, edgesOf(merged, winners.keySet()), overridesOf(closure));
     }
 
     /**

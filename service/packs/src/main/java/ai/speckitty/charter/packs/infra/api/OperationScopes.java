@@ -61,6 +61,13 @@ public final class OperationScopes {
         if (!uri.equals(basePath) && !uri.startsWith(basePath + "/")) {
             return EnumSet.allOf(AccessScope.class);
         }
+        if (uri.equals(basePath)) {
+            // The bare base path is no operation, but the service answers it with a redirect to the root, so it is
+            // as open as the root: any valid token reads it.
+            return READ_METHODS.contains(method.toUpperCase(Locale.ROOT))
+                    ? EnumSet.noneOf(AccessScope.class)
+                    : EnumSet.allOf(AccessScope.class);
+        }
         return segments(uri.substring(basePath.length()))
                 .map(path -> forPath(method.toUpperCase(Locale.ROOT), path))
                 .orElseGet(() -> EnumSet.allOf(AccessScope.class));
@@ -95,7 +102,7 @@ public final class OperationScopes {
      */
     private static Optional<List<String>> segments(String path) {
         if (path.isEmpty()) {
-            // The server prefix without its trailing slash is no operation.
+            // Unreachable from required(), which answers the bare base path itself.
             return Optional.empty();
         }
         if (path.equals("/")) {

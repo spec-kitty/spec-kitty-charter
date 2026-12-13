@@ -122,10 +122,23 @@ Feature: The API root links to every top-level resource
     And the response header "WWW-Authenticate" is "Bearer"
     And the response has no "Charter-Source-Fingerprint" header
 
-  Scenario: The server prefix without its trailing slash is no operation
-    The root is /api/v1/, with the slash; /api/v1 is not mapped to it and answers the 404 of a path no
-    operation defines, a Problem without a code. A client follows the root's self link as given.
+  Scenario: The server prefix without its trailing slash redirects to the root
+    The root is /api/v1/, with the slash; /api/v1 is no operation. It answers 308 Permanent Redirect to the root,
+    without a body, so a client that drops the slash still reaches it. A client follows the root's self link as given.
     When I GET ""
-    Then the response status is 404
-    And the problem has no code
+    Then the response status is 308
+    And the response header "Location" is "/api/v1/"
+    And the response body is empty
     And the response has no "Charter-Source-Fingerprint" header
+
+  Scenario: The server prefix without its trailing slash still needs a token
+    When I GET "" without a token
+    Then the response status is 401
+
+  Scenario: The server prefix without its trailing slash redirects a read-only token too
+    A token that holds only offering:read reaches the redirect, as it reaches the root: the redirect is no operation
+    and asks for no scope, only a valid token.
+    When I GET "" with the token "reader"
+    Then the response status is 308
+    And the response header "Location" is "/api/v1/"
+    And the response body is empty

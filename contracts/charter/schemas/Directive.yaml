@@ -14,6 +14,8 @@ required:
   - integrityRules
   - validationCriteria
   - explicitAllowances
+  - applicability
+  - considerations
 properties:
   id:
     type: string
@@ -41,7 +43,9 @@ properties:
       symbol: Directive.intent
   enforcement:
     type: string
-    description: How strictly the directive binds, as a token (required, lenient-adherence, advisory).
+    description: >-
+      How strictly the directive binds, as a token (required, lenient-adherence, advisory), passed through as authored:
+      Charter does not tell an outcome obligation from a procedural one, and does not interpret it as force.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Enforcement.java
       symbol: Enforcement.token
@@ -68,13 +72,20 @@ properties:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Directive.java
       symbol: Directive.validationCriteria
   explicitAllowances:
+    $ref: ExplicitAllowances.yaml
+  applicability:
     type: array
-    description: The directive's explicit allowances, in authored order.
+    description: >-
+      Where the directive pertains (I-1, D1): a conjunction of conditions over pack-declared facets; empty when it pertains
+      everywhere.
+    maxItems: 64
     items:
-      type: string
+      $ref: ApplicabilityCondition.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Directive.java
-      symbol: Directive.explicitAllowances
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml
 x-source:
   path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Directive.java
   symbol: Directive

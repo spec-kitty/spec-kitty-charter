@@ -1,6 +1,6 @@
 # The org-base pack's generated manifest (ADR-0042, #110): its constituents and presets, each with its content hash.
 schema_version: '1.0'
-manifest_hash: 671056ed817b7a062eee9b87715ded4bf3d82ed8f2ce28b643033b94e5c8c8ae
+manifest_hash: 7a61952f6988f71738d303d2c501f9c209694e01fab1e25925eababf19fa2f75
 constituents:
 - kind: agent_profile
   id: human-operator
@@ -22,6 +22,10 @@ constituents:
   id: DIRECTIVE_038
   path: directives/038-structured-prompt-boundary.directive.yaml
   content_hash: 0f033bb88038c1fefd5f36d57a27e996368d23f3cbd0824870c6e0de219fb9f1
+- kind: directive
+  id: ORG_RELEASE_GATE
+  path: directives/release-gate.directive.yaml
+  content_hash: b323fd8328820333a1d0cb73051ea5f99988dd1d9ac4c7747dcf0ef108eb475a
 - kind: step_enhancement
   id: spdd-implement
   path: missions/software-dev/enhancements/spdd-implement.step-enhancement.yaml
@@ -62,6 +66,10 @@ constituents:
   id: triage-status
   path: skills/triage-status.skill.yaml
   content_hash: 8416c76ee4f2bb59ee422c0cc5d2947ff2e0f3810a3e93efad5a6964d31dbad3
+- kind: styleguide
+  id: java-conventions-while-implementing
+  path: styleguides/java-conventions-while-implementing.styleguide.yaml
+  content_hash: df5fd33dcffefdf8860a3ce66f8345f5013a706aefe2b3cc6b801f15df454b4f
 - kind: styleguide
   id: reasons-canvas-writing
   path: styleguides/reasons-canvas-writing.styleguide.yaml

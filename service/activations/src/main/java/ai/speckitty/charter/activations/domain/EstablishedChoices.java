@@ -39,7 +39,9 @@ import org.jspecify.annotations.Nullable;
  * <p>The version of an artifact in force cannot change within a write: a write never changes {@code packs} other than
  * by dropping a pin no pack holds, the in-force resolution does not consult pins, and the write reads one snapshot of
  * the closure (rule W9). So another artifact takes an established choice's place only through an {@code overrides}
- * edge ({@link Effect#OVERRIDDEN}) or a role's selection ({@link Effect#ROLE_SUBSTITUTED}).
+ * edge ({@link Effect#OVERRIDDEN}) or a role's selection ({@link Effect#ROLE_SUBSTITUTED}). An overrider that writes
+ * conditions hides nothing (L22): its target stays in force, marked {@code conditionally_overridden}, so it undermines
+ * nothing by that edge.
  */
 public final class EstablishedChoices {
 

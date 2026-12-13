@@ -43,6 +43,19 @@ Feature: An agent profile is read under an activation, with its governance and t
       name: built-in
       pack_level: built-in
       """
+    And the built-in pack "built-in" with the file "facets.yaml":
+      """
+      schema_version: "1.0"
+      facets:
+        - id: language
+          title: Language
+          description: The languages of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: java
+              title: Java
+      """
     And the built-in pack "built-in" with the file "agent_profiles/java-jenny.agent.yaml":
       """
       profile-id: java-jenny
@@ -50,8 +63,9 @@ Feature: An agent profile is read under an activation, with its governance and t
       description: Java-specialist implementer
       schema-version: "1.0"
       role: implementer
-      applies_to_languages:
-        - java
+      applicability:
+        - facet: language
+          any_of: [java]
       capabilities:
         - java-implementation
       routing-priority: 80

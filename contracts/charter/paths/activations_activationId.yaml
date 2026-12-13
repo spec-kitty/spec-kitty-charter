@@ -70,8 +70,9 @@ put:
     stored revision matches it (RFC 9110 section 13.1.1). A document that deactivates a locked artifact is 409
     artifact_locked, and one that deactivates a required artifact is 409 artifact_required, and nothing is stored,
     unless an active override of it satisfies the requirement in the document as it will be stored: an artifact that
-    overrides it (an overrides edge of the merged closure) and is in force, selected or required, within the language
-    filter and bound to a mission type in force, not denied and not hidden by an override itself. An enhancement never
+    overrides it (an overrides edge of the merged closure) and is in force, selected or required, and bound to a
+    mission type in force, not denied and not hidden by an override itself (applicability plays no part: an
+    inapplicable override stays in force, I-1 D4). An enhancement never
     satisfies, and a locked artifact is never satisfied by an override (operator ruling Q9, research R12); an unknown
     pack, kind or artifact is 422 with violations. packs is required (ruling B3-4, #704): a body without it is 422
     activation_invalid at /packs, so an activation always names its root packs and registering another pack never
@@ -102,8 +103,12 @@ put:
     stored document an offering change made stale is served as stored on read (ADR-0059 D4). Without If-Match the write
     is judged against the document it replaces, read just before the write and compared on write; when another writer
     changes the activation in between, it is judged again from a fresh read, up to eight times, and when every attempt
-    loses to another writer the answer is 412 and nothing is stored. A storage 500 may follow a committed change; read
-    before retrying.
+    loses to another writer the answer is 412 and nothing is stored. A stored document whose bytes do not decode
+    (corrupt, not canonical, or carrying a retired member; its read is 422 activation_invalid or 500) is replaced by a
+    write without a precondition or with If-Match: *, judged as a create and answered 200; no other If-Match names it,
+    so that is 412, as If-None-Match: * is, and nothing is stored (#738). A store that cannot be read at all is still
+    500. The per-artifact and preset writes need the stored document, so over one that does not decode they answer
+    its read fault. A storage 500 may follow a committed change; read before retrying.
   tags:
   - Activation
   parameters:
@@ -179,8 +184,9 @@ delete:
     delete reads no packs for a quoted revision or *, so then its only 500 is internal_error, a failure of the
     storage. An If-Match that is a getActivation tag costs one verified read of the packs of the stored document's
     closure to compute the current tag; a closure that cannot be read, or that names a pack no longer configured, has no
-    current tag, so the header names nothing and the delete is 412. A storage 500 may follow a committed change (the
-    document is gone), so read before retrying.
+    current tag, so the header names nothing and the delete is 412. A stored document whose bytes do not decode is
+    deleted without If-Match or with If-Match: *; any other If-Match names nothing and is 412 (#738). A storage 500 may follow a
+    committed change (the document is gone), so read before retrying.
   tags:
   - Activation
   parameters:

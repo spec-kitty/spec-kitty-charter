@@ -84,11 +84,16 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Styleguide.java
       symbol: Styleguide.structuralLintConfig
-  appliesToLanguages:
+  applicability:
     type: array
-    description: The languages the styleguide applies to, in authored order.
+    description: >-
+      Where the styleguide pertains (I-1, D1): a conjunction of conditions over pack-declared facets. Left out, it pertains
+      everywhere.
+    maxItems: 64
     items:
-      type: string
+      $ref: ApplicabilityCondition.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Styleguide.java
-      symbol: Styleguide.appliesToLanguages
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml

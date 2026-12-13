@@ -83,7 +83,11 @@ public class ActivationMapper {
     public ActivationDocument.Built toDocument(ActivationConfig config) {
         ActivationDocument.Builder builder = ActivationDocument.builder().schemaVersion(config.getSchemaVersion());
         builder.packs(config.getPacks().stream().map(ActivationMapper::packRef).toList());
-        ifPresent(config.getLanguages(), builder::languages);
+        ifPresent(
+                config.getEnvironment(),
+                environment -> environment
+                        .getFacts()
+                        .forEach(statement -> builder.fact(statement.getFacet(), statement.getValues())));
         kindLists(config.getSelected()).forEach(builder::selected);
         kindLists(config.getDeactivated()).forEach(builder::deactivated);
         return builder.build();

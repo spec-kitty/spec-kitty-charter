@@ -82,7 +82,7 @@ class ProfileDtosTest {
         return JSON.readTree(Files.readString(PACK_SCHEMA));
     }
 
-    /** {@code self-review-protocol} and {@code applies_to_languages} on the wire: camel case of a kebab or snake name. */
+    /** {@code self-review-protocol} and {@code mode_defaults} on the wire: camel case of a kebab or snake name. */
     static String camel(String name) {
         StringBuilder camel = new StringBuilder();
         boolean upper = false;
@@ -113,6 +113,9 @@ class ProfileDtosTest {
         return ref == null ? property : root.at(ref.asString().substring(1));
     }
 
+    /** The keys an applicability condition of a pack writes its values under, one per mode, in camel case. */
+    private static final Set<String> CONDITION_MODES = Set.of("anyOf", "noneOf");
+
     /** Every property of the schema node appears on the wire node, and the wire holds no other, down to the leaves. */
     private static void assertSameShape(
             JsonNode root, JsonNode schema, JsonNode wire, String at, List<String> problems) {
@@ -122,6 +125,12 @@ class ProfileDtosTest {
         }
         Set<String> expected = new TreeSet<>();
         properties.propertyNames().forEach(name -> expected.add(camel(name)));
+        if (expected.containsAll(CONDITION_MODES)) {
+            // An applicability condition: the pack writes its mode as the key of its values (any_of or none_of), the
+            // wire as a mode member beside a values member (ApplicabilityCondition.yaml).
+            expected.removeAll(CONDITION_MODES);
+            expected.addAll(Set.of("mode", "values"));
+        }
         Set<String> actual = new TreeSet<>(names(wire));
         if (!expected.equals(actual)) {
             problems.add(at + ": the schema has " + expected + " and the wire " + actual);
@@ -132,7 +141,8 @@ class ProfileDtosTest {
             if (name.equals("excluding")) {
                 continue;
             }
-            JsonNode member = wire.get(name);
+            // An applicability condition's mode key holds its values: the wire's values member.
+            JsonNode member = wire.get(CONDITION_MODES.contains(name) ? "values" : name);
             JsonNode nested = definitionOf(root, property.getValue());
             if (member.isArray() && !member.isEmpty() && nested.has("properties")) {
                 assertSameShape(root, nested, member.get(0), at + "/" + name + "/0", problems);
@@ -173,7 +183,7 @@ class ProfileDtosTest {
     @Test
     void everyAccessorOfTheDomainProfileHasAMemberOnTheWire() {
         // humanPerformed is derived from performer, not a field of its own; writtenReferences and selectionEntries
-        // from the reference lists (#673)
+        // from the reference lists (#673); writtenApplicability is the kernel's view of applicability (I-1)
         Set<String> notFields = Set.of(
                 "hashCode",
                 "toString",
@@ -184,7 +194,8 @@ class ProfileDtosTest {
                 "label",
                 "humanPerformed",
                 "writtenReferences",
-                "selectionEntries");
+                "selectionEntries",
+                "writtenApplicability");
         Map<String, String> renamed = Map.of("localId", "profileId", "selfReviewSteps", "selfReviewProtocol");
         Set<String> accessors = Arrays.stream(AgentProfile.class.getDeclaredMethods())
                 .filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
@@ -233,7 +244,10 @@ class ProfileDtosTest {
         assertThat(wire.get("collaboration").get("canonicalVerbs").get(0).asString())
                 .isEqualTo("verb-1");
         assertThat(wire.get("modeDefaults").get(1).get("useCase").asString()).isEqualTo("used then");
-        assertThat(wire.get("appliesToLanguages").get(1).asString()).isEqualTo("kotlin");
+        assertThat(wire.get("applicability").get(0).get("facet").asString()).isEqualTo("language");
+        assertThat(wire.get("applicability").get(0).get("mode").asString()).isEqualTo("any_of");
+        assertThat(wire.get("applicability").get(0).get("values").get(1).asString())
+                .isEqualTo("kotlin");
         assertThat(wire.get("directiveReferences").get(1).get("code").asString())
                 .isEqualTo("DIRECTIVE_010");
         assertThat(wire.get("tacticReferences").get(0).get("id").asString()).isEqualTo("tactic-1");
@@ -296,7 +310,7 @@ class ProfileDtosTest {
         for (String list : List.of(
                 "capabilities",
                 "modeDefaults",
-                "appliesToLanguages",
+                "applicability",
                 "directiveReferences",
                 "tacticReferences",
                 "toolguideReferences",

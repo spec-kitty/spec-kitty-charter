@@ -27,7 +27,7 @@ class StaleIdsTest {
     void everyIdTheClosureNoLongerDeclaresIsDroppedAndNamed() {
         ActivationDocument stored = ActivationDocument.builder()
                 .packs(List.of(PackRef.pinned(new PackIdentifier("main"), "1.0.0")))
-                .languages(List.of("java"))
+                .fact("foundation::language", List.of("java"))
                 .selected(MISSION_TYPE, List.of("research", "gone-type"))
                 .selected(DIRECTIVE, List.of("D", "GONE"))
                 .deactivated(TACTIC, List.of("old"))
@@ -47,7 +47,7 @@ class StaleIdsTest {
                 .as("a deny list the drop empties is left out")
                 .isEmpty();
         assertThat(dropped.document().packs()).isEqualTo(stored.packs());
-        assertThat(dropped.document().languages()).isEqualTo(stored.languages());
+        assertThat(dropped.document().facts()).isEqualTo(stored.facts()).isNotEmpty();
     }
 
     @Test

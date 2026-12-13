@@ -32,7 +32,14 @@
       "research"
     ]
   },
-  "languages": [
-    "java"
-  ]
+  "environment": {
+    "facts": [
+      {
+        "facet": "language",
+        "values": [
+          "java"
+        ]
+      }
+    ]
+  }
 }

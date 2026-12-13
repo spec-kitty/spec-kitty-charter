@@ -2,10 +2,15 @@ package ai.speckitty.charter.activations.infra.storage;
 
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Jcs;
 import ai.speckitty.charter.activations.domain.PackRef;
+import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -48,12 +53,14 @@ import tools.jackson.databind.json.JsonMapper;
 final class ActivationFileCodec {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
-    private static final Set<String> MEMBERS = Set.of("schemaVersion", "packs", "selected", "deactivated", "languages");
+    private static final Set<String> MEMBERS =
+            Set.of("schemaVersion", "packs", "selected", "deactivated", "environment");
     private static final Set<String> VERSION_ONE_MEMBERS =
-            Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated", "languages");
+            Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated");
     private static final Set<String> PACK_MEMBERS = Set.of("packId", "version");
     private static final int VERSION_ONE = 1;
     private static final String NO_PACKS = "names no packs, and an activation names its root packs (ruling B3-4, #704)";
+    private static final String LANGUAGES = "languages";
 
     private ActivationFileCodec() {}
 
@@ -65,6 +72,23 @@ final class ActivationFileCodec {
      */
     static byte[] encode(ActivationDocument document) {
         return Jcs.canonical(document.toCanonicalTree());
+    }
+
+    /**
+     * The stored bytes as what is held under the id: {@link Held.Present} when they decode, {@link Held.Unreadable}
+     * with the read's fault when they do not (#738). A read throws that fault; a write without a precondition replaces
+     * the document.
+     *
+     * @param id the activation's id
+     * @param bytes the stored form
+     * @return what is held
+     */
+    static Held held(ActivationId id, byte[] bytes) {
+        try {
+            return new Held.Present(StoredActivation.of(id, decode(id, bytes)));
+        } catch (ActivationStorageException | CharterRefusal unreadable) {
+            return new Held.Unreadable(unreadable);
+        }
     }
 
     /**
@@ -80,6 +104,9 @@ final class ActivationFileCodec {
         ActivationDocument.Built built;
         try {
             Map<String, @Nullable Object> tree = object(MAPPER.readValue(bytes, Object.class), Set.of());
+            if (tree.containsKey(LANGUAGES)) {
+                throw retiredLanguages(id);
+            }
             if (!tree.containsKey("packs")) {
                 throw new ActivationStorageException(id, NO_PACKS);
             }
@@ -104,6 +131,13 @@ final class ActivationFileCodec {
         common(tree, builder);
         member(tree, "selected", s -> kindLists(s, builder::selected));
         member(tree, "deactivated", d -> kindLists(d, builder::deactivated));
+        member(
+                tree,
+                "environment",
+                e -> list(object(e, Set.of("facts")).get("facts")).forEach(raw -> {
+                    Map<String, @Nullable Object> statement = object(raw, Set.of("facet", "values"));
+                    builder.fact(string(statement.get("facet")), strings(statement.get("values")));
+                }));
         return builder.build();
     }
 
@@ -119,14 +153,29 @@ final class ActivationFileCodec {
         return builder.build();
     }
 
-    /** The members both versions share and read alike: {@code packs}, which both require, and {@code languages}. */
+    /** The member both versions share and read alike: {@code packs}, which both require. */
     private static void common(Map<String, @Nullable Object> tree, ActivationDocument.Builder builder) {
         member(
                 tree,
                 "packs",
                 p -> builder.packs(
                         list(p).stream().map(ActivationFileCodec::pack).toList()));
-        member(tree, "languages", l -> builder.languages(strings(l)));
+    }
+
+    /**
+     * A stored document that still carries the retired {@code languages} (I-1, A1): no upgrade is made, since only
+     * First Light and test data hold one. Every read of the activation is refused, naming the replacement, until a
+     * {@code PUT} without a precondition replaces it, or a {@code DELETE} removes it (#738).
+     */
+    private static CharterRefusal retiredLanguages(ActivationId id) {
+        return CharterRefusal.withViolations(
+                RefusalCode.ACTIVATION_INVALID,
+                "The stored activation '" + id.value() + "' carries languages, which the document no longer has;"
+                        + " replace it with a PUT that states its languages as environment.facts, or delete it.",
+                List.of(new RefusalViolation(
+                        "/" + LANGUAGES,
+                        "removed_member",
+                        "environment.facts: a language is a fact of the environment like any other (I-1)")));
     }
 
     /** A kind version 1 gated, selected or denied: an activatable kind other than {@code mission_type}. */

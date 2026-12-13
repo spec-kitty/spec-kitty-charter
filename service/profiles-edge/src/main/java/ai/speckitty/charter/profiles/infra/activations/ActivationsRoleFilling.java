@@ -33,7 +33,8 @@ import org.springframework.stereotype.Component;
  * ({@code ProfileSelection}'s context filter).
  *
  * <p>Not judged: the reserved role {@value AgentProfile#GENERIC_ROLE}, which is the fallback's; a role whose pin or
- * fallback is in conflict before or after, since every read of it refuses; and a pick of the fallback, which no role
+ * fallback is in conflict, or whose pin a pack overrides with a version that is not human-performed
+ * ({@code role_pin_overridden}), before or after, since every read of it refuses; and a pick of the fallback, which no role
  * fit made, so a role only the fallback filled is no established choice.
  */
 @Component
@@ -61,7 +62,7 @@ public final class ActivationsRoleFilling implements RoleFilling {
         for (String role : roles) {
             ProfileCandidates wasRead = was.get(role);
             ProfileCandidates nowRead = now.get(role);
-            if (wasRead == null || nowRead == null || conflicted(wasRead) || conflicted(nowRead)) {
+            if (wasRead == null || nowRead == null || refused(wasRead) || refused(nowRead)) {
                 continue;
             }
             Candidates wasCandidates = ActivationsSelectionCandidates.candidates(wasRead);
@@ -100,8 +101,10 @@ public final class ActivationsRoleFilling implements RoleFilling {
         return contexts;
     }
 
-    private static boolean conflicted(ProfileCandidates read) {
+    /** Whether every selection read of the role refuses, so its candidates cannot be judged. */
+    private static boolean refused(ProfileCandidates read) {
         return read.pin() instanceof ProfileCandidates.Pin.Conflict
+                || read.pin() instanceof ProfileCandidates.Pin.Overridden
                 || read.fallback() instanceof ProfileCandidates.Fallback.Conflict;
     }
 

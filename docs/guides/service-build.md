@@ -55,7 +55,7 @@ How to build the charter service and run every check CI runs.
   records with the contract's major version. A release whose tag is not yet merged (as on a
   release PR) is skipped, and a new major version has no baseline, so it needs no tag. Fetch the
   tags if one is missing.
-- **A system `git` of 2.50.1 or later, only for the `git-host` tests.** `verifyAll` does not need it: the git source's
+- **A system `git` of 2.43.0 or later, only for the `git-host` tests.** `verifyAll` does not need it: the git source's
   argument list, environment, version check and deadline run against a fake git. The tests that run the real git
   are tagged `git-host` and run with `./gradlew :packs:gitHostTest -PrequireGitHost=true`. With that property they
   fail when git is missing or older, so they cannot pass by skipping. CI runs them in the `git-source` job (below).
@@ -467,7 +467,7 @@ request, so an operator can switch a kind off without a restart. How a client us
   as for guides (see [Fetching toolguide guides](#fetching-toolguide-guides)). An archive fetch and a git fetch are direct,
   use no proxy, and accept only https on port 443 with no redirect, user information or IP literal. The git source
   follows no redirect at all, not even to the same host.
-- **Git.** The git source needs the system `git`, version 2.50.1 or later, on the `PATH` or at
+- **Git.** The git source needs the system `git`, version 2.43.0 or later, on the `PATH` or at
   `charter.pack-sources.git.executable`. The service never uses JGit and never checks out a work tree: it runs the host
   binary into a bare work repository, with a fixed argument list and a cleaned environment. It checks the version at
   every start. An old or missing git makes the git kind answer `503 pack_source_unavailable` while the other kinds
@@ -488,7 +488,7 @@ request, so an operator can switch a kind off without a restart. How a client us
   because the JDK has no `fstat` on a channel. A race between the check and the open needs write access under the root.
   Give the root to the service alone.
 
-The `git-source` job of `service.yml` runs the real-git tests on a git of 2.50.1 or later. It is a job of the `service`
+The `git-source` job of `service.yml` runs the real-git tests in an `ubuntu:24.04` container on its apt git, 2.43.0, the floor, and fails when the git is another version. It is a job of the `service`
 workflow, so the `service` result that `CI gate / gate` counts includes it. Branch protection requires only
 `CI gate / gate` ([ADR-0023](/adr/0023-ci-gate-required-check/)), so no setting changes for the new job.
 

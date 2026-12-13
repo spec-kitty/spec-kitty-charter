@@ -50,7 +50,7 @@ class FileActivationRepositoryFailureTest {
         return ActivationDocument.builder()
                 .packs(packs)
                 .selected(kinds.get(random.nextInt(kinds.size())), List.of("selected-" + random.nextInt(10_000)))
-                .languages(List.of("lang-" + random.nextInt(100), "é-" + random.nextInt(100)))
+                .fact("foundation::language", List.of("lang-" + random.nextInt(100), "é-" + random.nextInt(100)))
                 .deactivated(ArtifactKind.TACTIC, List.of("tactic-" + random.nextInt(10_000)))
                 .build()
                 .document();

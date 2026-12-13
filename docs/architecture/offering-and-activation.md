@@ -2,7 +2,7 @@
 title: Offering and activation
 description: "The /offering tree, the activation document, its closure read, the per-artifact writes and their cascade, the two ways core builds one, and how each maps onto the service."
 doc_status: draft
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -110,7 +110,9 @@ The two never share a URL or a schema, so a client cannot mistake one for the ot
       "tactic": ["domain-event-capture"]
     },
     "deactivated": { "directive": ["EVD_004"] },
-    "languages": ["java"]
+    "environment": {
+      "facts": [{ "facet": "built-in::language", "values": ["java"] }]
+    }
   },
   "_links": {
     "self": { "href": "/api/v1/activations/4b1f6c1e-6d2a-4bb5-9a1f-1c0f0c8d2e11" }
@@ -305,7 +307,7 @@ preset id, the last in merge order wins (rule C29, ADR-0053 d6; a child pack's c
 operator decision `01M6ZCXAJ9MTTF9XJSR89F3NYG`, and two unrelated copies at one level are refused, C34). Each key the preset lists replaces that key of the document
 ([ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/) D6): each `selected.<kind>` it lists becomes
 exactly its members, and `activatedKinds` and `missionTypes` are replaced when it lists them. A key it does not list
-is left as it is, and so are `packs` and `languages`, which a preset never names. A preset lists a key when its file
+is left as it is, and so are `packs` and `environment`, which a preset never names. A preset lists a key when its file
 holds at least one member for it, so an empty list counts as not listed: the packs read an absent list and an empty
 one alike. A kind a document cannot gate (`template`, `asset`) is left out of `activatedKinds`.
 
@@ -435,20 +437,31 @@ sequenceDiagram
 Four reads answer what an activation puts in force: the artifact list and the skipped report since PR B (FR-013 to
 FR-017, FR-020, FR-021), the graph and the action context since PR C (FR-018, FR-019, FR-020, FR-021). The rules that
 decide it are in [Resolution model](/architecture/resolution-model/#what-is-in-force) and
-[Composition and activation rules](/architecture/composition-and-activation-rules/) (E1 to E21).
+[Composition and activation rules](/architecture/composition-and-activation-rules/) (E1 to E22).
 
 | Read | Request | Answers |
 |---|---|---|
-| `listEffectiveArtifacts` | `GET /activations/{id}/artifacts{?kind,state,pageSize,pageCursor}` | Every winning artifact of an activatable kind in the activation's merged closure, with `state`, `reason`, `required`, policy, `packId`, `level`, `satisfiedBy` and `suggestion`; `summary` counts the whole set |
+| `listEffectiveArtifacts` | `GET /activations/{id}/artifacts{?kind,state,pageSize,pageCursor,env,include}` | Every winning artifact of an activatable kind in the activation's merged closure, with `state`, `reason`, `required`, policy, `packId`, `level`, `satisfiedBy` and `suggestion`; `summary` counts the whole set |
 | `getActivationSkippedReport` | `GET /activations/{id}/skipped` | Each artifact not in force once, in the typed bucket of its first deciding rule, with the activation's `revision` |
 | `getEffectiveGraph` | `GET /activations/{id}/graph` | The nodes in force, the merged edges among them and the layer overrides of those nodes (PR C) |
-| `getEffectiveActionContext` | `GET /activations/{id}/mission-types/{mt}/actions/{a}/context{?depth}` | What ADR-0018's walk reaches from one action's step over the artifacts in force, its suggestions, its `enhancements` and the skipped report (PR C) |
+| `getEffectiveActionContext` | `GET /activations/{id}/mission-types/{mt}/actions/{a}/context{?depth,env,include}` | What ADR-0018's walk reaches from one action's step over the artifacts in force, its suggestions, its `enhancements` and the skipped report (PR C) |
 
 "In force" is `state=active`; use `state=active` for it. Items are ordered by kind, then id in code-point order, and
 paged by a keyset cursor over `(kind, id)`.
 
+**Applicability.** The list, the item and the action context take a repeatable `env=<facet>:<value>[,<value>]` and
+`include=considerations`. Each in-force item that writes `applicability` conditions carries `applicability`:
+`applicable`, `inapplicable` (with its failed conditions) or `undetermined` (with its open ones). The list also carries
+the combined `environment`, with each fact's origin (the activation or the request) and its classification against the
+established facts (supplement, refinement or contradiction), and an `inapplicable` index. The marks change nothing
+else in the answer: no language or environment takes an item out of force, and an inapplicable item is never exempt
+(D1). A fact the closure cannot resolve is `422 validation_failed` (`environment_facet_unknown`,
+`environment_value_unknown`, `environment_facet_ambiguous`, `environment_value_cardinality`). The tag digests the `env`
+and `include` lens, so one tag never serves two environments
+([Resolution model](/architecture/resolution-model/#applicability)).
+
 **Buckets of the skipped report.** `staleIds` (a selected or denied id no pack holds), `denyNotApplied`,
-`languageFiltered`, `overridden` (with `overriddenBy`), `missionTypeNotInForce`, `overrideNotApplied`,
+`overridden` (with `overriddenBy`), `missionTypeNotInForce`, `overrideNotApplied`,
 `enhancedTargetNotInForce` (with the targets), `pinNotHeld`, `requiredNotHeld` and `requiredNotInForce`, beside
 `skippedDeactivated`. A required or locked artifact that the enhancer or binding rule prunes is listed once, in
 `requiredNotInForce`, and `summary.skipped` counts it once (decision `01M6YM02EG3X5V8G33T1HT5N0K`). `skippedByScope`, `unreachedBehindDeactivated`, `skippedShared` and `skippedByDepth` are the

@@ -55,9 +55,9 @@ rules:
   # (RFC 9110, section 15.4.5), so it is not a problem either (ADR-0018 D10 amendment 2026-10-28).
   # not-modified-has-no-body and no-content-has-no-body hold the 304 and the 204 to having no body.
   error-responses-are-problems:
-    description: Every response other than the 200/201/202/204 successes and a 304 is served as application/problem+json only, with the shared Problem or a schema whose first allOf part is the Problem.
+    description: Every response other than the 200/201/202/204 successes, a 304 and a 308 is served as application/problem+json only, with the shared Problem or a schema whose first allOf part is the Problem.
     severity: error
-    given: "$.paths[*][*].responses[?(@property != '200' && @property != '201' && @property != '202' && @property != '204' && @property != '304')]"
+    given: "$.paths[*][*].responses[?(@property != '200' && @property != '201' && @property != '202' && @property != '204' && @property != '304' && @property != '308')]"
     then:
       - field: content
         function: truthy

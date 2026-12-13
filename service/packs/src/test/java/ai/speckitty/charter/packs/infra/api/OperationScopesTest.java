@@ -13,7 +13,13 @@ class OperationScopesTest {
     private final OperationScopes scopes = new OperationScopes("/api/v1");
 
     @ParameterizedTest
-    @CsvSource({"GET, /api/v1/", "GET, /api/v1/info", "GET, /api/v1/openapi.yaml", "HEAD, /api/v1/info"})
+    @CsvSource({
+        "GET, /api/v1/",
+        "GET, /api/v1/info",
+        "GET, /api/v1/openapi.yaml",
+        "HEAD, /api/v1/info",
+        "OPTIONS, /api/v1/"
+    })
     void theOperationsThatSayWhatTheServiceIsNeedNoScope(String method, String uri) {
         assertThat(scopes.required(method, uri, "")).isEmpty();
     }
@@ -75,11 +81,23 @@ class OperationScopesTest {
                 "/api/v1/PACKS/qa",
                 "/actuator/health",
                 "/error",
-                "/api/v10/packs",
-                "/api/v1"
+                "/api/v10/packs"
             })
     void anythingThatIsNoOperationOfTheContractNeedsEveryScope(String uri) {
         assertThat(scopes.required("GET", uri, "")).isEqualTo(EnumSet.allOf(AccessScope.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GET", "HEAD", "OPTIONS"})
+    void theBasePathWithoutItsSlashIsAsOpenAsTheRootSoTheRedirectIsAnswered(String method) {
+        assertThat(scopes.required(method, "/api/v1", "")).isEmpty();
+        assertThat(scopes.required(method, "/ctx/api/v1", "/ctx")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"POST", "PUT", "DELETE"})
+    void aWriteToTheBasePathWithoutItsSlashNeedsEveryScope(String method) {
+        assertThat(scopes.required(method, "/api/v1", "")).isEqualTo(EnumSet.allOf(AccessScope.class));
     }
 
     @ParameterizedTest
