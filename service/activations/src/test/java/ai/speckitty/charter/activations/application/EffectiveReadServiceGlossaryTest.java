@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -14,6 +15,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
@@ -75,7 +77,7 @@ class EffectiveReadServiceGlossaryTest {
         winners.put(CORE, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN));
         winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
         winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        packs.merged(new MergedSnapshot(winners, Map.of(), List.of(), List.of()));
+        packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.resolves(query -> new InForceAnswer(
                 Map.of(
                         CORE, state(CORE, State.ACTIVE, Reason.SELECTED),
@@ -91,7 +93,8 @@ class EffectiveReadServiceGlossaryTest {
                 context(ask.id(), ask.id().equals(CORE.id()) ? Set.of("mission") : Set.of("flaky-test")),
                 ask.id().equals(CORE.id()) ? "proj" : "core",
                 ask.id().equals(CORE.id()) ? PackLevel.PROJECT : PackLevel.BUILT_IN,
-                Optional.empty())));
+                Optional.empty(),
+                ArtifactNodeFacts.NONE)));
         service = new EffectiveReadService(repository, packs);
         stored = repository
                 .create(
@@ -172,7 +175,7 @@ class EffectiveReadServiceGlossaryTest {
                                 closure(),
                                 new EffectiveTag.ArtifactQuery(ArtifactKind.GLOSSARY, "spec-kitty-core", 0))
                         .token());
-        assertThat(etag(service.artifact(ID, "glossary", "spec-kitty-core", 0, null)))
+        assertThat(etag(service.artifact(ID, "glossary", "spec-kitty-core", 0, EnvironmentLens.NONE, null)))
                 .as("the generic route answers another body for the same context, so it has another tag")
                 .isNotEqualTo(context);
         assertThat(service.artifact(ID, ArtifactKind.GLOSSARY, "spec-kitty-core", 0, quoted(context)))
@@ -315,8 +318,8 @@ class EffectiveReadServiceGlossaryTest {
 
     @Test
     void aWinnerThatHoldsNoTermsIsAFaultAndNotANotFound() {
-        packs.winners(ask ->
-                Optional.of(new EffectiveArtifactRead(plain(ask.id()), "proj", PackLevel.PROJECT, Optional.empty())));
+        packs.winners(ask -> Optional.of(new EffectiveArtifactRead(
+                plain(ask.id()), "proj", PackLevel.PROJECT, Optional.empty(), ArtifactNodeFacts.NONE)));
 
         assertThatThrownBy(() -> service.glossaryTerm(ID, "spec-kitty-core", "mission", null))
                 .isInstanceOf(IllegalStateException.class)

@@ -3,7 +3,6 @@ package ai.speckitty.charter.packs.infra.storage;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.list;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.optional;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
-import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.ConfigValue;
@@ -60,12 +59,14 @@ enum StyleguideYaml implements YamlFormat<StyleguideDso> {
                 tooling,
                 optional(root, "quality_test"),
                 lint,
-                strings(root, "applies_to_languages"));
+                GuidanceYaml.read(root));
     }
 
     @Override
     public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
-        return PrincipleYaml.rules(root, file);
+        List<PackContents.SchemaViolation> violations = new ArrayList<>(PrincipleYaml.rules(root, file));
+        violations.addAll(GuidanceYaml.rules(root, file));
+        return List.copyOf(violations);
     }
 
     @Override
@@ -91,7 +92,6 @@ enum StyleguideYaml implements YamlFormat<StyleguideDso> {
         styleguide
                 .structuralLintConfig()
                 .ifPresent(config -> emitter.present("structural_lint_config", config.toParsed()));
-        return emitter.strings("applies_to_languages", styleguide.appliesToLanguages())
-                .dump();
+        return GuidanceYaml.write(emitter, styleguide.guidance()).dump();
     }
 }

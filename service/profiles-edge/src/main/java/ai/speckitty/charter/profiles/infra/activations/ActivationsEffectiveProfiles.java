@@ -139,6 +139,9 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
                 artifact.satisfiedBy().stream()
                         .map(ActivationsEffectiveProfiles::urn)
                         .toList(),
+                artifact.conditionallyOverriddenBy().stream()
+                        .map(ActivationsEffectiveProfiles::urn)
+                        .toList(),
                 suggestion.map(words -> new EdgeWords(words.when(), words.reason())));
     }
 

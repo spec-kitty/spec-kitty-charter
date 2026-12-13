@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
@@ -66,7 +67,16 @@ class EffectiveArtifactMapperTest {
                 return Optional.empty();
             }
         };
-        return new EffectiveArtifactAnswer(stored, "sha256:source", "sha256:closure", winner, entity, Optional.empty());
+        return new EffectiveArtifactAnswer(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                winner,
+                entity,
+                Optional.empty(),
+                ArtifactNodeFacts.NONE,
+                Optional.empty(),
+                false);
     }
 
     private static EffectiveArtifact winner(
@@ -78,6 +88,7 @@ class EffectiveArtifactMapperTest {
                 State.INACTIVE,
                 true,
                 satisfiedBy,
+                List.of(),
                 Policy.LOCKED,
                 Reason.OVERRIDDEN,
                 hint);

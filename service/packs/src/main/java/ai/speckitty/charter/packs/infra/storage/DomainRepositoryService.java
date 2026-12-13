@@ -495,8 +495,8 @@ public final class DomainRepositoryService
      *   <li>the activation presets it holds, from the same assembly; a preset the domain refuses is a violation, which
      *       makes the pack unreadable here as any other file does;
      *   <li>the typed edges it writes, as written, from the same graph read and assembly ({@code CompositionFactsBuilder.typedEdges});
-     *   <li>the {@code applies_to_languages} of each artifact it holds that declares any, by bare URN, from the same
-     *       assembly ({@code CompositionFactsBuilder.languagesOf});
+     *   <li>the applicability conditions of each artifact it holds that writes any, by bare URN, from the same
+     *       assembly ({@code PackCompositionFacts.conditionsOf}), and its {@code facets.yaml} (I-1);
      *   <li>the slots each step prompt declares and the fills each step enhancement writes, from the same read, over
      *       the canonical texts the load rule judges ({@link PromptFacts#of}, research R9), and the steps each mission
      *       type it holds declares, from the same assembly, which place a step's prompt in force (operator ruling Q3);

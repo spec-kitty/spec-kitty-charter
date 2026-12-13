@@ -172,6 +172,7 @@ public final class ActivationsArtifacts implements ActivationArtifacts, Activati
                 facts.required(),
                 facts.reason(),
                 facts.satisfiedBy(),
+                facts.conditionallyOverriddenBy(),
                 facts.suggestion(),
                 answer.node().provenance(),
                 answer.node().tags());
@@ -188,6 +189,9 @@ public final class ActivationsArtifacts implements ActivationArtifacts, Activati
                 artifact.required(),
                 artifact.reason().token(),
                 artifact.satisfiedBy().stream().map(ActivationsArtifacts::urn).toList(),
+                artifact.conditionallyOverriddenBy().stream()
+                        .map(ActivationsArtifacts::urn)
+                        .toList(),
                 artifact.suggestion().map(words -> new Words(words.when(), words.reason())));
     }
 

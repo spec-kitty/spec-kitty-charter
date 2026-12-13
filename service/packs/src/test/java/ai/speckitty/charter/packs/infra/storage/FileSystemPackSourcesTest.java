@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.Fingerprint;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.testfixtures.Fifos;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -175,19 +177,45 @@ class FileSystemPackSourcesTest {
     }
 
     /**
-     * A link at a loaded file's path, here to a file whose read fails even for root, is never read (D6, #597): the
-     * fingerprint is the fingerprint of the pack without it. The storage rules refuse the link itself.
+     * A link at a loaded file's path, here to a file whose read fails even for root, is never read (D6, #597), and it
+     * moves the fingerprint (#734): the composing read refuses a pack that holds a link, so a link placed after a verified
+     * read must not leave the digest, and every cache keyed on it, where it was.
      */
     @Test
-    void aLinkAtALoadedFilesPathIsNeverReadByTheFingerprint(@TempDir Path dir) throws IOException {
+    void aLinkAtALoadedFilesPathIsNeverReadByTheFingerprintAndMovesIt(@TempDir Path dir) throws IOException {
         Path unreadable = Path.of("/proc/self/mem");
         assumeTrue(Files.isRegularFile(unreadable), "no /proc/self/mem on this system");
         Path root = Files.createDirectories(dir.resolve("qa"));
         Files.writeString(root.resolve("a.tactic.yaml"), "id: a\n");
         String without = sources(root).fingerprint();
+        String packWithout = FileSystemPackSources.digestOfPack(root, "qa");
         Files.createSymbolicLink(root.resolve("e.tactic.yaml"), unreadable);
 
-        assertThat(sources(root).fingerprint()).isEqualTo(without);
+        String with = sources(root).fingerprint();
+        assertThat(with).as("the link is digested by its name, never read").isNotEqualTo(without);
+        assertThat(FileSystemPackSources.digestOfPack(root, "qa"))
+                .as("the pack digest a composition cache keys on moves too")
+                .isNotEqualTo(packWithout);
+        Files.delete(root.resolve("e.tactic.yaml"));
+        assertThat(sources(root).fingerprint())
+                .as("and the pack without it digests as before")
+                .isEqualTo(without);
+        assertThat(FileSystemPackSources.digestOfPack(root, "qa")).isEqualTo(packWithout);
+    }
+
+    /** A FIFO the composing read refuses moves the fingerprint too, and is never opened (R-ad, #734). */
+    @Test
+    @Timeout(60)
+    void aSpecialFileMovesTheFingerprintAndIsNeverOpened(@TempDir Path dir) throws Exception {
+        Path root = Files.createDirectories(dir.resolve("qa"));
+        Files.writeString(root.resolve("a.tactic.yaml"), "id: a\n");
+        String without = sources(root).fingerprint();
+        String packWithout = FileSystemPackSources.digestOfPack(root, "qa");
+        assumeTrue(Fifos.make(root.resolve("pipe.tactic.yaml")), "the operating system cannot make a FIFO here");
+
+        // A FIFO that were opened would block the read; the timeout fails the test rather than hang the build.
+        assertThat(sources(root).fingerprint()).isNotEqualTo(without);
+        assertThat(FileSystemPackSources.digestOfPack(root, "qa")).isNotEqualTo(packWithout);
     }
 
     /** An atomic save creates and renames a temp file in the pack while it is walked; the walk must not refuse. */

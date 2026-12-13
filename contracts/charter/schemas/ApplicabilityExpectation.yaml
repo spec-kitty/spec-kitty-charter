@@ -1,0 +1,24 @@
+title: ApplicabilityExpectation
+description: What a condition expects of its facet.
+type: object
+additionalProperties: false
+required: [mode, values]
+properties:
+  mode:
+    type: string
+    enum: [any_of, none_of]
+    description: Whether the condition holds when the stated values meet its values (any_of) or when they do not (none_of).
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Mode
+  values:
+    type: array
+    description: The values the condition names.
+    items:
+      type: string
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Condition.values
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+  symbol: Applicability.Condition

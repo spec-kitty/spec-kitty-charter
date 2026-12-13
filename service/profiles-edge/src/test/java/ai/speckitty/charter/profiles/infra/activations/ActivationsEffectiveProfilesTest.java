@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
@@ -58,7 +59,7 @@ class ActivationsEffectiveProfilesTest {
     private static EffectiveArtifact fact(
             ArtifactRef ref, State state, Reason reason, Optional<Suggestion> suggestion) {
         return new EffectiveArtifact(
-                ref, "main", PackLevel.ORG, state, false, List.of(), Policy.OPEN, reason, suggestion);
+                ref, "main", PackLevel.ORG, state, false, List.of(), List.of(), Policy.OPEN, reason, suggestion);
     }
 
     private static EffectiveArtifact active(ArtifactRef ref) {
@@ -90,7 +91,16 @@ class ActivationsEffectiveProfilesTest {
                         .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                         .build()
                         .document());
-        return new EffectiveArtifactAnswer(stored, "sha256:source", "sha256:closure", winner, artifact, governance);
+        return new EffectiveArtifactAnswer(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                winner,
+                artifact,
+                governance,
+                ArtifactNodeFacts.NONE,
+                Optional.empty(),
+                false);
     }
 
     private static EffectiveArtifactAnswer.Governance governance() {
@@ -241,6 +251,7 @@ class ActivationsEffectiveProfilesTest {
                 State.INACTIVE,
                 true,
                 List.of(D2, S),
+                List.of(),
                 Policy.LOCKED,
                 Reason.OVERRIDDEN,
                 Optional.empty());

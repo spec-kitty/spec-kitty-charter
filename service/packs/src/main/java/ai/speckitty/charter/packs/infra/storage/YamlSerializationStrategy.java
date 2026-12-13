@@ -8,6 +8,7 @@ import ai.speckitty.charter.packs.domain.PackContents.SchemaViolation;
 import ai.speckitty.charter.packs.infra.storage.GraphDocumentReader.Shape;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -88,7 +89,21 @@ public final class YamlSerializationStrategy implements SerializationStrategy {
         if (!broken.isEmpty()) {
             return new FileRead.Unreadable<>(file, null, broken);
         }
-        return new FileRead.Read<>(file, reader.apply(root));
+        try {
+            return new FileRead.Read<>(file, reader.apply(root));
+        } catch (IllegalArgumentException breaksTheModel) {
+            // Content the schema lets through that the model refuses (a blank text of Unicode spaces): unreadable.
+            return new FileRead.Unreadable<>(
+                    file,
+                    null,
+                    List.of(new SchemaViolation(
+                            file,
+                            List.of(),
+                            "const",
+                            Optional.empty(),
+                            Optional.empty(),
+                            Map.of(Wording.REASON, String.valueOf(breaksTheModel.getMessage())))));
+        }
     }
 
     @Override

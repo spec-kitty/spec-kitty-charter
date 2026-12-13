@@ -17,6 +17,7 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalPack;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.Failure;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import java.util.Arrays;
 import java.util.Collection;
@@ -818,10 +819,11 @@ class PackCompositionResolverTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 List.of(),
-                Map.of(),
                 PromptFacts.NONE,
                 List.of(),
-                delegations);
+                delegations,
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     private static SubstepDelegationRule.QualifiedCandidate delegating(String reference) {

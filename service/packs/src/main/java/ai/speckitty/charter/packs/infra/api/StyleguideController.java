@@ -10,6 +10,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.ConfigValue;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import ai.speckitty.charter.packs.application.StyleguideRegistrationService;
 import ai.speckitty.charter.packs.domain.StyleguideIdentifier;
@@ -76,7 +77,7 @@ public class StyleguideController implements StyleguidesApi {
                 OptionalLists.orEmpty(body.getTooling()),
                 body.getQualityTest(),
                 body.getStructuralLintConfig(),
-                OptionalLists.orEmpty(body.getAppliesToLanguages()));
+                GuidanceDtos.guidance(body.getApplicability(), body.getConsiderations()));
         StyleguideRegistrationService.Registered result =
                 registrations.registerStyleguide(pack, styleguide, false, null);
         Artifact written = ArtifactDtos.envelope(ArtifactKind.STYLEGUIDE, pack, id, links)
@@ -101,7 +102,7 @@ public class StyleguideController implements StyleguidesApi {
                 OptionalLists.orEmpty(body.getTooling()),
                 body.getQualityTest(),
                 body.getStructuralLintConfig(),
-                OptionalLists.orEmpty(body.getAppliesToLanguages()));
+                GuidanceDtos.guidance(body.getApplicability(), body.getConsiderations()));
         StyleguideRegistrationService.Registered result =
                 registrations.registerStyleguide(pack, styleguide, true, ifMatch);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
@@ -131,7 +132,7 @@ public class StyleguideController implements StyleguidesApi {
             List<StyleguideToolEntry> tooling,
             @Nullable String qualityTest,
             @Nullable String structuralLintConfig,
-            List<String> appliesToLanguages) {
+            Guidance guidance) {
         try {
             var builder = ai.speckitty.charter.packs.domain.Styleguide.builder()
                     .id(new StyleguideIdentifier(id))
@@ -160,8 +161,7 @@ public class StyleguideController implements StyleguidesApi {
             if (structuralLintConfig != null) {
                 builder.structuralLintConfig(ConfigValue.of(parseConfig(structuralLintConfig)));
             }
-            appliesToLanguages.forEach(builder::appliesToLanguage);
-            return builder.build();
+            return builder.guidance(guidance).build();
         } catch (ConstraintBreachException | IllegalArgumentException invalid) {
             throw new CharterRefusal(RefusalCode.VALIDATION_FAILED, String.valueOf(invalid.getMessage()), invalid);
         }

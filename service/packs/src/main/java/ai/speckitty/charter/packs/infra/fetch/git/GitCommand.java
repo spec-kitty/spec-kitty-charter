@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +48,12 @@ final class GitCommand {
             "core.symlinks=false",
             "core.fsmonitor=false",
             "transfer.fsckObjects=true",
+            // Repeats a safe default (no bundle URIs), so a later clone or config change cannot reopen CVE-2025-48385.
+            "transfer.bundleURI=false",
+            // Repeats a safe default (no submodule fetch), so a later change cannot reopen the submodule CVEs.
+            "fetch.recurseSubmodules=false",
+            // Repeats a safe default (no credential helper), so no helper can run (CVE-2024-50349, CVE-2024-52006).
+            "credential.helper=",
             // Memory bounds (A5): git inflates and delta-resolves what it fetches in its own address space, so the
             // working set is bounded here, not by the 32 MiB source bound alone. A blob over bigFileThreshold is
             // streamed, never inflated whole; the pack window, the mapped-pack total and the delta base cache are
@@ -62,6 +69,17 @@ final class GitCommand {
             "filter.lfs.smudge=",
             "filter.lfs.process=",
             "filter.lfs.required=false");
+
+    /**
+     * The only git subcommands the source runs (ADR-0065 D10, note of 2026-12-13): a bare repository and a fetch into
+     * it, then read-only plumbing. Never a clone, a checkout, a worktree or a submodule, nothing that makes a work tree:
+     * the floor of {@link GitVersionCheck#MINIMUM_VERSION} holds only while this is so. {@link #stream} refuses any
+     * other subcommand before a process starts.
+     */
+    static final Set<String> SUBCOMMANDS = Set.of("init", "fetch", "rev-parse", "ls-tree", "cat-file");
+
+    /** The one global option allowed before the subcommand: the bare repository to work in. */
+    private static final String GIT_DIR_OPTION = "--git-dir=";
 
     private static final int STDERR_CAP_BYTES = 8 * 1024;
     private static final long WATCH_TICK_MILLIS = 25;
@@ -151,7 +169,25 @@ final class GitCommand {
         }
     }
 
+    /**
+     * Refuses a command line whose subcommand is not one of {@link #SUBCOMMANDS}; only {@code --git-dir=} may come
+     * before it.
+     *
+     * @param arguments the arguments after the pins
+     * @throws IllegalArgumentException when the subcommand is missing or not allowed
+     */
+    static void requireAllowedSubcommand(List<String> arguments) {
+        String subcommand = arguments.stream()
+                .filter(argument -> !argument.startsWith(GIT_DIR_OPTION))
+                .findFirst()
+                .orElse("");
+        if (!SUBCOMMANDS.contains(subcommand)) {
+            throw new IllegalArgumentException("the git source never runs git " + subcommand);
+        }
+    }
+
     private List<String> argumentList(List<String> arguments) {
+        requireAllowedSubcommand(arguments);
         List<String> argv = new ArrayList<>();
         argv.add(executable.toString());
         for (String pin : PINS) {

@@ -103,7 +103,7 @@ enum ToolguideBinding implements KindBinding<ToolguideDso, Toolguide> {
                 .guide(GuideMarkdown.fromStored(dso.title(), guide))
                 .lastUpdated(dso.lastUpdated().orElse(null));
         dso.commands().forEach(builder::command);
-        dso.appliesToLanguages().forEach(builder::appliesToLanguage);
+        builder.guidance(dso.guidance());
         return builder.build();
     }
 
@@ -117,7 +117,7 @@ enum ToolguideBinding implements KindBinding<ToolguideDso, Toolguide> {
                 toolguide.guidePath(),
                 toolguide.summary(),
                 toolguide.commands(),
-                toolguide.appliesToLanguages(),
+                toolguide.guidance(),
                 toolguide.lastUpdated(),
                 Optional.of(GuideMarkdown.toDocument(toolguide.title(), toolguide.guide())));
     }

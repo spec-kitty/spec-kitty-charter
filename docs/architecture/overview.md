@@ -2,7 +2,7 @@
 title: Charter service overview
 description: Containers and main flows of the charter service — the Python seam in core, the Java service, its adapters and the pack inputs.
 doc_status: draft
-updated: 2026-11-12T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -83,6 +83,8 @@ authoritative and the Python reads retire in one switch-over
 
 **A read shadow.** Before Java is authoritative, Python answers and the Java answer is
 compared out of band against the same inputs. Differences are reported, not served.
+
+*Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): the shadow is retired as the target architecture; a justified temporary transition mechanism stays allowed.*
 
 **A write (late stages).** Python holds the single write lock until a write operation
 migrates. A migrated operation runs in the Java write application only through a handoff the

@@ -1,6 +1,8 @@
 package ai.speckitty.charter.profiles.infra.api;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.ArtifactReference;
@@ -64,8 +66,10 @@ final class FullProfile {
                         List.of("maven"),
                         List.of("pragmatic", "terse"),
                         List.of("low", "high")))
-                .appliesToLanguage("java")
-                .appliesToLanguage("kotlin")
+                .applicability(new ApplicabilityCondition(
+                        FacetReference.parse("language"),
+                        ApplicabilityCondition.Mode.ANY_OF,
+                        List.of("java", "kotlin")))
                 .directiveReference(new DirectiveReference("DIRECTIVE_034", "Test-First", "why one"))
                 .directiveReference(new DirectiveReference("DIRECTIVE_010", "Fidelity", "why two"))
                 .tacticReference(new ArtifactReference("tactic-1", "because t"))

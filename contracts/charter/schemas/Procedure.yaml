@@ -5,7 +5,7 @@ description: >-
   is authored in the pack's graph documents and read through the references read (ADR-0064).
 type: object
 additionalProperties: false
-required: [id, schemaVersion, title, description, entryCondition, exitCondition, steps, notes, appliesToLanguages]
+required: [id, schemaVersion, title, description, entryCondition, exitCondition, steps, notes, applicability, considerations]
 properties:
   id:
     type: string
@@ -65,14 +65,19 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Procedure.java
       symbol: Procedure.notes
-  appliesToLanguages:
+  applicability:
     type: array
-    description: The languages the procedure applies to; empty when it is language-neutral.
+    description: >-
+      Where the procedure pertains (I-1, D1, A1): a conjunction of conditions over pack-declared facets, a language among
+      them; empty when it pertains everywhere.
+    maxItems: 64
     items:
-      type: string
+      $ref: ApplicabilityCondition.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Procedure.java
-      symbol: Procedure.appliesToLanguages
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml
 x-source:
   path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Procedure.java
   symbol: Procedure

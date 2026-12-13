@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
  * @param unknownPacks the pack ids the request named that no pack is configured as (research R4). When it is not
  *     empty the closure could not be composed, so the snapshot holds nothing else: {@link #resolved()} is
  *     {@code false}, a write is refused naming these ids, and the closure read is refused as unreadable
+ * @param facets the facets the closure's packs declare and extend (I-1, D5)
  */
 public record ClosureSnapshot(
         List<PackEntry> packs,
@@ -37,7 +38,8 @@ public record ClosureSnapshot(
         Map<String, PresetView> presets,
         String fingerprint,
         String closureFingerprint,
-        Set<String> unknownPacks) {
+        Set<String> unknownPacks,
+        FacetIndex facets) {
 
     /**
      * Copies every collection.
@@ -50,8 +52,10 @@ public record ClosureSnapshot(
      * @param fingerprint the fingerprint
      * @param closureFingerprint the digest of the closure's own packs
      * @param unknownPacks the ids no pack is configured as
+     * @param facets the facets
      */
     public ClosureSnapshot {
+        Objects.requireNonNull(facets, "facets");
         packs = List.copyOf(packs);
         held = copyOfSets(held);
         requiredBy = requiredBy.entrySet().stream()
@@ -82,7 +86,7 @@ public record ClosureSnapshot(
             Map<String, PresetView> presets,
             String fingerprint,
             Set<String> unknownPacks) {
-        this(packs, held, requiredBy, lockedBy, presets, fingerprint, fingerprint, unknownPacks);
+        this(packs, held, requiredBy, lockedBy, presets, fingerprint, fingerprint, unknownPacks, FacetIndex.NONE);
     }
 
     /**
@@ -116,7 +120,8 @@ public record ClosureSnapshot(
         if (unknownPacks.isEmpty()) {
             throw new IllegalArgumentException("An unresolved closure names at least one unknown pack.");
         }
-        return new ClosureSnapshot(List.of(), Map.of(), Map.of(), Map.of(), Map.of(), "", "", unknownPacks);
+        return new ClosureSnapshot(
+                List.of(), Map.of(), Map.of(), Map.of(), Map.of(), "", "", unknownPacks, FacetIndex.NONE);
     }
 
     /**

@@ -3,8 +3,10 @@ package ai.speckitty.charter.activations.infra.storage;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -164,7 +166,7 @@ public final class FileActivationRepository implements ActivationRepository {
         for (ActivationId id : storedIds()) {
             try {
                 find(id).ifPresent(listed::add);
-            } catch (ActivationStorageException unreadable) {
+            } catch (ActivationStorageException | CharterRefusal unreadable) {
                 // Left out: its own read answers the fault, and a listing that stopped at it would hide the others.
             }
         }
@@ -177,7 +179,7 @@ public final class FileActivationRepository implements ActivationRepository {
         for (ActivationId id : storedIds()) {
             try {
                 find(id);
-            } catch (ActivationStorageException fault) {
+            } catch (ActivationStorageException | CharterRefusal fault) {
                 unreadable.add(id);
             }
         }
@@ -208,9 +210,14 @@ public final class FileActivationRepository implements ActivationRepository {
     }
 
     @Override
+    public Held held(ActivationId id) {
+        return underLock(id, () -> heldNow(id));
+    }
+
+    @Override
     public Optional<StoredActivation> create(ActivationId id, ActivationDocument document) {
         return underLock(id, () -> {
-            if (read(id).isPresent()) {
+            if (!(heldNow(id) instanceof Held.Absent)) {
                 return Optional.empty();
             }
             StoredActivation fresh = StoredActivation.of(id, document);
@@ -222,7 +229,18 @@ public final class FileActivationRepository implements ActivationRepository {
     @Override
     public CasResult replace(ActivationId id, Optional<Revision> expected, ActivationDocument document) {
         return underLock(id, () -> {
-            CasResult decided = Cas.replace(read(id), expected, StoredActivation.of(id, document));
+            CasResult decided = Cas.replace(heldNow(id), expected, StoredActivation.of(id, document));
+            if (decided instanceof CasResult.Written written) {
+                writeAtomically(written.stored());
+            }
+            return decided;
+        });
+    }
+
+    @Override
+    public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+        return underLock(id, () -> {
+            CasResult decided = Cas.replaceUnreadable(heldNow(id), StoredActivation.of(id, document));
             if (decided instanceof CasResult.Written written) {
                 writeAtomically(written.stored());
             }
@@ -233,7 +251,7 @@ public final class FileActivationRepository implements ActivationRepository {
     @Override
     public DeleteResult delete(ActivationId id, Optional<Revision> expected) {
         return underLock(id, () -> {
-            DeleteResult decided = Cas.delete(read(id), expected);
+            DeleteResult decided = Cas.delete(heldNow(id), expected);
             if (decided instanceof DeleteResult.Deleted) {
                 remove(id);
             }
@@ -288,6 +306,18 @@ public final class FileActivationRepository implements ActivationRepository {
     }
 
     private Optional<StoredActivation> read(ActivationId id) {
+        return switch (heldNow(id)) {
+            case Held.Absent() -> Optional.empty();
+            case Held.Present(StoredActivation stored) -> Optional.of(stored);
+            case Held.Unreadable(RuntimeException fault) -> throw fault;
+        };
+    }
+
+    /**
+     * What the id's file holds. A file that cannot be read, or a directory named for another id, is the store's fault
+     * and thrown; bytes that do not decode are a document a write may replace (#738).
+     */
+    private Held heldNow(ActivationId id) {
         Path directory = directory(id);
         checkedName(id, directory.getFileName().toString());
         Path file = directory.resolve(FILE);
@@ -295,12 +325,12 @@ public final class FileActivationRepository implements ActivationRepository {
         try {
             bytes = Files.readAllBytes(file);
         } catch (NoSuchFileException e) {
-            return Optional.empty();
+            return new Held.Absent();
         } catch (IOException e) {
             throw new ActivationStorageException(id, "cannot be read", e);
         }
         // The revision is the decoded document's: for a version 1 file, its upgrade's, which the next write stores.
-        return Optional.of(StoredActivation.of(id, ActivationFileCodec.decode(id, bytes)));
+        return ActivationFileCodec.held(id, bytes);
     }
 
     private void writeAtomically(StoredActivation stored) {

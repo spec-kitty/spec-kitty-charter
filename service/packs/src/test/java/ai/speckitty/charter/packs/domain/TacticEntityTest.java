@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class TacticEntityTest {
                 .purpose("why")
                 .notes("note")
                 .failureMode("rushing")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .build();
 
         assertThat(tactic.id()).isEqualTo(new TacticIdentifier("t-1"));
@@ -39,7 +40,7 @@ class TacticEntityTest {
         assertThat(tactic.purpose()).contains("why");
         assertThat(tactic.notes()).contains("note");
         assertThat(tactic.failureModes()).containsExactly("rushing");
-        assertThat(tactic.appliesToLanguages()).containsExactly("java");
+        assertThat(tactic.guidance()).isEqualTo(LanguageApplicability.guidance("java"));
         assertThat(tactic.steps()).hasSize(1);
     }
 

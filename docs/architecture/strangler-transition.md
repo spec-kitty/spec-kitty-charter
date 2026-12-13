@@ -2,7 +2,7 @@
 title: Strangler transition
 description: The stages that move charter reads, then writes, from core Python to the Java service, with the evidence for each and the point of no return.
 doc_status: draft
-updated: 2026-11-03T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -42,6 +42,8 @@ seam and the shadow comparison run in core and the service runs from this reposi
 > [ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/) (D2). In phase 2 core vendors the client and
 > builds the proxy and the shadow (D1). "Now" in the paragraph above means phase 2, not as soon as 0.1.0 is
 > published. The service is accepted against the design, not against core's Python answers (D3).
+>
+> *Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture), ruling E7-D4): the proxy, the shadow and per-operation switching are retired as the target architecture, so the proxy, the shadow and the "Read shadow" stage described here and below are no longer the plan. A justified temporary transition mechanism stays allowed. The text above is kept as it was decided.*
 
 ## Stages
 
@@ -104,6 +106,7 @@ can step back:
 
 - **Callers on the seam:** move a caller back to its direct import.
 - **Read shadow:** turn the comparison off; Python already answers.
+  *(Retired as the target on 2026-12-12; see the pointer at the top of this page.)*
 - **Java authoritative:** switch the seam adapter back to Python reads. With stages 3 and 4
   shipped together, this step exists only until the release that removes the Python reads.
 - **Write migration:** send one write operation back to Python while its writer exists.

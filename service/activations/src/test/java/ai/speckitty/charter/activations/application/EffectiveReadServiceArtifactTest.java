@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -15,6 +16,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Reason;
 import ai.speckitty.charter.activations.domain.EffectiveSet.State;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
@@ -116,7 +118,7 @@ class EffectiveReadServiceArtifactTest {
                 new MergedSnapshot.Edge(P, C, RelationType.SUGGESTS, Optional.of("when"), Optional.of("why"));
         MergedSnapshot.Edge requires =
                 new MergedSnapshot.Edge(P, B, RelationType.REQUIRES, Optional.empty(), Optional.empty());
-        return new MergedSnapshot(winners, Map.of(), List.of(suggests, requires), List.of(override));
+        return new MergedSnapshot(winners, List.of(suggests, requires), List.of(override));
     }
 
     private static ArtifactState state(ArtifactRef ref, State state, Reason reason) {
@@ -175,7 +177,7 @@ class EffectiveReadServiceArtifactTest {
         Optional<GovernanceFacts> governance = kind == ArtifactKind.AGENT_PROFILE
                 ? Optional.of(new GovernanceFacts(P, entries, candidates))
                 : Optional.empty();
-        return new EffectiveArtifactRead(entity(kind, id, holder), holder, level, governance);
+        return new EffectiveArtifactRead(entity(kind, id, holder), holder, level, governance, ArtifactNodeFacts.NONE);
     }
 
     private static CharterArtifact entity(ArtifactKind kind, String id, String pack) {
@@ -310,7 +312,7 @@ class EffectiveReadServiceArtifactTest {
             throw new AssertionError("the generic route composes no effective profile");
         });
 
-        Read<EffectiveArtifactAnswer> read = service.artifact(ID, "agent_profile", "P", 0, null);
+        Read<EffectiveArtifactAnswer> read = service.artifact(ID, "agent_profile", "P", 0, EnvironmentLens.NONE, null);
 
         assertThat(((Read.Found<EffectiveArtifactAnswer>) read).value().governance())
                 .isEmpty();
@@ -466,7 +468,8 @@ class EffectiveReadServiceArtifactTest {
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
-        assertThatThrownBy(() -> service.artifact(new ActivationId("nope"), "not-a-kind", "A", 0, null))
+        assertThatThrownBy(() ->
+                        service.artifact(new ActivationId("nope"), "not-a-kind", "A", 0, EnvironmentLens.NONE, null))
                 .as("the activation is judged before the kind")
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
@@ -482,11 +485,11 @@ class EffectiveReadServiceArtifactTest {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.KIND_NOT_FOUND);
                     assertThat(refusal.getMessage()).contains("template");
                 });
-        assertThatThrownBy(() -> service.artifact(ID, "procedure", "A", 0, null))
+        assertThatThrownBy(() -> service.artifact(ID, "procedure", "A", 0, EnvironmentLens.NONE, null))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.KIND_NOT_FOUND));
-        assertThatThrownBy(() -> service.artifact(ID, "Directive", "A", 0, null))
+        assertThatThrownBy(() -> service.artifact(ID, "Directive", "A", 0, EnvironmentLens.NONE, null))
                 .as("a token is exact")
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
@@ -504,7 +507,8 @@ class EffectiveReadServiceArtifactTest {
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.KIND_NOT_FOUND));
         assertThat(answered(ArtifactKind.DIRECTIVE, "A", 0).winner().ref()).isEqualTo(A);
-        assertThat(service.artifact(ID, "directive", "A", 0, null)).isInstanceOf(Read.Found.class);
+        assertThat(service.artifact(ID, "directive", "A", 0, EnvironmentLens.NONE, null))
+                .isInstanceOf(Read.Found.class);
     }
 
     @Test
@@ -562,7 +566,8 @@ class EffectiveReadServiceArtifactTest {
                                 new EffectiveTag.ArtifactQuery(ArtifactKind.AGENT_PROFILE, "P", 1))
                         .token());
         // the generic route answers a different body for the same profile, so it must not share the tag
-        Read<EffectiveArtifactAnswer> generic = service.artifact(ID, "agent_profile", "P", 1, null);
+        Read<EffectiveArtifactAnswer> generic =
+                service.artifact(ID, "agent_profile", "P", 1, EnvironmentLens.NONE, null);
         assertThat(((Read.Found<EffectiveArtifactAnswer>) generic).etag()).isNotEqualTo(expected);
         assertThat(((Read.Found<EffectiveArtifactAnswer>) generic).value().governance())
                 .isEmpty();

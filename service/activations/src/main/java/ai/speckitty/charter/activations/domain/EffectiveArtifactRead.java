@@ -40,17 +40,4 @@ public record EffectiveArtifactRead(
         Objects.requireNonNull(governance, "governance");
         Objects.requireNonNull(node, "node");
     }
-
-    /**
-     * A winner whose node declares nothing, or a read that serves no node.
-     *
-     * @param artifact the winning entity
-     * @param packId the holding pack
-     * @param level its level
-     * @param governance the governance
-     */
-    public EffectiveArtifactRead(
-            CharterArtifact artifact, String packId, PackLevel level, Optional<GovernanceFacts> governance) {
-        this(artifact, packId, level, governance, ArtifactNodeFacts.NONE);
-    }
 }

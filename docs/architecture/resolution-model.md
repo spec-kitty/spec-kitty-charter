@@ -2,7 +2,7 @@
 title: Resolution model
 description: What the charter domain computes (layer merge, activation, cascade, action-scoped context, profile resolution) and the fail-loud rules it inherits.
 doc_status: draft
-updated: 2026-11-26T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -164,7 +164,7 @@ carries it to `activations` as a value (C-002). `/offering` composes and never m
 
 Every winner carries its `packId`, `level` and mutability level. The merge also keeps one `LayerOverride` record
 (artifact, winner, loser) per losing version, in merge order; a settled sibling loser has none, and the winner's
-provenance shows it. It carries the `applies_to_languages` of each winner, one winner per preset id, and the required
+provenance shows it. It carries the `applicability` conditions of each winner, one winner per preset id, and the required
 floor as the union, across the levels, of the must-have items of the copy of a preset id in force at each level, restricted to what the closure holds
 (C31, A1, [DIV-205](/conformance/divergence-register/)). The writes' floor refusal and the registration
 notices read the same union (decision `01M6YKZRM7VF19A57E40D59N81`); `/offering` keeps the winning copies. A winning mission type does not take the unique steps of its losers, so a built-in step survives
@@ -174,27 +174,31 @@ held by a pack that defines its mission type and declares it, and by the closure
 a held step is its merged winner, so a layer override of a held step counts (OD-9, DIV-243).
 
 The write cascade walks the merged edges, so it never follows an edge a losing version declared (rule E20, DIV-230).
-An activation write over a closure whose merge refuses therefore answers `500` as a read does: `override_not_permitted`
-for a forbidden layer override, `self_override` for an `overrides` edge the merge re-points to its own source (#639). The compose facts of each pack are
+Unless the write proposed the packs, an activation write over a closure whose merge refuses therefore answers `500`
+as a read does: `override_not_permitted` for a forbidden layer override, `self_override` for an `overrides` edge the merge re-points to its own source (#639).
+A create or replace that changes the packs the activation builds on answers those codes `422`: the request proposed the
+closure that does not merge (#722). The compose facts of each pack are
 kept between reads by `CompositionFactsCache`, which follows the invariants of #416, keys each pack on a digest of its files that includes their paths (so an
 out-of-band rename misses, as an edit does) and still reads that digest on every call (DIV-236).
 
 ## What is in force
 
 The effective reads answer what an activation puts in force, and why the rest is not (PR B; FR-013 to FR-017). The
-input is the merged closure and the activation document: `selected`, `deactivated`, `languages` and the version pins.
+input is the merged closure and the activation document: `selected`, `deactivated` and the version pins. The
+activation's `environment.facts` and a read's `env` are not inputs: they never change what is in force (see
+[Applicability](#applicability)).
 `InForceResolution` in `packs` decides, because every stratum walks edges (C-002); `activations` turns its answer into
 the list, the report and the summary. It is a pure function. "In force" is `state=active` (operator ruling Q1).
 
 The set is solved in four strata, each a fixed point over the one below (research R13; rules E2 to E7):
 
-1. **Candidates.** The selected artifacts of the merged closure within the language filter, minus the deny entries,
+1. **Candidates.** The selected artifacts of the merged closure, minus the deny entries,
    plus every locked artifact. A required artifact is a candidate only when it is selected.
 2. **Overrides.** Transitive from the top: in `F -> E -> T` only `F` stays, and `F` satisfies a requirement on `E` and
    `T` (A3, decision `DM-01M6RA7RPNZS810FTFC98Z13GH`). A target that is not `open` stays, and the pair is reported as `overrideNotApplied` (DIV-221). A cycle of
    overrides that the candidates or the floor reach is refused `500 pack_unreadable` (DIV-222).
 3. **The requirement.** A required artifact is satisfied by itself in force or by an artifact in force that overrides
-   it, never by an enhancement (operator rulings Q6 and Q8 of 2026-11-06); otherwise it is put in force, whatever the language filter says (DIV-225, DIV-226). This
+   it, never by an enhancement (operator rulings Q6 and Q8 of 2026-11-06); otherwise it is put in force (DIV-225). This
    repeats until no required artifact is unsatisfied on the final set.
 4. **Enhancers and bindings.** A least fixed point: an enhancer is in force only when its support chain reaches an
    artifact that enhances nothing and is in force (DIV-224, A8). *(The step contract, held in force only while its
@@ -209,13 +213,14 @@ answer has no stable value and the read refuses `500 pack_unreadable` (rule E7, 
 
 Each artifact then gets one state and one reason, the first row of the precedence of rule E9: `locked`, `required` or
 `selected` when in force; then a bound artifact whose mission type is out, an enhancer with no target in force,
-`language_filtered`, `deactivated` (the only reason with the state `excluded`), `overridden` for a selected artifact an
+`deactivated` (the only reason with the state `excluded`), `overridden` for a selected artifact an
 override hides, and `not_selected`. A denied artifact that the enhancer or binding row prunes is `inactive`, not
 `excluded`. An artifact that is not selected stays `not_selected` even when an override hides it (research R11 step 3), and a required one
 then carries `satisfiedBy`. `satisfiedBy` and `overriddenBy` list every artifact in force that satisfies or hides the
 artifact, sorted by the level of each one's winning pack (built-in, org, project), then by URN in code point order
-(operator ruling of 2026-11-12 on #439, option (b)). There is no `kind_default` or `kind_not_activated` (DIV-229). The language filter applies at read only
-(DIV-227).
+(operator ruling of 2026-11-12 on #439, option (b)). There is no `kind_default` or `kind_not_activated` (DIV-229). No language or environment takes an artifact out of
+force: the former language filter is removed (Architect ruling A1, revised 2026-12-12), and
+[Applicability](#applicability) marks items instead.
 
 Two reads serve it, and both answer from one verified read of the closure (E19), retried up to three times on
 `stale_input`:
@@ -236,6 +241,21 @@ mission types in force, and a template, an asset, a guard and a lifecycle are no
 walks only artifacts in force; the context's suggestions are the listing's (decision `01M70CTZP7P2EHSCK2G0RET74B`).
 [Offering and activation](/architecture/offering-and-activation/#the-effective-reads) has the
 request and response behavior, the tags and the refusals.
+
+### Applicability
+
+Where an item applies is a mark, not a filter. A tactic, directive, styleguide, toolguide, procedure or agent profile
+may write `applicability` conditions, each naming a facet that its pack declares (`facets.yaml`) or that a pack in its
+closure declares, and the values it needs (`any_of`) or excludes (`none_of`); language is one such facet, such as
+`built-in::language`. `InForceResolution` takes no language or environment input. After it has decided the in-force
+set, each effective read marks every in-force item that writes conditions against the stated environment: the facts of
+the activation's `environment.facts` and the request's repeatable `env`, which the read classifies against each other
+as a supplement, a refinement or a contradiction (`EnvironmentMarking`). A mark is `applicable`, `inapplicable` (with
+the failed conditions) or `undetermined` (with the open ones, where a fact is not stated). An `inapplicable` item stays
+in force and is never exempt from a requirement (D1); the list's `inapplicable` index names those items. The marking
+changes no other member of the answer. [Offering and
+activation](/architecture/offering-and-activation/#the-effective-reads) has the request and response behavior, and
+[Pack schema: Facets](/architecture/pack-schemas/facets/) has the facets.
 
 ## Writes
 

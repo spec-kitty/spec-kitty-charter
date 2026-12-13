@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * repository's directory under the {@code file} transport, which the production policy refuses (its pins allow https
  * alone), and the host the scenario allowed resolves to a global address, so the host check and the pin of the address are
  * exercised without a name server. The real https transport, with a test certificate authority and a redirect, is the
- * {@code git-host} tests of {@code packs} ({@code GitHostTest}), which need git 2.50.1 or later.
+ * {@code git-host} tests of {@code packs} ({@code GitHostTest}), which need git 2.43.0 or later.
  *
  * <p>It is the {@link GitRemote} and the {@link GitHostResolver} of the scenarios' Spring context.
  */

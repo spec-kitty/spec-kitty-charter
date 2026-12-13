@@ -353,6 +353,50 @@ final class PackFileSet {
     }
 
     /**
+     * What the source fingerprint covers of one pack, from one walk (#734): the files {@link #digested(Path, String)}
+     * names, and the pack-relative names of the entries the composing read refuses, which no file list holds: every link,
+     * never followed, and every special file, never opened (D6, R-ad). A link or a FIFO placed in a pack after a verified
+     * read so moves the fingerprint, and every cache keyed on it, while a pack that holds neither digests as before.
+     *
+     * @param files the pack-relative paths of the digested files, in digest order
+     * @param links the pack-relative names of the links, in {@link String} order
+     * @param special the pack-relative names of the special files, in {@link String} order
+     */
+    record Fingerprinted(List<String> files, List<String> links, List<String> special) {
+        /**
+         * Copies the lists.
+         *
+         * @param files the digested files
+         * @param links the links
+         * @param special the special files
+         */
+        Fingerprinted {
+            files = List.copyOf(files);
+            links = List.copyOf(links);
+            special = List.copyOf(special);
+        }
+    }
+
+    /**
+     * What the source fingerprint covers of a configured pack, from one walk, a refusal to list it naming
+     * {@code packName} (#734).
+     *
+     * @param packDir the pack directory
+     * @param packName the configured pack's name, which may differ from the directory's name
+     * @return the digested files, and the links and special files apart
+     */
+    static Fingerprinted fingerprinted(Path packDir, String packName) {
+        Path directory = normalized(packDir);
+        Walk walk = walk(directory, packName);
+        List<String> files = digested(
+                directory,
+                Set.copyOf(KindBindings.kinds()),
+                packName,
+                loaded(directory, PackFileKind.bundled(), walk.regular()));
+        return new Fingerprinted(files, walk.links(), walk.special());
+    }
+
+    /**
      * Everything the fingerprint digests for a configured pack, a refusal to list it naming {@code packName}.
      *
      * @param packDir the pack directory
@@ -412,7 +456,8 @@ final class PackFileSet {
      * The pack-level files the digest ends with, after every other input, in one ordered step: the presets, in path
      * order, then the pack document ({@code README.md}, #260), then {@code pack-manifest.yaml} when it is a regular file
      * (ADR-0042 decision 9), then {@code policy.yaml} when it is a regular file (ADR-0063), so a lock edit moves the
-     * fingerprint and a read cannot serve a stale level. A pack without them keeps its digest list (NFR-002). The document is digested by its
+     * fingerprint and a read cannot serve a stale level, then {@code facets.yaml} when it is a regular file (I-1, D5).
+     * A pack without them keeps its digest list (NFR-002). The document is digested by its
      * bytes, whatever the load makes of them, so a change to a {@code README.md} the load refuses still moves the
      * fingerprint; one that cannot be read refuses the digest, as any digested file does.
      */
@@ -424,6 +469,9 @@ final class PackFileSet {
         }
         if (unlinkedFile(directory, PolicyYaml.FILE)) {
             out.add(PolicyYaml.FILE);
+        }
+        if (unlinkedFile(directory, FacetsYaml.FILE)) {
+            out.add(FacetsYaml.FILE);
         }
         return out;
     }

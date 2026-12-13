@@ -10,3 +10,7 @@
 
   A client can attribute an artifact, for example a statement to the interview it came from, without reading the
   pack's files. No existing member changes.
+
+The effective item reads' bodies now differ for the same inputs, so they ride the effective-read tag domain v5
+(unreleased, shared with the changes listed in `2026-12-12-applicable-environments.md`); the release hold stands, so
+no tag of v5 names two bodies.

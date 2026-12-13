@@ -17,5 +17,6 @@ anti_patterns:
   bad_example: git push --force
   good_example: spec-kitty merge
 notes: A note.
-applies_to_languages:
-- java
+applicability:
+  - facet: language
+    any_of: [java]

@@ -2,7 +2,7 @@
 title: "ADR-0055: Cutover sequencing: the Java service first, then core's integration"
 description: "Operator rulings of 2026-11-03: build the Java service before core's integration, on the depends_on resolver, accepted against the design."
 doc_status: active
-updated: 2026-11-04T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 decision_status: Accepted; open question 1 answered by ADR-0059 (2026-11-04)
 decision_date: '2026-11-03'
 type: ADR
@@ -75,6 +75,8 @@ This amends ADR-0021:
 
 ADR-0021 D1 (the published contract is the seam), D3 to D5 (the proxy, the shadow, per-operation switching, fail
 closed) are unchanged. They now apply in phase 2.
+
+*Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): D3 to D5 are retired as the target architecture, so phase 2 no longer builds the proxy or starts the per-operation shadow. The text above is the 2026-11-03 decision as made.*
 
 **Why.** Core switches onto a stable service, not one whose domain is still being built. A core integration
 written against a service that cannot answer would be reworked as the service grows.

@@ -169,7 +169,7 @@ class EffectiveSkillsControllerTest {
     }
 
     private static Facts inactive() {
-        return new Facts(LAND, "inactive", false, "not_selected", List.of(), Optional.empty());
+        return new Facts(LAND, "inactive", false, "not_selected", List.of(), List.of(), Optional.empty());
     }
 
     @Test
@@ -248,6 +248,7 @@ class EffectiveSkillsControllerTest {
                 true,
                 "overridden",
                 List.of(new Urn(NodeKind.SKILL, "land-fast"), new Urn(NodeKind.SKILL, "land-safe")),
+                List.of(),
                 Optional.of(new Words(Optional.of("when"), Optional.empty())));
 
         mvc(facts)

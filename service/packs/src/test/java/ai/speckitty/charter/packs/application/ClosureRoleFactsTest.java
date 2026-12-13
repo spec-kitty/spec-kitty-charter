@@ -45,6 +45,21 @@ class ClosureRoleFactsTest {
     }
 
     @Test
+    void aPacksOwnClosureIsItselfAndWhatItBuildsOnTransitivelyNeverAnUnrelatedPack() {
+        ClosureRoleFacts facts = ClosureRoleFacts.of(List.of(
+                member(BUILT_IN, List.of(), "generic-agent"),
+                member(ORG, List.of(BUILT_IN), null),
+                member(OTHER_ORG, List.of(BUILT_IN), null),
+                member(PROJECT, List.of(ORG), null)));
+
+        assertThat(facts.ownClosureOf(PROJECT)).containsExactlyInAnyOrder(PROJECT, ORG, BUILT_IN);
+        assertThat(facts.ownClosureOf(OTHER_ORG))
+                .as("a pack that shares the set but is not built on stays out")
+                .containsExactlyInAnyOrder(OTHER_ORG, BUILT_IN);
+        assertThat(facts.ownClosureOf(BUILT_IN)).containsExactly(BUILT_IN);
+    }
+
+    @Test
     void derivationIsTransitiveAndNotTheClosureOrder() {
         ClosureRoleFacts facts = ClosureRoleFacts.of(List.of(
                 member(BUILT_IN, List.of(), "generic-agent"),

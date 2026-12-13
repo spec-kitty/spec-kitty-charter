@@ -17,7 +17,8 @@ import java.util.function.Function;
 /**
  * The packs' source files as one fingerprint. The list of files per pack is {@link PackFileSet}'s: {@code pack.yaml},
  * every file of a registered kind with its companion files, and the declared graph inputs (the root
- * {@code *.graph.yaml} shards and {@code drg/fragment.yaml}), and nothing else. Every call reads the files again, each
+ * {@code *.graph.yaml} shards and {@code drg/fragment.yaml}), and nothing else is read. The links and special entries of
+ * a pack, which the composing read refuses, are digested by their names only (#734). Every call reads the files again, each
  * pack inside the identity-checked re-read of {@link PackLocator#read}, so a pack a replace is swapping is digested
  * whole from one directory, its aside copy while the live one is missing (#490).
  */
@@ -36,7 +37,7 @@ public final class FileSystemPackSources implements PackSources {
 
     @Override
     public String fingerprint() {
-        return digestNamed(locations, locations.all(), PackFileSet::digested);
+        return digestNamed(locations, locations.all(), PackFileSet::fingerprinted);
     }
 
     @Override
@@ -52,12 +53,13 @@ public final class FileSystemPackSources implements PackSources {
                 configured.stream()
                         .filter(location -> packNames.contains(location.name()))
                         .toList(),
-                PackFileSet::digested);
+                PackFileSet::fingerprinted);
     }
 
     /**
      * The fingerprint of the packs, each pack's files named by {@code filesOf}. {@link #fingerprint()} does the same with
-     * {@link PackFileSet#digested(Path, String)}; a test calls it with a list that leaves something out to prove the exactness
+     * {@link PackFileSet#fingerprinted(Path, String)}, which also names the pack's links and special entries; this one
+     * names none. A test calls it with a list that leaves something out to prove the exactness
      * check notices.
      *
      * @param locations the configured packs
@@ -65,7 +67,10 @@ public final class FileSystemPackSources implements PackSources {
      * @return {@code sha256:} and 64 lower-case hex digits
      */
     static String digest(List<PackLocation> locations, Function<Path, List<String>> filesOf) {
-        return digestNamed(() -> locations, locations, (root, packName) -> filesOf.apply(root));
+        return digestNamed(
+                () -> locations,
+                locations,
+                (root, packName) -> new PackFileSet.Fingerprinted(filesOf.apply(root), List.of(), List.of()));
     }
 
     /**
@@ -73,7 +78,9 @@ public final class FileSystemPackSources implements PackSources {
      * configured name (which a listing refusal names).
      */
     private static String digestNamed(
-            Locations configured, List<PackLocation> locations, BiFunction<Path, String, List<String>> filesOf) {
+            Locations configured,
+            List<PackLocation> locations,
+            BiFunction<Path, String, PackFileSet.Fingerprinted> filesOf) {
         Fingerprint fingerprint = Fingerprint.sha256();
         for (PackLocation location : locations) {
             // Each pack is read whole from one directory, then added: a read a swap moved runs again, from scratch.
@@ -95,7 +102,7 @@ public final class FileSystemPackSources implements PackSources {
      */
     static String digestOfPack(Path root, String packName) {
         Fingerprint fingerprint = Fingerprint.sha256();
-        partsOf(root, packName, PackFileSet::digested)
+        partsOf(root, packName, PackFileSet::fingerprinted)
                 .forEach(part -> fingerprint.add(part.name()).add(part.bytes()));
         return fingerprint.value();
     }
@@ -119,15 +126,26 @@ public final class FileSystemPackSources implements PackSources {
         }
     }
 
-    private static List<Part> partsOf(Path directory, String name, BiFunction<Path, String, List<String>> filesOf) {
+    private static List<Part> partsOf(
+            Path directory, String name, BiFunction<Path, String, PackFileSet.Fingerprinted> filesOf) {
         Path root = directory.toAbsolutePath().normalize();
         if (!Files.isDirectory(root)) {
             throw new CharterRefusal(RefusalCode.PACK_UNREADABLE, "pack " + name + " is not a directory");
         }
+        PackFileSet.Fingerprinted covered = filesOf.apply(root, name);
         List<Part> parts = new ArrayList<>();
-        for (String relative : filesOf.apply(root, name)) {
+        for (String relative : covered.files()) {
             // The relative path is in '/' form, so the digest is the same on every OS.
             parts.add(new Part(name + "/" + relative, bytes(root.resolve(relative), name, relative)));
+        }
+        // An entry the composing read refuses is digested by its name and what it is, never read (#734): a link is
+        // never followed and a special file never opened. The marker cannot collide with a file's part, whose name
+        // holds no NUL. A pack that holds neither adds nothing, so its fingerprint is unchanged.
+        for (String relative : covered.links()) {
+            parts.add(new Part(name + "/" + relative + "\0link", new byte[0]));
+        }
+        for (String relative : covered.special()) {
+            parts.add(new Part(name + "/" + relative + "\0special", new byte[0]));
         }
         return parts;
     }

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "environment": {
+    "facts": [
+      {
+        "facet": "foundation::language",
+        "values": [
+          "java",
+          "kotlin"
+        ]
+      },
+      {
+        "facet": "activity",
+        "values": [
+          "review"
+        ]
+      }
+    ]
+  }
+}

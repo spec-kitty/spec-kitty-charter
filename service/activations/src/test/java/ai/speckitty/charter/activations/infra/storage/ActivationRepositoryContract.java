@@ -1,17 +1,20 @@
 package ai.speckitty.charter.activations.infra.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ActivationRepository.CasResult;
 import ai.speckitty.charter.activations.domain.ActivationRepository.DeleteResult;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Jcs;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -38,10 +41,10 @@ abstract class ActivationRepositoryContract {
     static final int WRITERS = 8;
 
     private static final ActivationId ID = new ActivationId("01HZX3K9Q4M7N2P5R8S1T6V0W3");
-    private static final ActivationId OTHER = new ActivationId("other-activation");
+    static final ActivationId OTHER = new ActivationId("other-activation");
 
     /** A version 1 document, as the store kept it before version 2. */
-    private static final byte[] VERSION_ONE = ("{\"activatedKinds\":[\"tactic\"],\"languages\":[\"lang-1\"],"
+    private static final byte[] VERSION_ONE = ("{\"activatedKinds\":[\"tactic\"],"
                     + "\"missionTypes\":[\"mission-1\"],\"packs\":[{\"packId\":\"pack-1\",\"version\":\"1.1\"}],"
                     + "\"schemaVersion\":1,\"selected\":{\"tactic\":[\"tactic-1\"]}}")
             .getBytes(StandardCharsets.UTF_8);
@@ -84,7 +87,6 @@ abstract class ActivationRepositoryContract {
                 .packs(List.of(PackRef.pinned(new PackIdentifier("pack-" + n), "1." + n)))
                 .selected(ArtifactKind.TACTIC, List.of("tactic-" + n))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("mission-" + n))
-                .languages(List.of("lang-" + n))
                 .build()
                 .document();
     }
@@ -117,6 +119,18 @@ abstract class ActivationRepositoryContract {
     void aDocumentThatDoesNotReadIsLeftOutAndTheOthersAreListed() {
         repository.create(OTHER, document(2));
         storeBytes(repository, ID, "not an activation".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));
+    }
+
+    @Test
+    void aStoredDocumentThatCarriesTheRetiredLanguagesIsLeftOutAndTheOthersAreListed() {
+        repository.create(OTHER, document(2));
+        storeBytes(
+                repository,
+                ID,
+                "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}"
+                        .getBytes(StandardCharsets.UTF_8));
 
         assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));
     }
@@ -194,6 +208,106 @@ abstract class ActivationRepositoryContract {
 
         assertThat(repository.create(ID, document(2))).isEmpty();
         assertThat(repository.find(ID)).map(StoredActivation::document).contains(document(1));
+    }
+
+    // ---- a stored document that does not read (#738): a write without a precondition replaces it ----------------
+
+    /** Stored documents that do not read: bytes that are no activation, and one carrying the retired languages. */
+    private static final List<byte[]> UNREADABLE = List.of(
+            "not an activation".getBytes(StandardCharsets.UTF_8),
+            "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}"
+                    .getBytes(StandardCharsets.UTF_8));
+
+    @Test
+    void aDocumentThatDoesNotReadIsHeldAsUnreadableAndItsReadStillRefuses() {
+        for (byte[] bytes : UNREADABLE) {
+            storeBytes(repository, ID, bytes);
+
+            assertThat(repository.held(ID)).isInstanceOf(Held.Unreadable.class);
+            assertThatThrownBy(() -> repository.find(ID))
+                    .as("a write may replace it; a read never accepts it")
+                    .isInstanceOfAny(ActivationStorageException.class, CharterRefusal.class);
+        }
+    }
+
+    @Test
+    void heldAnswersAbsentAndPresentAsFindDoes() {
+        assertThat(repository.held(ID)).isEqualTo(new Held.Absent());
+        StoredActivation created = repository.create(ID, document(1)).orElseThrow();
+
+        assertThat(repository.held(ID)).isEqualTo(new Held.Present(created));
+    }
+
+    @Test
+    void replaceWithoutARevisionReplacesADocumentThatDoesNotRead() {
+        for (byte[] bytes : UNREADABLE) {
+            storeBytes(repository, ID, bytes);
+
+            CasResult result = repository.replace(ID, Optional.empty(), document(2));
+
+            assertThat(result).isEqualTo(new CasResult.Written(StoredActivation.of(ID, document(2)), false));
+            assertThat(repository.find(ID)).map(StoredActivation::document).contains(document(2));
+        }
+    }
+
+    @Test
+    void replaceWithARevisionOverADocumentThatDoesNotReadFailsClosedAndWritesNothing() {
+        Revision someRevision = StoredActivation.of(ID, document(1)).revision();
+        for (byte[] bytes : UNREADABLE) {
+            storeBytes(repository, ID, bytes);
+
+            assertThatThrownBy(() -> repository.replace(ID, Optional.of(someRevision), document(2)))
+                    .as("no revision names a document that does not read")
+                    .isInstanceOfAny(ActivationStorageException.class, CharterRefusal.class);
+            assertThat(storedBytes(repository, ID)).isEqualTo(bytes);
+        }
+    }
+
+    @Test
+    void createOverADocumentThatDoesNotReadIsEmptyAndWritesNothing() {
+        for (byte[] bytes : UNREADABLE) {
+            storeBytes(repository, ID, bytes);
+
+            assertThat(repository.create(ID, document(2))).isEmpty();
+            assertThat(storedBytes(repository, ID)).isEqualTo(bytes);
+        }
+    }
+
+    @Test
+    void deleteWithoutARevisionDeletesADocumentThatDoesNotRead() {
+        for (byte[] bytes : UNREADABLE) {
+            storeBytes(repository, ID, bytes);
+
+            assertThat(repository.delete(ID, Optional.empty())).isEqualTo(new DeleteResult.Deleted());
+            assertThat(repository.held(ID)).isEqualTo(new Held.Absent());
+        }
+    }
+
+    @Test
+    void deleteWithARevisionOverADocumentThatDoesNotReadFailsClosedAndDeletesNothing() {
+        Revision someRevision = StoredActivation.of(ID, document(1)).revision();
+        for (byte[] bytes : UNREADABLE) {
+            storeBytes(repository, ID, bytes);
+
+            assertThatThrownBy(() -> repository.delete(ID, Optional.of(someRevision)))
+                    .isInstanceOfAny(ActivationStorageException.class, CharterRefusal.class);
+            assertThat(storedBytes(repository, ID)).isEqualTo(bytes);
+        }
+    }
+
+    @Test
+    void replaceUnreadableWritesOnlyOverADocumentThatDoesNotRead() {
+        assertThat(repository.replaceUnreadable(ID, document(2))).isEqualTo(new CasResult.Missing());
+        assertThat(repository.held(ID)).isEqualTo(new Held.Absent());
+
+        StoredActivation readable = repository.create(ID, document(1)).orElseThrow();
+        assertThat(repository.replaceUnreadable(ID, document(2))).isEqualTo(new CasResult.Stale(readable.revision()));
+        assertThat(repository.find(ID)).contains(readable);
+
+        storeBytes(repository, ID, UNREADABLE.getFirst());
+        assertThat(repository.replaceUnreadable(ID, document(2)))
+                .isEqualTo(new CasResult.Written(StoredActivation.of(ID, document(2)), false));
+        assertThat(repository.find(ID)).map(StoredActivation::document).contains(document(2));
     }
 
     @Test

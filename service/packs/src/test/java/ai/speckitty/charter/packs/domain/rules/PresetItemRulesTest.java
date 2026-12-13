@@ -22,6 +22,7 @@ import ai.speckitty.charter.packs.domain.PackReadout;
 import ai.speckitty.charter.packs.domain.PackRoot;
 import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.PresetItem;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.examples.ExamplePacks;
 import ai.speckitty.charter.packs.fixtures.CompositionFacts;
 import ai.speckitty.charter.packs.infra.storage.TreeReads;
@@ -351,10 +352,11 @@ class PresetItemRulesTest {
                     facts.policy(),
                     presets,
                     facts.edges(),
-                    facts.languages(),
                     facts.prompts(),
                     facts.terms(),
-                    facts.delegations());
+                    facts.delegations(),
+                    FacetsDocument.EMPTY,
+                    Map.of());
         }
 
         private static Preset planting(Preset preset, ArtifactKind kind, PresetItem item) {

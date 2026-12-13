@@ -1,5 +1,6 @@
 package ai.speckitty.charter.activations.application;
 
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
@@ -30,6 +31,9 @@ import java.util.Optional;
  * @param governance a profile's governance, with its lineage, on the profiles slice's route; empty for every other kind
  *     and route
  * @param node what the holding pack's graph documents declare for the winner's node (ADR-0045 decision 3)
+ * @param applicability the winner's mark in the read's environment (I-1): present only for an in-force winner that
+ *     writes conditions
+ * @param considerations whether the read asks {@code include=considerations}
  */
 public record EffectiveArtifactAnswer(
         StoredActivation stored,
@@ -38,27 +42,9 @@ public record EffectiveArtifactAnswer(
         EffectiveArtifact winner,
         CharterArtifact artifact,
         Optional<Governance> governance,
-        ArtifactNodeFacts node) {
-
-    /**
-     * An answer whose winner's node declares nothing, or a route that serves no node.
-     *
-     * @param stored the stored activation
-     * @param sourceFingerprint the source fingerprint
-     * @param governanceFingerprint the closure digest
-     * @param winner the winner as the effective list gives it
-     * @param artifact the winning entity
-     * @param governance the profile's governance
-     */
-    public EffectiveArtifactAnswer(
-            StoredActivation stored,
-            String sourceFingerprint,
-            String governanceFingerprint,
-            EffectiveArtifact winner,
-            CharterArtifact artifact,
-            Optional<Governance> governance) {
-        this(stored, sourceFingerprint, governanceFingerprint, winner, artifact, governance, ArtifactNodeFacts.NONE);
-    }
+        ArtifactNodeFacts node,
+        Optional<Applicability> applicability,
+        boolean considerations) {
 
     /**
      * A profile's governance under an activation.
@@ -225,5 +211,6 @@ public record EffectiveArtifactAnswer(
         Objects.requireNonNull(winner, "winner");
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(governance, "governance");
+        Objects.requireNonNull(applicability, "applicability");
     }
 }

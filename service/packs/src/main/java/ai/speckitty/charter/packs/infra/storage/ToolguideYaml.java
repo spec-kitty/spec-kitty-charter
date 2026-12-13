@@ -5,6 +5,8 @@ import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.packs.domain.PackContents;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -36,14 +38,19 @@ enum ToolguideYaml implements YamlFormat<ToolguideDso> {
                 required(root, "guide_path"),
                 required(root, "summary"),
                 strings(root, "commands"),
-                strings(root, "applies_to_languages"),
+                GuidanceYaml.read(root),
                 optional(root, "last_updated"),
                 Optional.empty());
     }
 
     @Override
+    public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
+        return GuidanceYaml.rules(root, file);
+    }
+
+    @Override
     public String write(ToolguideDso toolguide) {
-        return new YamlDumpEmitter()
+        YamlDumpEmitter emitter = new YamlDumpEmitter()
                 .scalar("id", toolguide.id())
                 .scalar("schema_version", toolguide.schemaVersion())
                 .scalar("tool", toolguide.tool())
@@ -51,8 +58,7 @@ enum ToolguideYaml implements YamlFormat<ToolguideDso> {
                 .scalar("guide_path", toolguide.guidePath())
                 .scalar("summary", toolguide.summary())
                 .strings("commands", toolguide.commands())
-                .strings("applies_to_languages", toolguide.appliesToLanguages())
-                .scalar("last_updated", toolguide.lastUpdated())
-                .dump();
+                .scalar("last_updated", toolguide.lastUpdated());
+        return GuidanceYaml.write(emitter, toolguide.guidance()).dump();
     }
 }

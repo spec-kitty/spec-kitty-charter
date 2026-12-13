@@ -73,10 +73,17 @@ properties:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Directive.java
       symbol: Directive.validationCriteria
   explicitAllowances:
+    $ref: ExplicitAllowances.yaml
+  applicability:
     type: array
-    description: The directive's explicit allowances, in authored order.
+    description: >-
+      Where the directive pertains (I-1, D1): a conjunction of conditions over pack-declared facets. Left out, it pertains
+      everywhere.
+    maxItems: 64
     items:
-      type: string
+      $ref: ApplicabilityCondition.yaml
     x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Directive.java
-      symbol: Directive.explicitAllowances
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml

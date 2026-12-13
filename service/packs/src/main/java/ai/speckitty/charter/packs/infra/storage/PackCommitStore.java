@@ -893,7 +893,7 @@ public final class PackCommitStore implements WholePackWriteStore {
     // ---- revision ------------------------------------------------------------------------------------------------
 
     /**
-     * The revision of a staged directory: the digest over the bytes of every file the fingerprint would cover, so a
+     * The revision of a staged directory: the digest over the bytes of every file the fingerprint reads, so a
      * file that is not UTF-8 text (a binary payload) is digested, not refused. {@code packName} labels a refusal: the
      * registered id of the pack, or the name of a staged directory. Each file is opened without following a link (D6,
      * {@link PackFileSet#noFollowBytes}): one the walk listed and that became a link before the read refuses the pack,

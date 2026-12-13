@@ -185,6 +185,11 @@ public class EffectiveBodies {
             wire.setSatisfiedBy(
                     facts.satisfiedBy().stream().map(EffectiveBodies::reference).toList());
         }
+        if (!facts.conditionallyOverriddenBy().isEmpty()) {
+            wire.setConditionallyOverriddenBy(facts.conditionallyOverriddenBy().stream()
+                    .map(EffectiveBodies::reference)
+                    .toList());
+        }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
         wire.setNode(node(facts.provenance(), facts.tags()));
         return wire;

@@ -1,5 +1,7 @@
 package ai.speckitty.charter.packs.infra.storage;
 
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,7 +18,8 @@ import java.util.Optional;
  * @param scope the {@code scope}, when stated
  * @param integrityRules the {@code integrity_rules}, in authored order
  * @param validationCriteria the {@code validation_criteria}, in authored order
- * @param explicitAllowances the {@code explicit_allowances}, in authored order
+ * @param allowances the {@code explicit_allowances}: unspecified when omitted, the list, or none declared
+ * @param guidance the {@code applicability} and {@code considerations}
  */
 record DirectiveDso(
         String id,
@@ -27,7 +30,8 @@ record DirectiveDso(
         Optional<String> scope,
         List<String> integrityRules,
         List<String> validationCriteria,
-        List<String> explicitAllowances) {
+        Allowances allowances,
+        Guidance guidance) {
 
     /**
      * Checks that the required fields are present and copies the lists.
@@ -40,10 +44,13 @@ record DirectiveDso(
      * @param scope the scope
      * @param integrityRules the integrity rules
      * @param validationCriteria the validation criteria
-     * @param explicitAllowances the explicit allowances
+     * @param allowances the allowances
+     * @param guidance the guidance
      */
     DirectiveDso {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(guidance, "guidance");
+        Objects.requireNonNull(allowances, "allowances");
         Objects.requireNonNull(schemaVersion, "schemaVersion");
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(intent, "intent");
@@ -51,6 +58,5 @@ record DirectiveDso(
         Objects.requireNonNull(scope, "scope");
         integrityRules = List.copyOf(integrityRules);
         validationCriteria = List.copyOf(validationCriteria);
-        explicitAllowances = List.copyOf(explicitAllowances);
     }
 }
