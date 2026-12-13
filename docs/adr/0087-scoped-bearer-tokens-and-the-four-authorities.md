@@ -316,7 +316,7 @@ activation has established. It may never undo or undermine it.
   briefly removes an excluded artifact, a modifier's write can drop its exclusion for good, so the artifact, if it is
   required or locked, comes back into force when the pack does. The drop is measured outside `cleared`, as
   reconciliation; making it composing is out of this amendment's scope.
-- **A refusal names what is in force.** Its detail names established choices, their overriders, tensions and roles,
+- **A refusal names what is in force.** Its detail names established choices, what overrides them, tensions and roles,
   so a token with `activation:modify` and without `activation:read` learns from refused writes, which store nothing,
   some of what a read would show it. A deployer who issues `activation:modify` without `activation:read` accepts
   this.
