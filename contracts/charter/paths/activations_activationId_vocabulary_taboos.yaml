@@ -2,6 +2,9 @@ parameters:
 - $ref: ../parameters/ActivationId.yaml
 get:
   operationId: listActivationVocabularyTaboos
+  security:
+  - charterToken:
+    - activation:read
   summary: List the words to avoid under an activation, each with the term to use instead.
   description: >-
     The taboo list of the vocabulary in force under an activation (#106, FR-017; ADR-0076 decisions 7 and 8; ADR-0049

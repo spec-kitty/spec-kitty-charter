@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/AssetOrSkillId.yaml
 get:
   operationId: getEffectiveAsset
+  security:
+  - charterToken:
+    - activation:read
   summary: Read an asset in force under an activation, the copy the layer merge keeps.
   description: >-
     One asset under an activation (FR-009, FR-010; research R2, operator ruling DM-01M78S3RNPZ5ZFV5AR6H1X6HV1): the copy

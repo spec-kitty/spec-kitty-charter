@@ -34,9 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
  * answered {@code 500 internal_error} on read, with the generic detail and nothing of the failure (no exception name,
  * no stack frame, no path). The write and delete recovery of such a document (#738) is covered by the scenarios.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationTestWiring.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationTestWiring.TOKEN)
 @AutoConfigureMockMvc
 @Import({ConfigRootTestConfiguration.class, ActivationStorageFaultTest.BrokenStore.class})
 class ActivationStorageFaultTest {

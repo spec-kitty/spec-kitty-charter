@@ -1,5 +1,8 @@
 get:
   operationId: listPackGlossaryContexts
+  security:
+  - charterToken:
+    - offering:read
   summary: List the glossary contexts of a Charter Pack.
   description: >-
     Every glossary context the pack holds (glossaries/<id>.glossary.yaml, URN glossary_context:<id>; #106, ADR-0049

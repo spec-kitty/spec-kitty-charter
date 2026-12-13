@@ -45,9 +45,7 @@ import tools.jackson.databind.ObjectMapper;
  * is {@code null}), never from the code under test. The governance of the example implementer {@code java-jenny} lists
  * {@code styleguide:java-conventions} as a {@code requires} entry (SC-003).
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ProfileCorpusTest.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ProfileCorpusTest.TOKEN)
 @AutoConfigureMockMvc
 class ProfileCorpusTest {
 

@@ -4,6 +4,9 @@ parameters:
 - $ref: ../parameters/ActionPath.yaml
 get:
   operationId: getEffectiveStepPrompt
+  security:
+  - charterToken:
+    - activation:read
   summary: Read the prompt one step gets under an activation.
   description: >-
     The effective prompt of the step (ADR-0066 decision 9; FR-003 to FR-005): the prompt in force for action {action}

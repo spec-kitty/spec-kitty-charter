@@ -1,5 +1,8 @@
 put:
   operationId: putPackParadigm
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register (create or replace) a paradigm of a Charter Pack by identity.
   description: >-
     Idempotent create-or-replace of a paradigm by id (functional registration, ADR-0026): the whole pack

@@ -135,22 +135,22 @@ public class PackRegistrationSteps {
 
     @When("I PUT {string} with the archive {string}")
     public void putArchive(String path, String archive) throws Exception {
-        send(path, archives.tarGz(archive), GZIP, Map.of(), http.suiteToken());
+        send(path, archives.tarGz(archive), GZIP, Map.of(), http.bearer());
     }
 
     @When("I PUT {string} with the archive {string} as a zip archive")
     public void putZip(String path, String archive) throws Exception {
-        send(path, archives.zip(archive), ZIP, Map.of(), http.suiteToken());
+        send(path, archives.zip(archive), ZIP, Map.of(), http.bearer());
     }
 
     @When("I PUT {string} with the archive {string} as {string}")
     public void putArchiveAs(String path, String archive, String mediaType) throws Exception {
-        send(path, archives.tarGz(archive), mediaType, Map.of(), http.suiteToken());
+        send(path, archives.tarGz(archive), mediaType, Map.of(), http.bearer());
     }
 
     @When("I PUT {string} with the gzip archive {string} as {string}")
     public void putGzipAs(String path, String archive, String mediaType) throws Exception {
-        send(path, archives.tarGz(archive), mediaType, Map.of(), http.suiteToken());
+        send(path, archives.tarGz(archive), mediaType, Map.of(), http.bearer());
     }
 
     @When("I PUT {string} with an archive larger than the body limit")
@@ -158,12 +158,12 @@ public class PackRegistrationSteps {
         byte[] body = new byte[Math.toIntExact(OVER_THE_LIMIT)];
         body[0] = 0x1f;
         body[1] = (byte) 0x8b;
-        send(path, body, GZIP, Map.of(), http.suiteToken());
+        send(path, body, GZIP, Map.of(), http.bearer());
     }
 
     @When("I PUT {string} with the archive {string} and the header {string}: {string}")
     public void putWithHeader(String path, String archive, String name, String value) throws Exception {
-        send(path, archives.tarGz(archive), GZIP, Map.of(name, value), http.suiteToken());
+        send(path, archives.tarGz(archive), GZIP, Map.of(name, value), http.bearer());
     }
 
     @When("I PUT {string} with the archive {string} and the headers {string}: {string} and {string}: {string}")
@@ -173,17 +173,17 @@ public class PackRegistrationSteps {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put(first, firstValue);
         headers.put(second, secondValue);
-        send(path, archives.tarGz(archive), GZIP, headers, http.suiteToken());
+        send(path, archives.tarGz(archive), GZIP, headers, http.bearer());
     }
 
     @When("I PUT {string} with the archive {string} and the remembered ETag")
     public void putWithRememberedETag(String path, String archive) throws Exception {
         String eTag = writes.rememberedETag();
         assertThat(eTag).as("an ETag was remembered").isNotNull();
-        send(path, archives.tarGz(archive), GZIP, Map.of(HttpHeaders.IF_MATCH, eTag), http.suiteToken());
+        send(path, archives.tarGz(archive), GZIP, Map.of(HttpHeaders.IF_MATCH, eTag), http.bearer());
     }
 
-    @When("I PUT {string} with the archive {string} without the worktree token")
+    @When("I PUT {string} with the archive {string} without a token")
     public void putWithoutToken(String path, String archive) throws Exception {
         send(path, archives.tarGz(archive), GZIP, Map.of(), null);
     }
@@ -332,7 +332,7 @@ public class PackRegistrationSteps {
     private void startFillers(int count) {
         RegistrationJobs.Origin origin = new RegistrationJobs.Origin(
                 "scenario-worktree",
-                AuditLog.Credential.WORKTREE_TOKEN,
+                AuditLog.Credential.token("publisher", java.util.List.of("offering:publish")),
                 "registerPackFromArchive",
                 "archive",
                 "",

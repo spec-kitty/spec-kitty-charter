@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: HTTP status codes
 description: Which HTTP status the charter API answers with, what each one means here, the body it carries and whether a client may retry.
 doc_status: draft
-updated: 2026-11-26T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: Reference
 related:
@@ -70,8 +70,9 @@ except the servlet container's own 400s
 | Code | Meaning | Used here | Body | Retry |
 |---|---|---|---|---|
 | 400 Bad Request | The request is malformed | A `depth` outside 0 to 2; a non-empty body on `POST /packs/refresh`. Built, on `getActivation`, `replaceActivation`, `deleteActivation`, `listActivationPacks`, `listEffectiveArtifacts`, `getActivationSkippedReport` and the sub-resource writes: an `activationId` outside its pattern; on a write, an `If-Match` that is neither `*` nor one quoted sha256 tag (the revision or the `getActivation` tag); on `listEffectiveArtifacts`, a cursor that belongs to another set (the activation's revision or a pack of its closure changed, or another `kind` or `state`), a malformed cursor, a `kind` or `state` outside its enum and a `pageSize` out of range; on `replaceActivation`, `If-Match` with `If-None-Match` on one request, or an `If-None-Match` other than `*`. Proposed: a body that is not valid JSON | `Problem`, no code | No, fix the request |
-| 401 Unauthorized | No valid credentials | No worktree token, a malformed `Authorization` header or a wrong token. Answered before routing, so an unknown path is a 401 before a 404. Carries `WWW-Authenticate: Bearer` | `Problem`, no code | After fixing the token |
-| 403 Forbidden | The request is refused whatever its credentials | A browser request: an `Origin`, `Sec-Fetch-Site` or `Sec-Fetch-Mode` header, or a `Host` other than `localhost`, `127.0.0.1` or `[::1]`. Checked before the token. Proposed: this guard moves to a local deployment profile (ADR-0020 D12); a token lacking a scope is a 403 | `Problem`, no code | No |
+| 401 Unauthorized | No valid credentials | No token, a malformed `Authorization` header or a wrong token. Answered before routing, so an unknown path is a 401 before a 404. Carries `WWW-Authenticate: Bearer` | `Problem`, no code | After fixing the token |
+| 403 Forbidden | The request is refused whatever its credentials | A browser request: an `Origin`, `Sec-Fetch-Site` or `Sec-Fetch-Mode` header, or a `Host` other than `localhost`, `127.0.0.1` or `[::1]`. Checked before the token. Proposed: this guard moves to a local deployment profile (ADR-0020 D12) | `Problem`, no code | No |
+| 403 Forbidden | The token may not call the operation | A valid token that does not hold the scope the operation declares (ADR-0087). Checked after the token and before anything is looked up; carries `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope>"` | `CharterRefusal`, `scope_missing` | With a token that holds the scope |
 | 404 Not Found | The resource does not exist | A path the contract does not define (no code); a mission type or action that is not a graph node (`mission_type_not_found`, `action_not_found`). Built: `activation_not_found` on `getActivation`, `deleteActivation` and `listActivationPacks` (also for an activation the token may not see). Built, on the sub-resource writes: `activation_not_found`, `artifact_not_found` (`mission_type_not_found` for kind `mission_type`) and `preset_not_found`. Built (slice C, 2026-11-12), on `getEffectiveStepPrompt` as on `getEffectiveActionContext`: `activation_not_found`, then `mission_type_not_found` and `action_not_found`, judged on the merged closure whether or not the mission type is in force | `Problem`, or `CharterRefusal` | No |
 | 405 Method Not Allowed | The path exists, the method does not | A method a path does not have; carries `Allow`. Service behavior: the contract does not declare it per path | `Problem`, no code | No |
 | 406 Not Acceptable | No representation the client accepts | `Accept` excludes the operation's media type: `application/json`, or `application/yaml` for `getOpenApiDocument` | `Problem`, no code | No |

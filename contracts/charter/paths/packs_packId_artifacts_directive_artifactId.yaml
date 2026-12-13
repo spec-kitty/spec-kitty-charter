@@ -1,5 +1,8 @@
 put:
   operationId: putPackDirective
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register (create or replace) a directive of a Charter Pack by identity.
   description: >-
     Idempotent create-or-replace of a directive by id (functional registration, ADR-0026): the whole pack

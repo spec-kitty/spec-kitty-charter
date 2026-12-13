@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/TaskType.yaml
 get:
   operationId: getModelRecommendation
+  security:
+  - charterToken:
+    - activation:read
   summary: Recommend models for a task type under an activation, beside the model of an agent profile.
   description: >-
     Which models the routing catalog in force recommends for the task type {taskType} under the activation, and which

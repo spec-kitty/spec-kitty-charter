@@ -1,5 +1,8 @@
 get:
   operationId: listPackAssets
+  security:
+  - charterToken:
+    - offering:read
   summary: List the assets of a Charter Pack.
   description: >-
     Every asset the pack holds (assets/<path>.asset.yaml, ADR-0054; #105), each with its id, its media type as the

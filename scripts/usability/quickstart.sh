@@ -105,7 +105,7 @@ run_path() {
             "--charter.pack-sources.filesystem.root=$work/sources")
     fi
     started=$(now)
-    (cd "$work" && CHARTER_WORKTREE_TOKEN=$token exec java -jar "$JAR" --configRootLocation="$work/charter" \
+    (cd "$work" && CHARTER_TOKEN=$token exec java -jar "$JAR" --configRootLocation="$work/charter" \
         --server.port="$port" ${extra[@]+"${extra[@]}"} >"$work/service.log" 2>&1) &
     PID=$!
     local up=1

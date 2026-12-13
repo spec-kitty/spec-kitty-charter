@@ -41,9 +41,10 @@ Under the `container` profile, the service reads `application-container.yaml`:
 - **Bind.** It listens on all interfaces on port 8080.
 - **Secrets.** It imports a required secrets directory, `/run/secrets` by default:
   - A container without the directory does not start.
-  - A secret is a file named after its property, such as `/run/secrets/charter.worktree-token`, or an env var, which
+  - A secret is a file named after its property, such as `/run/secrets/charter.token`, or an env var, which
     outranks the file.
-  - A file in the directory may set only the token and `charter.container.*` keys.
+  - A file in the directory may set only the token, the scoped-token list (`charter.scoped-tokens`) and
+    `charter.container.*` keys.
 - **Host names.** The request guard accepts the names in `charter.container.allowed-hosts` instead of the loopback
   names.
 - **Health check.** `GET /actuator/health` answers up or down without the token. Every other path needs it.
@@ -86,7 +87,7 @@ delivery slice M1, not yet fixed:
   ([#69](https://github.com/spec-kitty/spec-kitty-charter/issues/69)).
 - **Port and token.** The service keeps port 0, so it takes a free port at each start; the script
   reads that port from the `Tomcat started on port N` log line into a file. The script exports the
-  token from a private mode-600 file as `CHARTER_WORKTREE_TOKEN`; the service still reads the token
+  token from a private mode-600 file as `CHARTER_TOKEN`; the service still reads the token
   only from the environment. The binding and access rules below hold unchanged.
   A service kept running across projects gives a port squatter longer to receive the token; the
   residual risk is local processes that run as the same user.
@@ -189,11 +190,14 @@ scope the local profile's default, not a condition of every deployment.
 - Every request carries the bearer token (per worktree in the launcher arrangement), on every operation including `/info`. A
   missing, malformed or wrong token is a 401 with `WWW-Authenticate: Bearer`. The guard runs
   first, before any file is read, so an unknown path is a 401 and not a 404.
+- A token holds scopes ([ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/)). `charter.token` holds
+  every scope; `charter.scoped-tokens` lists further tokens by name, SHA-256 digest and scopes. A token without the
+  scope an operation declares is a 403 `scope_missing`, judged after the token and before anything is looked up.
 - The service refuses to start without a token of at least 32 characters, unless
   `charter.insecure-no-token=true` is set (development only; it warns at every start). It refuses
   a token that comes from argv or a system property, including through `spring.application.json`
-  given on argv or with `-D`, and a token given as a placeholder (`CHARTER_WORKTREE_TOKEN='${x}'`),
-  which would resolve it from such a source. The environment (`CHARTER_WORKTREE_TOKEN`) is the source; under the
+  given on argv or with `-D`, and a token given as a placeholder (`CHARTER_TOKEN='${x}'`),
+  which would resolve it from such a source. The environment (`CHARTER_TOKEN`) is the source; under the
   `container` profile a mounted file in the secrets directory is the other one.
 - The token proves the client to the service, not the service to the client. The launcher's
   process identity is what identifies the server. Residual risks, for the launcher's security

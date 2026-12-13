@@ -1,5 +1,8 @@
 get:
   operationId: getPackArtifact
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one artifact of a Charter Pack by kind and identity.
   description: >-
     One artifact of one pack in the common envelope: kind, id, packId, _links, and exactly one
@@ -81,6 +84,9 @@ get:
       $ref: ../../_shared/responses/Problem.yaml
 delete:
   operationId: deletePackArtifact
+  security:
+  - charterToken:
+    - offering:publish
   summary: Remove one artifact from a Charter Pack.
   description: >-
     Removes the artifact, its companion files, its outgoing edges from registered.graph.yaml and every preset item of

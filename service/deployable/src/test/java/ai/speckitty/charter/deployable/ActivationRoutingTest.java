@@ -44,9 +44,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * its governance; the generic handler carries no body and is not reached for that kind. A write on the path is a 405 and
  * the list route stays where it is.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationRoutingTest.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationRoutingTest.TOKEN)
 @AutoConfigureMockMvc
 class ActivationRoutingTest {
 

@@ -122,7 +122,7 @@ class FullPassParityTest {
     static void registrationOn(DynamicPropertyRegistry registry) throws IOException {
         Path configRoot = shared.resolve("config-root");
         Files.createDirectories(configRoot.resolve(ConfigRoot.PACKS));
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> configRoot.toString());
         registry.add("charter.registration.enabled", () -> "true");
     }

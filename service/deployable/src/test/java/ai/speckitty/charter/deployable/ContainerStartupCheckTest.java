@@ -158,11 +158,7 @@ class ContainerStartupCheckTest {
 
     @Test
     void underTheContainerProfileTheTokenAndContainerKeysInTheSecretsDirectoryStart() throws IOException {
-        withConfigTree(
-                        container(),
-                        root.resolve("secrets"),
-                        "charter.worktree-token",
-                        "charter.container.allowed-hosts")
+        withConfigTree(container(), root.resolve("secrets"), "charter.token", "charter.container.allowed-hosts")
                 .run(context -> assertThat(context).hasNotFailed());
     }
 
@@ -176,13 +172,12 @@ class ContainerStartupCheckTest {
     void underTheContainerProfileAForeignFileInTheSecretsDirectoryFailsTheStartNamingItNotItsContent()
             throws IOException {
         Path secrets = root.resolve("secrets");
-        withConfigTree(container(), secrets, "charter.worktree-token", "server.address")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    String failure = Throwables.getStackTrace(context.getStartupFailure());
-                    assertThat(failure).contains("server.address").contains(secrets.toString());
-                    assertThat(failure).doesNotContain(PLANTED);
-                });
+        withConfigTree(container(), secrets, "charter.token", "server.address").run(context -> {
+            assertThat(context).hasFailed();
+            String failure = Throwables.getStackTrace(context.getStartupFailure());
+            assertThat(failure).contains("server.address").contains(secrets.toString());
+            assertThat(failure).doesNotContain(PLANTED);
+        });
     }
 
     @Test
@@ -232,7 +227,7 @@ class ContainerStartupCheckTest {
         withConfigTree(
                         container(),
                         root.resolve("secrets"),
-                        "charter.worktree-token",
+                        "charter.token",
                         "kubernetes.io.serviceaccount.token",
                         "kubernetes.io.serviceaccount.namespace")
                 .run(context -> assertThat(context).hasNotFailed());

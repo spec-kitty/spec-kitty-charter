@@ -1,5 +1,8 @@
 get:
   operationId: getEffectiveMissionStep
+  security:
+  - charterToken:
+    - activation:read
   summary: Get one step of the mission type that wins the layer merge under an activation.
   description: >-
     It answers the step at the step's place, as getPackMissionStep does: the layer-merge winner of the mission type when

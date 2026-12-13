@@ -18,7 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 @SpringBootTest(
         classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ArchiveUploadStreamingWiringTest.TOKEN)
+        properties = "charter.token=" + ArchiveUploadStreamingWiringTest.TOKEN)
 class ArchiveUploadStreamingWiringTest {
 
     static final String TOKEN = "0123456789abcdef0123456789abcdef0123";

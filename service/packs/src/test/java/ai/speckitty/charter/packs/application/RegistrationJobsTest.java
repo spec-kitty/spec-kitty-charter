@@ -56,7 +56,7 @@ class RegistrationJobsTest {
     private static final Instant START = Instant.parse("2026-11-07T10:00:00Z");
     private static final Origin ORIGIN = new Origin(
             "worktree-1",
-            Credential.WORKTREE_TOKEN,
+            Credential.token("publisher", java.util.List.of("offering:publish")),
             "registerPackFromArchive",
             "archive",
             "",
@@ -157,7 +157,7 @@ class RegistrationJobsTest {
         Harness h = new Harness(host);
         Origin dryRun = new Origin(
                 "worktree-1",
-                Credential.WORKTREE_TOKEN,
+                Credential.token("publisher", java.util.List.of("offering:publish")),
                 "registerPackFromArchive",
                 "archive",
                 "",

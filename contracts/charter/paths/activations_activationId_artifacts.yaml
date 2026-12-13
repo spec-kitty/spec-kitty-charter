@@ -2,6 +2,9 @@ parameters:
 - $ref: ../parameters/ActivationId.yaml
 get:
   operationId: listEffectiveArtifacts
+  security:
+  - charterToken:
+    - activation:read
   summary: List the artifacts of the merged closure under an activation.
   description: >-
     Every artifact of the activation's merged closure with its state, its provenance (packId and level of the version

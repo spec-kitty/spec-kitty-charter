@@ -1,5 +1,7 @@
 get:
   operationId: getOpenApiDocument
+  security:
+  - charterToken: []
   summary: Read the contract the service was built against.
   description: >-
     The bundled charter contract the service was built from, byte for byte: this OpenAPI document in one
@@ -9,7 +11,7 @@ get:
     The answer carries a strong ETag, the SHA-256 digest of the bytes it serves; a request whose
     If-None-Match matches it is answered 304 without a body. The document is fixed when the service is
     built, so the ETag changes only with a new build of a different contract. It reads no pack file and
-    never carries Charter-Source-Fingerprint. Like every operation it needs the worktree token.
+    never carries Charter-Source-Fingerprint. It needs a valid token, whatever its scopes.
   tags:
     - Service
   parameters:

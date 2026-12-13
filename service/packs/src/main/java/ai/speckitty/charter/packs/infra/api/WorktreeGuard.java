@@ -1,6 +1,7 @@
 package ai.speckitty.charter.packs.infra.api;
 
 import ai.speckitty.charter.api.model.Problem;
+import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.packs.application.AuditLog;
 import ai.speckitty.charter.packs.application.ServiceInfoQuery;
@@ -12,8 +13,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,8 +27,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The gate in front of every operation (ADR-0011, D9): the service answers one client, the one that holds the
- * worktree token, and never a browser. In this order:
+ * The gate in front of every operation (ADR-0011, D9; ADR-0087): the service answers the holders of the tokens it is
+ * configured with, each within the scopes its token holds, and never a browser. In this order:
  *
  * <ol>
  *   <li>a host name its {@link GuardPolicy} does not accept is a 403: the server name and every {@code Host} value
@@ -37,7 +42,11 @@ import tools.jackson.databind.ObjectMapper;
  *   <li>when no token is configured (possible only with the development flag, see {@code GuardWiring}) the request
  *       passes;
  *   <li>a missing, malformed or wrong {@code Authorization: Bearer} credential is a 401 that names the scheme in
- *       {@code WWW-Authenticate}.
+ *       {@code WWW-Authenticate};
+ *   <li>a token that lacks a scope the operation requires ({@link OperationScopes}) is a 403 {@code scope_missing}
+ *       whose {@code WWW-Authenticate} names the scope (RFC 6750, section 3.1). The method and the path decide the
+ *       scope, so the refusal comes before anything is looked up, and a refused token learns nothing about whether a
+ *       pack or an activation exists.
  * </ol>
  *
  * The browser checks come first and are always on, so a browser is not told whether a token would have been
@@ -50,47 +59,49 @@ import tools.jackson.databind.ObjectMapper;
  * connector rejects (a bad path encoding, an oversized header, a missing {@code Host}) is a 400 {@code Problem}
  * ({@link ProblemErrorReportValve}) that carries no Charter header. The contract says so.
  *
- * <p>The token is never logged, echoed or put in a header.
+ * <p>A token is never logged, echoed or put in a header; the audit log names it by its configured name.
  */
 public class WorktreeGuard extends OncePerRequestFilter {
 
     private static final List<String> BROWSER_HEADERS = List.of("Origin", "Sec-Fetch-Site", "Sec-Fetch-Mode");
     private static final String BEARER = "Bearer";
     private static final String BEARER_PREFIX = BEARER + " ";
+    private static final String SCOPE_MISSING = RefusalCode.SCOPE_MISSING.token();
 
-    private final @Nullable WorktreeToken token;
+    private final @Nullable AccessTokens tokens;
     private final GuardPolicy policy;
     private final ServiceInfoQuery info;
     private final Supplier<ObjectMapper> mapper;
     private final AuditLog audit;
     private final RegistrationPaths paths;
+    private final OperationScopes scopes;
 
     /**
      * A guard for the worktree {@code info} names.
      *
-     * @param token the worktree token, or {@code null} to enforce none (the development flag); the browser checks
-     *     stay on
+     * @param tokens the tokens the service accepts, or {@code null} to enforce none (the development flag); the
+     *     browser checks stay on
      * @param info the use case that knows the worktree id; its pack files are never read here
      * @param mapper the application's JSON mapper, resolved when a refusal is first written, so the problem bodies
      *     serialize as every other problem body does
      */
-    public WorktreeGuard(@Nullable WorktreeToken token, ServiceInfoQuery info, Supplier<ObjectMapper> mapper) {
-        this(token, GuardPolicy.loopback(), info, mapper);
+    public WorktreeGuard(@Nullable AccessTokens tokens, ServiceInfoQuery info, Supplier<ObjectMapper> mapper) {
+        this(tokens, GuardPolicy.loopback(), info, mapper);
     }
 
     /**
      * A guard for the worktree {@code info} names, judging host names and token-exempt paths by {@code policy}.
      *
-     * @param token the worktree token, or {@code null} to enforce none (the development flag); the browser checks
-     *     stay on
+     * @param tokens the tokens the service accepts, or {@code null} to enforce none (the development flag); the
+     *     browser checks stay on
      * @param policy the host names accepted and the paths a {@code GET} may reach without the token
      * @param info the use case that knows the worktree id; its pack files are never read here
      * @param mapper the application's JSON mapper, resolved when a refusal is first written, so the problem bodies
      *     serialize as every other problem body does
      */
     public WorktreeGuard(
-            @Nullable WorktreeToken token, GuardPolicy policy, ServiceInfoQuery info, Supplier<ObjectMapper> mapper) {
-        this(token, policy, info, mapper, entry -> {}, "/api/v1");
+            @Nullable AccessTokens tokens, GuardPolicy policy, ServiceInfoQuery info, Supplier<ObjectMapper> mapper) {
+        this(tokens, policy, info, mapper, entry -> {}, "/api/v1");
     }
 
     /**
@@ -98,64 +109,83 @@ public class WorktreeGuard extends OncePerRequestFilter {
      * DM-01M6TR1KDAJ64GMJD6AYNZKT59): a {@code 401} or {@code 403} is answered here, before the controller, so the guard
      * is the only place that can enter it.
      *
-     * @param token the worktree token, or {@code null} to enforce none (the development flag)
+     * @param tokens the tokens the service accepts, or {@code null} to enforce none (the development flag)
      * @param policy the host names accepted and the paths a {@code GET} may reach without the token
      * @param info the use case that knows the worktree id
      * @param mapper the application's JSON mapper
      * @param audit the audit log
-     * @param basePath the API base path, which tells a registration path from any other
+     * @param basePath the API base path, which tells a registration path and an operation's scope from any other
      */
     public WorktreeGuard(
-            @Nullable WorktreeToken token,
+            @Nullable AccessTokens tokens,
             GuardPolicy policy,
             ServiceInfoQuery info,
             Supplier<ObjectMapper> mapper,
             AuditLog audit,
             String basePath) {
-        this.token = token;
+        this.tokens = tokens;
         this.policy = policy;
         this.info = info;
         this.mapper = mapper;
         this.audit = audit;
         this.paths = new RegistrationPaths(basePath);
+        this.scopes = new OperationScopes(basePath);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         if (!fromAcceptedName(request) || sentByBrowser(request)) {
-            auditRefusal(request, HttpStatus.FORBIDDEN);
+            auditRefusal(request, HttpStatus.FORBIDDEN, rejectedOrNone(request));
             refuse(response, HttpStatus.FORBIDDEN);
-        } else if (token != null && !policy.exemptsFromToken(request) && !bearsToken(request, token)) {
-            auditRefusal(request, HttpStatus.UNAUTHORIZED);
+            return;
+        }
+        if (tokens == null || policy.exemptsFromToken(request)) {
+            request.setAttribute(AuditContext.CREDENTIAL_ATTRIBUTE, AuditLog.Credential.NONE);
+            chain.doFilter(request, response);
+            return;
+        }
+        Optional<AccessToken> holder = presentedToken(request, tokens);
+        if (holder.isEmpty()) {
+            auditRefusal(request, HttpStatus.UNAUTHORIZED, rejectedOrNone(request));
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, BEARER);
             refuse(response, HttpStatus.UNAUTHORIZED);
-        } else {
-            request.setAttribute(
-                    AuditContext.CREDENTIAL_ATTRIBUTE,
-                    token != null && !policy.exemptsFromToken(request)
-                            ? AuditLog.Credential.WORKTREE_TOKEN
-                            : AuditLog.Credential.NONE);
-            chain.doFilter(request, response);
+            return;
         }
+        AccessToken token = holder.get();
+        AuditLog.Credential credential = AuditLog.Credential.token(token.name(), token.scopeNames());
+        Set<AccessScope> required =
+                scopes.required(request.getMethod(), request.getRequestURI(), request.getContextPath());
+        if (!token.holdsAll(required)) {
+            auditRefusal(request, HttpStatus.FORBIDDEN, credential);
+            refuseScope(response, required);
+            return;
+        }
+        request.setAttribute(AuditContext.CREDENTIAL_ATTRIBUTE, credential);
+        chain.doFilter(request, response);
+    }
+
+    /** {@code rejected} when the request presented any credential, {@code none} when it presented none. */
+    private static AuditLog.Credential rejectedOrNone(HttpServletRequest request) {
+        return request.getHeaders(HttpHeaders.AUTHORIZATION).hasMoreElements()
+                ? AuditLog.Credential.REJECTED
+                : AuditLog.Credential.NONE;
     }
 
     /** The entry of a registration or DELETE attempt the guard refuses: the controller never sees it. */
-    private void auditRefusal(HttpServletRequest request, HttpStatus status) {
-        paths.classify(request.getMethod(), request.getRequestURI()).ifPresent(attempt -> {
-            boolean presented = request.getHeaders(HttpHeaders.AUTHORIZATION).hasMoreElements();
-            audit.record(new AuditLog.Entry(
-                    Instant.now(),
-                    info.worktree(),
-                    presented ? AuditLog.Credential.REJECTED : AuditLog.Credential.NONE,
-                    attempt.operation(),
-                    attempt.packId(),
-                    attempt.sourceKind(),
-                    "",
-                    "refused:" + status.value(),
-                    "",
-                    ""));
-        });
+    private void auditRefusal(HttpServletRequest request, HttpStatus status, AuditLog.Credential credential) {
+        paths.classify(request.getMethod(), request.getRequestURI())
+                .ifPresent(attempt -> audit.record(new AuditLog.Entry(
+                        Instant.now(),
+                        info.worktree(),
+                        credential,
+                        attempt.operation(),
+                        attempt.packId(),
+                        attempt.sourceKind(),
+                        "",
+                        "refused:" + status.value(),
+                        "",
+                        "")));
     }
 
     private static boolean sentByBrowser(HttpServletRequest request) {
@@ -207,19 +237,38 @@ public class WorktreeGuard extends OncePerRequestFilter {
         return rest.isEmpty() || rest.matches(":\\d*");
     }
 
-    /** A single {@code Authorization: Bearer <token>} header, the scheme matched without regard to case. */
-    private static boolean bearsToken(HttpServletRequest request, WorktreeToken expected) {
+    /** The token of a single {@code Authorization: Bearer <token>} header, the scheme matched without regard to case. */
+    private static Optional<AccessToken> presentedToken(HttpServletRequest request, AccessTokens accepted) {
         List<String> values = Collections.list(request.getHeaders(HttpHeaders.AUTHORIZATION));
         if (values.size() != 1) {
-            return false;
+            return Optional.empty();
         }
         String value = values.getFirst();
         return value.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())
-                && expected.matches(value.substring(BEARER_PREFIX.length()));
+                ? accepted.match(value.substring(BEARER_PREFIX.length()))
+                : Optional.empty();
+    }
+
+    /**
+     * The 403 of a token that lacks a scope: a {@code CharterRefusal} with the code {@code scope_missing}, and the
+     * challenge of RFC 6750, section 3.1, naming every scope the operation requires.
+     */
+    private void refuseScope(HttpServletResponse response, Set<AccessScope> required) throws IOException {
+        String names = EnumSet.copyOf(required).stream().map(AccessScope::wire).collect(Collectors.joining(" "));
+        response.setHeader(
+                HttpHeaders.WWW_AUTHENTICATE, BEARER + " error=\"insufficient_scope\", scope=\"" + names + "\"");
+        Problem problem = new Problem(Problems.title(HttpStatus.FORBIDDEN), HttpStatus.FORBIDDEN.value());
+        problem.setCode(SCOPE_MISSING);
+        problem.setDetail("The token does not hold the scope this operation requires: " + names + ".");
+        write(response, HttpStatus.FORBIDDEN, problem);
     }
 
     private void refuse(HttpServletResponse response, HttpStatus status) throws IOException {
-        byte[] body = mapper.get().writeValueAsBytes(new Problem(Problems.title(status), status.value()));
+        write(response, status, new Problem(Problems.title(status), status.value()));
+    }
+
+    private void write(HttpServletResponse response, HttpStatus status, Problem problem) throws IOException {
+        byte[] body = mapper.get().writeValueAsBytes(problem);
         response.setStatus(status.value());
         response.setHeader(HeaderNames.CONTRACT_VERSION, ContractVersion.value());
         response.setHeader(CharterHeaders.WORKTREE, info.worktree());

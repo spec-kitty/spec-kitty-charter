@@ -1,5 +1,8 @@
 get:
   operationId: getEffectiveMissionType
+  security:
+  - charterToken:
+    - activation:read
   summary: Get the mission type that wins the layer merge under an activation, with its steps and skeletons.
   description: >-
     It answers the layer-merge winner of the mission type in the activation's merged closure, the version

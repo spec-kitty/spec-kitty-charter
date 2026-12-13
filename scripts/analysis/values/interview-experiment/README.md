@@ -20,7 +20,7 @@ are not copied here.
 
 1. Build the service jar with `./gradlew :deployable:bootJar -x test`.
 2. Copy the five open-packs packs and these four packs into `<root>/packs`.
-3. Start the jar with `--configRootLocation=<root>` and a worktree token.
+3. Start the jar with `--configRootLocation=<root>` and a token in `CHARTER_TOKEN`.
 4. Register the activation `book-interview`, rooted at the three project packs. It selects the five glossary contexts,
    the paradigm and the tactic. The exact requests are in `transcript.txt`.
 

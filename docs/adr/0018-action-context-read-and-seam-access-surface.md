@@ -2,8 +2,8 @@
 title: "ADR-0018: The action-context read is the offering's walk, and the seam reaches the service with a token, a fingerprint and a refresh"
 description: Fixes the five-step walk, depth as suggests hops, the fingerprint inputs, the per-worktree token, refresh, stale_input and the divergence register before the 1.0 tag.
 doc_status: active
-updated: 2026-11-12T00:00:00Z
-decision_status: 'Accepted, with Amendments through 2026-11-12 (D10 reconciled with ADR-0026 write surface; 304-no-body carve-out #208; the ownership rule of the effective context on D5, 2026-11-12); superseded in part by ADR-0038 (2026-10-27) and ADR-0041 (2026-10-28)'
+updated: 2026-12-12T00:00:00Z
+decision_status: 'Accepted, with Amendments through 2026-11-12 (D10 reconciled with ADR-0026 write surface; 304-no-body carve-out #208; the ownership rule of the effective context on D5, 2026-11-12); superseded in part by ADR-0038 (2026-10-27) and ADR-0041 (2026-10-28); D9 superseded in part by ADR-0087 (2026-12-12)'
 decision_date: '2026-10-25'
 type: ADR
 kind: ADR
@@ -48,6 +48,8 @@ they stand.
 Superseded in part by [ADR-0038](/adr/0038-one-configuration-root-a-directory-per-domain/) (2026-10-27): D11 as amended 2026-10-24 refuses every read when a configured pack's directory is missing; packs are now discovered under one configuration root, so a missing pack is simply not served (decision 4).
 
 Superseded in part by [ADR-0041](/adr/0041-containerized-configuration-model/) (2026-10-28), under the container profile only: the `Host` check compares against a configured list, and `GET /actuator/health` needs no token (D9).
+
+Superseded in part by [ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/) (2026-12-12): D9's scheme becomes `charterToken` with a requirement per operation, a token without the operation's scope is a 403 with the code `scope_missing`, and the token comes from `CHARTER_TOKEN`. D8 is unchanged by it.
 
 **Amendment 2026-10-25** (regular-artefact read + registration mission, WP10): D10's "200 is the
 only success" is reconciled with [ADR-0026](/adr/0026-write-surface-is-functional-registration/),
@@ -299,6 +301,12 @@ graph read, #73), with the same accepted consequence as the two config files abo
 a read refuses it with `stale_input` although its answer could not have changed.)*
 
 ### D9. The per-worktree token and the browser refusal
+
+*Superseded in part by [ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/) (2026-12-12): the
+scheme is `charterToken`, each operation declares one scope, a scope refusal is a 403 `scope_missing` (the one 403
+with a code), and the token is `charter.token` from `CHARTER_TOKEN`, beside the scoped tokens of
+`charter.scoped-tokens`. The guard's order, the browser checks, the refused sources and "not an identity proof"
+stand.*
 
 - `components.securitySchemes.charterWorktreeToken` is an HTTP bearer scheme, declared as root
   `security` and required on every operation. **401** is a missing, malformed or wrong token and
