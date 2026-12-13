@@ -139,7 +139,6 @@ class AgentProfileYamlTest {
               domain-keywords: [kw]
               writing-style: [terse]
               complexity-preference: [low]
-            applies_to_languages: [java]
             directive-references:
               - code: DIRECTIVE_003
                 name: Decision Documentation
@@ -161,6 +160,11 @@ class AgentProfileYamlTest {
                 - name: s2
                   gate: reviewed
             excluding: [capabilities]
+            applicability:
+              - facet: language
+                any_of: [java]
+              - facet: foundation::activity
+                none_of: [design]
             """;
 
     @Test

@@ -33,8 +33,82 @@ patterns:
 
 tooling:
   linters: "Boring-code-review is a review discipline, not a lint rule; apply it in human or agent code review."
-applies_to_languages:
-  - python
 structural_lint_config:
   max_helper_lines: 3
   allow_wrappers: false
+applicability:
+  - facet: language
+    any_of: [python]
+  - facet: activity
+    none_of: [analysis]
+considerations:
+  importance:
+    - id: boring-review-importance
+      text: The importance of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  enabling_forces:
+    - id: boring-review-enabling-forces
+      text: The enabling forces of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  resisting_forces:
+    - id: boring-review-resisting-forces
+      text: The resisting forces of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  contraindications:
+    - id: boring-review-contraindications
+      text: The contraindications of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  benefits:
+    - id: boring-review-benefits
+      text: The benefits of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  disadvantages:
+    - id: boring-review-disadvantages
+      text: The disadvantages of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  mitigations:
+    - id: boring-review-mitigations
+      text: The mitigations of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  rationale:
+    - id: boring-review-rationale
+      text: The rationale of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  qualifications:
+    - id: boring-review-qualifications
+      text: The qualifications of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions
+  alternatives:
+    - id: boring-review-alternatives
+      text: The alternatives of boring-review, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, boring-review
+      addresses: [boring-review-disadvantages]
+      artefact: styleguide:java-conventions

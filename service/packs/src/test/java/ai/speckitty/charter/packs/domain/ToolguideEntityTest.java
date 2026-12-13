@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +30,7 @@ class ToolguideEntityTest {
                 .summary("How to search the codebase with ripgrep.")
                 .guide(GUIDE)
                 .command("rg pattern")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .lastUpdated("2026-10-25");
     }
 
@@ -47,7 +49,7 @@ class ToolguideEntityTest {
         assertThat(toolguide.guide()).isEqualTo(GUIDE);
         assertThat(toolguide.summary()).isEqualTo("How to search the codebase with ripgrep.");
         assertThat(toolguide.commands()).containsExactly("rg pattern");
-        assertThat(toolguide.appliesToLanguages()).containsExactly("java");
+        assertThat(toolguide.guidance()).isEqualTo(LanguageApplicability.guidance("java"));
         assertThat(toolguide.lastUpdated()).contains("2026-10-25");
     }
 
@@ -85,7 +87,7 @@ class ToolguideEntityTest {
 
         assertThat(minimal.lastUpdated()).isEmpty();
         assertThat(minimal.commands()).isEmpty();
-        assertThat(minimal.appliesToLanguages()).isEmpty();
+        assertThat(minimal.guidance()).isEqualTo(Guidance.NONE);
     }
 
     @Test

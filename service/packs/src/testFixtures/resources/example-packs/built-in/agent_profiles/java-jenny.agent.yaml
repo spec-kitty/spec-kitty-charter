@@ -3,8 +3,6 @@ name: Java Jenny
 description: Java-specialist implementer applying ATDD/TDD discipline, Maven build tooling, and idiomatic Java style enforcement
 schema-version: "1.0"
 role: implementer
-applies_to_languages:
-  - java
 capabilities:
   - java-implementation
   - junit-testing
@@ -200,3 +198,8 @@ model: model-x
 effort: high
 avatar-image: avatars/java-jenny.png
 performer: agent
+applicability:
+  - facet: language
+    any_of: [java]
+  - facet: activity
+    none_of: [analysis]

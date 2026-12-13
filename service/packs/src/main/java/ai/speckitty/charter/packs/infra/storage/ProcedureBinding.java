@@ -53,7 +53,7 @@ enum ProcedureBinding implements KindBinding<ProcedureDso, Procedure> {
         dso.steps()
                 .forEach(step -> builder.step(new ProcedureStep(
                         step.title(), step.description(), step.role(), step.onSuccess(), step.onFailure())));
-        dso.appliesToLanguages().forEach(builder::appliesToLanguage);
+        builder.guidance(dso.guidance());
         return builder.build();
     }
 
@@ -71,6 +71,6 @@ enum ProcedureBinding implements KindBinding<ProcedureDso, Procedure> {
                                 step.title(), step.description(), step.role(), step.onSuccess(), step.onFailure()))
                         .toList(),
                 procedure.notes(),
-                procedure.appliesToLanguages());
+                procedure.guidance());
     }
 }

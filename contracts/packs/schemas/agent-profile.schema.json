@@ -294,6 +294,62 @@
       "title": "ToolguideRef",
       "type": "object",
       "additionalProperties": false
+    },
+    "applicability_condition": {
+      "additionalProperties": false,
+      "description": "One applicability condition (I-1): the facet, and the values under which the artifact pertains (any_of) or does not (none_of). A condition states pertinence only, never a force.",
+      "oneOf": [
+        {
+          "required": [
+            "any_of"
+          ]
+        },
+        {
+          "required": [
+            "none_of"
+          ]
+        }
+      ],
+      "properties": {
+        "facet": {
+          "description": "The facet: bare for the pack's own facet, <pack>::<id> for a facet of a pack in its depends_on closure.",
+          "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 129,
+          "title": "Facet",
+          "type": "string"
+        },
+        "any_of": {
+          "description": "The values under which the artifact pertains.",
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string",
+            "title": "Value"
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "title": "Any Of",
+          "type": "array"
+        },
+        "none_of": {
+          "description": "The values under which the artifact does not pertain.",
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string",
+            "title": "Value"
+          },
+          "minItems": 1,
+          "maxItems": 256,
+          "title": "None Of",
+          "type": "array"
+        }
+      },
+      "required": [
+        "facet"
+      ],
+      "title": "Applicability Condition",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -438,13 +494,6 @@
       ],
       "default": null
     },
-    "applies_to_languages": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Applies To Languages",
-      "type": "array"
-    },
     "directive-references": {
       "items": {
         "$ref": "#/$defs/DirectiveRef"
@@ -507,6 +556,15 @@
       ],
       "default": null,
       "title": "Excluding"
+    },
+    "applicability": {
+      "description": "Where the artifact pertains (I-1, D1): a conjunction of conditions over pack-declared facets; left out, it pertains everywhere. Conditions may scope any guidance, obligations included, and never confer or relax a force.",
+      "items": {
+        "$ref": "#/$defs/applicability_condition"
+      },
+      "maxItems": 64,
+      "title": "Applicability",
+      "type": "array"
     }
   },
   "required": [

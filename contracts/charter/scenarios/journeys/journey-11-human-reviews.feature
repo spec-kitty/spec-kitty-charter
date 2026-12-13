@@ -176,8 +176,9 @@ Feature: Journey 11 — Suspicious Services Inc. has every review done by a huma
       alt-roles:
         - reviewer
       performer: human
-      applies_to_languages:
-        - java
+      applicability:
+        - facet: built-in::language
+          any_of: [java]
       purpose: A human reviews the security of Java changes.
       specialization:
         primary-focus: Security review by a human.

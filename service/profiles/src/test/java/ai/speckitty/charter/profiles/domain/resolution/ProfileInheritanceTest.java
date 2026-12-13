@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.ArtifactReference;
@@ -76,7 +78,8 @@ class ProfileInheritanceTest {
                 .packId(BUILT_IN)
                 .name("Java Jenny")
                 .role("implementer")
-                .appliesToLanguage("java")
+                .applicability(new ApplicabilityCondition(
+                        FacetReference.parse("language"), ApplicabilityCondition.Mode.ANY_OF, List.of("java")))
                 .capability("java-implementation")
                 .capability("junit-testing")
                 .routingPriority(Optional.of(80))
@@ -115,7 +118,9 @@ class ProfileInheritanceTest {
         assertThat(effective.description()).as("an absent scalar is inherited").isEqualTo(ivan.description());
         assertThat(effective.maxConcurrentTasks()).contains(5);
         assertThat(effective.initializationDeclaration()).contains("I am Implementer Ivan.");
-        assertThat(effective.appliesToLanguages()).containsExactly("java");
+        assertThat(effective.applicability())
+                .containsExactly(new ApplicabilityCondition(
+                        FacetReference.parse("language"), ApplicabilityCondition.Mode.ANY_OF, List.of("java")));
     }
 
     @Test

@@ -6,7 +6,7 @@ get:
   description: >-
     Each artifact of the activation's merged closure that is not in force, once, in the typed bucket of the first rule
     that decided it, and the rules the effective set did not apply (ADR-0013 D4, ADR-0020 D7): staleIds, denyNotApplied,
-    languageFiltered, overridden, missionTypeNotInForce, overrideNotApplied, enhancedTargetNotInForce, pinNotHeld,
+    overridden, missionTypeNotInForce, overrideNotApplied, enhancedTargetNotInForce, pinNotHeld,
     requiredNotHeld (must-have items no pack holds, A10), requiredNotInForce and skippedDeactivated. denyNotApplied and
     overrideNotApplied list rules that were not applied, not artifacts out of force. The buckets of a write's cascade
     (skippedByScope, unreachedBehindDeactivated, skippedShared) are always empty at read, and in skippedDeactivated

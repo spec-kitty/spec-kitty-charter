@@ -1,6 +1,6 @@
 # The org-base pack's generated manifest (ADR-0042, #110): its constituents and presets, each with its content hash.
 schema_version: '1.0'
-manifest_hash: 671056ed817b7a062eee9b87715ded4bf3d82ed8f2ce28b643033b94e5c8c8ae
+manifest_hash: c4a089c9d65871e73b12adcb5c02a0533c71100b2ac656a8705df27c38867eb8
 constituents:
 - kind: agent_profile
   id: human-operator
@@ -22,6 +22,10 @@ constituents:
   id: DIRECTIVE_038
   path: directives/038-structured-prompt-boundary.directive.yaml
   content_hash: 0f033bb88038c1fefd5f36d57a27e996368d23f3cbd0824870c6e0de219fb9f1
+- kind: directive
+  id: ORG_RELEASE_GATE
+  path: directives/release-gate.directive.yaml
+  content_hash: b323fd8328820333a1d0cb73051ea5f99988dd1d9ac4c7747dcf0ef108eb475a
 - kind: step_enhancement
   id: spdd-implement
   path: missions/software-dev/enhancements/spdd-implement.step-enhancement.yaml

@@ -2,7 +2,9 @@ package ai.speckitty.charter.packs.infra.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.PackContents.FileRead;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +41,7 @@ class ToolguideDsoRoundTripTest {
                 "ripgrep.guide.md",
                 "How to search with ripgrep.",
                 List.of("rg a", "rg b", "rg a"),
-                List.of("java", "python"),
+                LanguageApplicability.guidance("java", "python"),
                 Optional.of("2026-07-29"),
                 Optional.empty());
 
@@ -55,7 +57,7 @@ class ToolguideDsoRoundTripTest {
     @DisplayName("a minimal toolguide normalizes absent lists to empty and keeps last_updated absent")
     void aMinimalToolguideNormalizesAbsentListsToEmpty() {
         ToolguideDso dso = new ToolguideDso(
-                "a", "1.0", "a", "T", "a.guide.md", "S", List.of(), List.of(), Optional.empty(), Optional.empty());
+                "a", "1.0", "a", "T", "a.guide.md", "S", List.of(), Guidance.NONE, Optional.empty(), Optional.empty());
 
         assertThat(read(yaml.read(ToolguideBinding.INSTANCE, yaml.write(ToolguideBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
@@ -72,11 +74,11 @@ class ToolguideDsoRoundTripTest {
                 "a.guide.md",
                 "S",
                 List.of(),
-                List.of(),
+                Guidance.NONE,
                 Optional.of("2026-01-01"),
                 Optional.empty());
         ToolguideDso absent = new ToolguideDso(
-                "a", "1.0", "a", "T", "a.guide.md", "S", List.of(), List.of(), Optional.empty(), Optional.empty());
+                "a", "1.0", "a", "T", "a.guide.md", "S", List.of(), Guidance.NONE, Optional.empty(), Optional.empty());
 
         assertThat(read(yaml.read(ToolguideBinding.INSTANCE, yaml.write(ToolguideBinding.INSTANCE, present), FILE)))
                 .isEqualTo(present);

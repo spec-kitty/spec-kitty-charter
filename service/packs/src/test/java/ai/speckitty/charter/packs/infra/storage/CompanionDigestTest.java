@@ -130,7 +130,7 @@ class CompanionDigestTest {
         // The built-in example (ADR-0070) holds every kind and Markdown beside them; a copy without its one skill is a
         // pack with many kinds and no skill. The assertions are about roles, not counts or positions: PackFileSet
         // digests the YAML inputs (each bound file followed by its companions), then the asset files, then the
-        // templates, then the pack-level tail (presets, README.md, manifest, policy).
+        // templates, then the pack-level tail (presets, README.md, manifest, policy, facets).
         Path builtIn = builtInWithoutSkills();
         Set<ArtifactKind> withoutSkills = withoutSkills();
 
@@ -184,9 +184,10 @@ class CompanionDigestTest {
         int payloadStart = digested.indexOf(payloads.get(0));
         List<String> tail = digested.subList(payloadStart + payloads.size(), digested.size());
         assertThat(tail)
-                .as("after the payloads only the pack-level tail: presets, the pack document, the manifest, the policy")
+                .as("after the payloads only the pack-level tail: presets, the pack document, the manifest, the policy,"
+                        + " the facets")
                 .allSatisfy(file -> assertThat(file)
-                        .matches("presets/[^/]+\\.yaml|README\\.md|pack-manifest\\.yaml|policy\\.yaml"));
+                        .matches("presets/[^/]+\\.yaml|README\\.md|pack-manifest\\.yaml|policy\\.yaml|facets\\.yaml"));
         List<String> presetsOnDisk = PackFiles.filesEndingWith(builtIn.resolve("presets"), ".yaml").stream()
                 .map(file -> "presets/" + file)
                 .toList();

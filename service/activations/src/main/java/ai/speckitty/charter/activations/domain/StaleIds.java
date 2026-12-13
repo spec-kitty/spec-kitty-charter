@@ -95,7 +95,7 @@ public final class StaleIds {
                 .map(pack -> unheld.contains(pack) ? PackRef.of(pack.packId()) : pack)
                 .toList();
         ActivationDocument.Builder builder = ActivationDocument.builder().packs(packs);
-        document.languages().ifPresent(builder::languages);
+        document.facts().forEach(builder::fact);
         document.selected().forEach(builder::selected);
         document.deactivated().forEach(builder::deactivated);
         return builder.build().document();

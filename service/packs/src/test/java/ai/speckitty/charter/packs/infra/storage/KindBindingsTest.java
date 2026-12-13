@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.StepEnhancement;
 import java.util.HashSet;
 import java.util.List;
@@ -241,7 +242,7 @@ class KindBindingsTest {
                 "x.guide.md",
                 "s",
                 List.of(),
-                List.of(),
+                Guidance.NONE,
                 java.util.Optional.empty(),
                 java.util.Optional.empty());
         assertThat(ToolguideBinding.INSTANCE.companions(dso))

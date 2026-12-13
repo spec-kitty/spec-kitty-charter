@@ -9,7 +9,9 @@ import ai.speckitty.charter.activations.domain.Jcs;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.RefusalCode;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -20,16 +22,16 @@ class ActivationFileCodecTest {
 
     private static final ActivationId ID = new ActivationId("codec-id");
 
-    /** A document with every member: pinned and unpinned packs, both list objects, mission types and {@code []} languages. */
+    /** A document with every member: pinned and unpinned packs, both list objects, mission types and an established fact. */
     private static ActivationDocument everyMember() {
         return ActivationDocument.builder()
                 .packs(List.of(
                         PackRef.pinned(new PackIdentifier("zeta"), "2.0.0"), PackRef.of(new PackIdentifier("alpha"))))
-                .languages(List.of())
                 .selected(ArtifactKind.TACTIC, List.of("b-tactic", "a-tactic"))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("software-dev", "research"))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("DIRECTIVE_001"))
                 .deactivated(ArtifactKind.MISSION_TYPE, List.of("documentation"))
+                .fact("foundation::medium", List.of("source-code", "human-facing-text"))
                 .build()
                 .document();
     }
@@ -48,7 +50,8 @@ class ActivationFileCodecTest {
                 .isEqualTo("{\"schemaVersion\":2}");
         assertThat(text(ActivationFileCodec.encode(everyMember())))
                 .isEqualTo("{\"deactivated\":{\"directive\":[\"DIRECTIVE_001\"],\"mission_type\":[\"documentation\"]},"
-                        + "\"languages\":[],\"packs\":[{\"packId\":\"zeta\",\"version\":\"2.0.0\"},{\"packId\":\"alpha\"}],"
+                        + "\"environment\":{\"facts\":[{\"facet\":\"foundation::medium\",\"values\":[\"human-facing-text\",\"source-code\"]}]},"
+                        + "\"packs\":[{\"packId\":\"zeta\",\"version\":\"2.0.0\"},{\"packId\":\"alpha\"}],"
                         + "\"schemaVersion\":2,\"selected\":{\"mission_type\":[\"research\",\"software-dev\"],"
                         + "\"tactic\":[\"a-tactic\",\"b-tactic\"]}}");
     }
@@ -124,10 +127,8 @@ class ActivationFileCodecTest {
                 "{\"deactivated\":{\"tactic\":[]},\"schemaVersion\":2}",
                 "{\"schemaVersion\":2,\"selected\":{\"tactic\":[]}}",
                 "{\"schemaVersion\":2,\"selected\":{}}",
-                "{\"languages\":[1],\"schemaVersion\":2}",
                 "{\"schemaVersion\":2,\"surprise\":true}",
-                "{ \"schemaVersion\": 2 }",
-                "{\"languages\":[\"b\",\"a\"],\"schemaVersion\":2}"
+                "{ \"schemaVersion\": 2 }"
             })
     void refusesAFileThatIsNotACanonicalVersionTwoDocumentAndNamesTheId(String text) {
         assertThatThrownBy(() -> ActivationFileCodec.decode(ID, utf8(text)))
@@ -148,13 +149,34 @@ class ActivationFileCodecTest {
                 "{\"missionTypes\":\"software-dev\",\"schemaVersion\":1}",
                 "{\"schemaVersion\":1,\"selected\":{\"mission_type\":[\"x\"]}}",
                 "{\"deactivated\":{\"mission_type\":[\"x\"]},\"schemaVersion\":1}",
-                "{\"deactivated\":{\"tactic\":[]},\"schemaVersion\":1}",
-                "{\"languages\":[1],\"schemaVersion\":1}"
+                "{\"deactivated\":{\"tactic\":[]},\"schemaVersion\":1}"
             })
     void refusesAVersionOneFileThatBreaksTheVersionOneShape(String text) {
         assertThatThrownBy(() -> ActivationFileCodec.decode(ID, utf8(text)))
                 .isInstanceOf(ActivationStorageException.class)
                 .hasMessageContaining("codec-id");
+    }
+
+    /** I-1, A1: a stored document that still carries {@code languages} is refused, naming its replacement. */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"languages\":[\"java\"],\"schemaVersion\":2}",
+                "{\"languages\":[],\"schemaVersion\":2}",
+                "{\"languages\":[1],\"schemaVersion\":2}",
+                "{\"languages\":[\"java\"],\"schemaVersion\":1}"
+            })
+    void refusesAStoredDocumentThatCarriesLanguagesAsAnInvalidActivationNamingTheReplacement(String text) {
+        assertThatThrownBy(() -> ActivationFileCodec.decode(ID, utf8(text)))
+                .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
+                    assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_INVALID);
+                    assertThat(refusal.getMessage()).contains("codec-id", "environment.facts");
+                    assertThat(refusal.violations()).singleElement().satisfies(violation -> {
+                        assertThat(violation.pointer()).isEqualTo("/languages");
+                        assertThat(violation.code()).isEqualTo("removed_member");
+                        assertThat(violation.detail()).contains("environment.facts");
+                    });
+                });
     }
 
     private static byte[] utf8(String text) {

@@ -13,6 +13,10 @@ nodes:
   kind: directives
   title: Structured Prompt Change-Boundary
   body_path: directives/038-structured-prompt-boundary.directive.yaml
+- id: ORG_RELEASE_GATE
+  kind: directives
+  title: Release Gate
+  body_path: directives/release-gate.directive.yaml
 - id: reasons-canvas-writing
   kind: styleguides
   title: REASONS Canvas Writing Styleguide

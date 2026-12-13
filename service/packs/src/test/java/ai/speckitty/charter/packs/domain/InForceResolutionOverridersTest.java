@@ -85,7 +85,7 @@ class InForceResolutionOverridersTest {
         InForceStates select(String... urns) {
             Set<Urn> selected = new LinkedHashSet<>(list(urns));
             MergedClosure merged =
-                    new MergedClosure(winners, List.of(), Map.of(), Map.of(), new RequiredFloor(required, Map.of()));
+                    new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, Map.of()));
             return InForceResolution.resolve(
                     merged, new Edges(overrides, Map.of(), Map.of()), InForceRequest.selecting(selected));
         }

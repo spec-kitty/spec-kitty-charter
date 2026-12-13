@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The YAML form of the agent profile. Its keys are hyphenated as the schema spells them ({@code profile-id}), except
- * {@code applies_to_languages}. Integers are read and written as their YAML type, never as text, and an undeclared
+ * {@code applicability}. Integers are read and written as their YAML type, never as text, and an undeclared
  * field is not written, so no schema default is invented: a file silent on {@code performer} stays silent.
  */
 enum AgentProfileYaml implements YamlFormat<AgentProfileDso> {
@@ -58,7 +58,7 @@ enum AgentProfileYaml implements YamlFormat<AgentProfileDso> {
                 optional(root, "initialization-declaration"),
                 optional(root, "performer"),
                 specializationContext(mapping(root, "specialization-context")),
-                strings(root, "applies_to_languages"),
+                GuidanceYaml.applicability(root),
                 directiveRefs(root),
                 artifactRefs(root, "tactic-references"),
                 artifactRefs(root, "toolguide-references"),
@@ -127,7 +127,7 @@ enum AgentProfileYaml implements YamlFormat<AgentProfileDso> {
         if (!context.isEmpty()) {
             out.present("specialization-context", context);
         }
-        out.strings("applies_to_languages", profile.appliesToLanguages())
+        GuidanceYaml.writeApplicability(out, profile.applicability())
                 .mappings("directive-references", directiveRefs(profile.directiveReferences()))
                 .mappings("tactic-references", artifactRefs(profile.tacticReferences()))
                 .mappings("toolguide-references", artifactRefs(profile.toolguideReferences()))

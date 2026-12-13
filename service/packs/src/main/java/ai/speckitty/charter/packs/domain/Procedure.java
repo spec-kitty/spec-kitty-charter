@@ -3,6 +3,7 @@ package ai.speckitty.charter.packs.domain;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ public final class Procedure implements CharterArtifact {
     private final String exitCondition;
     private final List<ProcedureStep> steps;
     private final Optional<String> notes;
-    private final List<String> appliesToLanguages;
+    private final Guidance guidance;
 
     /**
      * Reconstructs a procedure from its parts; reachable only inside the domain package, for the adapter's use
@@ -65,7 +66,7 @@ public final class Procedure implements CharterArtifact {
      * @param exitCondition the condition under which the procedure is done
      * @param steps the steps, in authored order; never empty
      * @param notes the notes, possibly empty
-     * @param appliesToLanguages the applicable languages, in authored order
+     * @param guidance where it pertains and how to weigh it (I-1)
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
     Procedure(
@@ -78,7 +79,7 @@ public final class Procedure implements CharterArtifact {
             String exitCondition,
             List<ProcedureStep> steps,
             Optional<String> notes,
-            List<String> appliesToLanguages) {
+            Guidance guidance) {
         this.id = Objects.requireNonNull(id, "id");
         this.packId = Objects.requireNonNull(packId, "packId");
         this.schemaVersion = Objects.requireNonNull(schemaVersion, "schemaVersion");
@@ -88,7 +89,7 @@ public final class Procedure implements CharterArtifact {
         this.exitCondition = Objects.requireNonNull(exitCondition, "exitCondition");
         this.steps = List.copyOf(steps);
         this.notes = Objects.requireNonNull(notes, "notes");
-        this.appliesToLanguages = List.copyOf(appliesToLanguages);
+        this.guidance = Objects.requireNonNull(guidance, "guidance");
         RULES.guard(this);
     }
 
@@ -206,12 +207,17 @@ public final class Procedure implements CharterArtifact {
     }
 
     /**
-     * The languages the procedure applies to, in authored order.
+     * Where the procedure pertains and how to weigh it (I-1): its applicability conditions and its considerations.
      *
-     * @return an immutable list
+     * @return its guidance; {@link Guidance#NONE} when it writes neither
      */
-    public List<String> appliesToLanguages() {
-        return appliesToLanguages;
+    public Guidance guidance() {
+        return guidance;
+    }
+
+    @Override
+    public Optional<Guidance> writtenGuidance() {
+        return Optional.of(guidance);
     }
 
     /** Entity identity: equal when the identifier is equal, whatever the other fields hold. */
@@ -241,7 +247,7 @@ public final class Procedure implements CharterArtifact {
         private @Nullable String exitCondition;
         private final List<ProcedureStep> steps = new ArrayList<>();
         private Optional<String> notes = Optional.empty();
-        private final List<String> appliesToLanguages = new ArrayList<>();
+        private Guidance guidance = Guidance.NONE;
 
         private Builder() {}
 
@@ -345,13 +351,13 @@ public final class Procedure implements CharterArtifact {
         }
 
         /**
-         * Appends an applicable language.
+         * Sets where the procedure pertains and how to weigh it (I-1).
          *
-         * @param value the language
+         * @param value the guidance
          * @return this builder
          */
-        public Builder appliesToLanguage(String value) {
-            this.appliesToLanguages.add(value);
+        public Builder guidance(Guidance value) {
+            this.guidance = Objects.requireNonNull(value, "guidance");
             return this;
         }
 
@@ -374,7 +380,7 @@ public final class Procedure implements CharterArtifact {
                     Objects.requireNonNull(exitCondition, "exitCondition"),
                     steps,
                     notes,
-                    appliesToLanguages);
+                    guidance);
         }
     }
 }
