@@ -233,21 +233,20 @@ Feature: The per-artifact pack writes answer each refusal they declare
     Then the response status is 204
 
   Scenario: deletePackArtifact from a pack in the broken closure of a stored activation is 422, and is accepted once the closure is whole
-    The activation lists no pack, so it roots at every configured pack, and the org pack rival holds D as qa does: the
-    closure does not compose (two packs of one level hold one id), and no removal from qa repairs it
-    (pack-removal.feature, decision DM-01M6TQ67C9ZTNGZB9CY28JS54F). Once the activation is deleted the removal is
-    accepted.
-    Given the activation "a-1" holds:
-      """
-      {"schemaVersion": 2}
-      """
-    And the org pack "rival" with the file "pack.yaml":
+    The activation names qa and the org pack rival. Once it is stored, rival comes to hold D as qa does: the closure
+    does not compose (two packs of one level hold one id), and no removal from qa repairs it (pack-removal.feature,
+    decision DM-01M6TQ67C9ZTNGZB9CY28JS54F). Once the activation is deleted the removal is accepted.
+    Given the org pack "rival" with the file "pack.yaml":
       """
       pack_id: 01M4P01D5TWB5FKZGNNQG3943S
       pack_version: 1.0.0
       parent_pack: null
       name: rival
       pack_level: org
+      """
+    And the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "qa"}, {"packId": "rival"}]}
       """
     And the org pack "rival" with the file "directives/D.directive.yaml":
       """

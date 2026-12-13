@@ -12,14 +12,13 @@ properties:
     type: array
     description: >-
       Every pack of the closure, in dependency order: dependencies and `parent_pack` parents before the packs that need them, each level
-      contiguous, as the offering orders them. A document that names packs has at least one, so the list is empty
-      only for a document without packs on a service that has no configured pack: without packs the closure is every
-      configured pack.
+      contiguous, as the offering orders them. A document names at least one pack (packs is required), so the list is
+      never empty.
     items:
       $ref: OfferingPack.yaml
     x-derived:
       rule: >-
-        The depends_on and parent_pack closure rooted at the document's packs (every configured pack when it has none), composed and
+        The depends_on and parent_pack closure rooted at the document's packs, composed and
         ordered as the offering.
       inputs:
       - schemas/ActivationConfig.yaml#/properties/packs

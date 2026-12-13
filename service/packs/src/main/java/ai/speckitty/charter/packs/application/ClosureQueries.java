@@ -72,8 +72,7 @@ public final class ClosureQueries {
     static final int MEMO_LIMIT = 8;
 
     /** What a compose is remembered under: the roots, the verified digest and the configured packs it was read with. */
-    private record Remembered(
-            Optional<List<PackIdentifier>> roots, String fingerprint, List<ConfiguredPack> configured) {}
+    private record Remembered(List<PackIdentifier> roots, String fingerprint, List<ConfiguredPack> configured) {}
 
     /**
      * The ports a view reads a winner's entity and a step's stored prompt through, and the profile merge it composes an
@@ -218,17 +217,16 @@ public final class ClosureQueries {
     }
 
     /**
-     * The closure of the roots, or of every configured pack when the roots are absent (FR-008: absent packs means every
-     * configured pack).
+     * The closure of the roots: an activation names its root packs (ruling B3-4, #704).
      *
-     * @param roots the configured identifiers the closure is rooted at; empty for every configured pack
+     * @param roots the configured identifiers the closure is rooted at
      * @return the closure's view, with the verified fingerprint
      * @throws CharterRefusal with a composition refusal when the closure cannot compose, {@code PACK_UNREADABLE} when an
      *     input of it cannot be read, or {@code STALE_INPUT} when the inputs changed during the read and three retries,
      *     each after the running swap ended, changed again
      * @throws UnknownRootException when a root names no configured pack, naming every such root; nothing is composed
      */
-    public ClosureView snapshot(Optional<List<PackIdentifier>> roots) {
+    public ClosureView snapshot(List<PackIdentifier> roots) {
         Objects.requireNonNull(roots, "roots");
         for (int retry = 0; ; retry++) {
             try {
@@ -249,19 +247,19 @@ public final class ClosureQueries {
      * change is the caller's {@code stale_input}. The view's {@link ClosureView#fingerprint()} is the digest of the
      * closure's own packs, taken in this call; the caller's verified digest is the whole-source one.
      *
-     * @param roots the configured identifiers the closure is rooted at; empty for every configured pack
+     * @param roots the configured identifiers the closure is rooted at
      * @return the closure's view
      * @throws CharterRefusal as {@link #snapshot} refuses, except that a stale input is the caller's to find
      * @throws UnknownRootException when a root names no configured pack
      */
-    public ClosureView snapshotWithin(Optional<List<PackIdentifier>> roots) {
+    public ClosureView snapshotWithin(List<PackIdentifier> roots) {
         Objects.requireNonNull(roots, "roots");
         Loaded loaded = loaded(roots);
         return viewOf(loaded.composed(), loaded.closureFingerprint(), loaded.closureFingerprint());
     }
 
     /** One verified read of the closure. */
-    private ClosureView snapshotOnce(Optional<List<PackIdentifier>> roots) {
+    private ClosureView snapshotOnce(List<PackIdentifier> roots) {
         if (memo.isEmpty()) {
             ConsistentRead.Verified<Loaded> verified = read.read(STALE, () -> loaded(roots));
             return viewOf(
@@ -270,7 +268,7 @@ public final class ClosureQueries {
                     verified.value().closureFingerprint());
         }
         Map<Remembered, Loaded> remembered = memo.get();
-        Optional<List<PackIdentifier>> key = roots.map(List::copyOf);
+        List<PackIdentifier> key = List.copyOf(roots);
         ConsistentRead.Verified<Attempt> verified = read.readAt(STALE, digest -> {
             List<ConfiguredPack> configured = List.copyOf(catalog.configured());
             Loaded known = remembered.get(new Remembered(key, digest, configured));
@@ -303,9 +301,8 @@ public final class ClosureQueries {
     /** What one load reads: the compose, and the digest of the closure's own packs taken inside the same verified read. */
     private record Loaded(OfferingReadService.ComposedClosure composed, String closureFingerprint) {}
 
-    private Loaded loaded(Optional<List<PackIdentifier>> roots) {
-        OfferingReadService.ComposedClosure composed =
-                roots.map(this::composedOfKnownRoots).orElseGet(offering::composedWithFacts);
+    private Loaded loaded(List<PackIdentifier> roots) {
+        OfferingReadService.ComposedClosure composed = composedOfKnownRoots(roots);
         return new Loaded(composed, closureFingerprint(composed.packs()));
     }
 

@@ -30,26 +30,27 @@ import org.junit.jupiter.api.Test;
 
 class ActivationMapperTest {
 
+    private static final List<PackPin> ALPHA = List.of(new PackPin("alpha"));
+
     private final ActivationMapper mapper = new ActivationMapper("/api/v1/");
 
     @Test
     void anEmptyAllowListIsNoneOfTheKindAsAnAbsentOneIs() {
-        ActivationConfig config = new ActivationConfig(2)
+        ActivationConfig config = new ActivationConfig(2, ALPHA)
                 .selected(new SelectedArtifacts().directive(List.of()).missionType(List.of()));
 
         ActivationDocument document = mapper.toDocument(config).document();
 
         assertThat(document.facts()).isEmpty();
-        assertThat(document.packs()).isEmpty();
         assertThat(document.selected()).isEmpty();
         assertThat(document)
-                .isEqualTo(mapper.toDocument(new ActivationConfig(2)).document());
+                .isEqualTo(mapper.toDocument(new ActivationConfig(2, ALPHA)).document());
     }
 
     @Test
     void everyMemberReachesTheDocument() {
-        ActivationConfig config = new ActivationConfig(2)
-                .packs(List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
+        ActivationConfig config = new ActivationConfig(
+                        2, List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
                 .environment(new ActivationEnvironment(List.of(new EnvironmentStatement("language", List.of("java")))))
                 .selected(new SelectedArtifacts()
                         .agentProfile(List.of("p2", "p1"))
@@ -61,7 +62,7 @@ class ActivationMapperTest {
         assertThat(built.violations()).isEmpty();
         ActivationDocument document = built.document();
         assertThat(document.packs())
-                .contains(List.of(
+                .isEqualTo(List.of(
                         PackRef.of(new PackIdentifier("beta")), PackRef.pinned(new PackIdentifier("alpha"), "1.0.0")));
         assertThat(document.selected(ArtifactKind.MISSION_TYPE).orElseThrow()).containsExactly("software-dev");
         assertThat(document.facts()).containsOnlyKeys("language");
@@ -72,8 +73,8 @@ class ActivationMapperTest {
 
     @Test
     void anEmptyDenyListIsAShapeViolation() {
-        ActivationDocument.Built built =
-                mapper.toDocument(new ActivationConfig(2).deactivated(new DeactivatedArtifacts().directive(List.of())));
+        ActivationDocument.Built built = mapper.toDocument(
+                new ActivationConfig(2, ALPHA).deactivated(new DeactivatedArtifacts().directive(List.of())));
 
         assertThat(built.violations()).singleElement().satisfies(violation -> {
             assertThat(violation.pointer()).isEqualTo("/deactivated/directive");
@@ -83,8 +84,8 @@ class ActivationMapperTest {
 
     @Test
     void aConfigRoundTripsThroughTheDocumentInCanonicalForm() {
-        ActivationConfig config = new ActivationConfig(2)
-                .packs(List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
+        ActivationConfig config = new ActivationConfig(
+                        2, List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
                 .selected(new SelectedArtifacts()
                         .directive(List.of("D2", "D1"))
                         .skill(List.of())
@@ -113,7 +114,10 @@ class ActivationMapperTest {
 
     @Test
     void anActivationLinksItselfUnderTheBasePath() {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("beta"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("A-1"), document);
 
         Activation activation = mapper.toActivation(stored);
@@ -150,7 +154,11 @@ class ActivationMapperTest {
     @Test
     void anActivationLinksItsEffectiveListAsATemplateOfTheKindAndStateFilters() {
         StoredActivation stored = StoredActivation.of(
-                new ActivationId("a-1"), ActivationDocument.builder().build().document());
+                new ActivationId("a-1"),
+                ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("beta"))))
+                        .build()
+                        .document());
 
         Link artifacts = mapper.toActivation(stored).getLinks().get("artifacts");
 
@@ -167,7 +175,10 @@ class ActivationMapperTest {
 
     @Test
     void aReplaceAnswersWhatItDroppedAndOnlyWhenItDroppedSomething() {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("beta"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), document);
 
         Activation plain = mapper.toReplaced(new ActivationService.Written(stored, false, List.of(), List.of()));

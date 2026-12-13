@@ -4,6 +4,9 @@ import ai.speckitty.charter.api.OfferingApi;
 import ai.speckitty.charter.api.model.KindTaxonomy;
 import ai.speckitty.charter.api.model.Offering;
 import ai.speckitty.charter.api.model.OfferingPack;
+import ai.speckitty.charter.api.model.OfferingRefusedClosure;
+import ai.speckitty.charter.api.model.RefusalPack;
+import ai.speckitty.charter.api.model.RefusalViolation;
 import ai.speckitty.charter.api.model.ResolvedDependency;
 import ai.speckitty.charter.packs.application.OfferingReadService;
 import ai.speckitty.charter.web.RefusalHandler;
@@ -17,8 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * {@code GET /offering}: the configured packs of {@link OfferingReadService}, in its order, each with the link to its
- * artifacts, and the fingerprint the read verified; and {@code GET /offering/kinds}, the kind taxonomy of
+ * {@code GET /offering}: the configured packs of {@link OfferingReadService} whose closure composes, in its order, each
+ * with the link to its artifacts, the packs whose closure does not, each with its refusal, and the fingerprint the
+ * read verified; and {@code GET /offering/kinds}, the kind taxonomy of
  * {@link KindTaxonomyAnswer}, one controller because the contract tags both {@code Offering}. A refusal the service
  * throws is answered by {@link RefusalHandler}. Every link is built by {@link Hypermedia}: the answer's {@code self}
  * and each pack's {@code artifacts}; a pack has no {@code self}, since reading one pack is not part of this version.
@@ -47,13 +51,17 @@ public class OfferingController implements OfferingApi {
     @Override
     public ResponseEntity<Offering> getOffering() {
         var verified = reads.offering();
-        List<OfferingPack> packs = verified.value().stream().map(this::pack).toList();
+        List<OfferingPack> packs =
+                verified.value().entries().stream().map(this::pack).toList();
+        List<OfferingRefusedClosure> refused = verified.value().refused().stream()
+                .map(OfferingController::refused)
+                .toList();
         Map<Relation, Hypermedia.LinkValue> own = new EnumMap<>(Relation.class);
         own.put(Relation.SELF, links.link("offering"));
         own.put(Relation.KINDS, links.link("offering", "kinds"));
         return ResponseEntity.ok()
                 .headers(CharterHeaders.fingerprint(verified.fingerprint()))
-                .body(new Offering(packs, Hypermedia.wire(own)));
+                .body(new Offering(packs, refused, Hypermedia.wire(own)));
     }
 
     /**
@@ -74,6 +82,22 @@ public class OfferingController implements OfferingApi {
                     .build();
         }
         return ResponseEntity.ok(kinds.body());
+    }
+
+    /** A pack whose own closure does not compose, with the refusal a read of that closure answers (ruling B3-3). */
+    private static OfferingRefusedClosure refused(OfferingReadService.RefusedClosure closure) {
+        return new OfferingRefusedClosure(
+                closure.root().value(),
+                OfferingRefusedClosure.CodeEnum.fromValue(closure.code().token()),
+                closure.detail(),
+                closure.packs().stream()
+                        .map(pack -> new RefusalPack(
+                                pack.descriptorPackId().value(), pack.packId().value(), pack.name()))
+                        .toList(),
+                closure.violations().stream()
+                        .map(violation ->
+                                new RefusalViolation(violation.pointer(), violation.code(), violation.detail()))
+                        .toList());
     }
 
     private OfferingPack pack(OfferingReadService.OfferingEntry entry) {

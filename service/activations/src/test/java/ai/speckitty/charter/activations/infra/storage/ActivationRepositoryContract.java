@@ -129,7 +129,7 @@ abstract class ActivationRepositoryContract {
         storeBytes(
                 repository,
                 ID,
-                "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}"
+                "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"pack-1\"}],\"schemaVersion\":2}"
                         .getBytes(StandardCharsets.UTF_8));
 
         assertThat(repository.list()).containsExactly(StoredActivation.of(OTHER, document(2)));

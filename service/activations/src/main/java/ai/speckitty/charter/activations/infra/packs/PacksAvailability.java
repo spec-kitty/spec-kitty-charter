@@ -72,7 +72,7 @@ public class PacksAvailability implements AvailablePacks {
     /** The verified closure read, as this adapter calls it: {@link ClosureQueries#snapshot}. */
     @FunctionalInterface
     interface Closures {
-        ClosureView snapshot(Optional<List<PackIdentifier>> roots);
+        ClosureView snapshot(List<PackIdentifier> roots);
     }
 
     private final Closures closures;
@@ -102,7 +102,7 @@ public class PacksAvailability implements AvailablePacks {
     }
 
     @Override
-    public PacksSession session(Optional<List<PackIdentifier>> packIds) {
+    public PacksSession session(List<PackIdentifier> packIds) {
         try {
             ClosureView view = closures.snapshot(packIds);
             return new ClosureViewSession(view, snapshotOf(view));

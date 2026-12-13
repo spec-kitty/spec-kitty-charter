@@ -151,24 +151,40 @@ Feature: A registered pack is removed whole, or not at all
     When I GET "/packs/qa/artifacts/directive/D1"
     Then the response status is 200
 
-  Scenario: An activation that lists no packs does not block a removal, and its selection of the pack's artifact reads as stale
-    Given the activation "everything" holds:
+  Scenario: An activation that names neither the pack nor a pack that depends on it does not block the removal
+    Ruling B3-4 (#704): an activation names its root packs, so its closure holds qa only through what it names. This
+    one names rival-a, so qa's removal leaves its closure, its revision and its in-force set as they were.
+    Given the org pack "rival-a" with the file "pack.yaml":
       """
-      {"schemaVersion": 2, "selected": {"directive": ["D1"]}}
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943S
+      pack_version: 1.0.0
+      parent_pack: null
+      name: rival-a
+      pack_level: org
+      """
+    And the org pack "rival-a" with the file "directives/X.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: X
+      title: The first X
+      intent: A directive two sibling packs hold
+      enforcement: required
+      """
+    And the activation "elsewhere" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "rival-a"}], "selected": {"directive": ["X"]}}
       """
     When I DELETE "/packs/qa?dryRun=true" with the header "If-Match": "*"
     Then the response status is 200
     And the field at "/outcome" is "deleted"
     When I DELETE "/packs/qa" with the header "If-Match": "*"
     Then the response status is 204
-    When I GET "/activations/everything"
+    When I GET "/activations/elsewhere"
     Then the response status is 200
-    When I GET "/activations/everything/skipped"
+    And the field at "/revision" is the stored revision
+    When I GET "/activations/elsewhere/skipped"
     Then the response status is 200
-    And the field at "/report/staleIds" holds exactly the ids:
-      """
-      directive:D1
-      """
+    And the field at "/report/staleIds" holds exactly 0 items
 
   Scenario: A removal answers 503 while registration is switched off, and nothing is removed
     Given registration is switched off
@@ -235,16 +251,10 @@ Feature: A registered pack is removed whole, or not at all
     When I GET "/packs/qa"
     Then the response status is 200
 
-  Scenario: A removal that leaves the closure of an activation listing no packs unable to compose is refused 422
-    The activation lists no packs, so it roots at every configured pack, and the org packs rival-a and rival-b hold one
-    directive id: that closure does not compose with qa or without it, and the compose is strict, so the removal is
-    refused as an artifact DELETE is (pack-write-refusals.feature). Once the activation is deleted the removal is
-    accepted.
-    Given the activation "everything" holds:
-      """
-      {"schemaVersion": 2}
-      """
-    And the org pack "rival-a" with the file "pack.yaml":
+  Scenario: Two packs that collide outside every closure holding the pack never refuse its removal
+    Rulings B3-1 and B3-4 (#704): rival-a and rival-b hold one directive id and share no closure, and the stored
+    activation names rival-a alone. No closure that holds qa holds both, so the removal is accepted.
+    Given the org pack "rival-a" with the file "pack.yaml":
       """
       pack_id: 01M4P01D5TWB5FKZGNNQG3943S
       pack_version: 1.0.0
@@ -276,20 +286,17 @@ Feature: A registered pack is removed whole, or not at all
       intent: A directive two sibling packs hold
       enforcement: required
       """
+    And the activation "one-rival" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "rival-a"}]}
+      """
     When I DELETE "/packs/qa?dryRun=true" with the header "If-Match": "*"
     Then the response status is 200
-    And the field at "/outcome" is "refused"
-    And the field at "/problem/status" is 422
-    And the field at "/problem/code" is "pack_sibling_conflict"
+    And the field at "/outcome" is "deleted"
     When I DELETE "/packs/qa" with the header "If-Match": "*"
-    Then the response status is 422
-    And the problem code is "pack_sibling_conflict"
+    Then the response status is 204
     When I GET "/packs/qa"
-    Then the response status is 200
-    When I DELETE "/activations/everything" with the header "If-Match": "*"
-    Then the response status is 204
-    When I DELETE "/packs/qa" with the header "If-Match": "*"
-    Then the response status is 204
+    Then the response status is 404
 
   Scenario: A pack in a fixed, read-only location is not removed, and nothing changes
     Given the org pack "fixed" with the file "pack.yaml":

@@ -18,7 +18,6 @@ import ai.speckitty.charter.packs.infra.storage.YamlSerializationStrategy;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -129,7 +128,7 @@ class RefusedRemovalTrailTest {
                         .directive("SHARED_ONE", "Mine")
                         .directive("EXTRA", "x"));
         rig.install("sib-b", Packs.of(SIBLING_B, "sib-b", "1.0.0", "org").directive("SHARED_ONE", "Yours"));
-        rig.activations.add(Optional.of(List.of("sib-a", "sib-b")));
+        rig.activations.add(List.of("sib-a", "sib-b"));
         PackIdentifier pack = new PackIdentifier("sib-a");
         PackRevision stored = rig.writeStore.currentRevision(pack);
         Recording trail = new Recording();
@@ -172,7 +171,7 @@ class RefusedRemovalTrailTest {
                         .directive("OTHER", "x")
                         .registeredEdge("SHARED_ONE", "OTHER"));
         rig.install("sib-b", Packs.of(SIBLING_B, "sib-b", "1.0.0", "org").directive("SHARED_ONE", "Yours"));
-        rig.activations.add(Optional.of(List.of("sib-a", "sib-b")));
+        rig.activations.add(List.of("sib-a", "sib-b"));
         PackIdentifier pack = new PackIdentifier("sib-a");
         PackRevision stored = rig.writeStore.currentRevision(pack);
         Recording trail = new Recording();
