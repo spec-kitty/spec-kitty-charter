@@ -658,9 +658,11 @@ class DomainRepositoryServiceTest {
                 schema_version: '1.0'
                 generated_at: STATIC
                 nodes:
-                - {urn: 'directive:D1', kind: directive, label: D1, provenance: 'interview#3', tags: [confirmed, review]}
-                - {urn: 'procedure:release', kind: procedure, label: Release, provenance: ' '}
+                - {urn: 'directive:D1', kind: directive, label: D1, provenance: 'interview#3', tags: [confirmed, ' ', review]}
+                - {urn: 'procedure:release', kind: procedure, label: Release, provenance: ' ', tags: [' ']}
                 - {urn: 'directive:GHOST', kind: directive, label: Declared without a file}
+                - {urn: 'directive:LATE', kind: directive, label: The first declaration declares neither}
+                - {urn: 'directive:TAGGED', kind: directive, label: Tags only, tags: [confirmed]}
                 edges: []
                 """);
         Files.writeString(pack.resolve("b-nodes.graph.yaml"), """
@@ -668,17 +670,55 @@ class DomainRepositoryServiceTest {
                 generated_at: STATIC
                 nodes:
                 - {urn: 'directive:D1', kind: directive, label: D1 again, provenance: 'never served'}
+                - {urn: 'directive:LATE', kind: directive, label: Late, provenance: 'never served either'}
                 edges: []
                 """);
+        DomainRepositoryService store = overOne("pack-descriptor-only", pack);
 
-        Map<Urn, NodeAttribution> nodes =
-                overOne("pack-descriptor-only", pack).nodes(new PackIdentifier("pack-descriptor-only"));
+        Map<Urn, NodeAttribution> nodes = store.nodes(new PackIdentifier("pack-descriptor-only"));
 
         assertThat(nodes)
-                .as("a blank provenance counts as none, and a node that declares neither is not listed")
-                .containsOnlyKeys(new Urn(NodeKind.DIRECTIVE, "D1"));
+                .as("a blank provenance and a blank tag count as none; a node that declares neither is not listed,"
+                        + " and as the first declaration of its URN it hides a later shard's")
+                .containsOnlyKeys(new Urn(NodeKind.DIRECTIVE, "D1"), new Urn(NodeKind.DIRECTIVE, "TAGGED"));
         assertThat(nodes.get(new Urn(NodeKind.DIRECTIVE, "D1")))
                 .isEqualTo(new NodeAttribution(Optional.of("interview#3"), List.of("confirmed", "review")));
+        assertThat(nodes.get(new Urn(NodeKind.DIRECTIVE, "TAGGED")))
+                .isEqualTo(new NodeAttribution(Optional.empty(), List.of("confirmed")));
+        assertThat(store.nodesWhenAllRead(new PackIdentifier("pack-descriptor-only")))
+                .as("every shard reads, so both reads answer the same")
+                .isEqualTo(nodes);
+    }
+
+    @Test
+    void aShardThatCannotBeReadRefusesTheWholeReadAndLeavesTheLenientOneWithoutNodes(@TempDir Path host)
+            throws IOException {
+        Path pack = PackFixtures.copyOf("pack-descriptor-only", host);
+        Files.writeString(pack.resolve("a-broken.graph.yaml"), """
+                schema_version: '1.0'
+                generated_at: STATIC
+                nodes:
+                - {urn: 'directive:D1', kind: directive, label: D1, provenance: 'an unreadable shard, never served'}
+                edges:
+                - {source: 'directive:D1', target: 'procedure:release', relation: no-such-relation}
+                """);
+        Files.writeString(pack.resolve("b-nodes.graph.yaml"), """
+                schema_version: '1.0'
+                generated_at: STATIC
+                nodes:
+                - {urn: 'directive:D1', kind: directive, label: D1, provenance: 'interview#3'}
+                edges: []
+                """);
+        DomainRepositoryService store = overOne("pack-descriptor-only", pack);
+        PackIdentifier id = new PackIdentifier("pack-descriptor-only");
+
+        assertThatThrownBy(() -> store.nodes(id))
+                .isInstanceOfSatisfying(
+                        CharterRefusal.class,
+                        refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_UNREADABLE));
+        assertThat(store.nodesWhenAllRead(id))
+                .as("the unreadable shard holds D1's first declaration, so the later shard's is not served: no node is")
+                .isEmpty();
     }
 
     // ---- the typed edges -----------------------------------------------------------------------------

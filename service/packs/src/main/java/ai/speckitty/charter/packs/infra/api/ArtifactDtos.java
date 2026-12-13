@@ -21,12 +21,14 @@ import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.packs.application.ArtifactReadService;
 import ai.speckitty.charter.packs.application.GuideFormat;
 import ai.speckitty.charter.packs.domain.NodeAttribution;
+import ai.speckitty.charter.web.ArtifactNodes;
 import java.net.URI;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -101,22 +103,13 @@ final class ArtifactDtos {
     }
 
     /**
-     * The provenance and tags a node declares, as the reads serve them (ADR-0045 decision 3): absent when it declares
-     * neither, and {@code tags} absent when empty, so the member is never sent empty.
+     * The provenance and tags a node declares, as the reads serve them ({@link ArtifactNodes#wire}).
      *
      * @param node what the node declares
      * @return the wire member; {@code null} when there is nothing to serve, which leaves it out of the JSON
      */
-    static @org.jspecify.annotations.Nullable ArtifactNode node(NodeAttribution node) {
-        if (node.isEmpty()) {
-            return null;
-        }
-        ArtifactNode wire = new ArtifactNode();
-        node.provenance().ifPresent(wire::setProvenance);
-        if (!node.tags().isEmpty()) {
-            wire.setTags(node.tags());
-        }
-        return wire;
+    static @Nullable ArtifactNode node(NodeAttribution node) {
+        return ArtifactNodes.wire(node.provenance(), node.tags());
     }
 
     /**

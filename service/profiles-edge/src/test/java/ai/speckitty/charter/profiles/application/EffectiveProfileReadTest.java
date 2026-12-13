@@ -11,6 +11,8 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RelationType;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -92,6 +94,8 @@ class EffectiveProfileReadTest {
                 entries,
                 kinds,
                 List.of(),
+                List.of(),
+                Optional.empty(),
                 List.of());
 
         entries.clear();
@@ -102,38 +106,27 @@ class EffectiveProfileReadTest {
     }
 
     @Test
-    void everyFieldIsRequired() {
+    void everyFieldIsRequired() throws ReflectiveOperationException {
         EffectiveProfileRead ok = effectiveRead();
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        null, "a", "r", "g", "s", ok.winner(), List.of(), List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), null, "r", "g", "s", ok.winner(), List.of(), List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", null, "g", "s", ok.winner(), List.of(), List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", null, "s", ok.winner(), List.of(), List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", "g", null, ok.winner(), List.of(), List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", "g", "s", null, List.of(), List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", "g", "s", ok.winner(), null, List.of(), List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", "g", "s", ok.winner(), List.of(), null, List.of(), List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", "g", "s", ok.winner(), List.of(), List.of(), null, List.of()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead(
-                        ok.profile(), "a", "r", "g", "s", ok.winner(), List.of(), List.of(), List.of(), null))
-                .isInstanceOf(NullPointerException.class);
+        RecordComponent[] components = EffectiveProfileRead.class.getRecordComponents();
+        Class<?>[] types = new Class<?>[components.length];
+        Object[] fields = new Object[components.length];
+        for (int i = 0; i < components.length; i++) {
+            types[i] = components[i].getType();
+            fields[i] = components[i].getAccessor().invoke(ok);
+        }
+        Constructor<EffectiveProfileRead> canonical = EffectiveProfileRead.class.getDeclaredConstructor(types);
+        assertThat(canonical.newInstance(fields))
+                .as("the control: every field given")
+                .isEqualTo(ok);
+
+        for (int i = 0; i < components.length; i++) {
+            Object[] without = fields.clone();
+            without[i] = null;
+            assertThatThrownBy(() -> canonical.newInstance(without))
+                    .as("without %s", components[i].getName())
+                    .hasCauseInstanceOf(NullPointerException.class);
+        }
     }
 
     @Test

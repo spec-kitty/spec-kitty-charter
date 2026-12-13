@@ -1,4 +1,6 @@
-summary: The edges of alpha's graph documents from directive USE, to a directive of beta and to a procedure alpha holds.
+summary: >-
+  The edges of alpha's graph documents from directive USE, to a directive of beta and to a procedure alpha holds. The
+  first carries the node beta, its holding pack, declares for it; alpha's shards declare nothing for the second.
 value:
   items:
     - reference: beta-pack::directive:SHARE
@@ -8,6 +10,8 @@ value:
         descriptorPackId: 01M4P01D5TWB5FKZGNNQG3943S
         name: beta-pack
       urn: directive:SHARE
+      node:
+        provenance: interview/2026-12-12#statement-3
       _links:
         artifact:
           href: /api/v1/packs/beta/artifacts/directive/SHARE

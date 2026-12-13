@@ -122,6 +122,22 @@ class ActivationsEffectiveProfilesTest {
                 Set.of());
     }
 
+    /** The answer with the winner's mark and the entries' marks set, everything else unchanged. */
+    private static EffectiveArtifactAnswer marked(
+            EffectiveArtifactAnswer plain, Applicability winnerMark, Map<ArtifactRef, Applicability> entryMarks) {
+        return new EffectiveArtifactAnswer(
+                plain.stored(),
+                plain.sourceFingerprint(),
+                plain.governanceFingerprint(),
+                plain.winner(),
+                plain.artifact(),
+                plain.governance(),
+                plain.node(),
+                Optional.of(winnerMark),
+                entryMarks,
+                Set.of());
+    }
+
     private static EffectiveArtifactAnswer.Governance governance() {
         return new EffectiveArtifactAnswer.Governance(
                 List.of(
@@ -343,18 +359,12 @@ class ActivationsEffectiveProfilesTest {
                         new TreeSet<>(List.of("analysis")),
                         StatedEnvironment.Origin.REQUEST)),
                 List.of());
+        Applicability undetermined = new Applicability(
+                Applicability.Outcome.UNDETERMINED,
+                List.of(),
+                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
         EffectiveArtifactAnswer plain = answer(active(P), leanProfile("main", "P"), Optional.of(governance));
-        EffectiveArtifactAnswer marked = new EffectiveArtifactAnswer(
-                plain.stored(),
-                plain.sourceFingerprint(),
-                plain.governanceFingerprint(),
-                plain.winner(),
-                plain.artifact(),
-                plain.governance(),
-                plain.node(),
-                Optional.of(languageUnstated()),
-                Map.of(D1, inapplicable),
-                Set.of());
+        EffectiveArtifactAnswer marked = marked(plain, undetermined, Map.of(D1, inapplicable));
         ArgumentCaptor<EnvironmentLens> lens = ArgumentCaptor.forClass(EnvironmentLens.class);
         when(service.artifact(eq(ID), eq(ArtifactKind.AGENT_PROFILE), eq("P"), eq(1), lens.capture(), any()))
                 .thenReturn(new Read.Found<>(marked, "t"));
@@ -390,14 +400,6 @@ class ActivationsEffectiveProfilesTest {
                         .filter(facts -> !facts.urn().id().equals("D1")))
                 .as("an entry without a mark carries none, an entry out of force included")
                 .allSatisfy(facts -> assertThat(facts.applicability()).isEmpty());
-    }
-
-    // The winner's mark: undetermined, as the language is not stated.
-    private static Applicability languageUnstated() {
-        return new Applicability(
-                Applicability.Outcome.UNDETERMINED,
-                List.of(),
-                List.of(new Applicability.Open("built-in::language", Applicability.Reason.UNSTATED, List.of("java"))));
     }
 
     @Test

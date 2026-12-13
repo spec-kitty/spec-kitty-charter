@@ -309,7 +309,6 @@ public record ClosureView(
      * is built from name the artifacts and never carry them. The view that {@link ClosureQueries} builds checks every
      * read against the closure digest it was verified at and refuses {@code stale_input} when the packs moved.
      */
-    @FunctionalInterface
     public interface WinnerSource {
 
         /**
@@ -323,19 +322,28 @@ public record ClosureView(
         Optional<CharterArtifact> read(PackIdentifier pack, ArtifactKind kind, String id);
 
         /**
-         * Reads several artifacts, each from the pack that holds it, in one batch: a source over the pack store loads
-         * each holding pack once and checks the closure digest once, after the batch, so a read that asks for many
-         * entities (an effective read's {@code include}, J5) pays one load per pack, not one per artifact.
+         * Reads several artifacts, each from the pack that holds it and, when the nodes are asked, with the node that
+         * pack declares for it, in one batch: a source over the pack store loads each holding pack once, reads its
+         * graph documents once when the nodes are asked and not at all when they are not, and checks the closure digest
+         * once, after the batch, so a read that asks for many entities (an effective read's {@code include}, J5) pays
+         * one load per pack, not one per artifact, and every entity and node of the batch come from the state the check
+         * verifies.
          *
          * @param holders each artifact and the configured pack that holds the version in force
-         * @return the entity of each artifact its pack holds readably; an artifact it does not is left out
+         * @param withNodes whether the nodes are read; when not, each entity carries {@link NodeAttribution#NONE} and no
+         *     graph document is read for it, nor refuses the read
+         * @return the entity and node of each artifact its pack holds readably; an artifact it does not is left out
          */
-        default Map<Urn, CharterArtifact> readAll(Map<Urn, PackIdentifier> holders) {
-            Map<Urn, CharterArtifact> found = new LinkedHashMap<>();
-            holders.forEach((urn, pack) -> urn.kind()
-                    .artifactKind()
-                    .flatMap(kind -> read(pack, kind, urn.id()))
-                    .ifPresent(artifact -> found.put(urn, artifact)));
+        default Map<Urn, WinningEntity> readAll(Map<Urn, PackIdentifier> holders, boolean withNodes) {
+            Map<Urn, WinningEntity> found = new LinkedHashMap<>();
+            holders.forEach((urn, pack) -> {
+                // The node first, as effectiveArtifact reads it: the entity's read checks the closure after it.
+                NodeAttribution node = withNodes ? node(pack, urn) : NodeAttribution.NONE;
+                urn.kind()
+                        .artifactKind()
+                        .flatMap(kind -> read(pack, kind, urn.id()))
+                        .ifPresent(artifact -> found.put(urn, new WinningEntity(artifact, node)));
+            });
             return found;
         }
 
@@ -370,11 +378,9 @@ public record ClosureView(
          *
          * @param pack the configured pack that holds the version in force
          * @param urn the node's bare URN
-         * @return the node's provenance and tags; {@link NodeAttribution#NONE} for a source that reads no graph document
+         * @return the node's provenance and tags; {@link NodeAttribution#NONE} when the pack's shards declare neither
          */
-        default NodeAttribution node(PackIdentifier pack, Urn urn) {
-            return NodeAttribution.NONE;
-        }
+        NodeAttribution node(PackIdentifier pack, Urn urn);
 
         /**
          * A source for a view built without the closure's packs: it has nothing to read from, so a read is a wiring fault
@@ -383,10 +389,41 @@ public record ClosureView(
          * @return the source that refuses every read
          */
         static WinnerSource none() {
-            return (pack, kind, id) -> {
-                throw new IllegalStateException(
-                        "this view was built without a pack store and cannot read the winner of " + kind + " " + id);
+            return new WinnerSource() {
+                @Override
+                public Optional<CharterArtifact> read(PackIdentifier pack, ArtifactKind kind, String id) {
+                    throw new IllegalStateException("this view was built without a pack store and cannot read the"
+                            + " winner of " + kind + " " + id);
+                }
+
+                @Override
+                public NodeAttribution node(PackIdentifier pack, Urn urn) {
+                    throw new IllegalStateException("this view was built without a pack store and cannot read the"
+                            + " node of " + urn + " in pack " + pack.value());
+                }
             };
+        }
+    }
+
+    /**
+     * The entity of a winning artifact and the node its holding pack declares for it, read together
+     * ({@link WinnerSource#readAll}).
+     *
+     * @param artifact the entity of the version in force, as its pack stores it
+     * @param node the provenance and tags that pack's graph documents declare for its node;
+     *     {@link NodeAttribution#NONE} also when the read did not ask for the nodes
+     */
+    public record WinningEntity(CharterArtifact artifact, NodeAttribution node) {
+
+        /**
+         * Requires both.
+         *
+         * @param artifact the entity
+         * @param node its node
+         */
+        public WinningEntity {
+            Objects.requireNonNull(artifact, "artifact");
+            Objects.requireNonNull(node, "node");
         }
     }
 
@@ -946,22 +983,26 @@ public record ClosureView(
 
     /**
      * The winning entities of several artifacts under an activation, in one batch ({@link WinnerSource#readAll}): each
-     * read from the pack that holds the version in force, against the closure digest this view was verified at. What
-     * {@link #effectiveArtifact} answers as its {@code artifact} for each, without a governance, for a read that needs
-     * many entities at once (an effective read's {@code include}, J5).
+     * read from the pack that holds the version in force, with the node that pack declares for it when the nodes are
+     * asked, against the closure digest this view was verified at. What {@link #effectiveArtifact} answers as its
+     * {@code artifact} and, when asked, its {@code node} for each, without a governance, for a read that needs many
+     * entities at once (an effective read's {@code include}, J5).
      *
      * @param urns the artifacts
-     * @return the entity of each artifact the closure holds, by URN; an artifact no pack of the closure holds is left out
+     * @param withNodes whether each holding pack's graph documents are read for the nodes (an inline body serves the
+     *     node); when not, no graph document is read and each entity carries {@link NodeAttribution#NONE}
+     * @return the entity and node of each artifact the closure holds, by URN; an artifact no pack of the closure holds
+     *     is left out
      * @throws CharterRefusal as {@link #effectiveArtifact} does
      */
-    public Map<Urn, CharterArtifact> winningEntities(Collection<Urn> urns) {
+    public Map<Urn, WinningEntity> winningEntities(Collection<Urn> urns, boolean withNodes) {
         Objects.requireNonNull(urns, "urns");
         MergedView view = merged();
         Map<Urn, PackIdentifier> holders = new LinkedHashMap<>();
         for (Urn urn : urns) {
             view.closure().winnerOf(urn).ifPresent(winner -> holders.put(urn, winner.packId()));
         }
-        Map<Urn, CharterArtifact> found = mergeInputs.winners().readAll(holders);
+        Map<Urn, WinningEntity> found = mergeInputs.winners().readAll(holders, withNodes);
         holders.forEach((urn, pack) -> {
             if (!found.containsKey(urn)) {
                 throw new CharterRefusal(

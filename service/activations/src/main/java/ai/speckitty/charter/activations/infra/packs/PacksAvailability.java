@@ -151,8 +151,8 @@ public class PacksAvailability implements AvailablePacks {
         }
 
         @Override
-        public java.util.Map<ArtifactRef, ai.speckitty.charter.kernel.domain.CharterArtifact> winningEntities(
-                List<ArtifactRef> artifacts) {
+        public java.util.Map<ArtifactRef, ai.speckitty.charter.activations.domain.WinningEntity> winningEntities(
+                List<ArtifactRef> artifacts, boolean withNodes) {
             return java.util.Map.of();
         }
 

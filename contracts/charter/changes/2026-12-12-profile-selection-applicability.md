@@ -43,7 +43,8 @@
   - **Agent profile:** `AgentProfileSpecializationContext` loses `languages` and `frameworks`; a profile states the
     languages and frameworks it pertains to as `applicability` on the `language` and `framework` facets.
   - **Tags:** the selection tags digest the resolved `env` in place of the asked language and framework, under the
-    effective-read domain v5, which this change shares with the applicable environments and the human-pin change.
+    effective-read domain v5, which this change shares with the changes listed in
+    `2026-12-12-applicable-environments.md`.
   - **Core's seam:** core regenerates its client; sends `env=language:<lang>` in place of `language=` and drops
     `framework=`; reads `environment` and `considered` in place of `context`; treats an undetermined pick by its
     `applicability`; and treats empty `candidates` as no suitable allocation under the pin named in `pin`.

@@ -424,35 +424,49 @@ public final class DomainRepositoryService
 
     /**
      * The provenance and tags the pack's root graph shards declare, by URN, in {@link FilesystemPackStore#readGraphs}
-     * order, the first declaration of a URN kept, as the composition facts keep the first (ADR-0045 decision 3). A
-     * fragment node declares neither; a blank provenance counts as none.
+     * order (ADR-0045 decision 3). The first declaration of a URN is the only one that counts, also when it declares
+     * neither field, as {@code DoctrineGraph} keeps the first node of a URN (ADR-0045 decision 7). A fragment node
+     * declares neither; a blank provenance and a blank tag count as none; a node of a kind no graph document may
+     * declare is no node, as {@code GraphBinding} binds none. When a graph document cannot be read, the read is
+     * refused or, over {@link PackNodeRepository.Unreadable#DECLARES_NOTHING}, answers no node at all, so the
+     * pack-scoped item read still answers and never serves a later shard's declaration in place of the first.
      *
      * @param pack the pack
-     * @return the nodes that declare a provenance or tags
-     * @throws CharterRefusal {@code PACK_UNREADABLE} when a graph document cannot be read
+     * @param unreadable whether a graph document that cannot be read refuses the read or leaves it without nodes
+     * @return the nodes that declare a provenance or tags; none when a graph document cannot be read and the read is
+     *     not refused
+     * @throws CharterRefusal {@code PACK_UNREADABLE} when a graph document cannot be read and that refuses the read
      */
     @Override
-    public Map<Urn, NodeAttribution> nodes(PackIdentifier pack) {
-        return reading(pack, resolved -> nodes(pack, resolved));
+    public Map<Urn, NodeAttribution> declared(PackIdentifier pack, PackNodeRepository.Unreadable unreadable) {
+        return reading(pack, resolved -> {
+            FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
+            if (graphs.violations().isEmpty()) {
+                return declaredNodes(graphs);
+            }
+            if (unreadable == PackNodeRepository.Unreadable.REFUSES) {
+                throw graphs.unreadable(pack);
+            }
+            return Map.of();
+        });
     }
 
-    private static Map<Urn, NodeAttribution> nodes(PackIdentifier pack, Resolved resolved) {
-        FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
-        if (!graphs.violations().isEmpty()) {
-            throw graphs.unreadable(pack);
-        }
-        Set<String> seen = new HashSet<>();
+    private static Map<Urn, NodeAttribution> declaredNodes(FilesystemPackStore.GraphRead graphs) {
+        Set<Urn> seen = new HashSet<>();
         Map<Urn, NodeAttribution> declared = new LinkedHashMap<>();
         for (GraphDocument document : graphs.documents()) {
             if (document instanceof GraphDocument.Shard shard) {
                 for (GraphDocument.ShardNode node : shard.nodes()) {
-                    if (!seen.add(node.urn())) {
+                    Optional<Urn> urn =
+                            Urn.parse(node.urn()).filter(parsed -> parsed.kind().declarableInGraphs());
+                    if (urn.isEmpty() || !seen.add(urn.get())) {
                         continue;
                     }
-                    NodeAttribution attribution =
-                            new NodeAttribution(node.provenance().filter(text -> !text.isBlank()), node.tags());
+                    NodeAttribution attribution = new NodeAttribution(
+                            node.provenance().filter(text -> !text.isBlank()),
+                            node.tags().stream().filter(tag -> !tag.isBlank()).toList());
                     if (!attribution.isEmpty()) {
-                        Urn.parse(node.urn()).ifPresent(urn -> declared.put(urn, attribution));
+                        declared.put(urn.get(), attribution);
                     }
                 }
             }

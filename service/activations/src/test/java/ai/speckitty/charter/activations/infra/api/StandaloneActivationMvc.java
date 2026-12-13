@@ -41,7 +41,7 @@ public final class StandaloneActivationMvc {
      * No body: the packs slice's inbound adapter, which maps the bodies {@code include=body} serves, is not part of this
      * standalone slice; the deployable's scenarios serve them ({@code effective-include.feature}).
      */
-    private static final ArtifactBodies NO_BODIES = (packId, entity) -> Optional.empty();
+    private static final ArtifactBodies NO_BODIES = (packId, entity, node) -> Optional.empty();
 
     private StandaloneActivationMvc() {}
 

@@ -107,14 +107,24 @@ public final class ClosureQueries {
      * @param read the verifier that digests the inputs before and after the read
      * @param packs the port a view reads the entity of a winning artifact through ({@link ClosureView#effectiveArtifact})
      * @param companions the port a view reads the stored prompt of a step through
+     * @param nodes the port a view reads the provenance and tags of a winner's node through
      */
     public ClosureQueries(
             OfferingReadService offering,
             PackCatalogRepository catalog,
             ConsistentRead read,
             PackRepository packs,
-            PackCompanionFiles companions) {
-        this(offering, catalog, read, packs, companions, Optional.empty(), pack -> Map.of(), false);
+            PackCompanionFiles companions,
+            PackNodeRepository nodes) {
+        this(
+                offering,
+                catalog,
+                read,
+                packs,
+                companions,
+                Optional.empty(),
+                Objects.requireNonNull(nodes, "nodes"),
+                false);
     }
 
     /**
@@ -408,15 +418,26 @@ public final class ClosureQueries {
             }
 
             @Override
-            public Map<Urn, CharterArtifact> readAll(Map<Urn, PackIdentifier> holders) {
+            public Map<Urn, ClosureView.WinningEntity> readAll(Map<Urn, PackIdentifier> holders, boolean withNodes) {
                 Map<PackIdentifier, Pack> loaded = new HashMap<>();
-                Map<Urn, CharterArtifact> found = new LinkedHashMap<>();
+                // The graph documents of each holding pack, read only when the nodes are asked, once per batch and
+                // before the check below, so every node is of the state the check verifies. The load keeps no graph
+                // document (a Pack holds no doctrine graph), so this is a second read of them.
+                Map<PackIdentifier, Map<Urn, NodeAttribution>> declared = new HashMap<>();
+                Map<Urn, ClosureView.WinningEntity> found = new LinkedHashMap<>();
                 holders.forEach((urn, pack) -> urn.kind()
                         .artifactKind()
                         .flatMap(kind -> loaded.computeIfAbsent(pack, repository::load).artifacts(kind).stream()
                                 .filter(artifact -> artifact.localId().equals(urn.id()))
                                 .findFirst())
-                        .ifPresent(artifact -> found.put(urn, artifact)));
+                        .ifPresent(artifact -> found.put(
+                                urn,
+                                new ClosureView.WinningEntity(
+                                        artifact,
+                                        withNodes
+                                                ? declared.computeIfAbsent(pack, nodes::nodes)
+                                                        .getOrDefault(urn, NodeAttribution.NONE)
+                                                : NodeAttribution.NONE))));
                 checkUnchanged(closure, closureFingerprint);
                 return found;
             }

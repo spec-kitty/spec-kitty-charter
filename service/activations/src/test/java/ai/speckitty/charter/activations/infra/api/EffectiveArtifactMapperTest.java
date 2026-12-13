@@ -38,8 +38,8 @@ class EffectiveArtifactMapperTest {
 
     private static final ActivationId ID = new ActivationId("a-1");
     /** The packs slice's body of a tactic, stood in by an envelope that names the pack the link names. */
-    private static final ArtifactBodies BODIES = (packId, entity) -> entity.kind() == ArtifactKind.TACTIC
-            ? Optional.of(new Artifact(entity.kind().token(), entity.localId(), packId, Map.of()))
+    private static final ArtifactBodies BODIES = (packId, entity, node) -> entity.kind() == ArtifactKind.TACTIC
+            ? Optional.of(new Artifact(entity.kind().token(), entity.localId(), packId, Map.of()).node(node))
             : Optional.empty();
 
     private final EffectiveArtifactMapper mapper = new EffectiveArtifactMapper("/api/v1/", BODIES);
@@ -57,6 +57,10 @@ class EffectiveArtifactMapperTest {
     }
 
     private EffectiveArtifactAnswer answer(EffectiveArtifact winner, Set<Include> includes) {
+        return answer(winner, includes, ArtifactNodeFacts.NONE);
+    }
+
+    private EffectiveArtifactAnswer answer(EffectiveArtifact winner, Set<Include> includes, ArtifactNodeFacts node) {
         CharterArtifact entity = new CharterArtifact() {
             @Override
             public ArtifactKind kind() {
@@ -95,7 +99,7 @@ class EffectiveArtifactMapperTest {
                 winner,
                 entity,
                 Optional.empty(),
-                ArtifactNodeFacts.NONE,
+                node,
                 Optional.empty(),
                 Map.of(),
                 includes);
@@ -182,6 +186,39 @@ class EffectiveArtifactMapperTest {
                 .as("the winner's pack, not the first pack of the activation")
                 .isEqualTo("/api/v1/packs/my%20pack/artifacts/agent_profile/java%20jenny");
         assertThat(wire.getLinks().get("up").getHref()).isEqualTo("/api/v1/activations/a-1");
+    }
+
+    @Test
+    void theWinnersNodeIsServedOnTheReadAndOnItsInlineBodyAndLeftOutWhenItDeclaresNothing() {
+        EffectiveArtifact winner = winner(ArtifactKind.TACTIC, "t", "proj", List.of(), Optional.empty());
+        EnvironmentLens lens = new EnvironmentLens(Map.of(), Set.of(Include.BODY));
+        ArtifactNodeFacts declared = new ArtifactNodeFacts(Optional.of("interview#3"), List.of("confirmed"));
+        ai.speckitty.charter.api.model.ArtifactNode expected = new ai.speckitty.charter.api.model.ArtifactNode()
+                .provenance("interview#3")
+                .tags(List.of("confirmed"));
+
+        EffectiveArtifactRead served =
+                mapper.toRead(answer(winner, lens.includes(), declared), OptionalInt.empty(), lens);
+        EffectiveArtifactRead plain = mapper.toRead(answer(winner, lens.includes()), OptionalInt.empty(), lens);
+        EffectiveArtifactRead tagsOnly = mapper.toRead(
+                answer(winner, Set.of(), new ArtifactNodeFacts(Optional.empty(), List.of("confirmed"))),
+                OptionalInt.empty());
+        EffectiveArtifactRead provenanceOnly = mapper.toRead(
+                answer(winner, Set.of(), new ArtifactNodeFacts(Optional.of("interview#3"), List.of())),
+                OptionalInt.empty());
+
+        assertThat(served.getNode()).isEqualTo(expected);
+        assertThat(served.getBody().getNode())
+                .as("the inline body carries the node the read answers, not one read again")
+                .isEqualTo(expected);
+        assertThat(plain.getNode()).isNull();
+        assertThat(plain.getBody().getNode()).isNull();
+        assertThat(tagsOnly.getNode().getProvenance()).isNull();
+        assertThat(tagsOnly.getNode().getTags()).containsExactly("confirmed");
+        assertThat(provenanceOnly.getNode().getProvenance()).isEqualTo("interview#3");
+        assertThat(provenanceOnly.getNode().getTags())
+                .as("an empty tags is never sent")
+                .isNull();
     }
 
     @Test

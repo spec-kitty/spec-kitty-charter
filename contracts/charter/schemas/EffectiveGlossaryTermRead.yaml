@@ -4,7 +4,8 @@ description: >-
   the term's context (the winner of the layer merge, the pack and level that hold it, and its state, reason, policy and
   required, as EffectiveArtifactRead carries them for that context) and, in term, the term as the winning copy of the
   context declares it. A term has no state of its own: it is in force exactly when its context's winning copy is in
-  force and holds it, so every fact here is the context's, and kind and artifactId name the context.
+  force and holds it, so every fact here is the context's, and kind and artifactId name the context. A term is no graph
+  node either: node is what the winning pack's graph shard declares for the context's node.
 
   _links holds self (this request), artifact (the pack-scoped read of the term in the pack that holds the version in
   force of its context) and up (the context under the activation). The schema is closed; it carries the members of

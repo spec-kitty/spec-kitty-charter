@@ -88,6 +88,8 @@ class EffectiveProfileDtosTest {
                         List.of(),
                         List.of(),
                         List.of(),
+                        List.of(),
+                        Optional.empty(),
                         List.of()),
                 OptionalInt.empty(),
                 List.of());
@@ -126,6 +128,8 @@ class EffectiveProfileDtosTest {
                         List.of(
                                 new EffectiveProfileRead.Lineage("parent", "main", 1),
                                 new EffectiveProfileRead.Lineage("root", "built-in", 2)),
+                        List.of(),
+                        Optional.empty(),
                         List.of()),
                 OptionalInt.empty(),
                 List.of());
@@ -149,7 +153,9 @@ class EffectiveProfileDtosTest {
                         List.of(),
                         List.of(),
                         List.of(),
-                        List.of("P", "Q")),
+                        List.of("P", "Q"),
+                        Optional.empty(),
+                        List.of()),
                 OptionalInt.empty(),
                 List.of());
 
@@ -197,6 +203,8 @@ class EffectiveProfileDtosTest {
                                 List.of(),
                                 List.of(),
                                 List.of(),
+                                List.of(),
+                                Optional.empty(),
                                 List.of()),
                         OptionalInt.empty(),
                         List.of());
@@ -432,6 +440,8 @@ class EffectiveProfileDtosTest {
                         List.of(),
                         List.of(),
                         List.of(),
+                        List.of(),
+                        Optional.empty(),
                         List.of()),
                 OptionalInt.empty(),
                 List.of());
@@ -545,6 +555,8 @@ class EffectiveProfileDtosTest {
                 read.governance(),
                 read.linkableKinds(),
                 read.lineage(),
-                read.enhances());
+                read.enhances(),
+                read.provenance(),
+                read.tags());
     }
 }
