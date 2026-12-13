@@ -121,10 +121,7 @@ class ClosureViewTest {
                         dependsOn.stream()
                                 .map(other -> new PackDependency(FixtureUlids.of(other), ">=0"))
                                 .toList()));
-        facts.put(
-                name,
-                CompositionFacts.of(
-                        List.of(), held, List.of(), List.of(), policy, List.of(), List.of(edges), Map.of()));
+        facts.put(name, CompositionFacts.of(List.of(), held, List.of(), List.of(), policy, List.of(), List.of(edges)));
     }
 
     private void pack(String name, List<String> held, Relationship... edges) {
@@ -633,7 +630,6 @@ class ClosureViewTest {
                         held.policy(),
                         held.presets(),
                         held.edges(),
-                        held.languages(),
                         prompts));
     }
 

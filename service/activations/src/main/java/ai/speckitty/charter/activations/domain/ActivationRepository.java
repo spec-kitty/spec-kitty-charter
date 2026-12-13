@@ -53,7 +53,19 @@ public interface ActivationRepository {
     Optional<StoredActivation> find(ActivationId id);
 
     /**
-     * Stores a document only when the id is free ({@code If-None-Match: *}).
+     * What is stored under an id, for a write that may replace a document that does not read (#738): unlike
+     * {@link #find}, a stored document whose bytes do not decode (corrupt, not canonical, or carrying a retired member)
+     * is answered as {@link Held.Unreadable} instead of thrown. A fault of the store itself (the file cannot be read,
+     * it is filed under another id) is still thrown.
+     *
+     * @param id the activation's id
+     * @return what is held under the id
+     */
+    Held held(ActivationId id);
+
+    /**
+     * Stores a document only when the id is free ({@code If-None-Match: *}). A document that does not read holds the
+     * id, so the create is empty.
      *
      * @param id the activation's id
      * @param document the document
@@ -63,7 +75,8 @@ public interface ActivationRepository {
 
     /**
      * Replaces a document. With {@code expected} present the write happens only when the stored revision equals it;
-     * with it empty the last writer wins, and a missing id is created.
+     * with it empty the last writer wins, and a missing id is created. A stored document that does not read has no
+     * revision: a write without one replaces it (#738), and a write that expects one fails with its read fault.
      *
      * @param id the activation's id
      * @param expected the revision the caller read ({@code If-Match}), or empty for an unconditional write
@@ -74,7 +87,20 @@ public interface ActivationRepository {
     CasResult replace(ActivationId id, Optional<Revision> expected, ActivationDocument document);
 
     /**
-     * Deletes a document. With {@code expected} present the delete happens only when the stored revision equals it.
+     * Replaces a stored document that does not read, and nothing else ({@code If-Match: *} over it, #738): the
+     * comparison and the write are one step, as for {@link #replace}.
+     *
+     * @param id the activation's id
+     * @param document the new document
+     * @return {@link CasResult.Written} when the stored document still does not read; {@link CasResult.Stale} with the
+     *     revision of a document that reads by now, or {@link CasResult.Missing} when nothing is stored, neither written
+     */
+    CasResult replaceUnreadable(ActivationId id, ActivationDocument document);
+
+    /**
+     * Deletes a document. With {@code expected} present the delete happens only when the stored revision equals it. A
+     * stored document that does not read is deleted without one (#738); a delete that expects one fails with its read
+     * fault.
      *
      * @param id the activation's id
      * @param expected the revision the caller read ({@code If-Match}), or empty for an unconditional delete
@@ -82,6 +108,47 @@ public interface ActivationRepository {
      *     {@link DeleteResult.Missing}
      */
     DeleteResult delete(ActivationId id, Optional<Revision> expected);
+
+    /** What is held under an id: {@link #held}. */
+    sealed interface Held {
+
+        /** Nothing is stored under the id. */
+        record Absent() implements Held {}
+
+        /**
+         * A document that reads.
+         *
+         * @param stored the stored activation
+         */
+        record Present(StoredActivation stored) implements Held {
+
+            /**
+             * Requires the activation.
+             *
+             * @param stored the stored activation
+             */
+            public Present {
+                Objects.requireNonNull(stored, "stored");
+            }
+        }
+
+        /**
+         * A document whose stored bytes do not decode: present, with no revision any precondition can name.
+         *
+         * @param fault what {@link #find} throws for it
+         */
+        record Unreadable(RuntimeException fault) implements Held {
+
+            /**
+             * Requires the fault.
+             *
+             * @param fault the read's fault
+             */
+            public Unreadable {
+                Objects.requireNonNull(fault, "fault");
+            }
+        }
+    }
 
     /** The outcome of {@link #replace}. */
     sealed interface CasResult {

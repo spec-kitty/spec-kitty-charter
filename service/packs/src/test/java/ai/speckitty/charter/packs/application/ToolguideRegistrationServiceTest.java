@@ -18,6 +18,7 @@ import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.ToolguideIdentifier;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,7 +64,7 @@ class ToolguideRegistrationServiceTest {
         assertThat(result.toolguide().guide()).isEqualTo(persisted.guide());
         assertThat(persisted.summary()).isEqualTo(submitted.summary());
         assertThat(persisted.commands()).isEqualTo(submitted.commands());
-        assertThat(persisted.appliesToLanguages()).isEqualTo(submitted.appliesToLanguages());
+        assertThat(persisted.guidance()).isEqualTo(submitted.guidance());
         assertThat(persisted.lastUpdated()).contains("2026-02-02");
         assertThat(persisted.derivedRelationships()).isEmpty();
     }
@@ -273,7 +274,7 @@ class ToolguideRegistrationServiceTest {
                 .guide(guide)
                 .summary("Using " + id + " under governance.")
                 .command(id + " status")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .lastUpdated(lastUpdated)
                 .build();
     }

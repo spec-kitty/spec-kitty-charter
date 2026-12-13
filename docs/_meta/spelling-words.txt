@@ -314,3 +314,4 @@ inspectable
 pyyaml
 deprioritizes
 deprioritization
+gitk

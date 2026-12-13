@@ -72,6 +72,12 @@ is no platform yet.
    too, as the guide already says ("one container per configuration root",
    [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)). Nothing in the service detects a second
    replica yet. The rule is documented, not enforced.
+
+   *Note 2026-12-12: the guard of [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) is built. A
+   service takes an exclusive lock on `.charter-service.lock` in its configuration root and holds it while it runs; a
+   second service process started on the same root refuses to start. It detects a second process; it does not make
+   several writers safe, and a hand edit is not detected. A root that does not exist when the service starts is created
+   and locked ([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)). This text is unchanged.*
 3. **Nothing is shared across processes now.** The write lock stays in the JVM. How the activation copy is stored and
    keyed is decided when it is built ([#125](https://github.com/spec-kitty/spec-kitty-charter/issues/125)), and it
    assumes a single writer.

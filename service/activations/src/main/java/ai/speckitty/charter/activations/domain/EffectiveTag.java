@@ -8,6 +8,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -55,13 +56,24 @@ public record EffectiveTag(String token) {
      * answers another body for the same inputs: {@code getEffectiveGraph} answers each tension in force once, with its
      * words and {@code reconciledBy}, and the action context a required {@code tensions} member; the activation's own
      * read links its tensions.
-     * {@code v5} (#707, #713, ADR-0078 decision 4 as amended 2026-12-12): {@code v4} was released (contract
-     * 0.2.0-rc.3), and the profile selections now answer another body for the same inputs: a role pinned to a human
-     * keeps human-performed candidates only and never falls back, and a human specialization of a pinned profile
-     * serves through the pin. A tag a client kept from {@code v4}, such as one for an agent that filled a role pinned
-     * to a human, never matches again.
+     * {@code v5} is shared by two changes that answer another body for the same inputs ({@code v4} was released,
+     * contract 0.2.0-rc.3, so a tag a client kept from {@code v4} never matches again):
+     * <ul>
+     *   <li>#707, #713 (ADR-0078 decision 4 as amended 2026-12-12): a role pinned to a human keeps human-performed
+     *       candidates only and never falls back, and a human specialization of a pinned profile serves through the
+     *       pin;
+     *   <li>I-1: the effective list, the effective item and the action context answer each conditioned item's
+     *       {@code applicability}, the read's {@code environment} and the {@code inapplicable} index, and their tags
+     *       digest the read's lens, the resolved {@code env} and the {@code include}
+     *       ({@link EnvironmentLens#normalized}), the empty lens when the read states nothing; with L22 (I-1 spec
+     *       §3.2), riding the same unreleased {@code v5}, the target of an overrider with conditions stays in force as
+     *       {@code conditionally_overridden}, and its mark may carry {@code replacedBy} or
+     *       {@code replacementUndetermined}.
+     * </ul>
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";
+
+    private static final String NO_LENS = EnvironmentLens.normalized(Map.of(), false);
 
     private static final String NO_QUERY = "";
 
@@ -473,7 +485,20 @@ public record EffectiveTag(String token) {
      * @return the tag
      */
     public static EffectiveTag artifacts(Revision revision, ClosureSnapshot closure, Query query) {
-        return of(Read.ARTIFACTS, revision, closure, query.normalized());
+        return artifacts(revision, closure, query, NO_LENS);
+    }
+
+    /**
+     * The tag of one representation of the effective artifact list under a lens (I-1).
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the filters, the cursor and the page size
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag artifacts(Revision revision, ClosureSnapshot closure, Query query, String lens) {
+        return of(Read.ARTIFACTS, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**
@@ -496,7 +521,20 @@ public record EffectiveTag(String token) {
      * @return the tag
      */
     public static EffectiveTag context(Revision revision, ClosureSnapshot closure, ContextQuery query) {
-        return of(Read.CONTEXT, revision, closure, query.normalized());
+        return context(revision, closure, query, NO_LENS);
+    }
+
+    /**
+     * The tag of one effective action context under a lens (I-1).
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the mission type, the action and the depth
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag context(Revision revision, ClosureSnapshot closure, ContextQuery query, String lens) {
+        return of(Read.CONTEXT, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**
@@ -560,7 +598,20 @@ public record EffectiveTag(String token) {
      * @return the tag
      */
     public static EffectiveTag artifact(Revision revision, ClosureSnapshot closure, ArtifactQuery query) {
-        return of(Read.ARTIFACT, revision, closure, query.normalized());
+        return artifact(revision, closure, query, NO_LENS);
+    }
+
+    /**
+     * The tag of the generic read of one artifact under a lens (I-1).
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the kind, the id and the depth
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag artifact(Revision revision, ClosureSnapshot closure, ArtifactQuery query, String lens) {
+        return of(Read.ARTIFACT, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**

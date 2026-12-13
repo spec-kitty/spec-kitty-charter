@@ -279,8 +279,7 @@ final class EffectiveReadFixture {
                 edges.add(edge("directive:" + RECONCILER, RelationType.RECONCILES_TENSION, "directive:" + TENSION_B));
             }
         }
-        return CompositionFacts.of(
-                changed, held, declared, List.of(), MutabilityPolicySource.empty(), presets, edges, Map.of());
+        return CompositionFacts.of(changed, held, declared, List.of(), MutabilityPolicySource.empty(), presets, edges);
     }
 
     private static Relationship edge(String from, RelationType type, String to) {

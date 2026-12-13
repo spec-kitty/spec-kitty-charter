@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ActivationRepository.CasResult;
 import ai.speckitty.charter.activations.domain.ActivationRepository.DeleteResult;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.DocumentRules;
@@ -200,17 +201,19 @@ public class ActivationService {
                     case Expected.At(StoredActivation matched) ->
                         replaced(matched, normalized, session).orElseThrow(() -> stale(null));
                     case Expected.Latest() -> latest(id, normalized, session);
+                    case Expected.OverUnreadable() ->
+                        overUnreadable(id, normalized, session).orElseThrow(() -> stale(id));
                 };
             } catch (CharterRefusal refusal) {
                 // Judged against the document the write replaces: none for a create, the matched one under If-Match,
                 // and without a validator the one stored now.
                 Optional<ActivationDocument> replaced;
                 switch (expected) {
-                    case Expected.Absent() -> replaced = Optional.empty();
+                    case Expected.Absent(), Expected.OverUnreadable() -> replaced = Optional.empty();
                     case Expected.At(StoredActivation matched) -> replaced = Optional.of(matched.document());
                     case Expected.Latest() -> {
                         try {
-                            replaced = repository.find(id).map(StoredActivation::document);
+                            replaced = readable(repository.held(id)).map(StoredActivation::document);
                         } catch (RuntimeException unreadable) {
                             // The refusal stays the packs' fault rather than hidden behind the read's own fault.
                             refusal.addSuppressed(unreadable);
@@ -223,18 +226,38 @@ public class ActivationService {
         });
     }
 
-    /** The write without a validator: the last writer wins, judged against the document it replaces. */
+    /**
+     * The write without a validator: the last writer wins, judged against the document it replaces. A stored document
+     * that does not read is replaced as though nothing were stored (#738): there is nothing to judge against.
+     */
     private Written latest(ActivationId id, ActivationDocument.Built normalized, PacksSession session) {
         for (int attempt = 0; attempt < LATEST_ATTEMPTS; attempt++) {
-            Optional<StoredActivation> current = repository.find(id);
-            Optional<Written> written = current.isPresent()
-                    ? replaced(current.orElseThrow(), normalized, session)
-                    : created(id, normalized, session);
+            Optional<Written> written = switch (repository.held(id)) {
+                case Held.Present(StoredActivation current) -> replaced(current, normalized, session);
+                case Held.Absent() -> created(id, normalized, session);
+                case Held.Unreadable _ -> overUnreadable(id, normalized, session);
+            };
             if (written.isPresent()) {
                 return written.orElseThrow();
             }
         }
         throw stale(id);
+    }
+
+    /**
+     * Replaces a stored document that does not read, judged as a create; empty when another writer changed it first.
+     */
+    private Optional<Written> overUnreadable(
+            ActivationId id, ActivationDocument.Built normalized, PacksSession session) {
+        StaleIds.Dropped drops = judged(normalized, nothingStored(normalized.document()), session);
+        return switch (repository.replaceUnreadable(id, drops.document())) {
+            case CasResult.Written written -> Optional.of(new Written(written, drops));
+            case CasResult.Stale _, CasResult.Missing _ -> Optional.empty();
+        };
+    }
+
+    private static Optional<StoredActivation> readable(Held held) {
+        return held instanceof Held.Present(StoredActivation stored) ? Optional.of(stored) : Optional.empty();
     }
 
     /** Creates the document when the id is free; empty when another writer took it first. */
@@ -286,7 +309,7 @@ public class ActivationService {
      */
     public void delete(ActivationId id, @Nullable String ifMatch) {
         coordination.exclusively(() -> {
-            Optional<Revision> expected = ifMatch == null ? Optional.empty() : matched(id, ifMatch);
+            Optional<Revision> expected = ifMatch == null ? Optional.empty() : expectedOfDelete(id, ifMatch);
             DeleteResult result = repository.delete(id, expected);
             switch (result) {
                 case DeleteResult.Deleted() -> {}
@@ -385,6 +408,9 @@ public class ActivationService {
         record At(StoredActivation matched) implements Expected {}
 
         record Latest() implements Expected {}
+
+        /** {@code If-Match: *} over a stored document that does not read (#738). */
+        record OverUnreadable() implements Expected {}
     }
 
     /**
@@ -394,12 +420,25 @@ public class ActivationService {
     private Expected expectedOf(ActivationId id, Precondition precondition) {
         return switch (precondition) {
             case Precondition.CreateOnly() -> {
-                if (repository.find(id).isPresent()) {
+                // A document that does not read holds the id as much as one that does.
+                if (!(repository.held(id) instanceof Held.Absent)) {
                     throw stale(id);
                 }
                 yield new Expected.Absent();
             }
-            case Precondition.Matching(String value) -> new Expected.At(matchedActivation(id, value));
+            case Precondition.Matching(String value) -> {
+                Held held = repository.held(id);
+                if (held instanceof Held.Unreadable) {
+                    // No entity tag names a document that does not read; only * matches it (#738). Should another
+                    // writer store a document that reads before this write, the write is 412 rather than judged
+                    // against it: the request was checked against what did not read.
+                    if (!EntityTags.isWildcard(value)) {
+                        throw stale(id);
+                    }
+                    yield new Expected.OverUnreadable();
+                }
+                yield new Expected.At(matchedActivation(id, held, value));
+            }
             case Precondition.None() -> new Expected.Latest();
         };
     }
@@ -418,15 +457,27 @@ public class ActivationService {
     }
 
     /**
-     * The revision an {@code If-Match} names, as the compare-and-set expects it: the stored revision when the header
-     * matches it ({@code *} matches any stored one); the write then fails only when another writer comes in between.
+     * The revision an {@code If-Match} on a delete names, as the compare-and-set expects it: the stored revision when
+     * the header matches it ({@code *} matches any stored one); the delete then fails only when another writer comes in
+     * between. Over a stored document that does not read, {@code *} deletes unconditionally and any other tag is
+     * {@code 412}, since none names it (#738).
      */
-    private Optional<Revision> matched(ActivationId id, String ifMatch) {
-        return Optional.of(matchedActivation(id, ifMatch).revision());
+    private Optional<Revision> expectedOfDelete(ActivationId id, String ifMatch) {
+        Held held = repository.held(id);
+        if (held instanceof Held.Unreadable) {
+            if (!EntityTags.isWildcard(ifMatch)) {
+                throw stale(id);
+            }
+            // Unconditional: should another writer store a document that reads first, * matches it as well, so the
+            // outcome is that of the write and then this delete.
+            return Optional.empty();
+        }
+        return Optional.of(matchedActivation(id, held, ifMatch).revision());
     }
 
-    private StoredActivation matchedActivation(ActivationId id, String ifMatch) {
-        StoredActivation current = repository.find(id).orElseThrow(() -> stale(id));
+    /** The stored activation an {@code If-Match} names, from what is held now; {@code 412} when it names none. */
+    private StoredActivation matchedActivation(ActivationId id, Held held, String ifMatch) {
+        StoredActivation current = readable(held).orElseThrow(() -> stale(id));
         if (!IfMatchTags.names(ifMatch, current, packs)) {
             throw stale(id);
         }

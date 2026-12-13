@@ -1,8 +1,12 @@
 package ai.speckitty.charter.packs.domain;
 
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -10,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -34,9 +39,6 @@ import java.util.Set;
  *     any {@code <pack>::} qualifier of either endpoint, from its graph documents, its components' derived relationships and its
  *     registered relationship shard, each (from, relation, to, qualifiers) once, in first-seen order; empty when it
  *     writes none
- * @param languages the {@code applies_to_languages} of each held artifact that declares any, by bare URN text, from the
- *     same assembly (a tactic, a styleguide, a toolguide, a procedure or an agent profile); an artifact that declares
- *     none is absent
  * @param prompts the slots each held step prompt declares and the fills each held step enhancement writes, from the
  *     same read (research R9); {@link PromptFacts#NONE} when it holds neither
  * @param terms the terms its glossary contexts hold, as bare URNs ({@code term:<context-id>/<term-id>}), from the same
@@ -44,6 +46,10 @@ import java.util.Set;
  *     {@code held} or {@code declared} (ADR-0049 decision 3); empty when the pack holds no glossary context
  * @param delegations the substep delegation candidates its mission types write with another pack's name, which the
  *     compose resolves in the closure (FR-005, {@link SubstepDelegationRule#qualifiedCandidates}); empty when none is
+ * @param facets the facets its {@code facets.yaml} declares and extends (I-1, D5); {@link FacetsDocument#EMPTY} when it
+ *     holds no such file
+ * @param conditions the applicability conditions each artifact it holds writes, by bare URN, in authored order (I-1);
+ *     an artifact that writes none has no entry
  */
 public record PackCompositionFacts(
         List<String> changed,
@@ -53,10 +59,11 @@ public record PackCompositionFacts(
         MutabilityPolicySource policy,
         List<Preset> presets,
         List<Relationship> edges,
-        Map<String, List<String>> languages,
         PromptFacts prompts,
         List<String> terms,
-        List<SubstepDelegationRule.QualifiedCandidate> delegations) {
+        List<SubstepDelegationRule.QualifiedCandidate> delegations,
+        FacetsDocument facets,
+        Map<String, List<ApplicabilityCondition>> conditions) {
 
     /** A pack that changes, holds and writes nothing, declares no policy and holds no preset, prompt or enhancement. */
     public static final PackCompositionFacts NONE = new PackCompositionFacts(
@@ -67,10 +74,11 @@ public record PackCompositionFacts(
             MutabilityPolicySource.empty(),
             List.of(),
             List.of(),
-            Map.of(),
             PromptFacts.NONE,
             List.of(),
-            List.of());
+            List.of(),
+            FacetsDocument.EMPTY,
+            Map.of());
 
     /**
      * Checks the fields and copies the lists.
@@ -82,12 +90,15 @@ public record PackCompositionFacts(
      * @param policy the mutability policy it declares
      * @param presets the presets it holds
      * @param edges the typed edges it writes
-     * @param languages the languages each held artifact applies to, by bare URN text
      * @param prompts the slots its step prompts declare and its step enhancements fill
      * @param terms the terms its glossary contexts hold, as bare URNs
      * @param delegations the qualified substep delegation candidates it writes
+     * @param facets the facets it declares and extends
+     * @param conditions the applicability conditions each held artifact writes, by bare URN text (I-1)
      */
     public PackCompositionFacts {
+        Objects.requireNonNull(facets, "facets");
+        Objects.requireNonNull(conditions, "conditions");
         Objects.requireNonNull(changed, "changed");
         Objects.requireNonNull(held, "held");
         Objects.requireNonNull(declared, "declared");
@@ -95,7 +106,6 @@ public record PackCompositionFacts(
         Objects.requireNonNull(policy, "policy");
         Objects.requireNonNull(presets, "presets");
         Objects.requireNonNull(edges, "edges");
-        Objects.requireNonNull(languages, "languages");
         Objects.requireNonNull(prompts, "prompts");
         Objects.requireNonNull(terms, "terms");
         Objects.requireNonNull(delegations, "delegations");
@@ -108,10 +118,31 @@ public record PackCompositionFacts(
         references = List.copyOf(references);
         presets = List.copyOf(presets);
         edges = List.copyOf(edges);
-        Map<String, List<String>> copy = new LinkedHashMap<>();
-        languages.forEach((urn, applies) -> copy.put(urn, List.copyOf(applies)));
-        languages = Collections.unmodifiableMap(copy);
         terms = List.copyOf(terms);
+        Map<String, List<ApplicabilityCondition>> written = new LinkedHashMap<>();
+        conditions.forEach((urn, list) -> written.put(urn, List.copyOf(list)));
+        conditions = Collections.unmodifiableMap(written);
+    }
+
+    /**
+     * The applicability conditions an artifact writes ({@link CharterArtifact#writtenApplicability}): those of a tactic,
+     * directive, styleguide, toolguide, procedure or agent profile; every other kind writes none.
+     *
+     * @param artifact the artifact
+     * @return its conditions, in authored order
+     */
+    public static List<ApplicabilityCondition> conditionsOf(CharterArtifact artifact) {
+        return artifact.writtenApplicability();
+    }
+
+    /**
+     * The guidance an artifact writes (I-1): that of a tactic, directive, styleguide, toolguide or procedure.
+     *
+     * @param artifact the artifact
+     * @return its guidance; empty for any other kind
+     */
+    public static Optional<Guidance> guidanceOf(CharterArtifact artifact) {
+        return artifact.writtenGuidance();
     }
 
     /**

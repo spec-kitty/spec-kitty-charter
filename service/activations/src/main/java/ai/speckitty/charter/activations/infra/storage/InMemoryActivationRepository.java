@@ -3,8 +3,10 @@ package ai.speckitty.charter.activations.infra.storage;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
+import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +36,7 @@ public final class InMemoryActivationRepository implements ActivationRepository 
         stored.forEach((id, bytes) -> {
             try {
                 listed.add(read(id, bytes));
-            } catch (ActivationStorageException unreadable) {
+            } catch (ActivationStorageException | CharterRefusal unreadable) {
                 // Left out, as the file store leaves out a document that does not read.
             }
         });
@@ -44,6 +46,11 @@ public final class InMemoryActivationRepository implements ActivationRepository 
     @Override
     public Optional<StoredActivation> find(ActivationId id) {
         return Optional.ofNullable(stored.get(id)).map(bytes -> read(id, bytes));
+    }
+
+    @Override
+    public Held held(ActivationId id) {
+        return heldOf(id, stored.get(id));
     }
 
     @Override
@@ -58,7 +65,18 @@ public final class InMemoryActivationRepository implements ActivationRepository 
     public CasResult replace(ActivationId id, Optional<Revision> expected, ActivationDocument document) {
         AtomicReference<CasResult> outcome = new AtomicReference<>();
         stored.compute(id, (key, current) -> {
-            CasResult decided = Cas.replace(current(id, current), expected, StoredActivation.of(id, document));
+            CasResult decided = Cas.replace(heldOf(id, current), expected, StoredActivation.of(id, document));
+            outcome.set(decided);
+            return decided instanceof CasResult.Written ? ActivationFileCodec.encode(document) : current;
+        });
+        return outcome.get();
+    }
+
+    @Override
+    public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+        AtomicReference<CasResult> outcome = new AtomicReference<>();
+        stored.compute(id, (key, current) -> {
+            CasResult decided = Cas.replaceUnreadable(heldOf(id, current), StoredActivation.of(id, document));
             outcome.set(decided);
             return decided instanceof CasResult.Written ? ActivationFileCodec.encode(document) : current;
         });
@@ -69,7 +87,7 @@ public final class InMemoryActivationRepository implements ActivationRepository 
     public DeleteResult delete(ActivationId id, Optional<Revision> expected) {
         AtomicReference<DeleteResult> outcome = new AtomicReference<>();
         stored.compute(id, (key, current) -> {
-            DeleteResult decided = Cas.delete(current(id, current), expected);
+            DeleteResult decided = Cas.delete(heldOf(id, current), expected);
             outcome.set(decided);
             return keptAfter(decided, current);
         });
@@ -106,8 +124,8 @@ public final class InMemoryActivationRepository implements ActivationRepository 
         stored.clear();
     }
 
-    private static Optional<StoredActivation> current(ActivationId id, byte @Nullable [] bytes) {
-        return Optional.ofNullable(bytes).map(held -> read(id, held));
+    private static Held heldOf(ActivationId id, byte @Nullable [] bytes) {
+        return bytes == null ? new Held.Absent() : ActivationFileCodec.held(id, bytes);
     }
 
     private static StoredActivation read(ActivationId id, byte[] bytes) {

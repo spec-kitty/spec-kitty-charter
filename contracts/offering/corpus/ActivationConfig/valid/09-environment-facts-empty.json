@@ -5,5 +5,7 @@
       "packId": "built-in"
     }
   ],
-  "languages": []
+  "environment": {
+    "facts": []
+  }
 }

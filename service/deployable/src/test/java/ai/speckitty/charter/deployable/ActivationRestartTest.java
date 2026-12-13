@@ -55,7 +55,7 @@ class ActivationRestartTest {
                         PackRef.of(new PackIdentifier("shared"))))
                 .selected(ArtifactKind.TACTIC, List.of("tactic-" + n, "shared-tactic"))
                 .selected(ArtifactKind.MISSION_TYPE, List.of("software-dev"))
-                .languages(List.of("java", "lang-" + n))
+                .fact("foundation::language", List.of("java", "lang-" + n))
                 .deactivated(ArtifactKind.TACTIC, List.of("tactic-" + n))
                 .build()
                 .document();

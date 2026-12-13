@@ -21,6 +21,7 @@ import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
 import ai.speckitty.charter.packs.domain.PromptFacts;
 import ai.speckitty.charter.packs.domain.SubstepDelegationRule;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -84,10 +85,11 @@ class ReferencesPhaseTest {
                         MutabilityPolicySource.empty(),
                         List.of(),
                         edges,
-                        Map.of(),
                         PromptFacts.NONE,
                         List.of(),
-                        delegations));
+                        delegations,
+                        FacetsDocument.EMPTY,
+                        Map.of()));
     }
 
     private PackCompositionFacts factsOf(PackUnderResolution pack) {

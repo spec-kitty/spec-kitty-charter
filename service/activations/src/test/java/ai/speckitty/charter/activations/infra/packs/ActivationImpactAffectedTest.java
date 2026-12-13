@@ -72,9 +72,7 @@ class ActivationImpactAffectedTest {
             List<String> urns = List.of(held);
             packs.add(new PackUnderResolution(
                     new ConfiguredPack(new PackIdentifier(name), level), descriptor, List.of(), urns));
-            facts.put(
-                    name,
-                    CompositionFacts.of(List.of(), urns, List.of(), List.of(), policy, List.of(), List.of(), Map.of()));
+            facts.put(name, CompositionFacts.of(List.of(), urns, List.of(), List.of(), policy, List.of(), List.of()));
             policies.put(FixtureUlids.ulid(name), policy);
             return this;
         }

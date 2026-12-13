@@ -68,7 +68,7 @@ class EffectiveArtifactHttpTest {
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
         winners.put(D, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN));
         winners.put(P, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN));
-        packs.merged(new MergedSnapshot(winners, Map.of(), List.of(), List.of()));
+        packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>();
         for (ArtifactRef ref : List.of(D, P)) {
             states.put(

@@ -115,8 +115,11 @@ value:
       - low
       - medium
       - high
-    appliesToLanguages:
-    - java
+    applicability:
+    - facet: language
+      mode: any_of
+      values:
+      - java
     directiveReferences:
     - code: DIRECTIVE_010
       name: Specification Fidelity Requirement
@@ -289,7 +292,7 @@ value:
     via: agent_profile:java-jenny
     hops: 1
     edge:
-      reason: A language-specialist profile requires the conventions styleguide of each of its applies_to_languages (java).
+      reason: A language-specialist profile requires the conventions styleguide of each language its applicability names (java).
     _links:
       effective-artifact:
         href: /api/v1/activations/project/artifacts/styleguide/java-conventions

@@ -94,7 +94,7 @@ class ContractConformanceTest {
     void aSuccessBodyIsCheckedAgainstItsSchemaWithItsNullableMembers() {
         String tactic = "{\"id\":\"t1\",\"schemaVersion\":\"1\",\"name\":\"n\",\"purpose\":null,"
                 + "\"notes\":null,\"steps\":[{\"title\":\"s\",\"description\":null,\"examples\":[]}],"
-                + "\"failureModes\":[],\"appliesToLanguages\":[]}";
+                + "\"failureModes\":[],\"applicability\":[],\"considerations\":{}}";
         String envelope = "{\"kind\":\"tactic\",\"id\":\"t1\",\"packId\":\"p1\",\"tactic\":%s,"
                 + "\"_links\":{\"self\":{\"href\":\"/api/v1/packs/p1/artifacts/tactic/t1\"},"
                 + "\"collection\":{\"href\":\"/api/v1/packs/p1/artifacts?kind=tactic\"}}}";
@@ -269,6 +269,32 @@ class ContractConformanceTest {
                 .isEmpty();
         assertThat(check.violations("get", "/x", 200, "application/json", json("[]")))
                 .containsExactly("$ holds fewer than 1 items");
+    }
+
+    @Test
+    void propertyNamesIsImplementedAMemberNameThatBreaksItIsAViolation() throws IOException {
+        write("charter/openapi.yaml", "openapi: 3.1.0\npaths:\n  /x:\n    $ref: paths/x.yaml\n");
+        write("charter/paths/x.yaml", """
+                get:
+                  responses:
+                    '200':
+                      description: d
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            propertyNames: {pattern: '^[a-z]+$'}
+                            additionalProperties: {type: string}
+                """);
+
+        ContractConformance check = new ContractConformance(fixture);
+
+        assertThat(check.violations("get", "/x", 200, "application/json", json("{\"ab\":\"x\"}")))
+                .isEmpty();
+        assertThat(check.violations("get", "/x", 200, "application/json", json("{\"Ab\":\"x\"}")))
+                .singleElement()
+                .asString()
+                .contains("'Ab'");
     }
 
     @Test

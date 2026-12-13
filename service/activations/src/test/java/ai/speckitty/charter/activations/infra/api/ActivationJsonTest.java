@@ -31,8 +31,9 @@ class ActivationJsonTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
+                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],"
+                        + "\"environment\":{\"facts\":[{\"facet\":\"language\",\"values\":[\"java\"]}]}}",
                 "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}]}",
-                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],\"languages\":[]}",
                 "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],\"selected\":{\"directive\":[]}}",
                 "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],\"selected\":{\"skill\":[]},"
                         + "\"deactivated\":{\"tactic\":[\"T1\"]}}",

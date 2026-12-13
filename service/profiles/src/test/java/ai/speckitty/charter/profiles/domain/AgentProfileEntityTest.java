@@ -10,6 +10,8 @@ import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -92,8 +94,10 @@ class AgentProfileEntityTest {
                 .initializationDeclaration(Optional.of("I am Java Jenny. I write idiomatic, well-tested Java code."))
                 .performer(Optional.of(Performer.AGENT))
                 .specializationContext(JENNY_CONTEXT)
-                .appliesToLanguage("java")
-                .appliesToLanguage("kotlin")
+                .applicability(new ApplicabilityCondition(
+                        FacetReference.parse("language"),
+                        ApplicabilityCondition.Mode.ANY_OF,
+                        List.of("java", "kotlin")))
                 .directiveReference(new DirectiveReference(
                         "DIRECTIVE_010",
                         "Specification Fidelity Requirement",
@@ -136,7 +140,11 @@ class AgentProfileEntityTest {
         assertThat(p.effort()).contains("high");
         assertThat(p.performer()).contains(Performer.AGENT);
         assertThat(p.humanPerformed()).isFalse();
-        assertThat(p.appliesToLanguages()).containsExactly("java", "kotlin");
+        assertThat(p.applicability())
+                .containsExactly(new ApplicabilityCondition(
+                        FacetReference.parse("language"),
+                        ApplicabilityCondition.Mode.ANY_OF,
+                        List.of("java", "kotlin")));
     }
 
     private static void hasJennysReferences(AgentProfile p) {
@@ -224,13 +232,18 @@ class AgentProfileEntityTest {
                 .capability("deployment")
                 .selfReviewStep(new SelfReviewStep("lint", Optional.empty(), "no warnings"))
                 .modeDefault(new ModeDefault("planning", "Plans", "Before a mission"))
-                .appliesToLanguage("scala")
+                .applicability(new ApplicabilityCondition(
+                        FacetReference.parse("language"), ApplicabilityCondition.Mode.ANY_OF, List.of("scala")))
                 .directiveReference(new DirectiveReference("DIRECTIVE_999", "Later directive", "why"))
                 .tacticReference(new ArtifactReference("later-tactic", "why"))
                 .toolguideReference(new ArtifactReference("later-toolguide", "why"))
                 .styleguideReference(new ArtifactReference("later-styleguide", "why"));
 
-        assertThat(profile.appliesToLanguages()).containsExactly("java", "kotlin");
+        assertThat(profile.applicability())
+                .containsExactly(new ApplicabilityCondition(
+                        FacetReference.parse("language"),
+                        ApplicabilityCondition.Mode.ANY_OF,
+                        List.of("java", "kotlin")));
         assertThat(profile.directiveReferences())
                 .hasSize(2)
                 .extracting(DirectiveReference::code)

@@ -40,7 +40,7 @@ class EffectiveGlossaryReadsTest {
     private static final Held KITTY_WINNER = new Held("spec-kitty-core", PROJ, PackLevel.PROJECT, "open");
     private static final Held QA_WINNER = new Held("qa", CORE, PackLevel.BUILT_IN, "open");
     private static final Facts FACTS =
-            new Facts(KITTY_WINNER, "inactive", false, "not_selected", List.of(), Optional.empty());
+            new Facts(KITTY_WINNER, "inactive", false, "not_selected", List.of(), List.of(), Optional.empty());
     private static final GlossaryView.Term MISSION = new GlossaryView.Term(
             "mission",
             "mission",

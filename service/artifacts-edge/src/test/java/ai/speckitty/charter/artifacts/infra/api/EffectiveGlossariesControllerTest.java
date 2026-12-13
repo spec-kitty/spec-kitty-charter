@@ -182,7 +182,7 @@ class EffectiveGlossariesControllerTest {
     }
 
     private static Facts excluded() {
-        return new Facts(KITTY, "excluded", false, "deactivated", List.of(), Optional.empty());
+        return new Facts(KITTY, "excluded", false, "deactivated", List.of(), List.of(), Optional.empty());
     }
 
     @Test
@@ -304,6 +304,7 @@ class EffectiveGlossariesControllerTest {
                 true,
                 "overridden",
                 List.of(new Urn(NodeKind.GLOSSARY_CONTEXT, "kitty-words")),
+                List.of(),
                 Optional.of(new Words(Optional.of("when"), Optional.empty())));
         MockMvc mvc = mvc(facts);
         for (String path : new String[] {

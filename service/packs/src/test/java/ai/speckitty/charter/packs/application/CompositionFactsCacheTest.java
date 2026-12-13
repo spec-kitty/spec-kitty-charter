@@ -306,7 +306,6 @@ class CompositionFactsCacheTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 List.of(),
-                Map.of(),
                 new PromptFacts(
                         Map.of(
                                 Urn.action("software-dev", "plan"),

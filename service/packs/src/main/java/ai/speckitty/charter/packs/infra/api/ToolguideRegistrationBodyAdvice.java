@@ -37,7 +37,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAd
  *       {@code {"guide": null, "guideUri": "https://..."}} would otherwise pass as a registration by URI, although
  *       {@code guide} is typed {@code string} in the contract. A registration leaves out the guide field it does not
  *       carry; an explicit {@code null} for {@code guide} or {@code guideUri} is refused. So is one for a list
- *       ({@code commands}, {@code appliesToLanguages}), or a {@code null} item in one: an absent
+ *       ({@code commands}, {@code applicability}), or a {@code null} item in one: an absent
  *       list is empty, and {@code null} is never a value (#292, #309, as {@link RegistrationBodyAdvice} does for the
  *       other registrations).
  *   <li><b>Closed.</b> A member the registration's schema does not declare is refused (ADR-0064).

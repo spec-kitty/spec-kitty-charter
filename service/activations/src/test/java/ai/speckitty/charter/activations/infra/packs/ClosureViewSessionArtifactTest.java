@@ -73,7 +73,7 @@ class ClosureViewSessionArtifactTest {
     }
 
     private static InForceQuery selecting(ArtifactRef... refs) {
-        return new InForceQuery(Set.of(refs), Set.of(), Optional.empty(), Map.of());
+        return new InForceQuery(Set.of(refs), Set.of(), Map.of());
     }
 
     // ---- the winner
@@ -417,7 +417,7 @@ class ClosureViewSessionArtifactTest {
             facts.put(
                     name,
                     CompositionFacts.of(
-                            List.of(), held, List.of(), List.of(), policy, List.of(), Arrays.asList(edges), Map.of()));
+                            List.of(), held, List.of(), List.of(), policy, List.of(), Arrays.asList(edges)));
             policies.put(new PackUlid(id), policy);
             return this;
         }
