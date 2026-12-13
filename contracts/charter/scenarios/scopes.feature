@@ -16,9 +16,11 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   of the token reshape's decision pack (section 3.3); 10 (the container health check), 11 (the start-up refusals) and
   12 (the audit entry) are judged by the service's own tests, which configure what a contract scenario cannot.
 
-  The pack alpha holds DIRECTIVE_001 to DIRECTIVE_004: DIRECTIVE_003 overrides DIRECTIVE_001 (another revision of
-  it), and DIRECTIVE_004 is in a tension with DIRECTIVE_001 that nothing reconciles. Its preset second names
-  DIRECTIVE_002 and its preset revised names DIRECTIVE_003. The activation a-1 selects DIRECTIVE_001.
+  The pack alpha holds DIRECTIVE_001 to DIRECTIVE_006: DIRECTIVE_003 overrides DIRECTIVE_001, DIRECTIVE_004 is in a
+  tension with DIRECTIVE_001 that nothing reconciles, DIRECTIVE_005 requires DIRECTIVE_002 and DIRECTIVE_006 requires
+  DIRECTIVE_003. Its preset second names DIRECTIVE_002 and its preset overrider names DIRECTIVE_003. It holds two
+  agent profiles that take the role reviewer: reviewer-ann at the default routing-priority and reviewer-max at 90. The
+  activation a-1 selects DIRECTIVE_001.
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -69,11 +71,46 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       intent: Do the opposite of the first thing
       enforcement: required
       """
-    And the org pack "alpha" with the file "presets/revised.yaml":
+    And the org pack "alpha" with the file "directives/DIRECTIVE_005.directive.yaml":
       """
       schema_version: '1.0'
-      id: revised
-      description: The revision of the first directive.
+      id: DIRECTIVE_005
+      title: Fifth directive
+      intent: Do the fifth thing, which needs the second
+      enforcement: required
+      """
+    And the org pack "alpha" with the file "directives/DIRECTIVE_006.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: DIRECTIVE_006
+      title: Sixth directive
+      intent: Do the sixth thing, which needs the third
+      enforcement: required
+      """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-ann.agent.yaml":
+      """
+      profile-id: reviewer-ann
+      name: Ann
+      role: reviewer
+      purpose: Review.
+      specialization:
+        primary-focus: Review
+      """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-max.agent.yaml":
+      """
+      profile-id: reviewer-max
+      name: Max
+      role: reviewer
+      routing-priority: 90
+      purpose: Review first.
+      specialization:
+        primary-focus: Review
+      """
+    And the org pack "alpha" with the file "presets/overrider.yaml":
+      """
+      schema_version: '1.0'
+      id: overrider
+      description: The directive that overrides the first.
       activated_directives:
         - id: DIRECTIVE_003
       """
@@ -90,6 +127,12 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
         target: directive:DIRECTIVE_004
         relation: tension
         reason: the first and the fourth pull apart
+      - source: directive:DIRECTIVE_005
+        target: directive:DIRECTIVE_002
+        relation: requires
+      - source: directive:DIRECTIVE_006
+        target: directive:DIRECTIVE_003
+        relation: requires
       """
     And the activation "a-1" holds:
       """
@@ -437,11 +480,11 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       added directive:DIRECTIVE_004
       """
 
-  Scenario: A modifier's additive preset that substitutes a revision of an established choice is refused
-    The preset revised names DIRECTIVE_003, the revision of DIRECTIVE_001 that overrides it: additive by name, it would
-    substitute DIRECTIVE_003 for the established DIRECTIVE_001 in force. A curator applies it.
+  Scenario: A modifier's additive preset whose member overrides an established choice is refused; a curator's applies
+    The preset overrider names DIRECTIVE_003, which overrides DIRECTIVE_001: additive by name, it would put the
+    established DIRECTIVE_001 out of force. A curator applies it.
     Given I use the token "modifier"
-    When I PUT "/activations/a-1/presets/revised" with the stored ETag and the body:
+    When I PUT "/activations/a-1/presets/overrider" with the stored ETag and the body:
       """
       {}
       """
@@ -452,7 +495,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     When I GET "/activations/a-1"
     Then the field at "/revision" is the stored revision
     Given I use the token "curator"
-    When I PUT "/activations/a-1/presets/revised" with the stored ETag and the body:
+    When I PUT "/activations/a-1/presets/overrider" with the stored ETag and the body:
       """
       {}
       """
@@ -460,6 +503,118 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     And the field at "/applied" holds exactly the changes:
       """
       added directive:DIRECTIVE_003
+      """
+
+  Scenario: A modifier's preset with force that clears an established exclusion is refused; a curator's applies
+    force true clears the deny entries of the preset's members (rule W17): DIRECTIVE_002 is excluded, and the preset
+    second names it.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}, "deactivated": {"directive": ["DIRECTIVE_002"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/presets/second" with the stored ETag and the body:
+      """
+      {"force": true}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "the exclusion of directive:DIRECTIVE_002 would be cleared"
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/presets/second" with the stored ETag and the body:
+      """
+      {"force": true}
+      """
+    Then the response status is 200
+    And the field at "/cleared" holds exactly 1 item
+
+  Scenario: A modifier's cascading select with includeDeactivated that clears an exclusion is refused; a curator's applies
+    DIRECTIVE_005 requires the excluded DIRECTIVE_002, and includeDeactivated walks through it and clears its exclusion
+    (rule W22).
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}, "deactivated": {"directive": ["DIRECTIVE_002"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/directive/DIRECTIVE_005" with the stored ETag and the body:
+      """
+      {"cascade": ["directive"], "includeDeactivated": true}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "the exclusion of directive:DIRECTIVE_002 would be cleared"
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/directive/DIRECTIVE_005" with the stored ETag and the body:
+      """
+      {"cascade": ["directive"], "includeDeactivated": true}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_002
+      added directive:DIRECTIVE_005
+      """
+
+  Scenario: A modifier's cascading select that reaches an overrider of an established choice is refused
+    DIRECTIVE_006 overrides nothing, but it requires DIRECTIVE_003, which overrides the established DIRECTIVE_001, and
+    the cascade selects it. A curator's select applies.
+    Given I use the token "modifier"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_006" with the stored ETag and the body:
+      """
+      {"cascade": ["directive"]}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "directive:DIRECTIVE_001 would be overridden by directive:DIRECTIVE_003"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_006" with the stored ETag and the body:
+      """
+      {"cascade": ["directive"]}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_003
+      added directive:DIRECTIVE_006
+      """
+
+  Scenario: A modifier's select of a profile that takes over an established profile's role is refused
+    reviewer-ann fills the role reviewer; reviewer-max takes the same role at routing-priority 90, so selecting it would
+    make reviewer-max fill the role in reviewer-ann's place (ADR-0069 decision 4's order: tier, depth, then
+    routing-priority). Both stay in force: the substitution is the effect, which the compose guarantee covers.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection"
+    Then the response status is 200
+    And the field at "/candidates/0/id" is "reviewer-ann"
+    And the field at "/candidates" holds exactly 1 item
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-max" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "the role reviewer, which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-max"
+    When I GET "/activations/a-x"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-max" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added agent_profile:reviewer-max
       """
 
   Scenario: A modifier's select that would clear an established exclusion is refused; a curator's is applied

@@ -30,6 +30,8 @@ class EstablishedChoicesTest {
     private static final ArtifactRef E = new ArtifactRef(ArtifactKind.DIRECTIVE, "E");
     private static final ArtifactRef U = new ArtifactRef(ArtifactKind.DIRECTIVE, "U");
     private static final ArtifactRef R = new ArtifactRef(ArtifactKind.TACTIC, "r");
+    private static final ArtifactRef ALICE = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "alice");
+    private static final ArtifactRef BOB = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "bob");
 
     /** E overrides T: when both are selected, T is out of force, overridden by E. */
     private static final Map<ArtifactRef, ArtifactRef> OVERRIDES = Map.of(T, E);
@@ -48,7 +50,7 @@ class EstablishedChoicesTest {
 
     private static InForceAnswer resolve(InForceQuery query) {
         Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>();
-        for (ArtifactRef ref : List.of(E, R, T, U)) {
+        for (ArtifactRef ref : List.of(ALICE, BOB, E, R, T, U)) {
             states.put(ref, stateOf(ref, query));
         }
         return new InForceAnswer(states, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
@@ -83,6 +85,14 @@ class EstablishedChoicesTest {
                 new TensionSnapshot(NodeRef.of(T), NodeRef.of(U), Optional.empty(), Optional.empty(), reconcilers));
     }
 
+    /** The roles of a stand-in selection: alice fills reviewer, unless bob is in force, who outranks her. */
+    private static Map<String, Set<String>> roles(InForceQuery query) {
+        if (query.selected().contains(BOB)) {
+            return Map.of("reviewer", Set.of("bob"));
+        }
+        return query.selected().contains(ALICE) ? Map.of("reviewer", Set.of("alice")) : Map.of();
+    }
+
     private static List<Undermining> undermined(ActivationDocument before, ActivationDocument after) {
         return undermined(before, after, EstablishedChoicesTest::tensions);
     }
@@ -95,7 +105,8 @@ class EstablishedChoicesTest {
                 before,
                 ActivationChange.of(before, after, SkippedReport.empty()),
                 EstablishedChoicesTest::resolve,
-                tensions::apply);
+                tensions::apply,
+                EstablishedChoicesTest::roles);
     }
 
     @Test
@@ -207,7 +218,8 @@ class EstablishedChoicesTest {
                 before,
                 ActivationChange.of(before, after, SkippedReport.empty()),
                 query -> query.selected().contains(R) ? afterAnswer : resolve(query),
-                query -> List.of());
+                query -> List.of(),
+                query -> Map.of());
 
         assertThat(found).containsExactly(new Undermining(T, Effect.OUT_OF_FORCE, List.of()));
         assertThat(found.getFirst().describe()).isEqualTo("directive:T would leave force");
@@ -218,8 +230,65 @@ class EstablishedChoicesTest {
         assertThat(EstablishedChoices.reason(List.of(
                         new Undermining(T, Effect.OVERRIDDEN, List.of(E)),
                         new Undermining(U, Effect.EXCLUSION_CLEARED, List.of()))))
-                .isEqualTo("Only activation:compose may undo or undermine a choice the activation has established, and"
-                        + " this write would: directive:T would be overridden by directive:E; the exclusion of"
-                        + " directive:U would be cleared.");
+                .isEqualTo("This write needs activation:compose, which the token does not hold: only activation:compose"
+                        + " may undo or undermine a choice the activation has established, and this write would:"
+                        + " directive:T would be overridden by directive:E; the exclusion of directive:U would be"
+                        + " cleared.");
+    }
+
+    @Test
+    void aConditionalTensionIsStillAConflict() {
+        ActivationDocument before = document(List.of("T"), List.of());
+
+        List<Undermining> found = undermined(
+                before,
+                before.withSelected(ArtifactKind.DIRECTIVE, "U"),
+                query -> List.of(new TensionSnapshot(
+                        NodeRef.of(T),
+                        NodeRef.of(U),
+                        Optional.of("when the change is large"),
+                        Optional.of("they pull apart"),
+                        List.of())));
+
+        assertThat(found).containsExactly(new Undermining(T, Effect.CONFLICT, List.of(U)));
+    }
+
+    @Test
+    void aProfileThatTakesOverAnEstablishedProfilesRoleUnderminesIt() {
+        ActivationDocument before = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
+
+        List<Undermining> found = undermined(before, before.withSelected(ArtifactKind.AGENT_PROFILE, "bob"));
+
+        assertThat(found)
+                .containsExactly(
+                        new Undermining(ALICE, Effect.ROLE_SUBSTITUTED, List.of(BOB), Optional.of("reviewer")));
+        assertThat(found.getFirst().describe())
+                .isEqualTo("the role reviewer, which agent_profile:alice fills, would be filled by agent_profile:bob");
+    }
+
+    @Test
+    void aProfileForARoleNoEstablishedProfileFilledUnderminesNothing() {
+        ActivationDocument before = document(List.of("T"), List.of());
+
+        assertThat(undermined(before, before.withSelected(ArtifactKind.AGENT_PROFILE, "bob")))
+                .isEmpty();
+    }
+
+    @Test
+    void theRolesAreNotAskedWhenTheWritePutsNoProfileInForce() {
+        ActivationDocument before = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
+        List<InForceQuery> asked = new ArrayList<>();
+
+        EstablishedChoices.undermined(
+                before,
+                ActivationChange.of(before, before.withSelected(ArtifactKind.TACTIC, "r"), SkippedReport.empty()),
+                EstablishedChoicesTest::resolve,
+                query -> List.of(),
+                query -> {
+                    asked.add(query);
+                    return Map.of();
+                });
+
+        assertThat(asked).isEmpty();
     }
 }

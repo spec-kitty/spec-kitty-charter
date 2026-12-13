@@ -62,16 +62,16 @@ class ScopeRefusalsTest {
     }
 
     @Test
-    void aRefusalWithAReasonStatesItAfterTheScope() {
+    void aRefusalTheEffectCallsForHasItsOwnDetail() {
         ResponseEntity<Problem> answer = new RefusalHandler()
-                .scopeMissing(new ScopeMissingException("activation:compose", "It would override directive:T."));
+                .scopeMissing(new ScopeMissingException(
+                        "activation:compose", "This write needs activation:compose: it would override directive:T."));
 
         assertThat(answer.getHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE))
                 .isEqualTo("Bearer error=\"insufficient_scope\", scope=\"activation:compose\"");
         assertThat(answer.getBody()).isNotNull();
         assertThat(answer.getBody().getDetail())
-                .isEqualTo("The token does not hold the scope this operation requires: activation:compose."
-                        + " It would override directive:T.");
+                .isEqualTo("This write needs activation:compose: it would override directive:T.");
     }
 
     @Test

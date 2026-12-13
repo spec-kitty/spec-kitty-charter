@@ -14,10 +14,12 @@ description: >-
   amendment of 2026-12-13), answered the same way: applyActivationPreset with replace true, judged once the body is
   read and still before anything is looked up; and a selectActivationArtifact or applyActivationPreset whose effect
   would undo or undermine a choice the activation has established (B2-3, the compose guarantee: it would clear an
-  exclusion, leave an artifact in force overridden or out of force, or bring one into an unreconciled tension with
-  it), judged once the activation is loaded and the change computed, with a detail naming each such choice; nothing
-  is stored. Either answer carries the contract version and the worktree and never carries the source
-  fingerprint header: it reads no pack file.
+  exclusion, leave an artifact in force overridden or out of force, bring one into an unreconciled tension with it,
+  or let another agent profile fill a role an established profile filled), judged once the activation is loaded and
+  the change computed; nothing is stored. Its detail is its own: it says that this write needs activation:compose,
+  not that the operation does, and names each such choice. Every scope refusal carries the contract version and the
+  worktree and never carries the source fingerprint header. The guard's refusal and the replacing preset's read no
+  pack file; the effect refusal has read the activation's closure to judge the write.
 headers:
   Charter-Contract-Version:
     $ref: ../headers/CharterContractVersion.yaml

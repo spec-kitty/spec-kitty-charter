@@ -13,7 +13,10 @@ public final class ScopeMissingException extends RuntimeException {
     /** The role names required, separated by a space. */
     private final String scopes;
 
-    /** Why the request requires them, a sentence; empty when the operation or its body alone requires them. */
+    /**
+     * The whole detail of a refusal the request's effect, not its operation, calls for; empty when the operation or its
+     * body requires the scopes, whose detail names the operation.
+     */
     private final String reason;
 
     /**
@@ -26,14 +29,13 @@ public final class ScopeMissingException extends RuntimeException {
     }
 
     /**
-     * A refusal naming the scopes required and why.
+     * A refusal naming the scopes required, with its own detail.
      *
      * @param scopes the role names required, separated by a space
-     * @param reason why the request requires them, a sentence; empty for none
+     * @param reason the detail, which says why the request requires them; empty for the operation's wording
      */
     public ScopeMissingException(String scopes, String reason) {
-        super("The token does not hold the scope this request requires: " + scopes + "."
-                + (reason.isEmpty() ? "" : " " + reason));
+        super(reason.isEmpty() ? "The token does not hold the scope this request requires: " + scopes + "." : reason);
         this.scopes = scopes;
         this.reason = reason;
     }
@@ -48,9 +50,9 @@ public final class ScopeMissingException extends RuntimeException {
     }
 
     /**
-     * Why the request requires them.
+     * The detail of a refusal the request's effect calls for.
      *
-     * @return a sentence; empty when the operation or its body alone requires them
+     * @return the detail; empty when the operation or its body requires the scopes
      */
     public String reason() {
         return reason;

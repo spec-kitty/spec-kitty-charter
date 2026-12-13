@@ -23,8 +23,10 @@ put:
     The compose guarantee (B2-3, ADR-0087 amendment of 2026-12-13, approved by the Architect): a token that holds
     activation:modify and not activation:compose may add to what the activation has established, never undo or
     undermine it. Judged by its effect, a write that would clear an exclusion (force true clears its members'),
-    leave an artifact in force before it overridden or out of force, or put an artifact in force in a tension that
-    nothing in force reconciles with one in force before it is refused 403 scope_missing naming activation:compose,
+    leave an artifact in force before it overridden or out of force, put an artifact in force in a tension that
+    nothing in force reconciles with one in force before it (whatever condition the tension states), or put in force
+    an agent profile that would fill a role an established profile filled, in its place or beside it, is refused 403
+    scope_missing naming activation:compose,
     with WWW-Authenticate Bearer error="insufficient_scope" and a detail naming each choice it would undermine;
     nothing is stored. It is judged once the activation is loaded and the change computed, after the preconditions
     and after the 422 and 409 of the content; a token that holds activation:compose is not judged so. A write that

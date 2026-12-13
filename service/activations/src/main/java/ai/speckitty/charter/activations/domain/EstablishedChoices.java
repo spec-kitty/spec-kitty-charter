@@ -3,9 +3,11 @@ package ai.speckitty.charter.activations.domain;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceQuery;
+import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -26,8 +28,10 @@ import org.jspecify.annotations.Nullable;
  * <p>A write undermines one when, judged by its effect and not by its operation's name, it removes a selection or adds
  * an exclusion ({@link Effect#REMOVED}), clears an exclusion ({@link Effect#EXCLUSION_CLEARED}), leaves an artifact in
  * force before it overridden after it ({@link Effect#OVERRIDDEN}) or out of force for any other reason
- * ({@link Effect#OUT_OF_FORCE}), or puts an artifact in force in a tension that nothing in force reconciles with an
- * artifact in force before it ({@link Effect#CONFLICT}). Each is the authority of {@code activation:compose}. A write
+ * ({@link Effect#OUT_OF_FORCE}), puts an artifact in force in a tension that nothing in force reconciles with an
+ * artifact in force before it ({@link Effect#CONFLICT}, whatever condition the tension states: a conflict under a
+ * condition is still a conflict, and the refusal only routes the write to a composer), or puts an agent profile in force
+ * that takes over a role an established profile filled ({@link Effect#ROLE_SUBSTITUTED}). Each is the authority of {@code activation:compose}. A write
  * that only adds, leaving every established choice in force as it was, undermines nothing.
  *
  * <p>The version of an artifact in force cannot change within a write: a write never changes {@code packs} other than by
@@ -53,7 +57,12 @@ public final class EstablishedChoices {
          * The artifact is in force before the write, and an artifact the write puts in force is in a tension with it that
          * nothing in force reconciles.
          */
-        CONFLICT
+        CONFLICT,
+        /**
+         * The agent profile filled a role before the write, by its role fit, and the write puts in force a profile that
+         * changes which profiles fill that role (ADR-0069 decision 4's selection: tier, then depth, then priority).
+         */
+        ROLE_SUBSTITUTED
     }
 
     /**
@@ -61,22 +70,37 @@ public final class EstablishedChoices {
      *
      * @param choice the artifact the choice is about
      * @param effect how the write undermines it
-     * @param by the artifacts in force after the write that override it or conflict with it, sorted; empty for the
-     *     other effects
+     * @param by the artifacts in force after the write that override it, conflict with it or fill its role (every
+     *     filler after the write, the choice itself included when it ties), sorted;
+     *     empty for the other effects
+     * @param role the role a {@link Effect#ROLE_SUBSTITUTED} profile filled; empty for the other effects
      */
-    public record Undermining(ArtifactRef choice, Effect effect, List<ArtifactRef> by) {
+    public record Undermining(ArtifactRef choice, Effect effect, List<ArtifactRef> by, Optional<String> role) {
 
         /**
          * Checks and copies the fields.
          *
          * @param choice the artifact
          * @param effect the effect
-         * @param by the overriders or the conflicting artifacts
+         * @param by the overriders, the conflicting artifacts or the new fillers of the role
+         * @param role the role, for a substitution
          */
         public Undermining {
             Objects.requireNonNull(choice, "choice");
             Objects.requireNonNull(effect, "effect");
             by = List.copyOf(new TreeSet<>(Objects.requireNonNull(by, "by")));
+            Objects.requireNonNull(role, "role");
+        }
+
+        /**
+         * An undermining that names no role.
+         *
+         * @param choice the artifact
+         * @param effect the effect
+         * @param by the overriders or the conflicting artifacts
+         */
+        public Undermining(ArtifactRef choice, Effect effect, List<ArtifactRef> by) {
+            this(choice, effect, by, Optional.empty());
         }
 
         /**
@@ -93,6 +117,9 @@ public final class EstablishedChoices {
                 case OVERRIDDEN -> urn + " would be overridden by " + others;
                 case OUT_OF_FORCE -> urn + " would leave force";
                 case CONFLICT -> urn + " would be in an unreconciled tension with " + others;
+                case ROLE_SUBSTITUTED ->
+                    "the role " + role.orElse("") + ", which " + urn + " fills, would be filled by "
+                            + (others.isEmpty() ? "the fallback alone" : others);
             };
         }
     }
@@ -111,6 +138,21 @@ public final class EstablishedChoices {
         List<TensionSnapshot> tensions(InForceQuery query);
     }
 
+    /** Which agent profiles fill each role under a document's request, as a write's session and selection answer. */
+    @FunctionalInterface
+    public interface RoleFacts {
+
+        /**
+         * The profiles that fill each role a profile in force takes, by role fit; a role only the fallback fills is
+         * absent.
+         *
+         * @param query what the document selects, denies and filters
+         * @return the ids of the filling profiles, by role
+         * @throws ai.speckitty.charter.kernel.domain.CharterRefusal when the closure cannot be resolved
+         */
+        Map<String, Set<String>> fillers(InForceQuery query);
+    }
+
     /**
      * The established choices a write undermines: empty when the write only adds.
      *
@@ -118,11 +160,16 @@ public final class EstablishedChoices {
      * @param change what the write computed from it
      * @param inForce the in-force resolution of the write's closure
      * @param tensions the tensions in force of the write's closure, asked only when the write puts an artifact in force
+     * @param roles the role fillers of the write's closure, asked only when the write puts an agent profile in force
      * @return one entry per undermined choice, sorted by artifact; an artifact is entered once, with the first effect
      *     that holds in the order of {@link Effect}
      */
     public static List<Undermining> undermined(
-            ActivationDocument before, ActivationChange change, InForceFacts inForce, TensionFacts tensions) {
+            ActivationDocument before,
+            ActivationChange change,
+            InForceFacts inForce,
+            TensionFacts tensions,
+            RoleFacts roles) {
         Map<ArtifactRef, Undermining> found = new TreeMap<>();
         change.applied().stream()
                 .filter(applied -> applied.change() == ActivationChange.Change.REMOVED)
@@ -144,18 +191,48 @@ public final class EstablishedChoices {
         if (!arrived.isEmpty()) {
             conflicts(established, arrived, tensions.tensions(afterQuery)).forEach(found::putIfAbsent);
         }
+        if (arrived.stream().anyMatch(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)) {
+            substitutions(roles.fillers(EffectiveSet.queryOf(before)), roles.fillers(afterQuery))
+                    .forEach(found::putIfAbsent);
+        }
         return List.copyOf(found.values());
     }
 
+    /** Each profile that filled a role before the write whose fillers the write changes, with the new fillers. */
+    private static Map<ArtifactRef, Undermining> substitutions(
+            Map<String, Set<String>> before, Map<String, Set<String>> after) {
+        Map<ArtifactRef, Undermining> found = new TreeMap<>();
+        new TreeMap<>(before).forEach((role, was) -> {
+            Set<String> now = after.getOrDefault(role, Set.of());
+            if (was.isEmpty() || now.equals(was)) {
+                return;
+            }
+            List<ArtifactRef> fresh = now.stream()
+                    .map(id -> new ArtifactRef(ArtifactKind.AGENT_PROFILE, id))
+                    .toList();
+            new TreeSet<>(was)
+                    .forEach(id -> found.putIfAbsent(
+                            new ArtifactRef(ArtifactKind.AGENT_PROFILE, id),
+                            new Undermining(
+                                    new ArtifactRef(ArtifactKind.AGENT_PROFILE, id),
+                                    Effect.ROLE_SUBSTITUTED,
+                                    fresh,
+                                    Optional.of(role))));
+        });
+        return found;
+    }
+
     /**
-     * The sentence the refusal of an undermining write states after the scope it names.
+     * The detail of the refusal of an undermining write: the scope its effect needs, not the operation's, and each
+     * choice it would undermine.
      *
      * @param undermined what {@link #undermined} found; not empty
      * @return the sentence
      */
     public static String reason(List<Undermining> undermined) {
-        return "Only activation:compose may undo or undermine a choice the activation has established, and this write "
-                + "would: " + undermined.stream().map(Undermining::describe).collect(Collectors.joining("; ")) + ".";
+        return "This write needs activation:compose, which the token does not hold: only activation:compose may undo or"
+                + " undermine a choice the activation has established, and this write would: "
+                + undermined.stream().map(Undermining::describe).collect(Collectors.joining("; ")) + ".";
     }
 
     private static Undermining leftForce(ArtifactRef ref, @Nullable ArtifactState state) {

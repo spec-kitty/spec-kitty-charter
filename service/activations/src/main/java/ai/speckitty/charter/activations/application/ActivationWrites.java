@@ -80,6 +80,7 @@ public class ActivationWrites {
     private final AvailablePacks packs;
     private final WriteCoordination coordination;
     private final WriteAuthority authority;
+    private final RoleFilling roles;
 
     /**
      * The shared flow over the register and the packs, with no coordination with pack registrations, for a caller that
@@ -89,7 +90,7 @@ public class ActivationWrites {
      * @param packs the packs, asked once per write
      */
     public ActivationWrites(ActivationRepository repository, AvailablePacks packs) {
-        this(repository, packs, WriteCoordination.NONE, WriteAuthority.COMPOSING);
+        this(repository, packs, WriteCoordination.NONE, WriteAuthority.COMPOSING, RoleFilling.NONE);
     }
 
     /**
@@ -100,17 +101,20 @@ public class ActivationWrites {
      * @param coordination what makes a write exclude a pack registration
      * @param authority whether the caller holds composing authority; a write of one that does not is judged by its
      *     effect
+     * @param roles which profiles fill each role, for that judgement
      */
     @Autowired
     public ActivationWrites(
             ActivationRepository repository,
             AvailablePacks packs,
             WriteCoordination coordination,
-            WriteAuthority authority) {
+            WriteAuthority authority,
+            RoleFilling roles) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.packs = Objects.requireNonNull(packs, "packs");
         this.coordination = Objects.requireNonNull(coordination, "coordination");
         this.authority = Objects.requireNonNull(authority, "authority");
+        this.roles = Objects.requireNonNull(roles, "roles");
     }
 
     /**
@@ -425,8 +429,12 @@ public class ActivationWrites {
         if (authority.composes()) {
             return;
         }
-        List<EstablishedChoices.Undermining> undermined =
-                EstablishedChoices.undermined(before, change, session::inForce, session::tensions);
+        List<EstablishedChoices.Undermining> undermined = EstablishedChoices.undermined(
+                before,
+                change,
+                session::inForce,
+                session::tensions,
+                query -> roles.fillers(role -> session.profileCandidates(role, query)));
         if (!undermined.isEmpty()) {
             throw new ScopeMissingException(COMPOSE_SCOPE, EstablishedChoices.reason(undermined));
         }

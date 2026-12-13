@@ -72,7 +72,7 @@ class ActivationWritesComposeGuaranteeTest {
 
     private ActivationSelectionService selections(WriteAuthority authority) {
         return new ActivationSelectionService(
-                new ActivationWrites(repository, packs, WriteCoordination.NONE, authority));
+                new ActivationWrites(repository, packs, WriteCoordination.NONE, authority, RoleFilling.NONE));
     }
 
     private StoredActivation stored(ActivationDocument.Builder builder) {
@@ -148,5 +148,32 @@ class ActivationWritesComposeGuaranteeTest {
 
         assertThat(outcome.stored()).isEqualTo(before);
         assertThat(outcome.change().applied()).isEmpty();
+    }
+
+    @Test
+    void aModifiersAdditionThatOverridesARequiredArtifactIsRefusedAndAComposersIsStored() {
+        packs.resolves(query -> {
+            boolean overridden = query.selected().contains(E);
+            ArtifactState required = new ArtifactState(
+                    T,
+                    overridden ? EffectiveSet.State.INACTIVE : EffectiveSet.State.ACTIVE,
+                    overridden ? EffectiveSet.Reason.OVERRIDDEN : EffectiveSet.Reason.REQUIRED,
+                    true,
+                    overridden ? List.of(E) : List.of(),
+                    overridden ? List.of(E) : List.of(),
+                    Optional.empty());
+            return new InForceAnswer(
+                    Map.of(T, required), List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
+        });
+        StoredActivation before = stored(ActivationDocument.builder());
+
+        assertThatThrownBy(() -> select(WriteAuthority.MODIFYING, "E", before))
+                .isInstanceOfSatisfying(
+                        ScopeMissingException.class,
+                        missing -> assertThat(missing.reason())
+                                .contains("directive:T would be overridden by directive:E"));
+        assertThat(repository.find(ID).orElseThrow()).isEqualTo(before);
+        assertThat(select(WriteAuthority.COMPOSING, "E", before).change().appliedRefs())
+                .containsExactly(E);
     }
 }

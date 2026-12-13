@@ -48,18 +48,20 @@ public final class ScopeRefusals {
     }
 
     /**
-     * The {@code Problem} body of the refusal, with the reason the request requires the scopes after the sentence that
-     * names them.
+     * The {@code Problem} body of the refusal, with its own detail when the request's effect, not its operation, needs
+     * the scopes: an operation's wording would say the operation requires a scope it does not declare.
      *
      * @param names the role names the request requires, separated by a space
-     * @param reason why the request requires them, a sentence; empty for none
+     * @param reason the detail of a refusal the request's effect calls for; empty for the operation's wording
      * @return the body
      */
     public static Problem problem(String names, String reason) {
         Problem problem = new Problem(Problems.title(HttpStatus.FORBIDDEN), HttpStatus.FORBIDDEN.value());
         problem.setCode(RefusalCode.SCOPE_MISSING.token());
-        problem.setDetail("The token does not hold the scope this operation requires: " + names + "."
-                + (reason.isEmpty() ? "" : " " + reason));
+        problem.setDetail(
+                reason.isEmpty()
+                        ? "The token does not hold the scope this operation requires: " + names + "."
+                        : reason);
         return problem;
     }
 
