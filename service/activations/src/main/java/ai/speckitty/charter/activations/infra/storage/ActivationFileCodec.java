@@ -139,7 +139,8 @@ final class ActivationFileCodec {
     /**
      * A stored document that still carries the retired {@code languages} (I-1, A1): no upgrade is made, since only
      * First Light and test data hold one. Every read and write of the activation is refused, naming the replacement,
-     * until a {@code PUT} rewrites it.
+     * until the stored file is rewritten, by hand or by the write path (a {@code PUT} decodes the stored file first, so
+     * it cannot be the rewrite).
      */
     private static CharterRefusal retiredLanguages(ActivationId id) {
         return CharterRefusal.withViolations(
