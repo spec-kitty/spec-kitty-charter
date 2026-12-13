@@ -125,8 +125,7 @@ class ActivationWritesExcludeRegistrationsTest {
         Watching repository = new Watching(coordination);
         FakeAvailablePacks packs = packs();
         ActivationService service = new ActivationService(repository, packs, new ActivationIdMint(), coordination);
-        ActivationWrites writes =
-                new ActivationWrites(repository, packs, coordination, WriteAuthority.COMPOSING, RoleFilling.NONE);
+        ActivationWrites writes = new ActivationWrites(repository, packs, coordination, WriteAuthority.COMPOSING);
         ActivationSelectionService selection = new ActivationSelectionService(writes);
         ActivationExclusionService exclusion = new ActivationExclusionService(writes);
 

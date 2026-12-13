@@ -72,7 +72,7 @@ class ActivationWritesComposeGuaranteeTest {
 
     private ActivationSelectionService selections(WriteAuthority authority) {
         return new ActivationSelectionService(
-                new ActivationWrites(repository, packs, WriteCoordination.NONE, authority, RoleFilling.NONE));
+                new ActivationWrites(repository, packs, WriteCoordination.NONE, authority));
     }
 
     private StoredActivation stored(ActivationDocument.Builder builder) {

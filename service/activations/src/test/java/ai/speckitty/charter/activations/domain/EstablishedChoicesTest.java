@@ -3,7 +3,6 @@ package ai.speckitty.charter.activations.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.activations.domain.EstablishedChoices.Effect;
-import ai.speckitty.charter.activations.domain.EstablishedChoices.RoleChange;
 import ai.speckitty.charter.activations.domain.EstablishedChoices.Undermining;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.ArtifactState;
 import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceAnswer;
@@ -16,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +33,15 @@ class EstablishedChoicesTest {
     private static final ArtifactRef R = new ArtifactRef(ArtifactKind.TACTIC, "r");
     private static final ArtifactRef ALICE = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "alice");
     private static final ArtifactRef BOB = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "bob");
+    private static final ArtifactRef CARA = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "cara");
+    private static final ArtifactRef DAN = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "dan");
+
+    /** The roles each stand-in profile can take: dan takes tester, and reviewer as an alt-role. */
+    private static final Map<String, Set<String>> ROLES = Map.of(
+            "alice", Set.of("reviewer"),
+            "bob", Set.of("reviewer"),
+            "cara", Set.of("implementer"),
+            "dan", Set.of("tester", "reviewer"));
 
     /** E overrides T: when both are selected, T is out of force, overridden by E. */
     private static final Map<ArtifactRef, ArtifactRef> OVERRIDES = Map.of(T, E);
@@ -51,7 +60,7 @@ class EstablishedChoicesTest {
 
     private static InForceAnswer resolve(InForceQuery query) {
         Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>();
-        for (ArtifactRef ref : List.of(ALICE, BOB, E, R, T, U)) {
+        for (ArtifactRef ref : List.of(ALICE, BOB, CARA, DAN, E, R, T, U)) {
             states.put(ref, stateOf(ref, query));
         }
         return new InForceAnswer(states, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
@@ -86,35 +95,17 @@ class EstablishedChoicesTest {
                 new TensionSnapshot(NodeRef.of(T), NodeRef.of(U), Optional.empty(), Optional.empty(), reconcilers));
     }
 
-    /** The fillers of a stand-in selection: alice fills reviewer, unless bob is in force, who outranks her. */
-    private static Map<String, Set<String>> fillers(InForceQuery query) {
-        if (query.selected().contains(BOB)) {
-            return Map.of("reviewer", Set.of("bob"));
-        }
-        return query.selected().contains(ALICE) ? Map.of("reviewer", Set.of("alice")) : Map.of();
+    /** The roles of the stand-in profiles a query puts in force. */
+    private static Map<String, Set<String>> roles(InForceQuery query) {
+        Map<String, Set<String>> roles = new TreeMap<>();
+        query.selected().stream()
+                .filter(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)
+                .forEach(ref -> roles.put(ref.id(), ROLES.get(ref.id())));
+        return roles;
     }
 
-    /** The changes of the stand-in selection, with nothing asked. */
-    private static List<RoleChange> roles(ActivationDocument before, ActivationDocument after) {
-        List<RoleChange> changes = new ArrayList<>();
-        fillers(EffectiveSet.queryOf(before)).forEach((role, was) -> {
-            Set<String> now = fillers(EffectiveSet.queryOf(after)).getOrDefault(role, Set.of());
-            if (!now.equals(was)) {
-                changes.add(new RoleChange(role, "", was, now));
-            }
-        });
-        return changes;
-    }
-
-    private static List<Undermining> withRoleChanges(List<RoleChange> changes) {
-        ActivationDocument before = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
-        return EstablishedChoices.undermined(
-                before,
-                ActivationChange.of(
-                        before, before.withSelected(ArtifactKind.AGENT_PROFILE, "bob"), SkippedReport.empty()),
-                EstablishedChoicesTest::resolve,
-                query -> List.of(),
-                (was, now) -> changes);
+    private static ActivationDocument withAlice() {
+        return document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
     }
 
     private static List<Undermining> undermined(ActivationDocument before, ActivationDocument after) {
@@ -250,7 +241,7 @@ class EstablishedChoicesTest {
                 ActivationChange.of(before, after, SkippedReport.empty()),
                 query -> query.selected().contains(E) ? afterAnswer : resolve(query),
                 query -> List.of(),
-                (was, now) -> List.of());
+                query -> Map.of());
 
         assertThat(found).isEmpty();
     }
@@ -275,7 +266,7 @@ class EstablishedChoicesTest {
                 ActivationChange.of(before, after, SkippedReport.empty()),
                 query -> query.selected().contains(R) ? afterAnswer : resolve(query),
                 query -> List.of(),
-                (was, now) -> List.of());
+                query -> Map.of());
 
         assertThat(found).containsExactly(new Undermining(T, Effect.OUT_OF_FORCE, List.of()));
         assertThat(found.getFirst().describe()).isEqualTo("directive:T would leave force");
@@ -310,71 +301,56 @@ class EstablishedChoicesTest {
     }
 
     @Test
-    void aProfileThatTakesOverAnEstablishedProfilesRoleUnderminesIt() {
-        ActivationDocument before = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
-
-        List<Undermining> found = undermined(before, before.withSelected(ArtifactKind.AGENT_PROFILE, "bob"));
+    void aProfileThatCanTakeAnEstablishedProfilesRoleUnderminesIt() {
+        List<Undermining> found = undermined(withAlice(), withAlice().withSelected(ArtifactKind.AGENT_PROFILE, "bob"));
 
         assertThat(found)
-                .containsExactly(
-                        new Undermining(ALICE, Effect.ROLE_SUBSTITUTED, List.of(BOB), Optional.of("reviewer")));
+                .containsExactly(new Undermining(ALICE, Effect.ROLE_CONTESTED, List.of(BOB), Optional.of("reviewer")));
         assertThat(found.getFirst().describe())
-                .isEqualTo("the role reviewer, which agent_profile:alice fills, would be filled by agent_profile:bob");
+                .isEqualTo("agent_profile:bob would compete for the role reviewer, which agent_profile:alice fills");
     }
 
     @Test
-    void aProfileForARoleNoEstablishedProfileFilledUnderminesNothing() {
-        ActivationDocument before = document(List.of("T"), List.of());
+    void aProfileThatTakesTheRoleAsAnAltRoleUnderminesItToo() {
+        assertThat(undermined(withAlice(), withAlice().withSelected(ArtifactKind.AGENT_PROFILE, "dan")))
+                .containsExactly(new Undermining(ALICE, Effect.ROLE_CONTESTED, List.of(DAN), Optional.of("reviewer")));
+    }
 
+    @Test
+    void everyCompetitorIsNamed() {
+        ActivationDocument after = withAlice()
+                .withSelected(ArtifactKind.AGENT_PROFILE, "bob")
+                .withSelected(ArtifactKind.AGENT_PROFILE, "dan");
+
+        assertThat(undermined(withAlice(), after))
+                .containsExactly(
+                        new Undermining(ALICE, Effect.ROLE_CONTESTED, List.of(BOB, DAN), Optional.of("reviewer")));
+    }
+
+    @Test
+    void aProfileForARoleNoEstablishedProfileCanTakeUnderminesNothing() {
+        assertThat(undermined(withAlice(), withAlice().withSelected(ArtifactKind.AGENT_PROFILE, "cara")))
+                .isEmpty();
+        ActivationDocument before = document(List.of("T"), List.of());
         assertThat(undermined(before, before.withSelected(ArtifactKind.AGENT_PROFILE, "bob")))
                 .isEmpty();
     }
 
     @Test
     void theRolesAreNotAskedWhenTheWritePutsNoProfileInForce() {
-        ActivationDocument before = document(List.of(), List.of()).withSelected(ArtifactKind.AGENT_PROFILE, "alice");
-        List<ActivationDocument> asked = new ArrayList<>();
+        List<InForceQuery> asked = new ArrayList<>();
 
         EstablishedChoices.undermined(
-                before,
-                ActivationChange.of(before, before.withSelected(ArtifactKind.TACTIC, "r"), SkippedReport.empty()),
+                withAlice(),
+                ActivationChange.of(
+                        withAlice(), withAlice().withSelected(ArtifactKind.TACTIC, "r"), SkippedReport.empty()),
                 EstablishedChoicesTest::resolve,
                 query -> List.of(),
-                (was, now) -> {
-                    asked.add(was);
-                    return List.of();
+                query -> {
+                    asked.add(query);
+                    return Map.of();
                 });
 
         assertThat(asked).isEmpty();
-    }
-
-    @Test
-    void aRoleChangeInAnAskedEnvironmentIsNamedWithTheEnvironment() {
-        List<Undermining> found = withRoleChanges(
-                List.of(new RoleChange("reviewer", "env alpha::language:java", Set.of("alice"), Set.of("bob"))));
-
-        assertThat(found).hasSize(1);
-        assertThat(found.getFirst().describe())
-                .isEqualTo(
-                        "the role reviewer (env alpha::language:java), which agent_profile:alice fills, would be filled by"
-                                + " agent_profile:bob");
-    }
-
-    @Test
-    void aTieIsASubstitution() {
-        List<Undermining> found =
-                withRoleChanges(List.of(new RoleChange("reviewer", "", Set.of("alice"), Set.of("alice", "bob"))));
-
-        assertThat(found)
-                .containsExactly(
-                        new Undermining(ALICE, Effect.ROLE_SUBSTITUTED, List.of(ALICE, BOB), Optional.of("reviewer")));
-        assertThat(found.getFirst().describe())
-                .isEqualTo("the role reviewer, which agent_profile:alice fills, would be filled by agent_profile:alice,"
-                        + " agent_profile:bob");
-    }
-
-    @Test
-    void noRoleChangeUnderminesNothing() {
-        assertThat(withRoleChanges(List.of())).isEmpty();
     }
 }

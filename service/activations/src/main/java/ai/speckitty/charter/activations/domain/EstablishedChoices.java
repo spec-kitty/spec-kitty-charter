@@ -31,17 +31,22 @@ import org.jspecify.annotations.Nullable;
  * ({@link Effect#OUT_OF_FORCE}), puts an artifact in force in a tension that nothing in force reconciles with an
  * artifact in force before it ({@link Effect#CONFLICT}, whatever condition the tension states: a conflict under a
  * condition is still a conflict, and the refusal only routes the write to a composer), or puts an agent profile in
- * force that changes which profiles fill a role an established profile filled, in any environment a request may state
- * over the facets the profiles' conditions name ({@link Effect#ROLE_SUBSTITUTED}; a tie counts as a change). Each is the authority of
- * {@code activation:compose}. A write that only adds, leaving every established choice in force as it was, undermines
+ * force that can take a role, primary or alt-role, that an agent profile in force before it can take, whatever either
+ * one's conditions ({@link Effect#ROLE_CONTESTED}). Each is the authority of {@code activation:compose}. A write that only adds, leaving every established choice in force as it was, undermines
  * nothing.
  *
  * <p>The version of an artifact in force cannot change within a write: a write never changes {@code packs} other than
  * by dropping a pin no pack holds, the in-force resolution does not consult pins, and the write reads one snapshot of
  * the closure (rule W9). So another artifact takes an established choice's place only through an {@code overrides}
- * edge ({@link Effect#OVERRIDDEN}) or a role's selection ({@link Effect#ROLE_SUBSTITUTED}). An overrider that writes
+ * edge ({@link Effect#OVERRIDDEN}) or a role's selection ({@link Effect#ROLE_CONTESTED}). An overrider that writes
  * conditions hides nothing (L22): its target stays in force, marked {@code conditionally_overridden}, so it undermines
  * nothing by that edge.
+ *
+ * <p>A role is judged by its structure, not by a selection: which profile a selection read picks depends on the
+ * environment the reader states, and any new competitor for a role an established profile can take wins it in some
+ * environment (by applicability, tier, depth, {@code routing-priority} or a tie). So the rule is sound for every
+ * reader's environment, costs one pass over the roles of the profiles in force, and is conservative: a profile for a
+ * role no established profile can take stays allowed.
  */
 public final class EstablishedChoices {
 
@@ -63,10 +68,10 @@ public final class EstablishedChoices {
          */
         CONFLICT,
         /**
-         * The agent profile filled a role before the write, by its role fit, and the write puts in force a profile that
-         * changes which profiles fill that role (ADR-0069 decision 4's selection: tier, then depth, then priority).
+         * The agent profile is in force before the write and can take a role, and the write puts in force another agent
+         * profile that can take it too: a competitor that some reader's environment would let fill the role.
          */
-        ROLE_SUBSTITUTED
+        ROLE_CONTESTED
     }
 
     /**
@@ -74,10 +79,9 @@ public final class EstablishedChoices {
      *
      * @param choice the artifact the choice is about
      * @param effect how the write undermines it
-     * @param by the artifacts in force after the write that override it, conflict with it or fill its role (every
-     *     filler after the write, the choice itself included when it ties), sorted;
-     *     empty for the other effects
-     * @param role the role a {@link Effect#ROLE_SUBSTITUTED} profile filled; empty for the other effects
+     * @param by the artifacts in force after the write that override it, conflict with it or compete for its role,
+     *     sorted; empty for the other effects
+     * @param role the role a {@link Effect#ROLE_CONTESTED} profile can take; empty for the other effects
      */
     public record Undermining(ArtifactRef choice, Effect effect, List<ArtifactRef> by, Optional<String> role) {
 
@@ -86,8 +90,8 @@ public final class EstablishedChoices {
          *
          * @param choice the artifact
          * @param effect the effect
-         * @param by the overriders, the conflicting artifacts or the new fillers of the role
-         * @param role the role, for a substitution
+         * @param by the overriders, the conflicting artifacts or the competitors for the role
+         * @param role the role, for a contest
          */
         public Undermining {
             Objects.requireNonNull(choice, "choice");
@@ -121,8 +125,8 @@ public final class EstablishedChoices {
                 case OVERRIDDEN -> urn + " would be overridden by " + others;
                 case OUT_OF_FORCE -> urn + " would leave force";
                 case CONFLICT -> urn + " would be in an unreconciled tension with " + others;
-                case ROLE_SUBSTITUTED ->
-                    "the role " + role.orElse("") + ", which " + urn + " fills, would be filled by " + others;
+                case ROLE_CONTESTED ->
+                    others + " would compete for the role " + role.orElse("") + ", which " + urn + " fills";
             };
         }
     }
@@ -141,63 +145,18 @@ public final class EstablishedChoices {
         List<TensionSnapshot> tensions(InForceQuery query);
     }
 
-    /**
-     * One role, in one asked environment, whose fillers by role fit a write changes: the profiles the selection picks
-     * before and after it. A tie is a change like any other: a profile that comes to share a role takes part of it
-     * over.
-     *
-     * @param role the role
-     * @param context the asked environment, such as {@code env alpha::language:java}; empty when the request states
-     *     nothing beyond the activation's established facts
-     * @param before the profiles that filled it before the write by role fit; never empty
-     * @param after the profiles that fill it after the write by role fit
-     */
-    public record RoleChange(String role, String context, Set<String> before, Set<String> after) {
-
-        /**
-         * Checks and copies the fields.
-         *
-         * @param role the role
-         * @param context the context
-         * @param before the fillers before
-         * @param after the fillers after
-         */
-        public RoleChange {
-            Objects.requireNonNull(role, "role");
-            Objects.requireNonNull(context, "context");
-            before = Set.copyOf(new TreeSet<>(before));
-            after = Set.copyOf(new TreeSet<>(after));
-            if (before.isEmpty()) {
-                throw new IllegalArgumentException(
-                        "a role no profile filled before the write is no established choice");
-            }
-        }
-
-        /**
-         * The role as the refusal names it.
-         *
-         * @return the role, with the environment in parentheses when one is asked
-         */
-        public String label() {
-            return context.isEmpty() ? role : role + " (" + context + ")";
-        }
-    }
-
-    /** Which roles' fillers a write changes, as a write's session and the profiles slice's selection answer. */
+    /** The roles the agent profiles in force under a request can take, as a write's session reads them. */
     @FunctionalInterface
     public interface RoleFacts {
 
         /**
-         * The roles, each in each asked environment, whose fillers by role fit differ between two documents, where some
-         * profile filled the role before. A document is asked whole: its selections decide the candidates in force, and
-         * its established facts the environment they are marked in (I-1 A2).
+         * The roles each agent profile in force under a request can take, its primary role and its alt-roles.
          *
-         * @param before the document the write starts from
-         * @param after the document the write computed
-         * @return the changes
+         * @param query what the document selects, denies and filters
+         * @return the roles, by profile id
          * @throws ai.speckitty.charter.kernel.domain.CharterRefusal when the closure cannot be resolved
          */
-        List<RoleChange> changes(ActivationDocument before, ActivationDocument after);
+        Map<String, Set<String>> roles(InForceQuery query);
     }
 
     /**
@@ -207,7 +166,7 @@ public final class EstablishedChoices {
      * @param change what the write computed from it
      * @param inForce the in-force resolution of the write's closure
      * @param tensions the tensions in force of the write's closure, asked only when the write puts an artifact in force
-     * @param roles the role fillers of the write's closure, asked only when the write puts an agent profile in force
+     * @param roles the roles of the profiles in force, asked only when the write puts an agent profile in force
      * @return one entry per undermined choice, sorted by artifact; an artifact is entered once, with the first effect
      *     that holds in the order of {@link Effect}
      */
@@ -239,22 +198,41 @@ public final class EstablishedChoices {
             conflicts(established, arrived, tensions.tensions(afterQuery)).forEach(found::putIfAbsent);
         }
         if (arrived.stream().anyMatch(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)) {
-            substitutions(roles.changes(before, change.after())).forEach(found::putIfAbsent);
+            contests(established, arrived, roles.roles(EffectiveSet.queryOf(before)), roles.roles(afterQuery))
+                    .forEach(found::putIfAbsent);
         }
         return List.copyOf(found.values());
     }
 
-    /** Each profile that filled a role before the write whose fillers the write changes, with the new fillers. */
-    private static Map<ArtifactRef, Undermining> substitutions(List<RoleChange> changes) {
+    /**
+     * Each established profile that can take a role an arriving profile can take, with every such competitor; a
+     * profile with several contested roles is entered with the first role in order.
+     */
+    private static Map<ArtifactRef, Undermining> contests(
+            Set<ArtifactRef> established,
+            Set<ArtifactRef> arrived,
+            Map<String, Set<String>> rolesBefore,
+            Map<String, Set<String>> rolesAfter) {
+        Map<String, Set<String>> takenBy = new TreeMap<>();
+        established.stream()
+                .filter(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)
+                .forEach(ref -> rolesBefore
+                        .getOrDefault(ref.id(), Set.of())
+                        .forEach(role -> takenBy.computeIfAbsent(role, _ -> new TreeSet<>())
+                                .add(ref.id())));
+        Map<String, Set<ArtifactRef>> competitors = new TreeMap<>();
+        arrived.stream()
+                .filter(ref -> ref.kind() == ArtifactKind.AGENT_PROFILE)
+                .forEach(ref -> rolesAfter.getOrDefault(ref.id(), Set.of()).stream()
+                        .filter(takenBy::containsKey)
+                        .forEach(role -> competitors
+                                .computeIfAbsent(role, _ -> new TreeSet<>())
+                                .add(ref)));
         Map<ArtifactRef, Undermining> found = new TreeMap<>();
-        for (RoleChange change : changes) {
-            List<ArtifactRef> now =
-                    change.after().stream().map(EstablishedChoices::profile).toList();
-            new TreeSet<>(change.before())
-                    .forEach(id -> found.putIfAbsent(
-                            profile(id),
-                            new Undermining(profile(id), Effect.ROLE_SUBSTITUTED, now, Optional.of(change.label()))));
-        }
+        competitors.forEach((role, by) -> takenBy.getOrDefault(role, Set.of())
+                .forEach(id -> found.putIfAbsent(
+                        profile(id),
+                        new Undermining(profile(id), Effect.ROLE_CONTESTED, List.copyOf(by), Optional.of(role)))));
         return found;
     }
 

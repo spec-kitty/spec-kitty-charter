@@ -2,7 +2,6 @@ package ai.speckitty.charter.activations.application;
 
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActionContext;
-import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.Applicability;
@@ -907,53 +906,17 @@ public class EffectiveReadService {
             PacksSession session,
             List<ProfileCandidates.Candidate> marked,
             SortedMap<String, SortedSet<String>> requested) {
-        return new CandidateMarking(stored.document(), session).marks(marked, requested);
-    }
-
-    /**
-     * The marks of a document's profile candidates (I-1 A2 with L22), its effective set resolved once and each
-     * environment asked marked against it, as a selection read marks them. The compose guarantee (B2-3) reads a write's
-     * documents through it, so a role is judged by the marks selection reads.
-     */
-    static final class CandidateMarking {
-
-        private final ActivationDocument document;
-        private final PacksSession session;
-        private final Map<ArtifactRef, EffectiveArtifact> inForce;
-
-        /**
-         * Resolves the document's effective set once.
-         *
-         * @param document the document
-         * @param session the session that reads its closure
-         */
-        CandidateMarking(ActivationDocument document, PacksSession session) {
-            this.document = Objects.requireNonNull(document, "document");
-            this.session = Objects.requireNonNull(session, "session");
-            this.inForce = inForce(effectiveSet(document, session));
+        Map<ArtifactRef, EffectiveArtifact> inForce = inForce(effectiveSet(stored, session));
+        EnvironmentMarking.Inputs inputs = markingInputs(stored, session, inForce, requested);
+        Map<String, Applicability> marks = new LinkedHashMap<>();
+        for (ProfileCandidates.Candidate candidate : marked) {
+            ArtifactRef ref = new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id());
+            Optional<Applicability> mark = inForce.containsKey(ref)
+                    ? EnvironmentMarking.markOne(ref, inputs)
+                    : EnvironmentMarking.markOne(ref, outOfForce(ref, candidate.pack(), session, inForce, inputs));
+            mark.ifPresent(found -> marks.put(candidate.id(), found));
         }
-
-        /**
-         * Each candidate's mark, by profile id, in the environment the document establishes and the request states; a
-         * candidate that carries none is absent.
-         *
-         * @param marked the candidates, the fallback included
-         * @param requested the request's resolved facts, by qualified facet
-         * @return the marks
-         */
-        Map<String, Applicability> marks(
-                List<ProfileCandidates.Candidate> marked, Map<String, ? extends Collection<String>> requested) {
-            EnvironmentMarking.Inputs inputs = markingInputs(document, session, inForce, requested);
-            Map<String, Applicability> marks = new LinkedHashMap<>();
-            for (ProfileCandidates.Candidate candidate : marked) {
-                ArtifactRef ref = new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id());
-                Optional<Applicability> mark = inForce.containsKey(ref)
-                        ? EnvironmentMarking.markOne(ref, inputs)
-                        : EnvironmentMarking.markOne(ref, outOfForce(ref, candidate.pack(), session, inForce, inputs));
-                mark.ifPresent(found -> marks.put(candidate.id(), found));
-            }
-            return marks;
-        }
+        return marks;
     }
 
     /**
@@ -1748,14 +1711,6 @@ public class EffectiveReadService {
             PacksSession session,
             Map<ArtifactRef, EffectiveArtifact> inForce,
             Map<String, ? extends Collection<String>> requested) {
-        return markingInputs(stored.document(), session, inForce, requested);
-    }
-
-    private static EnvironmentMarking.Inputs markingInputs(
-            ActivationDocument document,
-            PacksSession session,
-            Map<ArtifactRef, EffectiveArtifact> inForce,
-            Map<String, ? extends Collection<String>> requested) {
         ClosureSnapshot closure = session.snapshot();
         return new EnvironmentMarking.Inputs(
                 ref -> session.conditions(
@@ -1765,7 +1720,7 @@ public class EffectiveReadService {
                 ref -> Optional.ofNullable(inForce.get(ref))
                         .map(EffectiveArtifact::conditionallyOverriddenBy)
                         .orElse(List.of()),
-                StatedEnvironment.of(document.facts(), requested, closure.facets()),
+                StatedEnvironment.of(stored.document().facts(), requested, closure.facets()),
                 closure.facets());
     }
 
@@ -1829,14 +1784,9 @@ public class EffectiveReadService {
 
     /** The effective set of the stored document: the merge and the in-force resolution, asked once of the session. */
     private static EffectiveSet effectiveSet(StoredActivation stored, PacksSession session) {
-        return effectiveSet(stored.document(), session);
-    }
-
-    /** The effective set of a document: the merge and the in-force resolution, asked once of the session. */
-    private static EffectiveSet effectiveSet(ActivationDocument document, PacksSession session) {
         MergedSnapshot merged = session.merged();
-        InForceAnswer answered = session.inForce(EffectiveSet.queryOf(document));
-        return EffectiveSet.of(document, session.snapshot(), merged, answered);
+        InForceAnswer answered = session.inForce(EffectiveSet.queryOf(stored.document()));
+        return EffectiveSet.of(stored.document(), session.snapshot(), merged, answered);
     }
 
     /** The deny entries not applied, as artifacts, each once, in order. */

@@ -5,7 +5,6 @@ import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ActivationRepository.CasResult;
-import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ArtifactSpellings;
 import ai.speckitty.charter.activations.domain.CascadeScope;
@@ -22,14 +21,16 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
+import ai.speckitty.charter.kernel.domain.RoleBearer;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import ai.speckitty.charter.kernel.transport.ScopeMissingException;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -84,7 +85,6 @@ public class ActivationWrites {
     private final AvailablePacks packs;
     private final WriteCoordination coordination;
     private final WriteAuthority authority;
-    private final RoleFilling roles;
 
     /**
      * The shared flow over the register and the packs, with no coordination with pack registrations, for a caller that
@@ -94,7 +94,7 @@ public class ActivationWrites {
      * @param packs the packs, asked once per write
      */
     public ActivationWrites(ActivationRepository repository, AvailablePacks packs) {
-        this(repository, packs, WriteCoordination.NONE, WriteAuthority.COMPOSING, RoleFilling.NONE);
+        this(repository, packs, WriteCoordination.NONE, WriteAuthority.COMPOSING);
     }
 
     /**
@@ -105,20 +105,17 @@ public class ActivationWrites {
      * @param coordination what makes a write exclude a pack registration
      * @param authority whether the caller holds composing authority; a write of one that does not is judged by its
      *     effect
-     * @param roles which profiles fill each role, for that judgement
      */
     @Autowired
     public ActivationWrites(
             ActivationRepository repository,
             AvailablePacks packs,
             WriteCoordination coordination,
-            WriteAuthority authority,
-            RoleFilling roles) {
+            WriteAuthority authority) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.packs = Objects.requireNonNull(packs, "packs");
         this.coordination = Objects.requireNonNull(coordination, "coordination");
         this.authority = Objects.requireNonNull(authority, "authority");
-        this.roles = Objects.requireNonNull(roles, "roles");
     }
 
     /**
@@ -434,48 +431,27 @@ public class ActivationWrites {
             return;
         }
         List<EstablishedChoices.Undermining> undermined = EstablishedChoices.undermined(
-                before,
-                change,
-                session::inForce,
-                session::tensions,
-                (was, now) -> roles.changes(reader(session, was), reader(session, now)));
+                before, change, session::inForce, session::tensions, query -> profileRoles(session, query));
         if (!undermined.isEmpty()) {
             throw new ScopeMissingException(COMPOSE_SCOPE, EstablishedChoices.reason(undermined));
         }
     }
 
-    /** A document's profile candidates and their marks, read from the write's session. */
-    private static RoleFilling.Reader reader(PacksSession session, ActivationDocument document) {
-        MergedSnapshot.InForceQuery query = EffectiveSet.queryOf(document);
-        return new RoleFilling.Reader() {
-
-            private EffectiveReadService.@Nullable CandidateMarking marking;
-
-            @Override
-            public ProfileCandidates any() {
-                return session.profileCandidates(Optional.empty(), query);
+    /**
+     * The roles each agent profile in force under a request can take, primary and alt-roles, read from the write's
+     * session.
+     */
+    private static Map<String, Set<String>> profileRoles(PacksSession session, MergedSnapshot.InForceQuery query) {
+        Map<String, Set<String>> roles = new TreeMap<>();
+        for (ProfileCandidates.Candidate candidate :
+                session.profileCandidates(Optional.empty(), query).candidates()) {
+            if (candidate.profile() instanceof RoleBearer bearer) {
+                Set<String> taken = new TreeSet<>(bearer.altRoles());
+                taken.add(bearer.role());
+                roles.put(candidate.id(), taken);
             }
-
-            @Override
-            public Map<String, ProfileCandidates> roles(Set<String> roles) {
-                return session.profileCandidates(roles, query);
-            }
-
-            @Override
-            public List<Applicability.Condition> conditions(ProfileCandidates.Candidate candidate) {
-                return session.conditions(
-                        new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id()), candidate.pack());
-            }
-
-            @Override
-            public Map<String, Applicability> marks(
-                    List<ProfileCandidates.Candidate> candidates, Map<String, ? extends Collection<String>> requested) {
-                if (marking == null) {
-                    marking = new EffectiveReadService.CandidateMarking(document, session);
-                }
-                return marking.marks(candidates, requested);
-            }
-        };
+        }
+        return roles;
     }
 
     /**

@@ -843,8 +843,8 @@ longer sets a kind gate or a separate mission-type list.
 entry of the change says whether the write added or removed it. Under the compose guarantee of the same amendment
 (B2-3, approved by the Architect), an additive preset by a token without `activation:compose` is also judged by its
 effect: when it would clear a deny entry (`force`), leave an artifact in force before it overridden or out of force,
-put an artifact in force in an unreconciled tension with one in force before it, or change which agent profiles fill a
-role an established profile filled, it is refused `403 scope_missing`
+put an artifact in force in an unreconciled tension with one in force before it, or put in force an agent profile that
+can take a role an agent profile in force before it can take, it is refused `403 scope_missing`
 naming `activation:compose`, and nothing is stored. The same judgement applies to W13's select; W14 to W16 require
 `activation:compose` outright.
 *Source:* ADR-0059 D6; ADR-0020 D6; activation mission FR-016, open review item 4; `PresetRules.apply`; A7, decisions

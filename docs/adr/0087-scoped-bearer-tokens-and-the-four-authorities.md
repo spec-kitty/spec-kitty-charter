@@ -234,20 +234,18 @@ activation has established. It may never undo or undermine it.
   - Put an artifact in force in a tension with one in force before it that nothing in force reconciles (a conflict).
     A tension that states a condition (`when`) is judged as one that does not: a conflict under a condition is still
     a conflict, and the refusal only routes the write to a holder of `activation:compose`.
-  - Change which agent profiles fill a role that an established profile filled by its role fit. The profile stays in
-    force, but another one, selected for its applicability, its tier, its `specializes_from` depth or its
-    `routing-priority` (ADR-0069 decision 4, ADR-0078, I-1 A2), fills the role in its place or beside it: a
-    substitution by effect. A tie counts: a profile
-    that comes to share a role an established profile filled alone takes part of it over, so it is refused too. The
-    role fillers come from the profiles slice's own selection, through the `RoleFilling` port the profiles edge binds,
-    and are compared only when the write puts an agent profile in force. Each candidate is marked as a selection read
-    marks it (I-1 A2 with L22), in the activation's established facts and in each environment a request may state
-    over the facets the candidates' applicability conditions name: per such facet, nothing stated or one value a
-    condition names, in every combination. An applicable profile is preferred to one whose facet is unstated, so a
-    specialization that applies only where a request states its facets would otherwise take a role over there
-    unseen. Each document's candidates are read once for every role and marked once per environment. A role only the
-    fallback filled is no established choice, so a profile that fills a role nobody filled stays allowed; so does a
-    profile for another role.
+  - Put in force an agent profile that can take a role, as its primary role or an alt-role, that an agent profile in
+    force before the write can take, whatever the conditions of either. The role is judged by its structure, not by
+    a selection. Which profile a selection read picks depends on the environment the reader states (I-1 A2: its
+    `env` facts, each facet with one value or several, against `any_of` and `none_of` conditions), and a new
+    competitor for an established role wins it in some environment, by applicability, tier, `specializes_from`
+    depth, `routing-priority` or a tie. So the rule is sound for every reader's environment; it costs one pass over
+    the roles of the profiles in force, whatever the facets and their values; and it is conservative: it refuses a
+    competitor even where no reader would let it win, and routes that write to a holder of `activation:compose`. The
+    roles come from the profiles in force, which the kernel's `RoleBearer` describes, so no slice port is needed. The
+    refusal names the role and the competitor, such as `agent_profile:reviewer-java would compete for the role
+    reviewer, which agent_profile:reviewer-ann fills`. A profile for a role no established profile can take stays
+    allowed, and so does an addition that is not a profile.
 
   A write that only adds, leaving every established choice in force as it was, stays allowed; so does a no-op, which
   stores nothing. A token that holds `activation:compose` is not judged so. Only these two operations are judged: the
@@ -302,8 +300,8 @@ activation has established. It may never undo or undermine it.
   selection for good, though it is stale only for the moment. This predates the compose guarantee, which treats the
   drop as reconciliation; making it composing is out of this amendment's scope.
 - **The effect check costs a second in-force resolution** of the document a modify-only write starts from, and a
-  tensions read when the write puts an artifact in force, and, when it puts an agent profile in force, two candidate
-  reads per document, a marking per document and environment, and a role selection per role and environment. It runs only for a token without
+  tensions read when the write puts an artifact in force, and, when it puts an agent profile in force, one read of
+  the roles of the profiles in force per document. It runs only for a token without
   `activation:compose`.
 
 ## Alternatives considered

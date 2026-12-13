@@ -25,7 +25,8 @@ put:
     undermine it. Judged by its effect, a write that would clear an exclusion (force true clears its members'),
     leave an artifact in force before it overridden or out of force, put an artifact in force in a tension that
     nothing in force reconciles with one in force before it (whatever condition the tension states), or put in force
-    an agent profile that would fill a role an established profile filled, in its place or beside it, is refused 403
+    an agent profile that can take a role an agent profile in force before it can take (primary or alt-role, whatever
+    their conditions), is refused 403
     scope_missing naming activation:compose,
     with WWW-Authenticate Bearer error="insufficient_scope" and a detail naming each choice it would undermine;
     nothing is stored. It is judged once the activation is loaded and the change computed, after the preconditions

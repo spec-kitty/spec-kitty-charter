@@ -22,7 +22,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   agent profiles that take the role reviewer: reviewer-ann at the default routing-priority, reviewer-max at 90,
   reviewer-java, which specializes reviewer-ann and applies where the language is java, and reviewer-spring, which
   specializes reviewer-ann and applies where the language is java and the framework spring (I-1 A2: alpha declares the
-  facets language and framework); and implementer-ida, who takes the role implementer. The activation a-1 selects DIRECTIVE_001.
+  facets language, framework, build and platform); reviewer-not-go, which applies wherever the language is not go;
+  reviewer-polyglot, which specializes reviewer-ann and applies where the language is both java and kotlin; and
+  reviewer-wide, which specializes reviewer-ann with a condition on each of the four facets; and implementer-ida, who
+  takes the role implementer. The activation a-1 selects DIRECTIVE_001.
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -101,6 +104,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
           values:
             - id: java
               title: Java
+            - id: kotlin
+              title: Kotlin
+            - id: go
+              title: Go
         - id: framework
           title: Framework
           description: The frameworks of the work at hand.
@@ -109,6 +116,22 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
           values:
             - id: spring
               title: Spring
+        - id: build
+          title: Build
+          description: The build tools of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: gradle
+              title: Gradle
+        - id: platform
+          title: Platform
+          description: The platforms the work runs on.
+          use: applicability
+          cardinality: many
+          values:
+            - id: linux
+              title: Linux
       """
     And the org pack "alpha" with the file "agent_profiles/reviewer-ann.agent.yaml":
       """
@@ -155,6 +178,50 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
         - facet: framework
           any_of: [spring]
       """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-not-go.agent.yaml":
+      """
+      profile-id: reviewer-not-go
+      name: Reviewer of anything but Go
+      role: reviewer
+      purpose: Review work that is not in Go.
+      specialization:
+        primary-focus: Review
+      applicability:
+        - facet: language
+          none_of: [go]
+      """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-polyglot.agent.yaml":
+      """
+      profile-id: reviewer-polyglot
+      name: Polyglot reviewer
+      role: reviewer
+      purpose: Review work that mixes Java and Kotlin.
+      specialization:
+        primary-focus: Mixed review
+      applicability:
+        - facet: language
+          any_of: [java]
+        - facet: language
+          any_of: [kotlin]
+      """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-wide.agent.yaml":
+      """
+      profile-id: reviewer-wide
+      name: Wide reviewer
+      role: reviewer
+      purpose: Review Java on Spring, built with Gradle, for Linux.
+      specialization:
+        primary-focus: Platform review
+      applicability:
+        - facet: language
+          any_of: [java]
+        - facet: framework
+          any_of: [spring]
+        - facet: build
+          any_of: [gradle]
+        - facet: platform
+          any_of: [linux]
+      """
     And the org pack "alpha" with the file "agent_profiles/implementer-ida.agent.yaml":
       """
       profile-id: implementer-ida
@@ -195,6 +262,12 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
         target: agent_profile:reviewer-ann
         relation: specializes_from
       - source: agent_profile:reviewer-spring
+        target: agent_profile:reviewer-ann
+        relation: specializes_from
+      - source: agent_profile:reviewer-polyglot
+        target: agent_profile:reviewer-ann
+        relation: specializes_from
+      - source: agent_profile:reviewer-wide
         target: agent_profile:reviewer-ann
         relation: specializes_from
       """
@@ -647,10 +720,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       added directive:DIRECTIVE_006
       """
 
-  Scenario: A modifier's select of a profile that takes over an established profile's role is refused
-    reviewer-ann fills the role reviewer; reviewer-max takes the same role at routing-priority 90, so selecting it would
-    make reviewer-max fill the role in reviewer-ann's place (ADR-0069 decision 4's order: tier, depth, then
-    routing-priority). Both stay in force: the substitution is the effect, which the compose guarantee covers.
+  Scenario: A modifier's select of a profile that competes for an established profile's role is refused
+    reviewer-ann fills the role reviewer; reviewer-max can take the same role, so selecting it puts a competitor in
+    force (here it would win by routing-priority 90). The compose guarantee judges a role by its structure: any profile
+    that can take a role an established profile can take is refused to a modifier, whatever the reader's environment.
     Given the activation "a-x" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
@@ -667,7 +740,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 403
     And the problem code is "scope_missing"
     And the response asks for the scope "activation:compose"
-    And the field at "/detail" contains "the role reviewer, which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-max"
+    And the field at "/detail" contains "agent_profile:reviewer-max would compete for the role reviewer, which agent_profile:reviewer-ann fills"
     When I GET "/activations/a-x"
     Then the field at "/revision" is the stored revision
     Given I use the token "curator"
@@ -681,12 +754,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       added agent_profile:reviewer-max
       """
 
-  Scenario: A modifier's select of a specialization that takes over a role where its conditions hold is refused
+  Scenario: A modifier's select of a specialization that wins a role only where its conditions hold is refused
     reviewer-java specializes reviewer-ann and applies where the language is java: with nothing stated, reviewer-ann
-    still fills reviewer, since an applicable profile is preferred to an undetermined one, but asked with
-    env=language:java the deeper reviewer-java would fill it in her place. The role is judged in every environment a
-    request may state over the facets the profiles' conditions name, so the write is refused for a modifier; a
-    curator's applies.
+    still fills reviewer, but asked with env=language:java the deeper reviewer-java would fill it in her place. It can
+    take the role, so the write is refused for a modifier; a curator's applies.
     Given the activation "a-x" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
@@ -699,7 +770,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 403
     And the problem code is "scope_missing"
     And the response asks for the scope "activation:compose"
-    And the field at "/detail" contains "the role reviewer (env alpha::language:java), which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-java"
+    And the field at "/detail" contains "agent_profile:reviewer-java would compete for the role reviewer, which agent_profile:reviewer-ann fills"
     When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java"
     Then the response status is 200
     And the field at "/candidates/0/id" is "reviewer-ann"
@@ -714,8 +785,8 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
 
   Scenario: A modifier's select of a specialization with conditions on two facets is refused
     reviewer-spring specializes reviewer-ann and applies where the language is java and the framework spring: asked
-    with both stated, it would fill reviewer in her place, and with one stated it is undetermined and leaves her the
-    role. Each combination of the named facets is judged; a curator's write applies.
+    with both stated, it would fill reviewer in her place, and with one stated it leaves her the role. It can take the
+    role, so the write is refused for a modifier; a curator's applies.
     Given the activation "a-x" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
@@ -728,7 +799,7 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 403
     And the problem code is "scope_missing"
     And the response asks for the scope "activation:compose"
-    And the field at "/detail" contains "the role reviewer (env alpha::framework:spring, alpha::language:java), which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-spring"
+    And the field at "/detail" contains "agent_profile:reviewer-spring would compete for the role reviewer, which agent_profile:reviewer-ann fills"
     When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java&env=framework:spring"
     Then the response status is 200
     And the field at "/candidates/0/id" is "reviewer-ann"
@@ -741,9 +812,104 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java&env=framework:spring"
     Then the field at "/candidates/0/id" is "reviewer-spring"
 
+  Scenario: A modifier's select of a competitor whose none_of condition names another value is refused
+    reviewer-not-go applies wherever the language is not go: a reader who states a language the condition does not
+    name, such as kotlin, finds it applicable beside reviewer-ann, and the two tie for reviewer. It can take the role,
+    so the write is refused for a modifier whatever the reader states; a curator's applies.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-not-go" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "agent_profile:reviewer-not-go would compete for the role reviewer, which agent_profile:reviewer-ann fills"
+    When I GET "/activations/a-x"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-not-go" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added agent_profile:reviewer-not-go
+      """
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:kotlin"
+    Then the response status is 200
+    And the field at "/candidates" holds exactly 2 items
+
+  Scenario: A modifier's select of a competitor that wins only when a facet states several values is refused
+    reviewer-polyglot specializes reviewer-ann and applies only where the language is both java and kotlin: a reader
+    must state the facet with two values for it to fill reviewer. It can take the role, so the write is refused for a
+    modifier; a curator's applies.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-polyglot" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "agent_profile:reviewer-polyglot would compete for the role reviewer, which agent_profile:reviewer-ann fills"
+    When I GET "/activations/a-x"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-polyglot" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added agent_profile:reviewer-polyglot
+      """
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?env=language:java,kotlin"
+    Then the response status is 200
+    And the field at "/candidates/0/id" is "reviewer-polyglot"
+
+  Scenario: A modifier's select of a competitor with conditions on many facets is refused without enumerating them
+    reviewer-wide states a condition on each of four facets. The rule asks only which roles a profile can take, so the
+    cost does not grow with the facets or their values: the write is refused for a modifier, and a curator's applies.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-wide" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "agent_profile:reviewer-wide would compete for the role reviewer, which agent_profile:reviewer-ann fills"
+    When I GET "/activations/a-x"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-wide" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added agent_profile:reviewer-wide
+      """
+
   Scenario: A modifier's select of a profile for a role no established profile fills is applied
-    implementer-ida takes implementer, which no profile in force filled, and leaves reviewer to reviewer-ann: an
-    addition that substitutes nothing.
+    implementer-ida takes implementer, which no profile in force can take, and leaves reviewer to reviewer-ann: an
+    addition that competes with no established choice.
     Given the activation "a-x" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
