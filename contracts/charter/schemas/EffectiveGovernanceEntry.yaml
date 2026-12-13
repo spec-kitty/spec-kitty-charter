@@ -168,6 +168,15 @@ properties:
       rule: The rule of the effective-set algebra that decided the state.
       inputs:
       - schemas/ActivationConfig.yaml
+  enforcement:
+    type: string
+    description: >-
+      For a directive, how strictly it binds, as its holder authored it (required, lenient-adherence, advisory), served
+      on every read so that an inapplicable obligation stays visible as one (I-1, D1): inapplicable is never exempt.
+      Absent for any other kind.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/EffectiveSet.java
+      symbol: EffectiveSet.EffectiveArtifact.enforcement
   step:
     allOf:
     - $ref: GovernanceStep.yaml

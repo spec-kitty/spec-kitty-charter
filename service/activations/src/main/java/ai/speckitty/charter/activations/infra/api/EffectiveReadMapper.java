@@ -132,6 +132,7 @@ public class EffectiveReadMapper {
         for (int i = 0; i < items.size(); i++) {
             EffectiveArtifact item = page.items().get(i);
             ai.speckitty.charter.api.model.EffectiveArtifact wire = items.get(i);
+            item.enforcement().ifPresent(wire::setEnforcement);
             page.marking()
                     .markOf(item.ref())
                     .map(EnvironmentDtos::applicability)
@@ -443,6 +444,7 @@ public class EffectiveReadMapper {
     private EffectiveContextArtifact includedContextItem(
             String id, EffectiveContext.Item item, List<ArtifactKind> served, ContextRead read, EnvironmentLens lens) {
         EffectiveContextArtifact wire = contextItem(id, item, served);
+        item.artifact().enforcement().ifPresent(wire::setEnforcement);
         read.marking()
                 .markOf(item.artifact().ref())
                 .map(EnvironmentDtos::applicability)

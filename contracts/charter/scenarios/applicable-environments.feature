@@ -155,3 +155,26 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Then the response status is 422
     And the problem code is "validation_failed"
     And the field at "/violations/0/code" is "environment_facet_unknown"
+
+  Scenario: an inapplicable obligation is served as one: a directive's enforcement on the item and the list
+    D1 (#752): org-base's ORG_RELEASE_GATE is required and pertains to implementation and review. During analysis it is
+    inapplicable and stays in force, and every read serves its enforcement as authored, so a client sees an obligation
+    that does not apply here, never an exemption. A styleguide carries no enforcement.
+    Given the example pack "org-base" of the charter
+    And the activation "a-4" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "built-in"}, {"packId": "org-base"}], "selected": {"directive": ["ORG_RELEASE_GATE"], "styleguide": ["java-conventions"]}}
+      """
+    When I GET "/activations/a-4/artifacts/directive/ORG_RELEASE_GATE?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/state" is "active"
+    And the field at "/enforcement" is "required"
+    And the field at "/applicability/outcome" is "inapplicable"
+    When I GET "/activations/a-4/artifacts/styleguide/java-conventions?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/enforcement" is absent
+    When I GET "/activations/a-4/artifacts?kind=directive&env=activity:analysis"
+    Then the response status is 200
+    And the field at "/items/10/artifactId" is "ORG_RELEASE_GATE"
+    And the field at "/items/10/enforcement" is "required"
+    And the field at "/items/10/applicability/outcome" is "inapplicable"

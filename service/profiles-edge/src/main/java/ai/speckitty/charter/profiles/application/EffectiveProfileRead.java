@@ -128,7 +128,8 @@ public record EffectiveProfileRead(
             String reason,
             List<Urn> satisfiedBy,
             List<Urn> conditionallyOverriddenBy,
-            Optional<EdgeWords> suggestion) {
+            Optional<EdgeWords> suggestion,
+            Optional<String> enforcement) {
 
         /**
          * Checks the fields.
@@ -143,6 +144,7 @@ public record EffectiveProfileRead(
          * @param satisfiedBy what satisfies its requirement
          * @param conditionallyOverriddenBy its overriders with conditions in force
          * @param suggestion the suggesting edge's words
+         * @param enforcement a directive's enforcement, as authored (I-1, D1)
          */
         public Facts {
             Objects.requireNonNull(urn, "urn");
@@ -155,6 +157,46 @@ public record EffectiveProfileRead(
             conditionallyOverriddenBy =
                     List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
+            Objects.requireNonNull(enforcement, "enforcement");
+        }
+
+        /**
+         * Facts that carry no enforcement: of a kind other than directive.
+         *
+         * @param urn the artifact
+         * @param pack the holding pack
+         * @param level its level
+         * @param state the state
+         * @param required whether it is required or locked
+         * @param policy the mutability level
+         * @param reason the rule that decided
+         * @param satisfiedBy what satisfies its requirement
+         * @param conditionallyOverriddenBy its overriders with conditions in force
+         * @param suggestion the suggesting edge's words
+         */
+        public Facts(
+                Urn urn,
+                PackIdentifier pack,
+                PackLevel level,
+                String state,
+                boolean required,
+                String policy,
+                String reason,
+                List<Urn> satisfiedBy,
+                List<Urn> conditionallyOverriddenBy,
+                Optional<EdgeWords> suggestion) {
+            this(
+                    urn,
+                    pack,
+                    level,
+                    state,
+                    required,
+                    policy,
+                    reason,
+                    satisfiedBy,
+                    conditionallyOverriddenBy,
+                    suggestion,
+                    Optional.empty());
         }
 
         /**
@@ -175,7 +217,8 @@ public record EffectiveProfileRead(
                     reason,
                     satisfiedBy,
                     conditionallyOverriddenBy,
-                    suggestion);
+                    suggestion,
+                    enforcement);
         }
     }
 

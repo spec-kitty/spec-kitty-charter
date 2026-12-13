@@ -538,6 +538,48 @@ class EffectiveReadMapperTest {
     }
 
     @Test
+    void aDirectivesEnforcementIsServedOnTheContextAndListItemsAndAnyOtherKindCarriesNone() {
+        EffectiveArtifact plain = item(A, List.of(), Optional.empty());
+        EffectiveArtifact enforced = new EffectiveArtifact(
+                plain.ref(),
+                plain.packId(),
+                plain.level(),
+                State.ACTIVE,
+                plain.required(),
+                plain.satisfiedBy(),
+                plain.conditionallyOverriddenBy(),
+                plain.policy(),
+                plain.reason(),
+                plain.suggestion(),
+                Optional.of("required"));
+        EffectiveContext context = new EffectiveContext(
+                List.of(new EffectiveContext.Item(enforced, AppliesThrough.ACTION)),
+                List.of(),
+                List.of(),
+                EffectiveSkippedReport.empty());
+
+        assertThat(mapper.toContext(contextRead(context), true)
+                        .getArtifacts()
+                        .getFirst()
+                        .getEnforcement())
+                .isEqualTo("required");
+        assertThat(mapper.toList(
+                                page(
+                                        new PageQuery(
+                                                Optional.empty(),
+                                                Optional.empty(),
+                                                50,
+                                                Optional.empty(),
+                                                EnvironmentLens.NONE),
+                                        Optional.empty(),
+                                        List.of(enforced, plain)),
+                                false)
+                        .getItems())
+                .extracting(ai.speckitty.charter.api.model.EffectiveArtifact::getEnforcement)
+                .containsExactly("required", null);
+    }
+
+    @Test
     void anItemOfTheActionContextLinksLikeAnItemOfTheList() {
         EffectiveContext context = new EffectiveContext(
                 List.of(new EffectiveContext.Item(item(A, List.of(), Optional.empty()), AppliesThrough.ACTION)),

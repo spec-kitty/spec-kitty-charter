@@ -87,6 +87,25 @@ class WriteFactsTest {
     }
 
     @Test
+    void aWriteRecordsTheEnforcementADirectiveDeclaresAndARewriteOrRemovalReplacesIt() {
+        PackCompositionFacts enforced = WriteFacts.withArtifact(
+                facts(List.of(), List.of()), directive("A"), List.of(), Optional.of("required"));
+
+        assertThat(enforced.enforcement()).containsExactly(Map.entry("directive:A", "required"));
+        assertThat(WriteFacts.withArtifact(enforced, directive("A"), List.of(), Optional.of("advisory"))
+                        .enforcement())
+                .as("a rewrite with another enforcement")
+                .containsExactly(Map.entry("directive:A", "advisory"));
+        assertThat(WriteFacts.withoutArtifact(enforced, directive("A"), List.of())
+                        .enforcement())
+                .isEmpty();
+        assertThat(WriteFacts.withRegisteredEdges(enforced, List.of(), List.of())
+                        .enforcement())
+                .as("an edge write keeps it")
+                .containsExactly(Map.entry("directive:A", "required"));
+    }
+
+    @Test
     void anArtifactWriteHoldsItAndDeclaresItAndKeepsTheGraphOnlyNodes() {
         PackCompositionFacts after = WriteFacts.withArtifact(facts(List.of(), List.of()), directive("C"), List.of());
 

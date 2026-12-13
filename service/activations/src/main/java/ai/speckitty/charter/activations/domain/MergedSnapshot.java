@@ -40,8 +40,10 @@ public record MergedSnapshot(Map<ArtifactRef, Winner> winners, List<Edge> edges,
      * @param packId the configured id of the pack that holds it
      * @param level the level that pack is configured at
      * @param policy the artifact's mutability level along the closure
+     * @param enforcement the enforcement a directive declares in that pack, as authored (I-1, D1); empty for any other
+     *     kind
      */
-    public record Winner(String packId, PackLevel level, Policy policy) {
+    public record Winner(String packId, PackLevel level, Policy policy, Optional<String> enforcement) {
 
         /**
          * Checks the fields.
@@ -49,11 +51,24 @@ public record MergedSnapshot(Map<ArtifactRef, Winner> winners, List<Edge> edges,
          * @param packId the holding pack
          * @param level its level
          * @param policy the mutability level
+         * @param enforcement the directive's enforcement
          */
         public Winner {
             Objects.requireNonNull(packId, "packId");
             Objects.requireNonNull(level, "level");
             Objects.requireNonNull(policy, "policy");
+            Objects.requireNonNull(enforcement, "enforcement");
+        }
+
+        /**
+         * A winner that carries no enforcement: of a kind other than directive, or read without it.
+         *
+         * @param packId the holding pack
+         * @param level its level
+         * @param policy the mutability level
+         */
+        public Winner(String packId, PackLevel level, Policy policy) {
+            this(packId, level, policy, Optional.empty());
         }
     }
 

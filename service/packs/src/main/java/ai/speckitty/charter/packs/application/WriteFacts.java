@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -45,7 +46,28 @@ public final class WriteFacts {
      */
     public static PackCompositionFacts withArtifact(
             PackCompositionFacts facts, Urn artifact, List<ApplicabilityCondition> conditions) {
+        return withArtifact(facts, artifact, conditions, Optional.empty());
+    }
+
+    /**
+     * The facts with an artifact held, as {@link #withArtifact(PackCompositionFacts, Urn, List)} has them, and the
+     * enforcement a written directive declares replacing what it declared before (I-1, D1).
+     *
+     * @param facts the facts of the stored pack
+     * @param artifact the artifact the write adds or replaces
+     * @param conditions the applicability conditions the written artifact carries
+     * @param enforcement the enforcement token a written directive declares; empty for any other kind
+     * @return the facts after the write
+     */
+    public static PackCompositionFacts withArtifact(
+            PackCompositionFacts facts,
+            Urn artifact,
+            List<ApplicabilityCondition> conditions,
+            Optional<String> enforcement) {
         String file = artifact.toString();
+        Map<String, String> enforced = new LinkedHashMap<>(facts.enforcement());
+        enforced.remove(file);
+        enforcement.ifPresent(token -> enforced.put(file, token));
         Map<String, List<ApplicabilityCondition>> written = new LinkedHashMap<>(facts.conditions());
         written.remove(file);
         if (!conditions.isEmpty()) {
@@ -71,7 +93,8 @@ public final class WriteFacts {
                 facts.terms(),
                 facts.delegations(),
                 facts.facets(),
-                written);
+                written,
+                enforced);
     }
 
     /**
@@ -133,7 +156,8 @@ public final class WriteFacts {
                                 !Urn.missionType(candidate.missionTypeId()).equals(artifact))
                         .toList(),
                 edgeless.facets(),
-                withoutKey(edgeless.conditions(), artifact));
+                withoutKey(edgeless.conditions(), artifact),
+                withoutEntry(edgeless.enforcement(), artifact));
     }
 
     /**
@@ -176,6 +200,12 @@ public final class WriteFacts {
         return remaining;
     }
 
+    private static Map<String, String> withoutEntry(Map<String, String> enforcement, Urn artifact) {
+        Map<String, String> remaining = new LinkedHashMap<>(enforcement);
+        remaining.remove(artifact.toString());
+        return remaining;
+    }
+
     private static PackCompositionFacts withEdges(
             PackCompositionFacts facts, List<Relationship> dropped, List<Relationship> added) {
         Set<String> droppedKeys = keysOf(dropped);
@@ -197,7 +227,8 @@ public final class WriteFacts {
                 facts.terms(),
                 facts.delegations(),
                 facts.facets(),
-                facts.conditions());
+                facts.conditions(),
+                facts.enforcement());
     }
 
     /** The {@code overrides} targets: those of the dropped edges go unless another edge still overrides them. */
