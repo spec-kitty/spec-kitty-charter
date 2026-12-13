@@ -192,8 +192,6 @@ enum AgentProfileYaml implements YamlFormat<AgentProfileDso> {
 
     private static AgentProfileDso.SpecializationContext specializationContext(Map<?, ?> context) {
         return new AgentProfileDso.SpecializationContext(
-                strings(context, "languages"),
-                strings(context, "frameworks"),
                 strings(context, "file-patterns"),
                 strings(context, "domain-keywords"),
                 strings(context, "writing-style"),
@@ -289,8 +287,6 @@ enum AgentProfileYaml implements YamlFormat<AgentProfileDso> {
 
     private static Map<String, Object> specializationContext(AgentProfileDso.SpecializationContext context) {
         Map<String, Object> out = YamlDumpEmitter.mapping();
-        YamlDumpEmitter.stringsInto(out, "languages", context.languages());
-        YamlDumpEmitter.stringsInto(out, "frameworks", context.frameworks());
         YamlDumpEmitter.stringsInto(out, "file-patterns", context.filePatterns());
         YamlDumpEmitter.stringsInto(out, "domain-keywords", context.domainKeywords());
         YamlDumpEmitter.stringsInto(out, "writing-style", context.writingStyle());

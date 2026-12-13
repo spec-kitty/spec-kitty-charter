@@ -29,12 +29,7 @@ class ProfileInheritanceTest {
     private static final PackIdentifier BUILT_IN = new PackIdentifier("built-in");
 
     private static final SpecializationContext IVAN_CONTEXT = new SpecializationContext(
-            List.of("python", "typescript", "javascript"),
-            List.of("django", "fastapi"),
-            List.of("src/**/*.py"),
-            List.of("implementation"),
-            List.of("pragmatic"),
-            List.of("medium"));
+            List.of("src/**/*.py"), List.of("implementation"), List.of("pragmatic"), List.of("medium"));
 
     private static final Collaboration IVAN_COLLABORATION = new Collaboration(
             List.of("reviewer"),
@@ -68,7 +63,7 @@ class ProfileInheritanceTest {
     }
 
     /**
-     * The built-in java-jenny, abridged: she declares her own languages and specialization, and leaves the
+     * The built-in java-jenny, abridged: she declares her own specialization context and specialization, and leaves the
      * collaboration, the mode defaults, the initialization declaration and the description absent, so they come from
      * ivan.
      */
@@ -87,7 +82,7 @@ class ProfileInheritanceTest {
                 .specialization(
                         new Specialization("Java implementation", Optional.empty(), Optional.empty(), Optional.empty()))
                 .specializationContext(new SpecializationContext(
-                        List.of("java"), List.of("junit5"), List.of(), List.of(), List.of(), List.of()))
+                        List.of("src/main/java/**/*.java"), List.of("junit"), List.of(), List.of()))
                 .performer(Optional.of(Performer.AGENT))
                 .build();
     }
@@ -99,10 +94,13 @@ class ProfileInheritanceTest {
 
         AgentProfile effective = ProfileInheritance.fold(List.of(ivan, jenny));
 
-        assertThat(effective.specializationContext().languages())
-                .as("a declared object replaces the ancestor's whole: jenny's languages stay [java]")
-                .containsExactly("java");
-        assertThat(effective.specializationContext().frameworks()).containsExactly("junit5");
+        assertThat(effective.specializationContext().filePatterns())
+                .as("a declared object replaces the ancestor's whole: jenny's file patterns stay hers")
+                .containsExactly("src/main/java/**/*.java");
+        assertThat(effective.specializationContext().domainKeywords()).containsExactly("junit");
+        assertThat(effective.specializationContext().writingStyle())
+                .as("and a member she leaves empty is not filled from ivan's")
+                .isEmpty();
         assertThat(effective.capabilities())
                 .as("a declared list replaces the ancestor's")
                 .containsExactly("java-implementation", "junit-testing");

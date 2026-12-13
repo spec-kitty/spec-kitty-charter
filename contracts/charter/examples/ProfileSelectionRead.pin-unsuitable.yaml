@@ -1,0 +1,42 @@
+summary: >-
+  The team pins implementer to java-jenny, who is for every activity but analysis: for Java analysis she is
+  inapplicable, and no specialization of her is left. No suitable allocation exists under the pin, so candidates is
+  empty and the pin is reported as the constraint with its mark; neither implementer-ivan nor the fallback is answered
+  in her place.
+value:
+  role: implementer
+  environment:
+  - facet: built-in::activity
+    values: [analysis]
+    origin: request
+    classification: supplement
+  - facet: built-in::language
+    values: [java]
+    origin: request
+    classification: supplement
+  candidates: []
+  considered:
+  - id: java-jenny
+    pack: built-in
+    outcome: inapplicable
+    selection: inapplicable
+  tie: false
+  pin:
+    id: java-jenny
+    pack: built-in
+    applicability:
+      outcome: inapplicable
+      failed:
+      - facet: built-in::activity
+        expected:
+          mode: none_of
+          values: [analysis]
+        stated: [analysis]
+        origin: request
+      open: []
+    _links:
+      effective-artifact:
+        href: /api/v1/activations/a-1/artifacts/agent_profile/java-jenny
+  _links:
+    self:
+      href: /api/v1/activations/a-1/roles/implementer/profile-selection?env=activity:analysis&env=language:java
