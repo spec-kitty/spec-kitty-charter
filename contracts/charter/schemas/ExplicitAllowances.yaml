@@ -1,0 +1,41 @@
+title: ExplicitAllowances
+description: >-
+  A directive's allowances in three states (I-1, D10): unspecified (the directive says nothing), none_declared (the
+  author declared no allowance) or specified (the allowances listed). None declared says only that the author declared
+  no allowance.
+type: object
+additionalProperties: false
+required: [state, allowances]
+properties:
+  state:
+    type: string
+    enum: [unspecified, none_declared, specified]
+    description: Which of the three states the directive's allowances are in.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
+      symbol: Allowances
+  allowances:
+    type: array
+    description: The allowances, in authored order; at least one when specified, and empty otherwise.
+    items:
+      type: string
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
+      symbol: Allowances.Specified.allowances
+  note:
+    type: ['string', 'null']
+    minLength: 1
+    description: When none declared, the author's note; null otherwise or when not written.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
+      symbol: Allowances.NoneDeclared.note
+  ref:
+    type: ['string', 'null']
+    minLength: 1
+    description: When none declared, the source the declaration cites; null otherwise or when not written.
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
+      symbol: Allowances.NoneDeclared.ref
+x-source:
+  path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
+  symbol: Allowances

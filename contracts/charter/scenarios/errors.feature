@@ -285,7 +285,9 @@ Feature: Failures outside the charter's refusals
     artifact_referenced, the code of the removal of an artifact another pack refers to). action_not_found is raised by
     the effective action context (ADR-0020 D7, PR C), which answers it with 404 when the merged closure holds no such
     action of the mission type. The selection read (selectAgentProfile) adds no_profile_matched and
-    fallback_profile_conflict, and raises role_pin_conflict too, for the asked role. The composing reads raise
+    fallback_profile_conflict, and raises role_pin_conflict too, for the asked role, and role_pin_overridden for a role
+    pinned to a human-performed profile that another pack of the closure overrides with one that is not (#717).
+    The composing reads raise
     override_not_permitted and self_override too, with 500, for a layer override or a step enhancement the level
     forbids and for an overrides edge the merge re-points onto its own source (#639).
     unresolved_edge_endpoint and pack_level_mismatch are raised by no operation.
@@ -366,6 +368,7 @@ Feature: Failures outside the charter's refusals
       | role_pin_unknown            |
       | role_pin_not_fitting        |
       | role_pin_conflict           |
+      | role_pin_overridden         |
       | specialization_cycle        |
       | profile_enhancement_drops_field |
       | fallback_profile_conflict   |

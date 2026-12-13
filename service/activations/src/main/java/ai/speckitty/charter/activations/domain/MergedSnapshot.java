@@ -27,18 +27,12 @@ import java.util.Set;
  * an activation), each once, as the version in force.
  *
  * @param winners each artifact with the version in force, in the order the closure first holds them
- * @param languages each winner's declared {@code applies_to_languages}, in declared order; a winner that declares none
- *     is absent
  * @param edges the typed edges among the winners, after the merge re-homed them through the winners
  * @param layerOverrides every version a later level replaced, in merge order
  */
-public record MergedSnapshot(
-        Map<ArtifactRef, Winner> winners,
-        Map<ArtifactRef, Set<String>> languages,
-        List<Edge> edges,
-        List<LayerOverride> layerOverrides) {
+public record MergedSnapshot(Map<ArtifactRef, Winner> winners, List<Edge> edges, List<LayerOverride> layerOverrides) {
 
-    private static final MergedSnapshot EMPTY = new MergedSnapshot(Map.of(), Map.of(), List.of(), List.of());
+    private static final MergedSnapshot EMPTY = new MergedSnapshot(Map.of(), List.of(), List.of());
 
     /**
      * The version of an artifact in force.
@@ -141,35 +135,27 @@ public record MergedSnapshot(
     }
 
     /**
-     * What an activation document asks of the in-force resolution: its selection, its deny entries, its language
-     * filter and its version pins, as plain values. The pins are carried and never consulted by the resolution (they
+     * What an activation document asks of the in-force resolution: its selection, its deny entries and its version
+     * pins, as plain values. The pins are carried and never consulted by the resolution (they
      * decide which packs compose); {@link EffectiveSet} judges them against the closure's pack versions.
      *
      * @param selected the ids the document selects, of every kind
      * @param deactivated the ids the document denies, of every kind
-     * @param languages the language filter; empty when the document sets none, which is not a filter naming no language
      * @param pins the version pins of the document, by configured pack id
      */
-    public record InForceQuery(
-            Set<ArtifactRef> selected,
-            Set<ArtifactRef> deactivated,
-            Optional<Set<String>> languages,
-            Map<String, String> pins) {
+    public record InForceQuery(Set<ArtifactRef> selected, Set<ArtifactRef> deactivated, Map<String, String> pins) {
 
         /**
          * Checks and copies the fields.
          *
          * @param selected the selected ids
          * @param deactivated the denied ids
-         * @param languages the language filter, if any
          * @param pins the pins by pack id
          */
         public InForceQuery {
             selected = Collections.unmodifiableSet(new LinkedHashSet<>(Objects.requireNonNull(selected, "selected")));
             deactivated = Collections.unmodifiableSet(
                     new LinkedHashSet<>(Objects.requireNonNull(deactivated, "deactivated")));
-            languages = Objects.requireNonNull(languages, "languages")
-                    .map(set -> Collections.unmodifiableSet(new LinkedHashSet<>(set)));
             pins = Collections.unmodifiableMap(new LinkedHashMap<>(Objects.requireNonNull(pins, "pins")));
         }
     }
@@ -183,8 +169,9 @@ public record MergedSnapshot(
      * @param required whether a governing preset requires it or a pack locks it
      * @param satisfiedBy every artifact in force that satisfies the requirement of a required artifact that is out of
      *     force, in the order the resolution gives (the level of its winning pack, then its URN; #439)
-     * @param overriddenBy every artifact in force that hides it, in the same order; non-empty exactly for the reason
-     *     {@link Reason#OVERRIDDEN}
+     * @param overriddenBy every artifact in force that hides it, for the reason {@link Reason#OVERRIDDEN}, or every
+     *     overrider with conditions in force that names it, for {@link Reason#CONDITIONALLY_OVERRIDDEN} (L22); in the
+     *     same order, and non-empty exactly for those two reasons
      * @param bucket the skipped-report bucket, present only for an artifact the document names that is not in force
      */
     public record ArtifactState(
@@ -279,16 +266,11 @@ public record MergedSnapshot(
      * Checks and copies the fields.
      *
      * @param winners each artifact with its winner
-     * @param languages the languages of each winner
      * @param edges the typed edges among the winners
      * @param layerOverrides every replaced version
      */
     public MergedSnapshot {
         winners = Collections.unmodifiableMap(new LinkedHashMap<>(Objects.requireNonNull(winners, "winners")));
-        Map<ArtifactRef, Set<String>> declared = new LinkedHashMap<>();
-        Objects.requireNonNull(languages, "languages")
-                .forEach((ref, set) -> declared.put(ref, Collections.unmodifiableSet(new LinkedHashSet<>(set))));
-        languages = Collections.unmodifiableMap(declared);
         edges = List.copyOf(Objects.requireNonNull(edges, "edges"));
         layerOverrides = List.copyOf(Objects.requireNonNull(layerOverrides, "layerOverrides"));
     }

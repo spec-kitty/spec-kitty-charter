@@ -6,6 +6,8 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
 import ai.speckitty.charter.kernel.markdown.SlotId;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
@@ -56,20 +58,37 @@ class WriteFactsTest {
     void anArtifactIsAddedOnceAndAReplaceChangesNothing() {
         PackCompositionFacts facts = facts(List.of(), List.of());
 
-        PackCompositionFacts added = WriteFacts.withArtifact(facts, directive("C"));
+        PackCompositionFacts added = WriteFacts.withArtifact(facts, directive("C"), List.of());
 
         assertThat(added.held()).containsExactly("directive:A", "directive:B", "directive:C");
-        assertThat(WriteFacts.withArtifact(added, directive("C")))
+        assertThat(WriteFacts.withArtifact(added, directive("C"), List.of()))
                 .as("a replace")
-                .isSameAs(added);
-        assertThat(WriteFacts.withArtifact(facts, directive("A")))
+                .isEqualTo(added);
+        assertThat(WriteFacts.withArtifact(facts, directive("A"), List.of()))
                 .as("the control: an id the pack holds")
-                .isSameAs(facts);
+                .isEqualTo(facts);
+    }
+
+    @Test
+    void aWriteReplacesTheConditionsTheArtifactWroteAndARemovalDropsThem() {
+        ApplicabilityCondition design = new ApplicabilityCondition(
+                FacetReference.parse("activity"), ApplicabilityCondition.Mode.ANY_OF, List.of("design"));
+        PackCompositionFacts conditioned =
+                WriteFacts.withArtifact(facts(List.of(), List.of()), directive("A"), List.of(design));
+
+        assertThat(conditioned.conditions()).containsExactly(Map.entry("directive:A", List.of(design)));
+        assertThat(WriteFacts.withArtifact(conditioned, directive("A"), List.of())
+                        .conditions())
+                .as("a rewrite without conditions")
+                .isEmpty();
+        assertThat(WriteFacts.withoutArtifact(conditioned, directive("A"), List.of())
+                        .conditions())
+                .isEmpty();
     }
 
     @Test
     void anArtifactWriteHoldsItAndDeclaresItAndKeepsTheGraphOnlyNodes() {
-        PackCompositionFacts after = WriteFacts.withArtifact(facts(List.of(), List.of()), directive("C"));
+        PackCompositionFacts after = WriteFacts.withArtifact(facts(List.of(), List.of()), directive("C"), List.of());
 
         assertThat(after.held()).containsExactly("directive:A", "directive:B", "directive:C");
         assertThat(after.declared()).containsExactlyInAnyOrder(STEP, "directive:A", "directive:B", "directive:C");
@@ -190,7 +209,6 @@ class WriteFactsTest {
                 facts.policy(),
                 facts.presets(),
                 facts.edges(),
-                facts.languages(),
                 new PromptFacts(
                         Map.of(
                                 Urn.action("software-dev", "plan"),
@@ -204,7 +222,7 @@ class WriteFactsTest {
     void anArtifactWriteKeepsThePromptFacts() {
         PackCompositionFacts facts = withPrompts(List.of());
 
-        assertThat(WriteFacts.withArtifact(facts, directive("C")).prompts())
+        assertThat(WriteFacts.withArtifact(facts, directive("C"), List.of()).prompts())
                 .as("a per-artifact write writes no step prompt and no enhancement")
                 .isEqualTo(facts.prompts());
     }
@@ -255,7 +273,6 @@ class WriteFactsTest {
                 facts.policy(),
                 facts.presets(),
                 facts.edges(),
-                facts.languages(),
                 facts.prompts(),
                 List.of("term:g/lane", "term:h/lane", "term:g/track"));
     }
@@ -272,7 +289,8 @@ class WriteFactsTest {
         assertThat(WriteFacts.withoutArtifact(facts, directive("A"), List.of()).terms())
                 .as("the control: a removal of another kind keeps every term")
                 .isEqualTo(facts.terms());
-        assertThat(WriteFacts.withArtifact(facts, directive("C")).terms()).isEqualTo(facts.terms());
+        assertThat(WriteFacts.withArtifact(facts, directive("C"), List.of()).terms())
+                .isEqualTo(facts.terms());
         assertThat(WriteFacts.withRegisteredEdges(facts, List.of(), List.of(overrides))
                         .terms())
                 .isEqualTo(facts.terms());

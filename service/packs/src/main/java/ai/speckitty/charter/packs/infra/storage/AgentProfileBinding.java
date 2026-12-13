@@ -104,7 +104,7 @@ enum AgentProfileBinding implements KindBinding<AgentProfileDso, AgentProfile> {
         dso.capabilities().forEach(builder::capability);
         dso.modeDefaults()
                 .forEach(mode -> builder.modeDefault(new ModeDefault(mode.mode(), mode.description(), mode.useCase())));
-        dso.appliesToLanguages().forEach(builder::appliesToLanguage);
+        dso.applicability().forEach(builder::applicability);
         dso.directiveReferences()
                 .forEach(ref ->
                         builder.directiveReference(new DirectiveReference(ref.code(), ref.name(), ref.rationale())));
@@ -162,7 +162,7 @@ enum AgentProfileBinding implements KindBinding<AgentProfileDso, AgentProfile> {
                         context.domainKeywords(),
                         context.writingStyle(),
                         context.complexityPreference()),
-                profile.appliesToLanguages(),
+                profile.applicability(),
                 profile.directiveReferences().stream()
                         .map(ref -> new AgentProfileDso.DirectiveRef(ref.code(), ref.name(), ref.rationale()))
                         .toList(),

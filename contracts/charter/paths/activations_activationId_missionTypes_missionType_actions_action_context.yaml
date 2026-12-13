@@ -23,6 +23,8 @@ get:
   - Activation
   parameters:
   - $ref: ../parameters/IfNoneMatch.yaml
+  - $ref: ../parameters/EnvQuery.yaml
+  - $ref: ../parameters/IncludeQuery.yaml
   - $ref: ../parameters/Depth.yaml
   responses:
     '200':
@@ -55,6 +57,8 @@ get:
       $ref: ../responses/Forbidden.yaml
     '404':
       $ref: ../responses/ActivationNotFound.yaml
+    '422':
+      $ref: ../responses/EnvironmentInvalid.yaml
     '500':
       $ref: ../responses/OfferingUnreadable.yaml
     default:

@@ -49,9 +49,9 @@ class ActivationDocumentTest {
 
     @Test
     void listsSortByCodePoint() {
-        ActivationDocument document = build(b -> b.languages(List.of("😀", "\uFFFD", "a")));
+        ActivationDocument document = build(b -> b.fact("activity", List.of("😀", "\uFFFD", "a")));
 
-        assertThat(document.languages()).hasValueSatisfying(l -> assertThat(l).containsExactly("a", "\uFFFD", "😀"));
+        assertThat(document.facts().get("activity")).containsExactly("a", "\uFFFD", "😀");
     }
 
     @Test
@@ -67,18 +67,6 @@ class ActivationDocumentTest {
         assertThat(canonical(empty))
                 .isEqualTo(
                         "{\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"]}}");
-    }
-
-    @Test
-    void languagesKeepAbsentAndEmptyDistinct() {
-        ActivationDocument absent = build(b -> b);
-        ActivationDocument empty = build(b -> b.languages(List.of()));
-
-        assertThat(absent.languages()).isEmpty();
-        assertThat(empty.languages()).hasValueSatisfying(l -> assertThat(l).isEmpty());
-        assertThat(empty.revision()).isNotEqualTo(absent.revision());
-        assertThat(canonical(empty))
-                .isEqualTo("{\"languages\":[],\"packs\":[{\"packId\":\"main\"}],\"schemaVersion\":2}");
     }
 
     @Test
@@ -274,13 +262,13 @@ class ActivationDocumentTest {
 
     @Test
     void theCanonicalTreeKeepsTheSchemaMemberOrder() {
-        ActivationDocument document = build(b -> b.languages(List.of("java"))
+        ActivationDocument document = build(b -> b.fact("language", List.of("java"))
                 .deactivated(TACTIC, List.of("T1"))
                 .selected(DIRECTIVE, List.of("D1"))
                 .packs(List.of(PackRef.of(new PackIdentifier("p")))));
 
         Map<String, Object> tree = document.toCanonicalTree();
 
-        assertThat(tree.keySet()).containsExactly("schemaVersion", "packs", "selected", "deactivated", "languages");
+        assertThat(tree.keySet()).containsExactly("schemaVersion", "packs", "selected", "deactivated", "environment");
     }
 }

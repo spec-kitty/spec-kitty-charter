@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "packs": [
+    {
+      "packId": "built-in"
+    }
+  ],
+  "environment": {
+    "facts": [
+      {
+        "facet": "foundation::language",
+        "values": [
+          "java",
+          "kotlin"
+        ]
+      },
+      {
+        "facet": "activity",
+        "values": [
+          "review"
+        ]
+      }
+    ]
+  }
+}

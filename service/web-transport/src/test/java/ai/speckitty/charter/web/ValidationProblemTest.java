@@ -92,6 +92,35 @@ class ValidationProblemTest {
         assertThat(answer.getBody()).isEqualTo(new Problem("Bad Request", 400));
     }
 
+    /** A stand-in for a generated interface whose list parameter is a repeated query value with a pattern. */
+    interface Stated {
+        String select(
+                @RequestParam("env")
+                        java.util.List<@jakarta.validation.constraints.Pattern(regexp = "^[a-z]+:[a-z]+$") String> env);
+    }
+
+    static class StatedController implements Stated {
+        @Override
+        public String select(java.util.List<String> env) {
+            return "";
+        }
+    }
+
+    @Test
+    void anElementOfAListParameterOutOfItsPatternIsA400NotTheServicesFailure() throws Exception {
+        Method select = StatedController.class.getMethod("select", java.util.List.class);
+        Set<ConstraintViolation<StatedController>> violations = FACTORY.getValidator()
+                .forExecutables()
+                .validateParameters(new StatedController(), select, new Object[] {java.util.List.of("language:Java")});
+        assertThat(violations).hasSize(1);
+
+        ResponseEntity<Object> answer = handler.invalidParameter(new ConstraintViolationException(violations));
+
+        assertThat(answer.getStatusCode().value()).isEqualTo(400);
+        assertThat(answer.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(answer.getBody()).isEqualTo(new Problem("Bad Request", 400));
+    }
+
     @Test
     void aViolationOnAReturnValueIsTheServicesOwnFailure() throws Exception {
         Set<ConstraintViolation<Operation>> violations = returnValueViolations();

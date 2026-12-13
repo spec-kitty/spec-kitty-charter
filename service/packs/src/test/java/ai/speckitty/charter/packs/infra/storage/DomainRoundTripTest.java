@@ -628,7 +628,8 @@ class DomainRoundTripTest {
                 "preset",
                 "pack-manifest",
                 "pack-document",
-                "policy"));
+                "policy",
+                "facets")); // I-1
         KindBindings.all().forEach(binding -> expected.add(binding.schemaName()));
         assertThat(new DomainRoundTrip(new YamlSerializationStrategy()).modelledKinds())
                 .isEqualTo(expected);

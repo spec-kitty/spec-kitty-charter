@@ -453,7 +453,7 @@ public final class CascadeRules {
             ActivationDocument document, Map<ArtifactKind, SortedSet<String>> selected) {
         ActivationDocument.Builder builder = ActivationDocument.builder();
         builder.packs(document.packs());
-        document.languages().ifPresent(builder::languages);
+        document.facts().forEach(builder::fact);
         selected.forEach(builder::selected);
         document.deactivated().forEach(builder::deactivated);
         return builder.build().document();

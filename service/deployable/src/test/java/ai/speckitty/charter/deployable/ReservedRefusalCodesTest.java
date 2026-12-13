@@ -351,6 +351,7 @@ class ReservedRefusalCodesTest {
                 RefusalCode.ROLE_PIN_UNKNOWN,
                 RefusalCode.ROLE_PIN_NOT_FITTING,
                 RefusalCode.ROLE_PIN_CONFLICT,
+                RefusalCode.ROLE_PIN_OVERRIDDEN,
                 RefusalCode.SPECIALIZATION_CYCLE,
                 RefusalCode.PROFILE_ENHANCEMENT_DROPS_FIELD,
                 RefusalCode.ROUTING_CATALOG_NOT_IN_FORCE,

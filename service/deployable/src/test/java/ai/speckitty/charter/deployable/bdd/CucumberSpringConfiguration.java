@@ -152,7 +152,7 @@ public final class CucumberSpringConfiguration {
         }
 
         /**
-         * The git of the scenarios is the host's, whatever its version: the 2.50.1 floor is the version check's own
+         * The git of the scenarios is the host's, whatever its version: the 2.43.0 floor is the version check's own
          * tests (NFR-011), and these scenarios are about what the source does with the repositories.
          */
         @Bean

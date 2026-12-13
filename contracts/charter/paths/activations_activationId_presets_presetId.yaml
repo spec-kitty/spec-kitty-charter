@@ -14,7 +14,7 @@ put:
     additive: its members join each selected.<kind> it lists, and every selection the activation already holds is
     kept, whoever made it. With replace true each selected.<kind> it lists becomes exactly its members, a replacement
     scoped by kind that the client asks for; the selections of those kinds the preset does not name are removed. In
-    both modes a key the preset does not list is left as it is, and languages are never changed; a preset
+    both modes a key the preset does not list is left as it is, and environment.facts is never changed; a preset
     never adds or removes a pack (only an unheld pin is dropped, as below). The scope is activation:modify; replace true also needs activation:compose
     (ADR-0087 amendment of 2026-12-13): replacing a kind's selections in one write is a composing act, the authority
     of replaceActivation; a modifier keeps its item-by-item unselect and deactivate. A token without it is

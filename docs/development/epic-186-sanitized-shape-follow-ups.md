@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Epic 186 sanitized-shape follow-ups
 description: The merged pack schemas and storage objects that break the sanitized-shape rules of ADR-0042 and ADR-0043, each with its file, the issue that owns it and the proposed change.
 doc_status: active
-updated: 2026-11-14T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Guide
 kind: Reference
 related:
@@ -43,7 +43,7 @@ issue, filed with that pull request.
 
 | # | File | What breaks a rule | Rule | Issue | Proposed change |
 |---|---|---|---|---|---|
-| 1 | `agent-profile.schema.json` | kebab-case keys (`profile-id`, `schema-version`, `directive-references`) mixed with snake_case `applies_to_languages`; `AgentProfileDso` special-cases its id key | S1, S9 | #186 | snake_case throughout; `id` and `schema_version` |
+| 1 | `agent-profile.schema.json` | kebab-case keys (`profile-id`, `schema-version`, `directive-references`); `AgentProfileDso` special-cases its id key | S1, S9 | #186 | snake_case throughout; `id` and `schema_version` |
 | 2 | `agent-profile.schema.json`, `AgentProfileDso` | both `purpose` and `description` on one artifact | S6, S11 | #186 | one summary, `description` |
 | 3 | `agent-profile`, `directive`, `tactic`, `paradigm`, `styleguide`, `toolguide` schemas | five reference shapes: the tactic's requires a stray `name` and `when`; styleguide and toolguide use plain strings; the agent profile has per-kind lists; the paradigm has `directive_refs` beside `references`; the directive has a bare `procedures` list | S14 | [#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189), then #186 | decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/): the reference fields are dropped, and a relationship is a graph-document edge |
 | 4 | `tactic`, `paradigm`, `agent-profile` schemas; graph shard and org fragment nodes | the label is `name` (tactic, paradigm, agent profile), `title` (directive, styleguide, toolguide, skill, asset), `label` (graph node) or `title` (fragment node) | S3, S10 | #186 | `title` |

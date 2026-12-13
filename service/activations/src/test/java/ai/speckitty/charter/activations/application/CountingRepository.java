@@ -3,6 +3,7 @@ package ai.speckitty.charter.activations.application;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
@@ -27,6 +28,16 @@ final class CountingRepository implements ActivationRepository {
     @Override
     public Optional<StoredActivation> find(ActivationId id) {
         return delegate.find(id);
+    }
+
+    @Override
+    public Held held(ActivationId id) {
+        return delegate.held(id);
+    }
+
+    @Override
+    public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+        return delegate.replaceUnreadable(id, document);
     }
 
     @Override

@@ -173,13 +173,16 @@ record ProfileField(
             profile -> specializationContext(profile.specializationContext()),
             (to, from) -> to.specializationContext(from.specializationContext()));
 
-    /** {@code applies_to_languages}. */
-    static final ProfileField APPLIES_TO_LANGUAGES = new ProfileField(
-            "applies_to_languages",
-            "appliesToLanguages",
-            false,
-            profile -> list(profile.appliesToLanguages()),
-            (to, from) -> from.appliesToLanguages().forEach(to::appliesToLanguage));
+    /** {@code applicability}: the profile's own (C18), never merged and never inherited. */
+    static final ProfileField APPLICABILITY = new ProfileField(
+            "applicability",
+            "applicability",
+            true,
+            profile -> list(profile.applicability().stream()
+                    .map(condition ->
+                            condition.facet().written() + " " + condition.mode().token() + " " + condition.values())
+                    .toList()),
+            (to, from) -> from.applicability().forEach(to::applicability));
 
     /** {@code directive-references}. */
     static final ProfileField DIRECTIVE_REFERENCES = new ProfileField(
@@ -255,7 +258,7 @@ record ProfileField(
             INITIALIZATION_DECLARATION,
             PERFORMER,
             SPECIALIZATION_CONTEXT,
-            APPLIES_TO_LANGUAGES,
+            APPLICABILITY,
             DIRECTIVE_REFERENCES,
             TACTIC_REFERENCES,
             TOOLGUIDE_REFERENCES,

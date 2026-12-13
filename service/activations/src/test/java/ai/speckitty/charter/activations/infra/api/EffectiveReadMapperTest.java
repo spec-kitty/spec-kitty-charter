@@ -33,11 +33,14 @@ import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.PinNotHeld
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.PruningReason;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport.RequiredNotInForce;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
+import ai.speckitty.charter.activations.domain.EnvironmentMarking;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.SkippedReport.SkippedDeactivated;
+import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.api.model.Activation;
@@ -54,12 +57,18 @@ import ai.speckitty.charter.api.model.EffectivePromptSlot;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.NodeReference;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackLevel;
 import ai.speckitty.charter.kernel.domain.RelationType;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.Consideration;
+import ai.speckitty.charter.kernel.domain.guidance.Considerations;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.web.InvalidParameter;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -94,13 +103,22 @@ class EffectiveReadMapperTest {
                 State.INACTIVE,
                 true,
                 satisfiedBy,
+                List.of(),
                 Policy.LOCKED,
                 Reason.NOT_SELECTED,
                 suggestion);
     }
 
     private Page page(PageQuery query, Optional<After> next, List<EffectiveArtifact> items) {
-        return new Page(stored, "sha256:source", "sha256:closure", new Summary(1, 2, 3, 4, 5, 6), items, next, query);
+        return new Page(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                new Summary(1, 2, 3, 4, 5, 6),
+                items,
+                next,
+                query,
+                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()));
     }
 
     // ---- the list
@@ -108,7 +126,7 @@ class EffectiveReadMapperTest {
     @Test
     void anItemIsMappedWithItsProvenanceItsRequirementItsSatisfierAndItsSuggestion() {
         Page page = page(
-                new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                 Optional.empty(),
                 List.of(
                         item(
@@ -152,10 +170,43 @@ class EffectiveReadMapperTest {
     }
 
     @Test
+    void aConditionallyOverriddenItemNamesItsOverridersInTheResolutionsOrder() {
+        EffectiveArtifact overridden = new EffectiveArtifact(
+                T,
+                "main",
+                PackLevel.ORG,
+                State.ACTIVE,
+                false,
+                List.of(),
+                List.of(B, A),
+                Policy.OPEN,
+                Reason.CONDITIONALLY_OVERRIDDEN,
+                Optional.empty());
+        Page page = page(
+                new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
+                Optional.empty(),
+                List.of(overridden, item(A, List.of(), Optional.empty())));
+
+        EffectiveArtifactList wire = mapper.toList(page, true);
+
+        ai.speckitty.charter.api.model.EffectiveArtifact first = wire.getItems().getFirst();
+        assertThat(first.getReason())
+                .isEqualTo(ai.speckitty.charter.api.model.EffectiveArtifact.ReasonEnum.CONDITIONALLY_OVERRIDDEN);
+        assertThat(first.getConditionallyOverriddenBy())
+                .as("L22: the reason names its overriders, in the order the resolution gave")
+                .containsExactly(
+                        new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "B"),
+                        new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "A"));
+        assertThat(wire.getItems().get(1).getConditionallyOverriddenBy())
+                .as("absent for every other reason")
+                .isNull();
+    }
+
+    @Test
     void aSuggestionWithOnlyAReasonOrOnlyAWhenKeepsTheOtherMemberAbsent() {
         EffectiveArtifactList wire = mapper.toList(
                 page(
-                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                         Optional.empty(),
                         List.of(
                                 item(A, List.of(), Optional.of(new Suggestion(Optional.empty(), Optional.of("why")))),
@@ -176,7 +227,7 @@ class EffectiveReadMapperTest {
     void theLastPageHasNoCursorAndNoNextLink() {
         EffectiveArtifactList wire = mapper.toList(
                 page(
-                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                         Optional.empty(),
                         List.of(item(A, List.of(), Optional.empty()))),
                 true);
@@ -191,8 +242,12 @@ class EffectiveReadMapperTest {
 
     @Test
     void aPageThatIsNotTheLastHasACursorOfItsLastItemAndANextLinkThatKeepsTheFiltersAndThePageSize() {
-        PageQuery query =
-                new PageQuery(Optional.of(ArtifactKind.DIRECTIVE), Optional.of(State.ACTIVE), 2, Optional.empty());
+        PageQuery query = new PageQuery(
+                Optional.of(ArtifactKind.DIRECTIVE),
+                Optional.of(State.ACTIVE),
+                2,
+                Optional.empty(),
+                EnvironmentLens.NONE);
         EffectiveArtifactList wire = mapper.toList(
                 page(
                         query,
@@ -220,8 +275,12 @@ class EffectiveReadMapperTest {
 
     @Test
     void thePageAfterACursorLinksItselfWithTheCursorItWasAskedWith() {
-        PageQuery query =
-                new PageQuery(Optional.empty(), Optional.empty(), 5, Optional.of(new After(A, SET_TAG, "the-cursor")));
+        PageQuery query = new PageQuery(
+                Optional.empty(),
+                Optional.empty(),
+                5,
+                Optional.of(new After(A, SET_TAG, "the-cursor")),
+                EnvironmentLens.NONE);
 
         EffectiveArtifactList wire = mapper.toList(page(query, Optional.empty(), List.of()), true);
 
@@ -233,7 +292,8 @@ class EffectiveReadMapperTest {
 
     @Test
     void theLinksRepeatThePageSizeOnlyWhenTheRequestNamedOne() {
-        PageQuery query = new PageQuery(Optional.of(ArtifactKind.DIRECTIVE), Optional.empty(), 50, Optional.empty());
+        PageQuery query = new PageQuery(
+                Optional.of(ArtifactKind.DIRECTIVE), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE);
 
         EffectiveArtifactList wire = mapper.toList(
                 page(
@@ -292,7 +352,6 @@ class EffectiveReadMapperTest {
                 List.of(new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE")),
                 List.of(new RequiredNotInForce(T, PruningReason.ENHANCED_TARGET_NOT_IN_FORCE)),
                 List.of(new PinNotHeld("main", "9.9.9")),
-                List.of(B),
                 List.of(new ArtifactRef(ArtifactKind.TACTIC, "step")),
                 List.of(new SkippedDeactivated(A, false, List.of())),
                 List.of(new Overridden(T, List.of(B, A))));
@@ -306,7 +365,7 @@ class EffectiveReadMapperTest {
         assertThat(report.getStaleIds())
                 .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "A"));
         assertTheDenyEnhancerAndOverrideBuckets(report);
-        assertTheRequiredPinLanguageAndDeactivatedBuckets(report);
+        assertTheRequiredPinAndDeactivatedBuckets(report);
         assertThat(report.getSkippedByScope()).isEmpty();
         assertThat(report.getUnreachedBehindDeactivated()).isEmpty();
         assertThat(report.getSkippedShared()).isEmpty();
@@ -336,8 +395,7 @@ class EffectiveReadMapperTest {
         });
     }
 
-    private static void assertTheRequiredPinLanguageAndDeactivatedBuckets(
-            ai.speckitty.charter.api.model.SkippedReport report) {
+    private static void assertTheRequiredPinAndDeactivatedBuckets(ai.speckitty.charter.api.model.SkippedReport report) {
         assertThat(report.getRequiredNotHeld())
                 .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "GONE"));
         assertThat(report.getRequiredNotInForce()).singleElement().satisfies(entry -> {
@@ -350,8 +408,6 @@ class EffectiveReadMapperTest {
             assertThat(pin.getPackId()).isEqualTo("main");
             assertThat(pin.getVersion()).isEqualTo("9.9.9");
         });
-        assertThat(report.getLanguageFiltered())
-                .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "B"));
         assertThat(report.getMissionTypeNotInForce())
                 .containsExactly(new ArtifactReference(ArtifactReference.KindEnum.TACTIC, "step"));
         assertThat(report.getSkippedDeactivated()).singleElement().satisfies(entry -> {
@@ -388,7 +444,7 @@ class EffectiveReadMapperTest {
     void anItemOfAServedKindLinksItsEffectiveReadAndItsWinnersPackScopedRead() {
         EffectiveArtifactList wire = mapper.toList(
                 page(
-                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                         Optional.empty(),
                         List.of(item(A, List.of(), Optional.empty()), item(T, List.of(), Optional.empty()))),
                 true);
@@ -411,7 +467,7 @@ class EffectiveReadMapperTest {
 
         EffectiveArtifactList wire = mapper.toList(
                 page(
-                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                         Optional.empty(),
                         List.of(item(paradigm, List.of(), Optional.empty()), item(A, List.of(), Optional.empty()))),
                 true);
@@ -427,13 +483,13 @@ class EffectiveReadMapperTest {
 
         EffectiveArtifactList wire = mapper.toList(
                 page(
-                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                         Optional.empty(),
                         List.of(item(spaced, List.of(), Optional.empty()))),
                 true);
         EffectiveArtifactList narrower = onlyTactics.toList(
                 page(
-                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                        new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                         Optional.empty(),
                         List.of(item(spaced, List.of(), Optional.empty()))),
                 true);
@@ -503,7 +559,7 @@ class EffectiveReadMapperTest {
     void anItemOfAMissionKindLinksItsReadUnderTheActivationAndThePackRead() {
         ArtifactRef type = new ArtifactRef(ArtifactKind.MISSION_TYPE, "software-dev");
         Page page = page(
-                new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty()),
+                new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
                 Optional.empty(),
                 List.of(item(type, List.of(), Optional.empty())));
 
@@ -544,8 +600,16 @@ class EffectiveReadMapperTest {
     void theContextLinksItsStepReadUnderTheActivationAndInThePackThatHoldsTheMissionType() {
         EffectiveContext empty = new EffectiveContext(List.of(), List.of(), List.of(), EffectiveSkippedReport.empty());
         EffectiveTag.ContextQuery query = new EffectiveTag.ContextQuery("software-dev", "implement", 0);
-        ContextRead held =
-                new ContextRead(stored, "sha256:source", "sha256:closure", query, empty, Optional.of("proj"), false);
+        ContextRead held = new ContextRead(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                query,
+                empty,
+                Optional.of("proj"),
+                false,
+                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
+                Map.of());
 
         EffectiveActionContext wire = missions.toContext(held, false);
 
@@ -722,10 +786,26 @@ class EffectiveReadMapperTest {
     void theContextOfAMissionTypeInForceLinksThePromptOfTheSameActionAndOneNotInForceDoesNot() {
         EffectiveContext empty = new EffectiveContext(List.of(), List.of(), List.of(), EffectiveSkippedReport.empty());
         EffectiveTag.ContextQuery query = new EffectiveTag.ContextQuery("software-dev", "implement", 0);
-        ContextRead inForce =
-                new ContextRead(stored, "sha256:source", "sha256:closure", query, empty, Optional.of("proj"), true);
-        ContextRead notInForce =
-                new ContextRead(stored, "sha256:source", "sha256:closure", query, empty, Optional.of("proj"), false);
+        ContextRead inForce = new ContextRead(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                query,
+                empty,
+                Optional.of("proj"),
+                true,
+                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
+                Map.of());
+        ContextRead notInForce = new ContextRead(
+                stored,
+                "sha256:source",
+                "sha256:closure",
+                query,
+                empty,
+                Optional.of("proj"),
+                false,
+                new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
+                Map.of());
 
         assertThat(missions.toContext(inForce, false).getLinks())
                 .containsOnlyKeys("self", "effective-artifact", "artifact", "prompt", "profile-selection");
@@ -812,6 +892,93 @@ class EffectiveReadMapperTest {
         assertThat(wire.getLinks()).containsOnlyKeys("self", "effective-context");
     }
 
+    @Test
+    void aContextReadThatAsksConsiderationsServesEachGuidedItemsConsiderationsAndAllowances() {
+        EffectiveContext context = new EffectiveContext(
+                List.of(new EffectiveContext.Item(item(A, List.of(), Optional.empty()), AppliesThrough.ACTION)),
+                List.of(),
+                List.of(),
+                EffectiveSkippedReport.empty());
+        Guidance guidance = new Guidance(
+                List.of(),
+                new Considerations(Map.of(
+                        Considerations.Section.IMPORTANCE,
+                        List.of(new Consideration(
+                                "Why it matters.",
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                List.of(),
+                                Optional.empty())))));
+        CharterArtifact entity = new GuidedArtifact(guidance, new Allowances.Specified(List.of("a hotfix")));
+        ContextRead plain = contextRead(context);
+        ContextRead asked = new ContextRead(
+                plain.stored(),
+                plain.sourceFingerprint(),
+                plain.governanceFingerprint(),
+                plain.query(),
+                plain.context(),
+                plain.stepPack(),
+                plain.missionTypeInForce(),
+                plain.marking(),
+                Map.of(A, entity));
+
+        var served = mapper.toContext(asked, false).getArtifacts().getFirst();
+        var unasked = mapper.toContext(plain, false).getArtifacts().getFirst();
+
+        assertThat(served.getConsiderations()).isNotNull();
+        assertThat(served.getConsiderations().getImportance())
+                .extracting(ai.speckitty.charter.api.model.Consideration::getText)
+                .containsExactly("Why it matters.");
+        assertThat(served.getExplicitAllowances()).isNotNull();
+        assertThat(unasked.getConsiderations()).isNull();
+        assertThat(unasked.getExplicitAllowances()).isNull();
+    }
+
+    /** An artifact that writes the given guidance and allowances, and nothing else the mapper reads. */
+    private record GuidedArtifact(Guidance guidance, Allowances allowances) implements CharterArtifact {
+
+        @Override
+        public ArtifactKind kind() {
+            return ArtifactKind.DIRECTIVE;
+        }
+
+        @Override
+        public PackIdentifier packId() {
+            return new PackIdentifier("org");
+        }
+
+        @Override
+        public String localId() {
+            return "A";
+        }
+
+        @Override
+        public Optional<String> schemaVersion() {
+            return Optional.empty();
+        }
+
+        @Override
+        public String label() {
+            return "A";
+        }
+
+        @Override
+        public Optional<String> description() {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Guidance> writtenGuidance() {
+            return Optional.of(guidance);
+        }
+
+        @Override
+        public Optional<Allowances> writtenAllowances() {
+            return Optional.of(allowances);
+        }
+    }
+
     private ContextRead contextRead(EffectiveContext context) {
         return new ContextRead(
                 stored,
@@ -878,6 +1045,7 @@ class EffectiveReadMapperTest {
                                         State.ACTIVE,
                                         false,
                                         List.of(),
+                                        List.of(),
                                         Policy.OPEN,
                                         Reason.SELECTED,
                                         Optional.empty()),
@@ -925,7 +1093,6 @@ class EffectiveReadMapperTest {
     @Test
     void aMissionTypeNotInForceIsMappedAsAnEmptyContextWhoseSkippedReportNamesTheMissionType() {
         EffectiveSkippedReport skipped = new EffectiveSkippedReport(
-                List.of(),
                 List.of(),
                 List.of(),
                 List.of(),

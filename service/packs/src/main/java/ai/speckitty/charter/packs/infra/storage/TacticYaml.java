@@ -6,6 +6,7 @@ import static ai.speckitty.charter.packs.infra.storage.YamlFields.required;
 import static ai.speckitty.charter.packs.infra.storage.YamlFields.strings;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.packs.domain.PackContents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,12 @@ enum TacticYaml implements YamlFormat<TacticDso> {
                 optional(root, "purpose"),
                 optional(root, "notes"),
                 strings(root, "failure_modes"),
-                strings(root, "applies_to_languages"));
+                GuidanceYaml.read(root));
+    }
+
+    @Override
+    public List<PackContents.SchemaViolation> rules(Map<?, ?> root, String file) {
+        return GuidanceYaml.rules(root, file);
     }
 
     @Override
@@ -59,10 +65,9 @@ enum TacticYaml implements YamlFormat<TacticDso> {
             YamlDumpEmitter.stringsInto(out, "examples", step.examples());
             steps.add(out);
         }
-        return emitter.mappings("steps", steps)
+        emitter.mappings("steps", steps)
                 .strings("failure_modes", tactic.failureModes())
-                .strings("applies_to_languages", tactic.appliesToLanguages())
-                .scalar("notes", tactic.notes())
-                .dump();
+                .scalar("notes", tactic.notes());
+        return GuidanceYaml.write(emitter, tactic.guidance()).dump();
     }
 }

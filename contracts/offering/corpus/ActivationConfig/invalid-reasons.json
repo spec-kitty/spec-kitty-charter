@@ -24,7 +24,7 @@
     { "keyword": "type", "at": "/selected" }
   ],
   "09-null-list.json": [
-    { "keyword": "type", "at": "/languages" }
+    { "keyword": "type", "at": "/environment/facts/0/values" }
   ],
   "10-empty-deny-list.json": [
     { "keyword": "minItems", "at": "/deactivated/tactic" }
@@ -65,5 +65,8 @@
   ],
   "22-no-packs.json": [
     { "keyword": "required", "at": "", "member": "packs" }
+  ],
+  "23-languages-left-out.json": [
+    { "keyword": "additionalProperties", "at": "", "member": "languages" }
   ]
 }

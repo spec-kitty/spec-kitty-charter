@@ -6,6 +6,7 @@ import ai.speckitty.charter.packs.application.PackSourceKind;
 import ai.speckitty.charter.packs.application.PackSourceRequest;
 import ai.speckitty.charter.packs.application.PackSourceStagers;
 import ai.speckitty.charter.packs.application.RegistrationJobs;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -13,8 +14,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * What the inbound adapter needs to take a registration from a source (FR-004, IC-18): whether the kind's own flag is on,
  * the stager the job runs, and the worktree identity the audit record names. A kind whose flag is off, or that no fetcher
- * serves (the git source on a host with no git of 2.50.1 or later), is {@code 503 pack_source_unavailable}, and the answer names the kind and
- * nothing the client sent.
+ * serves (the git source on a host with no git of {@code GitVersionCheck.MINIMUM_VERSION} or later), is
+ * {@code 503 pack_source_unavailable}. The detail names the kind, why it is not served and what an operator sets (the
+ * property and its environment variable, or the git the host needs), and nothing the client sent (J11).
  */
 public final class PackSourceIntake {
 
@@ -63,13 +65,17 @@ public final class PackSourceIntake {
         if (switches == null || !switches.enabled(kind)) {
             throw new CharterRefusal(
                     RefusalCode.PACK_SOURCE_UNAVAILABLE,
-                    "The " + kind.wire() + " source is switched off: charter.pack-sources." + property(kind)
-                            + ".enabled is not true.");
+                    "The " + kind.wire() + " source is switched off: set charter.pack-sources." + property(kind)
+                            + ".enabled=true (env CHARTER_PACKSOURCES_"
+                            + property(kind).toUpperCase(Locale.ROOT)
+                            + "_ENABLED=true).");
         }
         if (stagers == null || stagers.fetcherFor(kind).isEmpty()) {
             throw new CharterRefusal(
                     RefusalCode.PACK_SOURCE_UNAVAILABLE,
-                    "The " + kind.wire() + " source is not available in this service.");
+                    stagers == null
+                            ? "The " + kind.wire() + " source is not available in this service."
+                            : stagers.unavailableReason(kind));
         }
         return stagers.stagerFor(request, target);
     }

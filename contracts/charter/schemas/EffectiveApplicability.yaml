@@ -1,0 +1,47 @@
+title: EffectiveApplicability
+description: >-
+  Whether an in-force item that writes conditions applies in the environment of the read (I-1, D1, D3): a mark, never
+  a change of what is in force (D4). Every condition is evaluated, by facet: inapplicable when one fails, else
+  undetermined when one is open, else applicable. An item without conditions carries no mark and is applicable.
+  Applicable means only that the material pertains to the stated circumstances: it is no statement of suitability,
+  permissibility or competence, and no licence to act; Charter emits no permission. An inapplicable obligation is
+  inapplicable, never exempt: its enforcement and allowances are served as they are on the artifact read. An item in force with the
+  reason conditionally_overridden (L22) is judged with its overriders, each by its own mark: an applicable overrider replaces
+  it (inapplicable, replacedBy); else its own conditions decide when they make it inapplicable; else an undetermined
+  overrider leaves it undetermined (replacementUndetermined); else its own conditions decide. Such an item is marked
+  even when it writes no condition, whenever an overrider decides its mark. failed and open always describe the item's
+  own conditions.
+type: object
+additionalProperties: false
+required: [outcome, failed, open]
+properties:
+  outcome:
+    type: string
+    enum: [applicable, inapplicable, undetermined]
+    description: The strong Kleene conjunction of the item's conditions.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.Outcome
+  failed:
+    type: array
+    description: The conditions the stated environment fails, by facet.
+    items:
+      $ref: ApplicabilityFailure.yaml
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.failed
+  open:
+    type: array
+    description: The conditions nothing determines, by facet, each with the facet's declared values so an actor can state one or refer.
+    items:
+      $ref: ApplicabilityOpen.yaml
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+      symbol: Applicability.open
+  replacedBy:
+    $ref: ApplicabilityReplacement.yaml
+  replacementUndetermined:
+    $ref: ApplicabilityPendingReplacement.yaml
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+  symbol: Applicability

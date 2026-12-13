@@ -92,7 +92,6 @@ public class ActivationChangeMapper {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
                 List.of());
         report.skippedByDepth().map(ActivationChangeMapper::references).ifPresent(skipped::setSkippedByDepth);
         return skipped;

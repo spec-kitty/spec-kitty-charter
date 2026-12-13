@@ -111,7 +111,7 @@ package "packs.domain  «CORE»" #F2F9FD {
     +guidePath() String
     +summary() String
     +commands() List<String>
-    +appliesToLanguages() List<String>
+    +guidance() Guidance
     +lastUpdated() Optional<String>
     +references() List<String>
     --

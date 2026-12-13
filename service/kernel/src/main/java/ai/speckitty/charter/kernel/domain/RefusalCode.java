@@ -156,7 +156,7 @@ public enum RefusalCode {
      */
     PACK_SOURCE_REFUSED("pack_source_refused"),
     /**
-     * Registration or the source kind is switched off, or the system git is missing or older than 2.50.1 (ADR-0065
+     * Registration or the source kind is switched off, or the system git is missing or older than 2.43.0 (ADR-0065
      * D10, NFR-011). Answered as 503.
      */
     PACK_SOURCE_UNAVAILABLE("pack_source_unavailable"),
@@ -265,6 +265,13 @@ public enum RefusalCode {
      * derivation (ruling D3). Answered as 422, naming the packs.
      */
     ROLE_PIN_CONFLICT("role_pin_conflict"),
+    /**
+     * A role is pinned to a profile the pinning pack holds as human-performed, and another pack of the activation's
+     * closure overrides that profile with a version that is not human-performed, so the role would leave the human
+     * (#717, ADR-0078 decision 4). Raised by the selection reads of the activation, never by a registration. Answered
+     * as 422, naming the profile and both packs.
+     */
+    ROLE_PIN_OVERRIDDEN("role_pin_overridden"),
     /**
      * The {@code specializes_from} edges among the agent profiles of a closure form a cycle (ruling D2). Answered as
      * 422, naming the packs.

@@ -424,7 +424,7 @@ class ToolguideGuideTest {
                         read.guidePath(),
                         read.summary(),
                         read.commands(),
-                        read.appliesToLanguages(),
+                        read.guidance(),
                         read.lastUpdated(),
                         Optional.empty())
                 .withGuide(Optional.of(guide));

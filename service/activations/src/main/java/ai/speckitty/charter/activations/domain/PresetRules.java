@@ -17,7 +17,7 @@ import java.util.TreeSet;
  *       {@code selected}, {@code mission_type} included, and every selection already there is kept. With
  *       {@code replace}, each kind the preset lists becomes exactly its members instead, a replacement scoped by kind
  *       the client chose. Either way a kind the preset does not list is left as it is, and so are {@code packs} and
- *       {@code languages}, which a preset never names.
+ *       {@code environment.facts}, which a preset never names.
  *   <li>A preset lists a key when it holds at least one member for it (A7). The packs read an absent list and an empty
  *       one alike, as an empty one, so an empty list counts as not listed and leaves the document's key untouched.
  *   <li>Without {@code force}, a member the document denies is not selected and its deny entry stays.
@@ -53,7 +53,7 @@ public final class PresetRules {
         ActivationDocument base = force ? withoutMemberDenies(before, preset) : before;
         ActivationDocument.Builder after = ActivationDocument.builder();
         after.packs(base.packs());
-        base.languages().ifPresent(after::languages);
+        base.facts().forEach(after::fact);
         base.deactivated().forEach(after::deactivated);
         ACTIVATABLE.forEach(kind -> selected(base, preset, kind, replace).ifPresent(ids -> after.selected(kind, ids)));
         return ActivationChange.of(before, after.build().document(), SkippedReport.empty());

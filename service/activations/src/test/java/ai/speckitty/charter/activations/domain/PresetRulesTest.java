@@ -118,12 +118,12 @@ class PresetRulesTest {
     }
 
     @Test
-    void aPresetNeverChangesThePacksOrTheLanguagesInEitherMode() {
+    void aPresetNeverChangesThePacksOrTheEnvironmentFactsInEitherMode() {
         ActivationDocument before = ActivationDocument.builder()
                 .packs(List.of(
                         PackRef.of(new PackIdentifier("main")), PackRef.pinned(new PackIdentifier("pinned"), "1.2.0")))
                 .selected(ArtifactKind.DIRECTIVE, List.of("A"))
-                .languages(List.of("en"))
+                .fact("foundation::language", List.of("java"))
                 .build()
                 .document();
 
@@ -132,7 +132,7 @@ class PresetRulesTest {
                 ActivationDocument after = PresetRules.apply(before, directives("B"), force, replace)
                         .after();
                 assertThat(after.packs()).isEqualTo(before.packs());
-                assertThat(after.languages()).isEqualTo(before.languages());
+                assertThat(after.facts()).isEqualTo(before.facts());
             }
         }
     }
@@ -314,7 +314,7 @@ class PresetRulesTest {
     void applyingThePresetAgainChangesNothing() {
         ActivationDocument before = document()
                 .selected(ArtifactKind.DIRECTIVE, List.of("A"))
-                .languages(List.of("en"))
+                .fact("foundation::language", List.of("java"))
                 .build()
                 .document();
         PresetView team =
@@ -327,7 +327,8 @@ class PresetRulesTest {
 
             assertThat(twice.after()).isEqualTo(once);
             assertThat(twice.applied()).isEmpty();
-            assertThat(once.languages().orElseThrow()).containsExactly("en");
+            assertThat(once.facts()).containsOnlyKeys("foundation::language");
+            assertThat(once.facts().get("foundation::language")).containsExactly("java");
         }
     }
 }

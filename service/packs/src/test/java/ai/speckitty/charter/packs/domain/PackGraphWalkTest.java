@@ -13,6 +13,7 @@ import ai.speckitty.charter.kernel.domain.PackPaths;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.domain.graph.ArtifactNode;
 import ai.speckitty.charter.packs.domain.graph.EdgeKind;
 import ai.speckitty.charter.packs.domain.graph.EdgeNode;
@@ -68,10 +69,11 @@ class PackGraphWalkTest {
                 MutabilityPolicySource.empty(),
                 List.of(),
                 edges,
-                Map.of(),
                 PromptFacts.NONE,
                 List.of(),
-                List.of());
+                List.of(),
+                FacetsDocument.EMPTY,
+                Map.of());
     }
 
     private static Urn u(String urn) {

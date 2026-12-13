@@ -68,8 +68,8 @@ class PackSchemasTest {
     // ---- the bundle -------------------------------------------------------------------------
 
     @Test
-    void thereAreTwentySevenBundledSchemas() {
-        assertThat(bundledKinds()).hasSize(27);
+    void thereAreTwentyEightBundledSchemas() {
+        assertThat(bundledKinds()).hasSize(28);
     }
 
     @ParameterizedTest

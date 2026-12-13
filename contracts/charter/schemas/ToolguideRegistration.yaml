@@ -106,20 +106,22 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Toolguide.java
       symbol: Toolguide.commands
-  appliesToLanguages:
-    type: array
-    maxItems: 256
-    description: >-
-      The languages the toolguide applies to, in authored order;
-      at most 256, a longer list is refused 400 Bad Request (ADR-0041 decision 2).
-    items:
-      type: string
-    x-source:
-      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Toolguide.java
-      symbol: Toolguide.appliesToLanguages
   lastUpdated:
     type: ['string', 'null']
     description: The last-updated text; null when none is declared.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Toolguide.java
       symbol: Toolguide.lastUpdated
+  applicability:
+    type: array
+    description: >-
+      Where the toolguide pertains (I-1, D1, A1): a conjunction of conditions over pack-declared facets, a language among
+      them; empty when it pertains everywhere. Left out, it is empty.
+    maxItems: 64
+    items:
+      $ref: ApplicabilityCondition.yaml
+    x-source:
+      path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Guidance.java
+      symbol: Guidance.applicability
+  considerations:
+    $ref: Considerations.yaml

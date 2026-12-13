@@ -10,8 +10,7 @@
 # inactive, an override of a locked T is not applied, a chain F -> E -> T leaves F (A3), an enhancer ring is not in
 # force (A8), a step of a denied mission type is not in force (binding), a required step whose mission type is not in
 # force and a required enhancer with no target in force are dropped and reported (DM-01M6RFGFW3S0YJ222QMHD2W11B,
-# DM-01M6R4W3ZMSESETMQ0ZQTCZCFJ, A9), a pin and a must-have item no pack holds (B1, A10), the language filter at read
-# (#408 ruling 2), a suggestion (#408 ruling 3), A13, the keyset cursor, and the writes of IC-17 (B6/B7, B4).
+# DM-01M6R4W3ZMSESETMQ0ZQTCZCFJ, A9), a pin and a must-have item no pack holds (B1, A10), a suggestion (#408 ruling 3), A13, the keyset cursor, and the writes of IC-17 (B6/B7, B4).
 #
 # An enhancer ring cannot be registered (A8, enhances_cycle), so the A8 scenario writes its pack files past the API.
 #
@@ -40,8 +39,7 @@ Feature: The effective reads answer what an activation puts in force, and why th
   of the rule that decided it. The effective set is the activation document's rules over the merged closure: locked
   artifacts are always in force; a required artifact is a requirement, satisfied by itself or by an active override and
   never by an enhancement (R11); an enhancer is in force only with a target in force (Q8); overrides hide their targets
-  except a locked one (Q6); a step or an artifact bound to a mission type is in force only while the mission type is; the
-  language filter applies at read only (#408 ruling 2). Both reads carry an ETag per representation and answer 304 on a
+  except a locked one (Q6); a step or an artifact bound to a mission type is in force only while the mission type is. Both reads carry an ETag per representation and answer 304 on a
   matching If-None-Match (FR-020). The writes of IC-17 warn what the read will not put in force (B6/B7), and the activation
   lists the deny entries the floor or a lock overrides (B4).
 
@@ -1623,92 +1621,6 @@ Feature: The effective reads answer what an activation puts in force, and why th
       directive:GONE
       """
 
-  Scenario: The language filter applies at read only: no languages filters nothing, and what it filtered is in the bucket
-    #408 ruling 2, FR-013, FR-017: py-style applies to python and js-style to javascript, D is untagged. The activation
-    a-1 sends no languages: nothing is filtered and the report's languageFiltered is empty (all three in force is the
-    positive control). The activation a-2 sends languages [python]: js-style is inactive with language_filtered and is
-    in languageFiltered, and py-style and D stay in force in the same answer.
-    Given the org pack "main" with the file "pack.yaml":
-      """
-      pack_id: 01M4P01D5TWB5FKZGNNQG3943R
-      pack_version: 1.0.0
-      parent_pack: null
-      name: main-pack
-      pack_level: org
-      """
-    And the org pack "main" with the file "directives/D.directive.yaml":
-      """
-      schema_version: '1.0'
-      id: D
-      title: D
-      intent: D
-      enforcement: required
-      """
-    And the org pack "main" with the file "styleguides/py-style.styleguide.yaml":
-      """
-      schema_version: '1.0'
-      id: py-style
-      title: py-style
-      scope: code
-      principles:
-        - name: Keep it small
-          description: Keep it small, in one sentence.
-      applies_to_languages:
-        - python
-      """
-    And the org pack "main" with the file "styleguides/js-style.styleguide.yaml":
-      """
-      schema_version: '1.0'
-      id: js-style
-      title: js-style
-      scope: code
-      principles:
-        - name: Keep it small
-          description: Keep it small, in one sentence.
-      applies_to_languages:
-        - javascript
-      """
-    And the activation "a-1" holds:
-      """
-      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["D"], "styleguide": ["py-style", "js-style"]}}
-      """
-    And the activation "a-2" holds:
-      """
-      {"schemaVersion": 2, "packs": [{"packId": "main"}], "languages": ["python"], "selected": {"directive": ["D"], "styleguide": ["py-style", "js-style"]}}
-      """
-    When I GET "/activations/a-1/artifacts?state=active"
-    Then the response status is 200
-    And the field at "/items" holds exactly the ids:
-      """
-      directive:D
-      styleguide:js-style
-      styleguide:py-style
-      """
-    And the field at "/summary/active" is 3
-    When I GET "/activations/a-1/skipped"
-    Then the response status is 200
-    And the field at "/report/languageFiltered" holds exactly 0 items
-    When I GET "/activations/a-2/artifacts?state=active"
-    Then the response status is 200
-    And the field at "/items" holds exactly the ids:
-      """
-      directive:D
-      styleguide:py-style
-      """
-    When I GET "/activations/a-2/artifacts?kind=styleguide&state=inactive"
-    Then the response status is 200
-    And the field at "/items" holds exactly the ids:
-      """
-      styleguide:js-style
-      """
-    And the field at "/items/0/reason" is "language_filtered"
-    When I GET "/activations/a-2/skipped"
-    Then the response status is 200
-    And the field at "/report/languageFiltered" holds exactly the ids:
-      """
-      styleguide:js-style
-      """
-
   Scenario: An artifact reached only through suggests is listed as a suggestion with its when and reason
     #408 ruling 3, FR-013: D suggests S, with a when and a reason, and the document selects D alone. S is reached only
     through the suggests edge, so it is listed as a suggestion carrying the edge's when and reason (not as in force).
@@ -1857,8 +1769,8 @@ Feature: The effective reads answer what an activation puts in force, and why th
     And the field at "/items/0/reason" is "not_selected"
 
   Scenario: US4 AS1 - each artifact not in force is in exactly one bucket, and the report carries the revision
-    US4 AS1, FR-017: one document that has a stale id (GHOST), a deny entry the floor does not apply (D1), a language-
-    filtered styleguide, an overridden directive (OV), a step of a mission type not in force, an override of a locked
+    US4 AS1, FR-017: one document that has a stale id (GHOST), a deny entry the floor does not apply (D1), an
+    overridden directive (OV), a step of a mission type not in force, an override of a locked
     artifact (LKO of LK), an enhancer without a target (ENH), a pin and a must-have item no pack holds, and a required
     enhancer that cannot stand in force (RENH). Each is in exactly its bucket. The controls are in the same answer: the
     artifacts that are in force (D1 required, LK locked, LKO and OVR selected) are listed once as active.
@@ -1924,18 +1836,6 @@ Feature: The effective reads answer what an activation puts in force, and why th
       title: TG
       intent: TG
       enforcement: required
-      """
-    And the org pack "main" with the file "styleguides/js-style.styleguide.yaml":
-      """
-      schema_version: '1.0'
-      id: js-style
-      title: js-style
-      scope: code
-      principles:
-        - name: Keep it small
-          description: Keep it small, in one sentence.
-      applies_to_languages:
-        - javascript
       """
     And the org pack "main" with the file "directives/ENH.directive.yaml":
       """
@@ -2027,7 +1927,7 @@ Feature: The effective reads answer what an activation puts in force, and why th
       """
     And the stored file of the activation "a-1" holds:
       """
-      {"deactivated":{"directive":["D1"]},"languages":["python"],"packs":[{"packId":"main","version":"9.9.9"}],"schemaVersion":2,"selected":{"directive":["ENH","GHOST","LKO","OV","OVR"],"step_enhancement":["research-gather"],"styleguide":["js-style"]}}
+      {"deactivated":{"directive":["D1"]},"packs":[{"packId":"main","version":"9.9.9"}],"schemaVersion":2,"selected":{"directive":["ENH","GHOST","LKO","OV","OVR"],"step_enhancement":["research-gather"]}}
       """
     When I GET "/activations/a-1/artifacts?kind=directive&state=active"
     Then the response status is 200
@@ -2049,10 +1949,6 @@ Feature: The effective reads answer what an activation puts in force, and why th
     And the field at "/report/denyNotApplied" holds exactly the ids:
       """
       directive:D1
-      """
-    And the field at "/report/languageFiltered" holds exactly the ids:
-      """
-      styleguide:js-style
       """
     And the field at "/report/overridden" holds exactly the ids:
       """
