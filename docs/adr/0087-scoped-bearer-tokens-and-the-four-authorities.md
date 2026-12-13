@@ -220,14 +220,23 @@ activation has established. It may never undo or undermine it.
   rules and the slot check have passed, the shared write flow (`ActivationWrites`) compares the document with the one
   the write starts from, over the in-force resolution the service already computes (`EstablishedChoices`). For a token
   without `activation:compose` the write is refused `403 scope_missing` naming that scope, with `WWW-Authenticate:
-  Bearer error="insufficient_scope", scope="activation:compose"` and a detail naming each choice, when it would do any
-  of the following. Nothing is stored.
+  Bearer error="insufficient_scope", scope="activation:compose"`, when it would do any of the following. Nothing is
+  stored. Its detail is its own, since the operation does not require the scope: it says that this write needs
+  `activation:compose` and names each choice it would undermine.
   - Remove a selection, or add an exclusion.
   - Clear an exclusion: a select clears its target's own, and `includeDeactivated` and a preset's `force` clear others.
   - Leave an artifact in force before it overridden after it, or out of force for any other reason. An override comes
-    from an `overrides` edge: a selection or a preset member that substitutes another revision for an established
-    choice.
+    from an `overrides` edge of a selection, a preset member or what a cascade reaches, and a required artifact is
+    judged as any other.
   - Put an artifact in force in a tension with one in force before it that nothing in force reconciles (a conflict).
+    A tension that states a condition (`when`) is judged as one that does not: a conflict under a condition is still
+    a conflict, and the refusal only routes the write to a holder of `activation:compose`.
+  - Change which agent profiles fill a role that an established profile filled by its role fit. The profile stays in
+    force, but another one, selected for its tier, its `specializes_from` depth or its `routing-priority`
+    (ADR-0069 decision 4), fills the role in its place or beside it: a substitution by effect. The role fillers come
+    from the profiles slice's own selection, with no language or framework asked, through the `RoleFilling` port the
+    profiles edge binds, and are compared only when the write puts an agent profile in force. A role only the
+    fallback filled is no established choice, so a profile that fills a role nobody filled stays allowed.
 
   A write that only adds, leaving every established choice in force as it was, stays allowed; so does a no-op, which
   stores nothing. A token that holds `activation:compose` is not judged so. Only these two operations are judged: the
@@ -235,7 +244,8 @@ activation has established. It may never undo or undermine it.
 - **Pins.** A write never changes `packs` other than by dropping a pin no pack holds (decision 3, B1). The in-force
   resolution does not consult pins (ADR-0085 decision 2), and a write reads one snapshot of the closure (rule W9). So
   no version in force changes within a write: the drop is reconciliation and stays allowed under `activation:modify`.
-  A revision can be substituted for an established choice only through an `overrides` edge, which the effect check
+  No pin or revision substitution can happen within a write today, so none is tested; what another artifact can take
+  the place of an established choice through is an `overrides` edge or a role's selection, which the effect check
   refuses. If pins become honoured, the drop of a pin that still constrains the closure is a substitution and needs
   `activation:compose` (Risks, "A dropped version pin").
 - Each entry of an `ActivationChange.applied` says whether the write `added` or `removed` it, so a removal is never
@@ -277,8 +287,13 @@ activation has established. It may never undo or undermine it.
   become honoured (ADR-0085 decision 2's gap closed), an A3 write must not drop a pin that still constrains the
   closure: that drop substitutes a revision, which the compose guarantee of the amendment of 2026-12-13 reserves to
   `activation:compose`; that record must revisit this point.
+- **A modifier's write drops stale ids** (rule W11), as every write does. During a re-registration window, when a
+  pack is briefly registered without an artifact a composer selected, a modifier's write can therefore drop that
+  selection for good, though it is stale only for the moment. This predates the compose guarantee, which treats the
+  drop as reconciliation; making it composing is out of this amendment's scope.
 - **The effect check costs a second in-force resolution** of the document a modify-only write starts from, and a
-  tensions read when the write puts an artifact in force. It runs only for a token without `activation:compose`.
+  tensions read when the write puts an artifact in force, and a role selection per role before and after when it puts
+  an agent profile in force. It runs only for a token without `activation:compose`.
 
 ## Alternatives considered
 
