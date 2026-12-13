@@ -163,7 +163,8 @@ public class RegistrationAdmission implements HandlerInterceptor, WebMvcConfigur
         if (!registration.enabled()) {
             throw new CharterRefusal(
                     RefusalCode.PACK_SOURCE_UNAVAILABLE,
-                    "Registration is switched off: charter.registration.enabled is not true.");
+                    "Registration is switched off: set charter.registration.enabled=true"
+                            + " (env CHARTER_REGISTRATION_ENABLED=true).");
         }
     }
 

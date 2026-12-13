@@ -8,6 +8,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ActivationRepository.CasResult;
 import ai.speckitty.charter.activations.domain.ActivationRepository.DeleteResult;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -69,6 +70,166 @@ class ActivationServiceTest {
 
     private StoredActivation stored(ActivationDocument.Built built) {
         return repository.create(ID, built.document()).orElseThrow();
+    }
+
+    // ---- a stored document that does not read (#738)
+
+    /** A stored document that still carries the retired languages: it does not read. */
+    private static final byte[] RETIRED =
+            "{\"languages\":[\"java\"],\"schemaVersion\":2}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+    @Test
+    void aPutWithoutAPreconditionReplacesAStoredDocumentThatDoesNotRead() {
+        repository.putStoredBytes(ID, RETIRED);
+
+        ActivationService.Written written = service.put(ID, selecting("D1"), null, null);
+
+        assertThat(written.created()).as("the id held a document: 200, not 201").isFalse();
+        assertThat(repository.find(ID)).contains(written.stored());
+    }
+
+    @Test
+    void aPutWithIfMatchStarReplacesAStoredDocumentThatDoesNotRead() {
+        repository.putStoredBytes(ID, RETIRED);
+
+        ActivationService.Written written = service.put(ID, selecting("D1"), "*", null);
+
+        assertThat(written.created()).isFalse();
+        assertThat(repository.find(ID)).contains(written.stored());
+    }
+
+    @Test
+    void aPutWhoseIfMatchNamesARevisionOverADocumentThatDoesNotReadIs412AndWritesNothing() {
+        repository.putStoredBytes(ID, RETIRED);
+        String someRevision = quoted(StoredActivation.of(ID, selecting("D1").document()));
+
+        assertThatThrownBy(() -> service.put(ID, selecting("D2"), someRevision, null))
+                .isInstanceOfSatisfying(
+                        PreconditionException.class,
+                        stale -> assertThat(stale.kind()).isEqualTo(PreconditionException.Kind.STALE));
+        assertThat(repository.storedBytes(ID))
+                .hasValueSatisfying(bytes -> assertThat(bytes).isEqualTo(RETIRED));
+    }
+
+    @Test
+    void aCreateOnlyPutOverADocumentThatDoesNotReadIs412AndWritesNothing() {
+        repository.putStoredBytes(ID, RETIRED);
+
+        assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, "*"))
+                .isInstanceOfSatisfying(
+                        PreconditionException.class,
+                        stale -> assertThat(stale.kind()).isEqualTo(PreconditionException.Kind.STALE));
+        assertThat(repository.storedBytes(ID))
+                .hasValueSatisfying(bytes -> assertThat(bytes).isEqualTo(RETIRED));
+    }
+
+    @Test
+    void aPutThatBreaksTheClosureOverADocumentThatDoesNotReadIsRefusedAndWritesNothing() {
+        repository.putStoredBytes(ID, RETIRED);
+
+        assertThatThrownBy(() -> service.put(ID, denying("D1"), null, null)).isInstanceOf(CharterRefusal.class);
+        assertThat(repository.storedBytes(ID))
+                .hasValueSatisfying(bytes -> assertThat(bytes).isEqualTo(RETIRED));
+    }
+
+    /**
+     * A register in which another writer stores a document that reads just before this write replaces the one that
+     * did not: the race {@link ActivationRepository#replaceUnreadable} closes.
+     */
+    private ActivationRepository raceToAReadableDocument(ActivationDocument.Built theOtherWriters) {
+        return new ActivationRepository() {
+            private boolean raced;
+
+            @Override
+            public List<StoredActivation> list() {
+                return repository.list();
+            }
+
+            @Override
+            public Held held(ActivationId id) {
+                return repository.held(id);
+            }
+
+            @Override
+            public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+                if (!raced) {
+                    raced = true;
+                    repository.replace(id, Optional.empty(), theOtherWriters.document());
+                }
+                return repository.replaceUnreadable(id, document);
+            }
+
+            @Override
+            public Optional<StoredActivation> find(ActivationId id) {
+                return repository.find(id);
+            }
+
+            @Override
+            public Optional<StoredActivation> create(ActivationId id, ActivationDocument document) {
+                return repository.create(id, document);
+            }
+
+            @Override
+            public CasResult replace(ActivationId id, Optional<Revision> expected, ActivationDocument document) {
+                return repository.replace(id, expected, document);
+            }
+
+            @Override
+            public DeleteResult delete(ActivationId id, Optional<Revision> expected) {
+                return repository.delete(id, expected);
+            }
+        };
+    }
+
+    @Test
+    void aPutWithoutAPreconditionThatLosesToADocumentThatReadsIsJudgedAgainstItOnTheNextAttempt() {
+        repository.putStoredBytes(ID, RETIRED);
+        ActivationService racing =
+                new ActivationService(raceToAReadableDocument(selecting("D2")), packs, new ActivationIdMint());
+
+        ActivationService.Written written = racing.put(ID, selecting("D1"), null, null);
+
+        assertThat(written.created()).isFalse();
+        assertThat(repository.find(ID)).contains(written.stored());
+        assertThat(written.stored().document().selected().get(ArtifactKind.DIRECTIVE))
+                .containsExactly("D1");
+    }
+
+    @Test
+    void aPutWithIfMatchStarThatLosesToADocumentThatReadsIs412AndKeepsThatDocument() {
+        repository.putStoredBytes(ID, RETIRED);
+        ActivationService racing =
+                new ActivationService(raceToAReadableDocument(selecting("D2")), packs, new ActivationIdMint());
+
+        assertThatThrownBy(() -> racing.put(ID, selecting("D1"), "*", null))
+                .isInstanceOfSatisfying(
+                        PreconditionException.class,
+                        stale -> assertThat(stale.kind()).isEqualTo(PreconditionException.Kind.STALE));
+        assertThat(repository.find(ID).orElseThrow().document().selected().get(ArtifactKind.DIRECTIVE))
+                .containsExactly("D2");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "*"})
+    void aDeleteWithoutARevisionDeletesAStoredDocumentThatDoesNotRead(String ifMatch) {
+        repository.putStoredBytes(ID, RETIRED);
+
+        service.delete(ID, ifMatch.isEmpty() ? null : ifMatch);
+
+        assertThat(repository.storedBytes(ID)).isEmpty();
+    }
+
+    @Test
+    void aDeleteWhoseIfMatchNamesARevisionOverADocumentThatDoesNotReadIs412AndDeletesNothing() {
+        repository.putStoredBytes(ID, RETIRED);
+        String someRevision = quoted(StoredActivation.of(ID, selecting("D1").document()));
+
+        assertThatThrownBy(() -> service.delete(ID, someRevision))
+                .isInstanceOfSatisfying(
+                        PreconditionException.class,
+                        stale -> assertThat(stale.kind()).isEqualTo(PreconditionException.Kind.STALE));
+        assertThat(repository.storedBytes(ID))
+                .hasValueSatisfying(bytes -> assertThat(bytes).isEqualTo(RETIRED));
     }
 
     // ---- create
@@ -295,6 +456,16 @@ class ActivationServiceTest {
             }
 
             @Override
+            public Held held(ActivationId id) {
+                return repository.held(id);
+            }
+
+            @Override
+            public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+                return repository.replaceUnreadable(id, document);
+            }
+
+            @Override
             public Optional<StoredActivation> find(ActivationId id) {
                 return repository.find(id);
             }
@@ -360,6 +531,16 @@ class ActivationServiceTest {
             @Override
             public List<StoredActivation> list() {
                 return repository.list();
+            }
+
+            @Override
+            public Held held(ActivationId id) {
+                return repository.held(id);
+            }
+
+            @Override
+            public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+                return repository.replaceUnreadable(id, document);
             }
 
             @Override
@@ -579,9 +760,14 @@ class ActivationServiceTest {
         packs.refuse(broken);
         repository.putStoredBytes(ID, "not an activation".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
+        // The stored document that does not read is judged as none (#738): the refusal is the packs', with no read
+        // fault behind it, and nothing is written.
         assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null))
                 .isSameAs(broken)
-                .satisfies(refusal -> assertThat(refusal.getSuppressed()).hasSize(1));
+                .satisfies(refusal -> assertThat(refusal.getSuppressed()).isEmpty());
+        assertThat(repository.storedBytes(ID))
+                .hasValueSatisfying(bytes -> assertThat(new String(bytes, java.nio.charset.StandardCharsets.UTF_8))
+                        .isEqualTo("not an activation"));
     }
 
     // ---- delete

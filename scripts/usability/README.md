@@ -1,5 +1,20 @@
 # Service usability run
 
+`quickstart.sh` is the consumer's quickstart, [Run the service](../../docs/guides/run-the-service.md), run end to end
+from a fresh temporary directory over charter's example packs (journey J11): path `a` places `built-in` and `org-base`
+in `<config-root>/packs/` before the start, path `b` registers `org-base` through `POST /packs` with a filesystem
+source. Each path creates an activation and reads its effective directives, checks every step, and prints its count of
+consumer steps and the time from the start of the service to the first effective read. It exits 0 only when every
+check holds.
+
+```bash
+scripts/usability/quickstart.sh [--jar <path>] [--path a|b|both] [--keep]
+```
+
+Without `--jar` it builds `:deployable:bootJar`. Like the run below, it is a manual tool, not a test.
+
+## The open-packs usability run
+
 `service-usability-run.sh` plays a client's part against the charter service. It starts the service, loads the
 spec-kitty-open-packs, activates this repository's charter and reads an agent profile (default `java-jenny`) with
 its governance, both from the pack and under the activation. After `GET /api/v1/` it follows only `_links`: it never
