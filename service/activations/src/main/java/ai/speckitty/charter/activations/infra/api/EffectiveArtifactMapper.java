@@ -102,6 +102,7 @@ public class EffectiveArtifactMapper {
             }
             wire.setNode(node);
         }
+        winner.enforcement().ifPresent(wire::setEnforcement);
         answer.applicability().map(EnvironmentDtos::applicability).ifPresent(wire::setApplicability);
         includes.serve(
                 answer.includes(),

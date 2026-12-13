@@ -61,6 +61,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiFunction;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -110,7 +111,7 @@ final class ClosureViewSession implements PacksSession {
 
     @Override
     public MergedSnapshot merged() {
-        return mergedOf(view.merged());
+        return mergedOf(view.merged(), view::enforcementOf);
     }
 
     @Override
@@ -616,26 +617,31 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The activation domain's merged closure for the packs slice's merge: the winners of an activatable kind, the edges
-     * among them re-homed through the winners and the layer overrides.
+     * The activation domain's merged closure for the packs slice's merge: the winners of an activatable kind, each
+     * directive's carrying the enforcement its holder declares (I-1, D1), the edges among them re-homed through the
+     * winners and the layer overrides.
      *
      * @param merged the merged view
+     * @param enforcementOf the enforcement a directive declares in the pack that holds it
      * @return the snapshot, as values
      */
-    static MergedSnapshot mergedOf(ClosureView.MergedView merged) {
+    static MergedSnapshot mergedOf(
+            ClosureView.MergedView merged, BiFunction<PackIdentifier, Urn, Optional<String>> enforcementOf) {
         MergedClosure closure = merged.closure();
-        Map<ArtifactRef, MergedSnapshot.Winner> winners = winnersOf(closure);
+        Map<ArtifactRef, MergedSnapshot.Winner> winners = winnersOf(closure, enforcementOf);
         return new MergedSnapshot(winners, edgesOf(merged, winners.keySet()), overridesOf(closure));
     }
 
     /**
      * The version in force of each artifact of an activatable kind: the configured id and level of the pack that holds
-     * it, and its mutability level.
+     * it, its mutability level and, for a directive, the enforcement its holder declares (I-1, D1).
      *
      * @param closure the layer merge
+     * @param enforcementOf the enforcement a directive declares in the pack that holds it
      * @return the winners, in the order the closure first holds the artifacts
      */
-    static Map<ArtifactRef, MergedSnapshot.Winner> winnersOf(MergedClosure closure) {
+    static Map<ArtifactRef, MergedSnapshot.Winner> winnersOf(
+            MergedClosure closure, BiFunction<PackIdentifier, Urn, Optional<String>> enforcementOf) {
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
         closure.winners()
                 .forEach((urn, winner) -> activatable(urn)
@@ -645,7 +651,8 @@ final class ClosureViewSession implements PacksSession {
                                         winner.packId().value(),
                                         winner.level(),
                                         EffectiveSet.Policy.valueOf(
-                                                winner.policy().level().name())))));
+                                                winner.policy().level().name()),
+                                        enforcementOf.apply(winner.packId(), urn)))));
         return winners;
     }
 

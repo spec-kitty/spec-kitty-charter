@@ -165,6 +165,7 @@ public record EffectiveProfileRead(
      * @param suggestion the winner's own effective suggestion, as the effective list gives it: present only for an
      *     artifact out of force that is reached only through a {@code suggests} edge of an artifact in force. The facts
      *     of a governance entry leave it empty: an entry says the words of its edge in {@link Entry#edge()}
+     * @param enforcement a directive's enforcement as its holder authored it (I-1, D1); empty for any other kind
      */
     public record Facts(
             Urn urn,
@@ -176,7 +177,8 @@ public record EffectiveProfileRead(
             String reason,
             List<Urn> satisfiedBy,
             List<Urn> conditionallyOverriddenBy,
-            Optional<EdgeWords> suggestion) {
+            Optional<EdgeWords> suggestion,
+            Optional<String> enforcement) {
 
         /**
          * Checks the fields.
@@ -191,6 +193,7 @@ public record EffectiveProfileRead(
          * @param satisfiedBy what satisfies its requirement
          * @param conditionallyOverriddenBy its overriders with conditions in force
          * @param suggestion the suggesting edge's words
+         * @param enforcement a directive's enforcement, as authored (I-1, D1)
          */
         public Facts {
             Objects.requireNonNull(urn, "urn");
@@ -203,6 +206,7 @@ public record EffectiveProfileRead(
             conditionallyOverriddenBy =
                     List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
+            Objects.requireNonNull(enforcement, "enforcement");
         }
 
         /**
@@ -223,7 +227,8 @@ public record EffectiveProfileRead(
                     reason,
                     satisfiedBy,
                     conditionallyOverriddenBy,
-                    suggestion);
+                    suggestion,
+                    enforcement);
         }
     }
 

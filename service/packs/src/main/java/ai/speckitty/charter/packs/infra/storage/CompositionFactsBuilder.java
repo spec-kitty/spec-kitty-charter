@@ -207,6 +207,7 @@ final class CompositionFactsBuilder {
         }
         Set<String> held = new LinkedHashSet<>();
         Map<String, List<ApplicabilityCondition>> conditions = new LinkedHashMap<>();
+        Map<String, String> enforcement = new LinkedHashMap<>();
         Map<Urn, List<String>> steps = new LinkedHashMap<>();
         List<String> terms = new ArrayList<>();
         for (CharterArtifact artifact : assembled.artifacts()) {
@@ -220,6 +221,8 @@ final class CompositionFactsBuilder {
                 if (!written.isEmpty()) {
                     conditions.put(artifact.urn().toString(), written);
                 }
+                PackCompositionFacts.enforcementOf(artifact)
+                        .ifPresent(token -> enforcement.put(artifact.urn().toString(), token));
                 if (artifact instanceof MissionType type) {
                     List<String> declaredSteps = new ArrayList<>();
                     type.steps().forEach(step -> declaredSteps.add(step.id()));
@@ -247,7 +250,8 @@ final class CompositionFactsBuilder {
                 terms,
                 delegations,
                 facets,
-                conditions);
+                conditions,
+                enforcement);
     }
 
     /** The terms a glossary context holds, as bare URNs, in authored order; every other kind holds none. */

@@ -189,6 +189,19 @@ public record ClosureView(
         }
 
         /**
+         * The enforcement a directive declares in the pack that holds it (I-1, D1).
+         *
+         * @param holder the configured id of the holding pack
+         * @param artifact the artifact
+         * @return its token; empty for an artifact that is no directive the pack holds
+         */
+        Optional<String> enforcementOf(String holder, Urn artifact) {
+            return Optional.ofNullable(facts.getOrDefault(holder, PackCompositionFacts.NONE)
+                    .enforcement()
+                    .get(artifact.toString()));
+        }
+
+        /**
          * The inputs of a view built without the closure's packs: it merges nothing.
          *
          * @return the empty inputs
@@ -653,6 +666,18 @@ public record ClosureView(
      */
     public List<ApplicabilityCondition> conditionsOf(PackIdentifier holder, Urn artifact) {
         return mergeInputs.conditionsOf(holder.value(), artifact);
+    }
+
+    /**
+     * The enforcement a directive declares in the pack that holds it (I-1, D1): that of the winner a read serves, as
+     * authored, so that an inapplicable obligation is served as one.
+     *
+     * @param holder the configured id of the holding pack
+     * @param artifact the artifact
+     * @return its token; empty for an artifact that is no directive the pack holds
+     */
+    public Optional<String> enforcementOf(PackIdentifier holder, Urn artifact) {
+        return mergeInputs.enforcementOf(holder.value(), artifact);
     }
 
     /**

@@ -180,7 +180,7 @@ class EffectiveReadServiceMissionWinnerTest {
     }
 
     private static MergedSnapshot.Winner winner(String packId, PackLevel level) {
-        return new MergedSnapshot.Winner(packId, level, Policy.OPEN);
+        return new MergedSnapshot.Winner(packId, level, Policy.OPEN, Optional.empty());
     }
 
     static CharterArtifact entity(String pack, ArtifactKind kind, String id) {

@@ -164,6 +164,8 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
      * @param reason the rule that decided the state
      * @param suggestion present only for an artifact reached only through a {@code suggests} edge of an artifact in
      *     force
+     * @param enforcement the enforcement a directive declares in the pack that holds the version in force, as authored
+     *     (I-1, D1): an inapplicable obligation is served as one; empty for any other kind
      */
     public record EffectiveArtifact(
             ArtifactRef ref,
@@ -175,7 +177,8 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
             List<ArtifactRef> conditionallyOverriddenBy,
             Policy policy,
             Reason reason,
-            Optional<Suggestion> suggestion) {
+            Optional<Suggestion> suggestion,
+            Optional<String> enforcement) {
 
         /**
          * Checks the fields.
@@ -190,6 +193,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
          * @param policy the mutability level
          * @param reason the rule that decided
          * @param suggestion the edge that suggests it
+         * @param enforcement the directive's enforcement
          */
         public EffectiveArtifact {
             Objects.requireNonNull(ref, "ref");
@@ -202,6 +206,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
             Objects.requireNonNull(policy, "policy");
             Objects.requireNonNull(reason, "reason");
             Objects.requireNonNull(suggestion, "suggestion");
+            Objects.requireNonNull(enforcement, "enforcement");
         }
 
         /**
@@ -299,7 +304,8 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
                         artifact.conditionallyOverriddenBy(),
                         artifact.policy(),
                         artifact.reason(),
-                        Optional.of(new Suggestion(when, reason))));
+                        Optional.of(new Suggestion(when, reason)),
+                        artifact.enforcement()));
     }
 
     /**
@@ -364,7 +370,8 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
                         state.reason() == Reason.CONDITIONALLY_OVERRIDDEN ? state.overriddenBy() : List.of(),
                         winner.policy(),
                         state.reason(),
-                        Optional.ofNullable(suggestions.get(state.ref()))));
+                        Optional.ofNullable(suggestions.get(state.ref())),
+                        winner.enforcement()));
     }
 
     /**
