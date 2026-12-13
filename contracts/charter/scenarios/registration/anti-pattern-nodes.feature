@@ -157,7 +157,12 @@ Feature: An anti_pattern node needs its file in the same pack, and a rejects edg
         relation: rejects
       """
     When I GET "/offering"
-    Then the response status is 500
+    Then the response status is 200
+    When I PUT "/activations/both" with the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}, {"packId": "beta"}]}
+      """
+    Then the response status is 422
     And the problem code is "pack_reference_pack_missing"
     And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943T) writes the reference `beta-pack::anti_pattern:x`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) is outside its depends_on closure"
 
@@ -252,6 +257,7 @@ Feature: An anti_pattern node needs its file in the same pack, and a rejects edg
         relation: rejects
       """
     When I GET "/offering"
-    Then the response status is 500
-    And the problem code is "pack_reference_artifact_missing"
-    And the field "detail" of the response body is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943T) writes the reference `beta-pack::anti_pattern:x`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) does not hold `anti_pattern:x`"
+    Then the response status is 200
+    And the field at "/refusedClosures/0/root" is "alpha"
+    And the field at "/refusedClosures/0/code" is "pack_reference_artifact_missing"
+    And the field at "/refusedClosures/0/detail" is "pack `alpha-pack` (01M4P01D5TWB5FKZGNNQG3943T) writes the reference `beta-pack::anti_pattern:x`, but pack `beta-pack` (01M4P01D5TWB5FKZGNNQG3943S) does not hold `anti_pattern:x`"

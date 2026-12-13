@@ -45,6 +45,9 @@ import tools.jackson.databind.json.JsonMapper;
  *       stores version 2 (decision {@code DM-01M6RFGMDH859CJP3RHHF9YC3H}).
  * </ul>
  *
+ * <p>Either version must name its {@code packs}: an activation names its root packs (ruling B3-4, #704), and a file
+ * without them is a corrupt store, never read as every configured pack.
+ *
  * <p>Every refusal is an {@link ActivationStorageException} naming the id; any other {@code schemaVersion} is one too.
  */
 final class ActivationFileCodec {
@@ -56,6 +59,7 @@ final class ActivationFileCodec {
             Set.of("schemaVersion", "packs", "activatedKinds", "missionTypes", "selected", "deactivated");
     private static final Set<String> PACK_MEMBERS = Set.of("packId", "version");
     private static final int VERSION_ONE = 1;
+    private static final String NO_PACKS = "names no packs, and an activation names its root packs (ruling B3-4, #704)";
     private static final String LANGUAGES = "languages";
 
     private ActivationFileCodec() {}
@@ -103,6 +107,9 @@ final class ActivationFileCodec {
             if (tree.containsKey(LANGUAGES)) {
                 throw retiredLanguages(id);
             }
+            if (!tree.containsKey("packs")) {
+                throw new ActivationStorageException(id, NO_PACKS);
+            }
             versionOne = integer(tree.get("schemaVersion")) == VERSION_ONE;
             built = versionOne ? upgrade(tree) : build(tree);
         } catch (JacksonException | IllegalArgumentException | ConstraintBreachException e) {
@@ -146,7 +153,7 @@ final class ActivationFileCodec {
         return builder.build();
     }
 
-    /** The member both versions share and read alike: {@code packs}. */
+    /** The member both versions share and read alike: {@code packs}, which both require. */
     private static void common(Map<String, @Nullable Object> tree, ActivationDocument.Builder builder) {
         member(
                 tree,

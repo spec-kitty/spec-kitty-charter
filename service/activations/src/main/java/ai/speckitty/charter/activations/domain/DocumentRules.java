@@ -58,8 +58,8 @@ import java.util.stream.Collectors;
  * not refused (no write judges a stored deny entry it does not add), and the read lists it in {@code denyNotApplied}.
  * Each {@link RequiringPack} names the pack by the id it is configured under, and its {@code via} is the extends chain
  * ({@link ClosureSnapshot#extendsChain}) from the first pack the document names, in its order, whose
- * {@code parent_pack} line reaches the requiring pack: empty when a pack the document names (or, without {@code packs},
- * any configured pack) is the requiring pack itself, and empty as well when the requiring pack is reached over
+ * {@code parent_pack} line reaches the requiring pack: empty when a pack the document names is the requiring pack
+ * itself, and empty as well when the requiring pack is reached over
  * {@code depends_on} only, which is no extends chain.
  *
  * <p>A snapshot that is not {@linkplain ClosureSnapshot#resolved() resolved} holds no closure: a pack the document
@@ -108,24 +108,24 @@ public final class DocumentRules {
      */
     public static Optional<CharterRefusal> check(
             ActivationDocument.Built built, ClosureSnapshot snapshot, InForceFacts facts) {
-        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.NONE, EMPTY);
+        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.NONE, Map.of());
         if (violations.isEmpty()) {
             return floorRefusal(built.document(), built.document(), snapshot, facts);
         }
         return Optional.of(invalid(violations));
     }
 
-    private static final ActivationDocument EMPTY =
-            ActivationDocument.builder().build().document();
-
     private static List<RefusalViolation> violations(
-            ActivationDocument.Built built, ClosureSnapshot snapshot, Tolerance tolerance, ActivationDocument stored) {
+            ActivationDocument.Built built,
+            ClosureSnapshot snapshot,
+            Tolerance tolerance,
+            Map<String, ? extends Set<String>> storedFacts) {
         List<RefusalViolation> violations = new ArrayList<>(built.violations());
         violations.addAll(packViolations(built.written(), snapshot, tolerance));
         if (snapshot.resolved()) {
             violations.addAll(idViolations("/selected", built.written().selected(), snapshot, tolerance));
             violations.addAll(idViolations("/deactivated", built.written().deactivated(), snapshot, tolerance));
-            violations.addAll(factViolations(built.document(), snapshot, stored));
+            violations.addAll(factViolations(built.document(), snapshot, storedFacts));
         }
         return violations;
     }
@@ -137,10 +137,10 @@ public final class DocumentRules {
      * as it is; a read reports it as unresolved.
      */
     private static List<RefusalViolation> factViolations(
-            ActivationDocument document, ClosureSnapshot snapshot, ActivationDocument stored) {
+            ActivationDocument document, ClosureSnapshot snapshot, Map<String, ? extends Set<String>> storedFacts) {
         return StatedEnvironment.resolve(document.facts(), snapshot.facets()).faults().stream()
                 .filter(fault -> !Objects.equals(
-                        stored.facts().get(fault.facet()), document.facts().get(fault.facet())))
+                        storedFacts.get(fault.facet()), document.facts().get(fault.facet())))
                 .map(fault -> new RefusalViolation("/environment/facts", fault.code(), fault.detail()))
                 .toList();
     }
@@ -163,7 +163,7 @@ public final class DocumentRules {
     public static Optional<CharterRefusal> checkWrite(
             ActivationDocument before, ActivationDocument after, ClosureSnapshot snapshot, InForceFacts facts) {
         List<RefusalViolation> violations =
-                violations(new ActivationDocument.Built(after, List.of()), snapshot, Tolerance.NONE, before);
+                violations(new ActivationDocument.Built(after, List.of()), snapshot, Tolerance.NONE, before.facts());
         if (!violations.isEmpty()) {
             return Optional.of(invalid(violations));
         }
@@ -182,15 +182,15 @@ public final class DocumentRules {
      * entry together is accepted.
      *
      * @param built the body as the request built it, normalized, with its shape violations
-     * @param stored the document the replace replaces; the empty document when nothing is stored, so that every deny
-     *     entry is added and every unknown id is refused
+     * @param stored the document the replace replaces; when nothing is stored, the document over the body's packs that
+     *     selects and denies nothing, so that every deny entry is added and every unknown id is refused
      * @param snapshot the closure the body names
      * @param facts what the in-force resolution puts in force for the document as it will be stored
      * @return the refusal; empty when the body, less what {@link StaleIds#drop} drops, may be stored
      */
     public static Optional<CharterRefusal> checkReplace(
             ActivationDocument.Built built, ActivationDocument stored, ClosureSnapshot snapshot, InForceFacts facts) {
-        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.replacing(stored), stored);
+        List<RefusalViolation> violations = violations(built, snapshot, Tolerance.replacing(stored), stored.facts());
         if (!violations.isEmpty()) {
             return Optional.of(invalid(violations));
         }
@@ -203,13 +203,12 @@ public final class DocumentRules {
      * What a write tolerates in the body it judges: nothing for a create; the ids the stored document names and every
      * pinned version for a replace.
      */
-    private record Tolerance(ActivationDocument stored, boolean pinsDropped) {
+    private record Tolerance(Optional<ActivationDocument> stored, boolean pinsDropped) {
 
-        static final Tolerance NONE =
-                new Tolerance(ActivationDocument.builder().build().document(), false);
+        static final Tolerance NONE = new Tolerance(Optional.empty(), false);
 
         static Tolerance replacing(ActivationDocument stored) {
-            return new Tolerance(stored, true);
+            return new Tolerance(Optional.of(stored), true);
         }
 
         /** Whether an id the closure does not hold is one the stored document still names, so a stale one. */
@@ -219,8 +218,11 @@ public final class DocumentRules {
 
         /** The ids the stored document names for a kind, in either list. */
         Set<String> named(ArtifactKind kind) {
-            Set<String> named = new HashSet<>(stored.deactivated(kind));
-            stored.selected(kind).ifPresent(named::addAll);
+            Set<String> named = new HashSet<>();
+            stored.ifPresent(document -> {
+                named.addAll(document.deactivated(kind));
+                document.selected(kind).ifPresent(named::addAll);
+            });
             return named;
         }
     }
@@ -234,7 +236,7 @@ public final class DocumentRules {
     static ActivationDocument addedDenies(
             ActivationDocument before, ActivationDocument after, ClosureSnapshot snapshot) {
         ActivationDocument.Builder added = ActivationDocument.builder();
-        after.packs().ifPresent(added::packs);
+        added.packs(after.packs());
         after.deactivated().forEach((kind, ids) -> {
             Set<String> held = snapshot.held(kind);
             Set<String> stored = new HashSet<>();
@@ -347,7 +349,7 @@ public final class DocumentRules {
      * @return the document with the declared ids, and its shape violations unchanged
      */
     public static ActivationDocument.Built normalize(ActivationDocument.Built built, ClosureSnapshot snapshot) {
-        return normalize(built, snapshot, ActivationDocument.builder().build().document());
+        return normalized(built, snapshot, Tolerance.NONE);
     }
 
     /**
@@ -358,11 +360,16 @@ public final class DocumentRules {
      *
      * @param built the document as the request built it
      * @param snapshot the closure the document names
-     * @param stored the document the replace replaces; the empty document for a create
+     * @param stored the document the replace replaces
      * @return the document with the declared ids, and its shape violations unchanged
      */
     public static ActivationDocument.Built normalize(
             ActivationDocument.Built built, ClosureSnapshot snapshot, ActivationDocument stored) {
+        return normalized(built, snapshot, Tolerance.replacing(stored));
+    }
+
+    private static ActivationDocument.Built normalized(
+            ActivationDocument.Built built, ClosureSnapshot snapshot, Tolerance stored) {
         if (!snapshot.resolved()) {
             return built;
         }
@@ -388,10 +395,10 @@ public final class DocumentRules {
     }
 
     private static Map<ArtifactKind, List<String>> declared(
-            Map<ArtifactKind, List<String>> lists, ClosureSnapshot snapshot, ActivationDocument stored) {
+            Map<ArtifactKind, List<String>> lists, ClosureSnapshot snapshot, Tolerance stored) {
         Map<ArtifactKind, List<String>> declared = new EnumMap<>(ArtifactKind.class);
         lists.forEach((kind, ids) -> {
-            Set<String> storedIds = Tolerance.replacing(stored).named(kind);
+            Set<String> storedIds = stored.named(kind);
             declared.put(
                     kind,
                     ids.stream()
@@ -473,9 +480,8 @@ public final class DocumentRules {
 
     /** Each requiring pack with the extends chain it is reached through from the document's packs. */
     private static List<RequiringPack> via(ActivationDocument document, ClosureSnapshot snapshot, Set<String> packs) {
-        List<String> roots = document.packs()
-                .map(list -> list.stream().map(pack -> pack.packId().value()).toList())
-                .orElseGet(List::of);
+        List<String> roots =
+                document.packIds().stream().map(PackIdentifier::value).toList();
         return packs.stream()
                 .map(pack -> new RequiringPack(pack, chainTo(pack, roots, snapshot)))
                 .toList();

@@ -452,7 +452,7 @@ public final class CascadeRules {
     private static ActivationDocument rebuilt(
             ActivationDocument document, Map<ArtifactKind, SortedSet<String>> selected) {
         ActivationDocument.Builder builder = ActivationDocument.builder();
-        document.packs().ifPresent(builder::packs);
+        builder.packs(document.packs());
         document.facts().forEach(builder::fact);
         selected.forEach(builder::selected);
         document.deactivated().forEach(builder::deactivated);

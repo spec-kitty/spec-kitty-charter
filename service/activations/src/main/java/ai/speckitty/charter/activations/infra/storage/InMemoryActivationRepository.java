@@ -6,8 +6,8 @@ import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
-import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,13 +34,23 @@ public final class InMemoryActivationRepository implements ActivationRepository 
     public List<StoredActivation> list() {
         List<StoredActivation> listed = new ArrayList<>();
         stored.forEach((id, bytes) -> {
-            try {
-                listed.add(read(id, bytes));
-            } catch (ActivationStorageException | CharterRefusal unreadable) {
-                // Left out, as the file store leaves out a document that does not read.
+            if (heldOf(id, bytes) instanceof Held.Present present) {
+                listed.add(present.stored());
             }
         });
         return List.copyOf(listed);
+    }
+
+    @Override
+    public List<ActivationId> unreadable() {
+        List<ActivationId> unreadable = new ArrayList<>();
+        stored.forEach((id, bytes) -> {
+            if (heldOf(id, bytes) instanceof Held.Unreadable) {
+                unreadable.add(id);
+            }
+        });
+        unreadable.sort(Comparator.comparing(ActivationId::value));
+        return List.copyOf(unreadable);
     }
 
     @Override

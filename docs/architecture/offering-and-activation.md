@@ -148,8 +148,8 @@ only after the precondition holds.
 
 **Absent means none** ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) d10). Each list
 has three states: absent, `[]` and a list of ids. An absent `selected.<kind>`, `activatedKinds` or `missionTypes`
-puts nothing in force, the same as `[]`, `skill` included; the two stay distinct on the wire. An absent `packs` means
-every configured pack. Core's per-kind default differs ([DIV-203](/conformance/divergence-register/)).
+puts nothing in force, the same as `[]`, `skill` included; the two stay distinct on the wire. `packs` is required: a
+create or replace without it is `422 activation_invalid` at `/packs` (ruling B3-4, #704). Core's per-kind default differs ([DIV-203](/conformance/divergence-register/)).
 
 **Storage.** The file adapter keeps each document at `<config-root>/activations/<encoded id>/activation.json`,
 holding exactly the canonical bytes. The encoded id is the id in lower case, a `-`, then a hexadecimal bitmap of
@@ -163,14 +163,15 @@ for one process; several processes over one root are out of scope
 ## The closure read
 
 `GET /activations/{activationId}/packs` (`listActivationPacks`) answers the packs a document builds on: the
-`depends_on` and `parent_pack` closure rooted at its `packs` (every configured pack when `packs` is absent), in dependency order. Each
+`depends_on` and `parent_pack` closure rooted at its `packs`, in dependency order. Each
 item has the offering's pack shape, `OfferingPack`, with the facts of each resolved dependency. A pack outside the
 closure is never judged, so an unrelated broken pack does not refuse it; a closure that does not compose is refused
 with the offering's `500` codes, naming the pack. Its `ETag` covers the revision and the closure's packs, and it
 answers `304` when `If-None-Match` matches. Neither this read nor `GET /activations/{activationId}` sends
 `Charter-Source-Fingerprint`.
 
-`/offering` stays the catalog of what is available: it composes every configured pack, whatever an activation names.
+`/offering` stays the catalog of what is available, whatever an activation names: it composes each configured pack's
+own closure, serves the packs whose closure composes and lists the others in `refusedClosures` (ruling B3-3).
 A write is checked against the closure alone: an id no pack of the closure holds is refused `422 activation_invalid`,
 and a deny entry on a must-have item of a governing preset in the closure, or on an artifact a pack of the closure
 locks, is refused `409` ([DIV-204](/conformance/divergence-register/),

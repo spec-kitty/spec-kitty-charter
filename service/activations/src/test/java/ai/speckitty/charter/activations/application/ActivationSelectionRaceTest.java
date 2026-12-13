@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.activations.infra.storage.FileActivationRepository;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -81,13 +83,20 @@ class ActivationSelectionRaceTest {
             ids[w] = "D" + w;
         }
         FileActivationRepository repository = new FileActivationRepository(root);
-        FakeAvailablePacks packs = new FakeAvailablePacks(
-                ClosureSnapshots.snapshot().held(ArtifactKind.DIRECTIVE, ids).build());
+        FakeAvailablePacks packs = new FakeAvailablePacks(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
+                .held(ArtifactKind.DIRECTIVE, ids)
+                .build());
         ActivationSelectionService service = new ActivationSelectionService(new ActivationWrites(repository, packs));
         for (int run = 0; run < RUNS; run++) {
             ActivationId id = new ActivationId("race-" + run);
             StoredActivation stored = repository
-                    .create(id, ActivationDocument.builder().build().document())
+                    .create(
+                            id,
+                            ActivationDocument.builder()
+                                    .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                                    .build()
+                                    .document())
                     .orElseThrow();
             String revision = "\"" + stored.revision().token() + "\"";
             List<Callable<String>> writers = new ArrayList<>();

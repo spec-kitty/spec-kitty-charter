@@ -7,6 +7,7 @@ import ai.speckitty.charter.activations.domain.ActivationChange;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.SkippedReport;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.model.ArtifactReference;
@@ -14,6 +15,7 @@ import ai.speckitty.charter.api.model.ExclusionRequest;
 import ai.speckitty.charter.api.model.PresetApplication;
 import ai.speckitty.charter.api.model.SelectionRequest;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -80,7 +82,10 @@ class ActivationDepthGlueTest {
 
     @Test
     void theFrontierPastTheBoundIsMappedOnlyWhenTheReportHasOne() {
-        ActivationDocument after = ActivationDocument.builder().build().document();
+        ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), after);
         SkippedReport bounded = SkippedReport.empty().withSkippedByDepth(List.of(HB, HA));
 

@@ -9,6 +9,7 @@ import static ai.speckitty.charter.kernel.domain.ArtifactKind.TACTIC;
 import static ai.speckitty.charter.kernel.domain.RelationType.REQUIRES;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -35,7 +36,10 @@ class CascadeRulesClearingTest {
             .build();
 
     private static ActivationDocument denying(String... urns) {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
         for (ArtifactRef ref : refs(urns)) {
             document = document.withDeny(ref.kind(), ref.id());
         }

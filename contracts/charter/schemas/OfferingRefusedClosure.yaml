@@ -1,0 +1,59 @@
+title: OfferingRefusedClosure
+description: >-
+  One configured pack whose composition closure does not compose (ruling B3-3, #704): the pack, its depends_on and
+  parent_pack closure, and the refusal a read of that closure answers. The offering serves every pack whose own closure
+  composes and lists here, once each, the packs whose closure does not, so a combination that cannot compose never
+  refuses the packs outside it. A pack listed here is not in the offering's packs.
+type: object
+additionalProperties: false
+required:
+  - root
+  - code
+  - detail
+  - packs
+  - violations
+properties:
+  root:
+    type: string
+    minLength: 1
+    description: >-
+      The configured identifier of the pack the closure is rooted at, the packId of its paths.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
+      symbol: OfferingReadService.RefusedClosure.root
+  code:
+    allOf:
+      - $ref: CharterRefusalCode.yaml
+    description: >-
+      The composition code the closure is refused with, as a read of it answers it: one of the eleven composition
+      codes (pack_sibling_conflict among them), or a code of the compose's later phases.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
+      symbol: OfferingReadService.RefusedClosure.code
+  detail:
+    type: string
+    description: What is wrong, as the refusal's detail states it, naming the pack that broke the rule.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
+      symbol: OfferingReadService.RefusedClosure.detail
+  packs:
+    type: array
+    description: >-
+      The packs the refusal names, the pack that broke the rule first, as a refusal's packs member names them; [] when
+      it names none.
+    items:
+      $ref: ../../_shared/schemas/RefusalPack.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
+      symbol: OfferingReadService.RefusedClosure.packs
+  violations:
+    type: array
+    description: >-
+      The refusal's violations, as a refusal's violations member lists them: when the closure has more than one fault,
+      a header per fault (its code and detail at the pointer "") followed by the fault's own violations; [] when it
+      has none.
+    items:
+      $ref: ../../_shared/schemas/RefusalViolation.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/application/OfferingReadService.java
+      symbol: OfferingReadService.RefusedClosure.violations

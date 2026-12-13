@@ -46,13 +46,14 @@ public class CharterSteps {
     private static final String FINGERPRINT = "Charter-Source-Fingerprint";
 
     /**
-     * The activation document read and its closure read carry no fingerprint, and the hook checks that they carry
-     * none: the document read depends only on the stored document (ADR-0059 D5), and the closure read reports a change
+     * The list of activations, the activation document read and its closure read carry no fingerprint, and the hook
+     * checks that they carry none: the list and the document read depend only on the stored documents (ADR-0059 D5,
+     * #723), and the closure read reports a change
      * through its {@code ETag}, over the revision and the closure's digest. The registration status is read from the
      * registration jobs, not from a pack file, so it carries none (decision DM-01M6TV6VDNHNCVWRHHC74WATV0).
      */
     private static final Pattern UNFINGERPRINTED =
-            Pattern.compile("/activations/[^/]+(/packs)?|/pack-registrations/[^/]+|/offering/kinds");
+            Pattern.compile("/activations(/[^/]+(/packs)?)?|/pack-registrations/[^/]+|/offering/kinds");
 
     private static final MediaType MARKDOWN = new MediaType("text", "markdown");
     /**
@@ -215,7 +216,8 @@ public class CharterSteps {
      * {@code Charter-Source-Fingerprint}, the digest that read verified: for {@code /info} the {@code sourceFingerprint}
      * of its own body, for another read the one {@code /info} gave right after it (the inputs had not changed). Every
      * other {@code GET} answer carries none: a refusal, the root, which reads no pack file, {@code /openapi.yaml},
-     * whose body is YAML, and the activation document and closure reads and the kind taxonomy, which reads no pack file
+     * whose body is YAML, and the list of activations, the activation document and closure reads and the kind taxonomy,
+     * which read no pack file
      * ({@link #UNFINGERPRINTED}). A write (a POST or PUT) is exempt: it reports the pack's post-write revision as an
      * {@code ETag}, not a read's source fingerprint (ADR-0026), so the fingerprint header is simply not part of a
      * write's answer and is neither required nor forbidden on it.
@@ -254,7 +256,7 @@ public class CharterSteps {
 
     /**
      * A {@code GET} answer of a verified read: 200, a JSON body (or the Markdown form of the document read, an asset's
-     * payload, whatever its type, or the Contextive YAML), and any path but the root and the two activation reads that
+     * payload, whatever its type, or the Contextive YAML), and any path but the root and the three activation reads that
      * send no fingerprint ({@link #UNFINGERPRINTED}).
      */
     private static boolean isVerifiedRead(String path, MockHttpServletResponse response) {

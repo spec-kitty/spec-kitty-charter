@@ -33,32 +33,35 @@ class ActivationDocumentUpgradeTest {
 
     static Stream<Arguments> versionOneDocuments() {
         return Stream.of(
-                Arguments.of("the minimal document", "{\"schemaVersion\":1}", "{\"schemaVersion\":2}"),
+                Arguments.of(
+                        "the minimal document",
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}",
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}"),
                 Arguments.of(
                         "an absent activatedKinds keeps every selection",
-                        "{\"schemaVersion\":1,\"selected\":{\"directive\":[\"D1\"],\"tactic\":[\"T1\"]}}",
-                        "{\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"],\"tactic\":[\"T1\"]}}"),
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"selected\":{\"directive\":[\"D1\"],\"tactic\":[\"T1\"]}}",
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"],\"tactic\":[\"T1\"]}}"),
                 Arguments.of(
                         "an empty activatedKinds keeps every selection",
-                        "{\"activatedKinds\":[],\"schemaVersion\":1,\"selected\":{\"directive\":[\"D1\"],"
+                        "{\"activatedKinds\":[],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"selected\":{\"directive\":[\"D1\"],"
                                 + "\"tactic\":[\"T1\"]}}",
-                        "{\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"],\"tactic\":[\"T1\"]}}"),
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"],\"tactic\":[\"T1\"]}}"),
                 Arguments.of(
                         "a narrowing activatedKinds keeps every selection",
-                        "{\"activatedKinds\":[\"directive\"],\"schemaVersion\":1,\"selected\":{\"directive\":[\"D1\"],"
+                        "{\"activatedKinds\":[\"directive\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"selected\":{\"directive\":[\"D1\"],"
                                 + "\"skill\":[\"land-pr\"],\"tactic\":[\"T1\"]}}",
-                        "{\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"],\"skill\":[\"land-pr\"],"
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"D1\"],\"skill\":[\"land-pr\"],"
                                 + "\"tactic\":[\"T1\"]}}"),
                 Arguments.of(
                         "missionTypes become selected.mission_type",
-                        "{\"missionTypes\":[\"research\",\"software-dev\"],\"schemaVersion\":1,"
+                        "{\"missionTypes\":[\"research\",\"software-dev\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,"
                                 + "\"selected\":{\"directive\":[\"SD\"]}}",
-                        "{\"schemaVersion\":2,\"selected\":{\"directive\":[\"SD\"],"
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,\"selected\":{\"directive\":[\"SD\"],"
                                 + "\"mission_type\":[\"research\",\"software-dev\"]}}"),
                 Arguments.of(
                         "an empty missionTypes and an empty allow list are none, stored absent",
-                        "{\"activatedKinds\":[],\"missionTypes\":[],\"schemaVersion\":1,\"selected\":{\"tactic\":[]}}",
-                        "{\"schemaVersion\":2}"),
+                        "{\"activatedKinds\":[],\"missionTypes\":[],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1,\"selected\":{\"tactic\":[]}}",
+                        "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2}"),
                 Arguments.of(
                         "packs and deny lists are kept as they are",
                         "{\"activatedKinds\":[\"tactic\"],\"deactivated\":{\"directive\":[\"D9\"]},"
@@ -91,7 +94,8 @@ class ActivationDocumentUpgradeTest {
     void theCorpusVersionOneDocumentUpgradesToTheMinimalDocument() throws IOException {
         ActivationDocument upgraded = ActivationFileCodec.decode(ID, corpusFile("invalid/02-schema-version-one.json"));
 
-        assertThat(text(ActivationFileCodec.encode(upgraded))).isEqualTo("{\"schemaVersion\":2}");
+        assertThat(text(ActivationFileCodec.encode(upgraded)))
+                .isEqualTo("{\"packs\":[{\"packId\":\"built-in\"}],\"schemaVersion\":2}");
     }
 
     /**
@@ -108,9 +112,10 @@ class ActivationDocumentUpgradeTest {
         assertThatThrownBy(() -> ActivationFileCodec.decode(ID, missionTypes))
                 .isInstanceOf(ActivationStorageException.class);
         assertThat(text(ActivationFileCodec.encode(ActivationFileCodec.decode(ID, atVersionOne(activatedKinds)))))
-                .isEqualTo("{\"schemaVersion\":2}");
+                .isEqualTo("{\"packs\":[{\"packId\":\"built-in\"}],\"schemaVersion\":2}");
         assertThat(text(ActivationFileCodec.encode(ActivationFileCodec.decode(ID, atVersionOne(missionTypes)))))
-                .isEqualTo("{\"schemaVersion\":2,\"selected\":{\"mission_type\":[\"software-dev\"]}}");
+                .isEqualTo(
+                        "{\"packs\":[{\"packId\":\"built-in\"}],\"schemaVersion\":2,\"selected\":{\"mission_type\":[\"software-dev\"]}}");
     }
 
     /** A corpus document with its {@code schemaVersion} set to 1, in canonical form. */

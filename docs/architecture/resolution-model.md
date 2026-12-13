@@ -91,9 +91,9 @@ flowchart LR
    > and a settlement is not gated by level (DIV-219). Every composition refusal is in the table of
    > [Compose packs](/guides/compose-packs/#read-a-refusal); the split's remaining moves are the open-packs work, not
    > this page's pipeline.
-   **Compose roots** (built, #360). The offering composes every configured pack. An activation
-   composes the `depends_on` and `parent_pack` closure of its `packs` (every configured pack when `packs` is absent),
-   and that closure is what its writes are checked against and what its closure read answers.
+   **Compose roots** (built, #360). The offering composes each configured pack's own closure and reports the ones
+   that do not compose (ruling B3-3, #704). An activation composes the `depends_on` and `parent_pack` closure of its
+   `packs`, which it always names (B3-4), and that closure is what its writes are checked against and what its closure read answers.
    The per-artifact writes (select, unselect, deactivate, re-activate, apply a preset) are served
    over that closure, and a select or a deactivate with a `cascade` walks it; the rules are in
    [The cascade](/architecture/offering-and-activation/#the-cascade). The closure's layers are merged for the

@@ -63,11 +63,26 @@ class ExamplePacksComposeTest {
         return new PackLocation(name, ExamplePacks.level(name), ExamplePacks.pack(name));
     }
 
-    private static List<OfferingEntry> offering(PackLocation... packs) {
+    private static OfferingReadService.Offering answer(PackLocation... packs) {
         DomainRepositoryService store =
                 new DomainRepositoryService(() -> List.of(packs), new YamlSerializationStrategy());
         OfferingReadService read = new OfferingReadService(store, store, store, new ConsistentRead(() -> DIGEST));
         return read.offering().value();
+    }
+
+    /** The served packs of an offering in which every closure composes. */
+    private static List<OfferingEntry> offering(PackLocation... packs) {
+        OfferingReadService.Offering answer = answer(packs);
+        assertThat(answer.refused()).as("every closure composes").isEmpty();
+        return answer.entries();
+    }
+
+    /** The one closure the offering reports as refused (ruling B3-3, #704); the other packs are served. */
+    private static OfferingReadService.RefusedClosure refused(PackLocation... packs) {
+        OfferingReadService.Offering answer = answer(packs);
+        assertThat(answer.refused()).as("one closure is refused").hasSize(1);
+        assertThat(answer.entries()).hasSize(packs.length - 1);
+        return answer.refused().getFirst();
     }
 
     /** A copy of the example pack with each {@code from} replaced by its {@code to}; fails if an edit changes nothing. */
@@ -83,10 +98,9 @@ class ExamplePacksComposeTest {
     }
 
     private static void assertRefused(RefusalCode code, String namedPack, PackLocation... packs) {
-        assertThatThrownBy(() -> offering(packs)).isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
-            assertThat(refusal.code()).isEqualTo(code);
-            assertThat(refusal.packs()).extracting(RefusalPack::name).first().isEqualTo(namedPack);
-        });
+        OfferingReadService.RefusedClosure refusal = refused(packs);
+        assertThat(refusal.code()).isEqualTo(code);
+        assertThat(refusal.packs()).extracting(RefusalPack::name).first().isEqualTo(namedPack);
     }
 
     private static void assertServesItsDependency(OfferingEntry pack, String on) {
@@ -167,13 +181,14 @@ class ExamplePacksComposeTest {
                 SUGGESTS_EDGE,
                 "");
 
-        assertThatThrownBy(() -> offering(real(ExamplePacks.BUILT_IN), real(ExamplePacks.ORG), independent))
-                .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
-                    assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_REFERENCE_PACK_MISSING);
-                    assertThat(refusal.packs()).extracting(RefusalPack::name).containsExactly("project", "org-base");
-                })
-                .hasMessageContaining("writes the reference `org-base::skill:issue-triage`")
-                .hasMessageContaining("is outside its depends_on closure");
+        OfferingReadService.RefusedClosure refusal =
+                refused(real(ExamplePacks.BUILT_IN), real(ExamplePacks.ORG), independent);
+        assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_REFERENCE_PACK_MISSING);
+        // The project's own closure (ruling B3-3, #704) does not hold org-base, so the refusal names only the project.
+        assertThat(refusal.packs()).extracting(RefusalPack::name).containsExactly("project");
+        assertThat(refusal.detail())
+                .contains("writes the reference `org-base::skill:issue-triage`")
+                .contains("the compose holds no pack named `org-base`");
     }
 
     @Test
@@ -199,7 +214,7 @@ class ExamplePacksComposeTest {
 
         // A malformed range makes the descriptor unreadable before the resolver runs, so this refusal lists no pack;
         // its detail names the configured directory.
-        assertThatThrownBy(() -> offering(real(ExamplePacks.BUILT_IN), malformed))
+        assertThatThrownBy(() -> answer(real(ExamplePacks.BUILT_IN), malformed))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_UNREADABLE))

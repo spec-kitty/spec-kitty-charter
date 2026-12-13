@@ -12,6 +12,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Policy;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.artifacts.application.ActivationArtifacts.Held;
 import ai.speckitty.charter.artifacts.application.ActivationArtifacts.Outcome;
@@ -34,8 +35,15 @@ class ActivationsArtifactsVocabularyTest {
     private static final ActivationId ID = new ActivationId("a-1");
     private static final StoredActivation STORED = new StoredActivation(
             ID,
-            ActivationDocument.builder().build().document(),
-            ActivationDocument.builder().build().document().revision());
+            ActivationDocument.builder()
+                    .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                    .build()
+                    .document(),
+            ActivationDocument.builder()
+                    .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                    .build()
+                    .document()
+                    .revision());
 
     private final EffectiveReadService effective = mock(EffectiveReadService.class);
 

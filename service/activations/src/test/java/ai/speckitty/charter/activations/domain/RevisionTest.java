@@ -3,7 +3,9 @@ package ai.speckitty.charter.activations.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -14,9 +16,12 @@ class RevisionTest {
     private static final String SCHEMA_VERSION_ONE =
             "sha256:0e9561cfb83d50990a103b3896fe249a11fe27fa28985448187f93ec12116d72";
 
-    /** {@code printf '{"schemaVersion":2}' | sha256sum}, computed outside the JVM: the minimal document's revision. */
+    /**
+     * {@code printf '{"packs":[{"packId":"main"}],"schemaVersion":2}' | sha256sum}, computed outside the JVM: the minimal
+     * document's revision.
+     */
     private static final String SCHEMA_VERSION_TWO =
-            "sha256:bafebd36189ad3688b7b3915ea55d461e0bfcfbdde11e54b0a123999fb6be50f";
+            "sha256:d7bd92fd0663636e522cda4d1a1432854e823662ee51c5253b4f6f66ce329d34";
 
     @Test
     void isTheSha256OfTheCanonicalBytes() {
@@ -28,7 +33,12 @@ class RevisionTest {
 
     @Test
     void theMinimalDocumentHasThePinnedRevision() {
-        assertThat(ActivationDocument.builder().build().document().revision().token())
+        assertThat(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                        .build()
+                        .document()
+                        .revision()
+                        .token())
                 .isEqualTo(SCHEMA_VERSION_TWO);
     }
 

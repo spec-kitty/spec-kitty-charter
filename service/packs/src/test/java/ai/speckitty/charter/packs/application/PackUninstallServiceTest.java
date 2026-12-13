@@ -20,7 +20,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -170,8 +169,8 @@ class PackUninstallServiceTest {
                 "other",
                 dependingOnQa(
                         "depends_on:\n  - pack_id: " + QA_ID + "\n    range: '>=1.0'\nparent_pack: " + QA_ID + "\n"));
-        rig.activations.add(Optional.of(List.of("qa")));
-        rig.activations.add(Optional.empty());
+        rig.activations.add(List.of("qa"));
+        rig.activations.add(List.of("other"));
         Map<String, String> before = rig.filesOf(rig.packs.resolve("qa"));
 
         CharterRefusal refused = refusalOf(() -> uninstall(rig, "qa", "*", Mode.COMMIT));
@@ -179,7 +178,7 @@ class PackUninstallServiceTest {
         assertThat(refused.code()).isEqualTo(RefusalCode.PACK_HAS_DEPENDENTS);
         assertThat(refused.violations())
                 .extracting(RefusalViolation::code)
-                .as("the packs, then the activation that names qa; the one that lists no packs is no dependent")
+                .as("the packs, then the activation that names qa; the one that names only other is no dependent")
                 .containsExactly("depends_on", "parent_pack", "activation");
         assertThat(refused.violations().get(2).detail()).contains("activation-0");
         assertThat(refused.packs()).extracting(pack -> pack.packId()).containsExactly(new PackIdentifier("other"));
@@ -190,47 +189,6 @@ class PackUninstallServiceTest {
                 .as("the dry run answers the same refusal as a body")
                 .hasValueSatisfying(same -> {
                     assertThat(same.code()).isEqualTo(RefusalCode.PACK_HAS_DEPENDENTS);
-                    assertThat(same.violations()).isEqualTo(refused.violations());
-                });
-    }
-
-    @Test
-    void aRemovalNamesEveryFaultOfTheClosuresItLeavesAndRemovesNothing(@TempDir Path host) throws IOException {
-        // #556, US3: with no dependent, only an activation that lists no packs remains, and every such activation
-        // composes the same roots, so the removal leaves one closure (ADR-0081 D6); its every fault is named.
-        Rig rig = new Rig(host);
-        rig.register("qa", rig.stage(qa()), Preconditions.none());
-        rig.install(
-                "acme",
-                Packs.of(PackRegistrationServiceTest.ulid('Q'), "acme", "1.0.0", "org")
-                        .directive("A", "A")
-                        .directive("B", "B")
-                        .directive("C", "C")
-                        .directive("D", "D")
-                        .file(
-                                "relations.graph.yaml",
-                                ClosureImpactCheckTest.graph(
-                                        ClosureImpactCheckTest.edge("A", "enhances", "B"),
-                                        ClosureImpactCheckTest.edge("B", "enhances", "A"),
-                                        ClosureImpactCheckTest.edge("C", "enhances", "D"),
-                                        ClosureImpactCheckTest.edge("D", "enhances", "C"))));
-        rig.activations.add(Optional.empty());
-        Map<String, String> before = rig.filesOf(rig.packs.resolve("qa"));
-
-        CharterRefusal refused = refusalOf(() -> uninstall(rig, "qa", "*", Mode.COMMIT));
-
-        assertThat(refused.code()).isEqualTo(RefusalCode.ENHANCES_CYCLE);
-        assertThat(refused.violations())
-                .extracting(RefusalViolation::code)
-                .containsExactly("enhances_cycle", "enhances_cycle");
-        assertThat(refused.getMessage()).endsWith("(2 fault(s); every one is in violations)");
-        assertThat(rig.filesOf(rig.packs.resolve("qa"))).as("nothing changed").isEqualTo(before);
-
-        PackUninstallService.Outcome dryRun = uninstall(rig, "qa", "*", Mode.DRY_RUN);
-        assertThat(dryRun.refused())
-                .as("the dry run answers the same refusal as a body")
-                .hasValueSatisfying(same -> {
-                    assertThat(same.code()).isEqualTo(RefusalCode.ENHANCES_CYCLE);
                     assertThat(same.violations()).isEqualTo(refused.violations());
                 });
     }
@@ -282,7 +240,7 @@ class PackUninstallServiceTest {
         Rig rig = new Rig(host);
         rig.register("qa", rig.stage(qa()), Preconditions.none());
         Files.writeString(rig.packs.resolve("qa").resolve("pack.yaml"), "pack_id: [\n");
-        rig.activations.add(Optional.of(List.of("qa")));
+        rig.activations.add(List.of("qa"));
 
         CharterRefusal refused = refusalOf(() -> uninstall(rig, "qa", "*", Mode.COMMIT));
 

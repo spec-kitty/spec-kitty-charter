@@ -6,6 +6,8 @@ standard output as JSON; notes go to standard error.
 
     --charter PATH     the charter file (default: .kittify/charter/charter.yaml of this repository)
     --profile ID       the agent profile to add to selected.agent_profile (default java-jenny)
+    --pack ID          a root pack of the activation, in merge order (repeatable; at least one: an activation names
+                       its root packs, ruling B3-4, #704)
     --drop KIND:ID     leave one selection out (repeatable); the caller names every one, so nothing is dropped silently
     --self-test        check every slug of the table against the numbering rule and the charter, then exit
 """
@@ -138,8 +140,8 @@ def nested_list(text: str, path: list[str]) -> list[str]:
     return items
 
 
-def translate(sections: dict[str, list[str]], profile: str, dropped: set[str]) -> dict:
-    """The activation document: every activated artifact of the charter, plus the agent profile.
+def translate(sections: dict[str, list[str]], profile: str, dropped: set[str], packs: list[str]) -> dict:
+    """The activation document: the root packs, every activated artifact of the charter, plus the agent profile.
 
     ``dropped`` holds ``kind:id`` entries the caller chose to leave out; they are left out of the document only.
     """
@@ -158,7 +160,9 @@ def translate(sections: dict[str, list[str]], profile: str, dropped: set[str]) -
             selected[kind] = kept
     if f"agent_profile:{profile}" not in dropped:
         selected["agent_profile"] = [profile]
-    document: dict = {"schemaVersion": 2, "selected": selected}
+    if not packs:
+        raise ValueError("an activation names at least one root pack (ruling B3-4, #704)")
+    document: dict = {"schemaVersion": 2, "packs": [{"packId": p} for p in packs], "selected": selected}
     if sections.get("languages"):
         document["languages"] = list(sections["languages"])
     return document
@@ -201,9 +205,10 @@ def self_test() -> int:
         "activated_toolguides:\n- terminology-guard\n"
         "metadata:\n  a: b\n"
     )
-    document = translate(read_sections(sample), "java-jenny", set())
+    document = translate(read_sections(sample), "java-jenny", set(), ["built-in"])
     check("document", document, {
         "schemaVersion": 2,
+        "packs": [{"packId": "built-in"}],
         "selected": {
             "mission_type": ["software-dev"],
             "directive": ["DIRECTIVE_034", "PROJECT_001"],
@@ -212,10 +217,10 @@ def self_test() -> int:
         },
         "languages": ["java", "python"],
     })
-    check("drop", translate(read_sections(sample), "java-jenny", {"directive:PROJECT_001"})["selected"]["directive"],
+    check("drop", translate(read_sections(sample), "java-jenny", {"directive:PROJECT_001"}, ["built-in"])["selected"]["directive"],
           ["DIRECTIVE_034"])
     try:
-        translate({"activated_directives": ["no-such-slug"]}, "java-jenny", set())
+        translate({"activated_directives": ["no-such-slug"]}, "java-jenny", set(), ["built-in"])
         failures.append("an unknown directive slug was accepted")
     except UnknownSlug:
         pass
@@ -236,7 +241,7 @@ def self_test() -> int:
     else:
         text = live.read_text(encoding="utf-8")
         try:
-            translated = translate(read_sections(text), "java-jenny", set())
+            translated = translate(read_sections(text), "java-jenny", set(), ["built-in"])
         except (UnknownSlug, UnmappedKey) as error:
             failures.append(f"this repository's charter: {error}")
             translated = {"selected": {}}
@@ -259,14 +264,15 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--charter", default=str(REPO / ".kittify" / "charter" / "charter.yaml"))
     parser.add_argument("--profile", default="java-jenny")
     parser.add_argument("--drop", action="append", default=[], metavar="KIND:ID")
+    parser.add_argument("--pack", action="append", default=[], metavar="ID")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     try:
         text = Path(args.charter).read_text(encoding="utf-8")
-        document = translate(read_sections(text), args.profile, set(args.drop))
-    except (OSError, UnknownSlug, UnmappedKey) as error:
+        document = translate(read_sections(text), args.profile, set(args.drop), args.pack)
+    except (OSError, UnknownSlug, UnmappedKey, ValueError) as error:
         print(f"charter-to-activation: {error}", file=sys.stderr)
         return 3
     json.dump(document, sys.stdout, indent=2, sort_keys=False)

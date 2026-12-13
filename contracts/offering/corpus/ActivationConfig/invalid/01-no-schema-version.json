@@ -1,1 +1,7 @@
-{}
+{
+  "packs": [
+    {
+      "packId": "built-in"
+    }
+  ]
+}

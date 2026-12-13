@@ -34,7 +34,7 @@ Feature: An activation document carrying a retired charter key is refused at reg
   Scenario: A document carrying template_set is refused at /template_set, and without it the document registers
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}, "template_set": "software-dev-default"}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}, "template_set": "software-dev-default"}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -45,7 +45,7 @@ Feature: An activation document carrying a retired charter key is refused at reg
     Then the response status is 404
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 201
     And the field at "/config/selected/directive/0" is "DIRECTIVE_001"
@@ -53,7 +53,7 @@ Feature: An activation document carrying a retired charter key is refused at reg
   Scenario: A document selecting mission step contracts is refused at their kind, and without it the document registers
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"], "mission_step_contract": ["specify"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"], "mission_step_contract": ["specify"]}}
       """
     Then the response status is 422
     And the problem code is "activation_invalid"
@@ -64,7 +64,7 @@ Feature: An activation document carrying a retired charter key is refused at reg
     Then the response status is 404
     When I PUT "/activations/a-1" with the body:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     Then the response status is 201
     And the field at "/config/selected/directive/0" is "DIRECTIVE_001"

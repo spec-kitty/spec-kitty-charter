@@ -31,12 +31,15 @@ class ActivationJsonTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"schemaVersion\":2}",
-                "{\"schemaVersion\":2,\"environment\":{\"facts\":[{\"facet\":\"language\",\"values\":[\"java\"]}]}}",
-                "{\"schemaVersion\":2,\"selected\":{\"directive\":[]}}",
-                "{\"schemaVersion\":2,\"selected\":{\"skill\":[]},\"deactivated\":{\"tactic\":[\"T1\"]}}",
+                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],"
+                        + "\"environment\":{\"facts\":[{\"facet\":\"language\",\"values\":[\"java\"]}]}}",
                 "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}]}",
-                "{\"schemaVersion\":2,\"selected\":{\"mission_type\":[]},\"deactivated\":{\"mission_type\":[\"m\"]}}"
+                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],\"selected\":{\"directive\":[]}}",
+                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],\"selected\":{\"skill\":[]},"
+                        + "\"deactivated\":{\"tactic\":[\"T1\"]}}",
+                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\",\"version\":\"1.0.0\"}]}",
+                "{\"schemaVersion\":2,\"packs\":[{\"packId\":\"built-in\"}],\"selected\":{\"mission_type\":[]},"
+                        + "\"deactivated\":{\"mission_type\":[\"m\"]}}"
             })
     void aDocumentReadAndWrittenAgainIsUnchanged(String document) {
         ActivationConfig read = mapper.readValue(document, ActivationConfig.class);

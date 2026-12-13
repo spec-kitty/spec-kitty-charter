@@ -55,6 +55,20 @@ class PresetRulesTest {
     }
 
     @Test
+    void applyingAPresetKeepsTheEnvironmentFacts() {
+        ActivationDocument before =
+                document().fact("language", List.of("java")).build().document();
+
+        ActivationChange change = PresetRules.apply(before, directives("A"), true);
+
+        assertThat(change.after().facts())
+                .as("the write keeps environment.facts")
+                .isEqualTo(before.facts());
+        assertThat(change.after().selected(ArtifactKind.DIRECTIVE).orElseThrow())
+                .containsExactly("A");
+    }
+
+    @Test
     void anAbsentMissionTypeListStaysAbsentWhenThePresetListsNone() {
         ActivationDocument before = document().build().document();
 

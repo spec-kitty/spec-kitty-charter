@@ -325,7 +325,6 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
     public static InForceQuery queryOf(ActivationDocument document) {
         Map<String, String> pins = new LinkedHashMap<>();
         document.packs()
-                .orElseGet(List::of)
                 .forEach(pack -> pack.version()
                         .ifPresent(version -> pins.put(pack.packId().value(), version)));
         return new InForceQuery(

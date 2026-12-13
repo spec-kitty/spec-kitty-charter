@@ -102,7 +102,8 @@ public final class RelationshipRegistrationService {
      *     it; after them the
      *     compose's {@link RefusalCode#PACK_REFERENCE_PACK_MISSING}, {@link RefusalCode#PACK_REFERENCE_UNQUALIFIED} or
      *     {@link RefusalCode#PACK_REFERENCE_ARTIFACT_MISSING} (422 here) when {@code to} cannot resolve, a composition
-     *     refusal (500) when the configured packs do not compose, or the policy's
+     *     refusal when the pack's own {@code depends_on} and {@code parent_pack} closure does not compose (ruling
+     *     B3-1, #704; a pack outside it never refuses the write), or the policy's
      *     {@link RefusalCode#GOVERNANCE_POLICY_VIOLATION} (409)
      * @throws PreconditionException {@link PreconditionException.Kind#MISSING} (428) when no precondition was supplied,
      *     {@link PreconditionException.Kind#STALE} (412) when {@code ifMatch} is stale

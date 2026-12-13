@@ -14,13 +14,12 @@ public interface ActivationImpact {
 
     /**
      * A stored activation's root set (ADR-0081 P1): its id, and its {@code packs} list as the configured identifiers it
-     * names, in the order written, or an empty optional for an activation that lists no packs, which roots at every
-     * configured pack (FR-008).
+     * names, in the order written. An activation names its root packs (ruling B3-4, #704), so the list is never empty.
      *
      * @param id the activation's id
-     * @param packs the packs it names, or empty when it names none
+     * @param packs the packs it names
      */
-    record ActivationRoots(String id, Optional<List<String>> packs) {
+    record ActivationRoots(String id, List<String> packs) {
 
         /**
          * Checks the fields and copies the list.
@@ -30,18 +29,17 @@ public interface ActivationImpact {
          */
         public ActivationRoots {
             Objects.requireNonNull(id, "id");
-            packs = Objects.requireNonNull(packs, "packs").map(List::copyOf);
+            packs = List.copyOf(Objects.requireNonNull(packs, "packs"));
         }
 
         /**
-         * Whether the activation names a pack in its {@code packs} list (ADR-0081 D6): an activation that lists no packs
-         * names none.
+         * Whether the activation names a pack in its {@code packs} list (ADR-0081 D6).
          *
          * @param configuredName the pack's configured name
          * @return whether it names it
          */
         public boolean names(String configuredName) {
-            return packs.filter(listed -> listed.contains(configuredName)).isPresent();
+            return packs.contains(configuredName);
         }
     }
 
@@ -89,12 +87,11 @@ public interface ActivationImpact {
         /**
          * The closure an activation's root set composes, before and after.
          *
-         * @param roots the activation's {@code packs} as configured identifiers in the order written, or empty for every
-         *     configured pack
+         * @param roots the activation's {@code packs} as configured identifiers in the order written
          * @return the closure; empty when it does not hold the written pack (the activation is none of the registration's
          *     concern) or when its roots cannot be composed
          */
-        Optional<ClosureChange> of(Optional<List<String>> roots);
+        Optional<ClosureChange> of(List<String> roots);
     }
 
     /**

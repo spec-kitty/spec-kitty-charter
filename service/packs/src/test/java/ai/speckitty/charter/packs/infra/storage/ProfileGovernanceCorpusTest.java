@@ -61,7 +61,8 @@ class ProfileGovernanceCorpusTest {
 
     /** Walks every profile the closure of {@code root} holds, which must be exactly those of {@code packs} on disk. */
     private static int walkEveryProfile(String root, List<String> packs) throws IOException {
-        ClosureView view = queries().snapshotWithin(Optional.of(List.of(new PackIdentifier(root))));
+        ClosureQueries queries = queries();
+        ClosureView view = queries.snapshotWithin(List.of(new PackIdentifier(root)));
         List<String> profiles = new ArrayList<>(new TreeSet<>(view.heldIds().get(ArtifactKind.AGENT_PROFILE)));
 
         List<String> onDisk = new ArrayList<>();
@@ -99,8 +100,8 @@ class ProfileGovernanceCorpusTest {
     @DisplayName("the service composes the pack's closure and walks one profile")
     void theServiceWalksOneProfileOfTheProjectPack() {
         ClosureQueries queries = queries();
-        List<String> held = new ArrayList<>(
-                new TreeSet<>(queries.snapshotWithin(Optional.of(List.of(new PackIdentifier(ExamplePacks.PROJECT))))
+        List<String> held =
+                new ArrayList<>(new TreeSet<>(queries.snapshotWithin(List.of(new PackIdentifier(ExamplePacks.PROJECT)))
                         .heldIds()
                         .get(ArtifactKind.AGENT_PROFILE)));
 
