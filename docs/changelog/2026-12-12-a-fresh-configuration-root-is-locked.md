@@ -27,6 +27,9 @@ audience:
   root refuses to start, as for any other root.
 - **What is created.** The root and `.charter-service.lock`, nothing else: `packs/` and `activations/` are still
   created by the first write. ADR-0038 decision 4 ("the service creates no directory") is narrowed to say so.
+- **A mistyped root is created too.** Outside the container profile, a root that is mistyped is now created, with its
+  missing parents, and logged at info, instead of the service starting on nothing; check the info line after a first
+  start on a new path.
 - **A root that cannot be created** (a parent the service cannot write to) takes no lock and logs a warning, as a root
   it cannot write to does.
 - **The container profile is unchanged.** Its root is the mounted volume and must exist, or the start fails; the lock

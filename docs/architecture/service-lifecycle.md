@@ -146,11 +146,14 @@ lower-impact items.
   one process share it, as they share the pack write locks, whichever spelling of the root each names.
   - A root that does not exist when the service starts is created and locked
     ([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)); nothing inside it is created until the
-    first write. A root that cannot be created takes no lock, and logs a warning. Under the container profile the
+    first write. A root that cannot be created takes no lock, and logs a warning that the root is unguarded until the service restarts. Under the container profile the
     root is never created: it must be the mounted volume.
   - A root the service cannot write to has no writer to guard: it takes no lock, and logs a warning.
   - A root it can write to refuses the start when the lock file cannot be opened (another user's file), or when
     the file system refuses the lock (a network volume without locking).
+  - On a network volume, a `nolock` or `local_lock` NFS mount grants locks per host only, so services on two hosts
+    both start. On NFSv4 the lock of a crashed client persists for the lease (about 90 seconds), so a prompt restart
+    is refused as in use until it expires.
 
   The lock does not catch a hand edit or `pack-doctor remediate`, and it does not make several replicas safe
   ([ADR-0061](/adr/0061-one-replica-per-deployment/)).
