@@ -1,4 +1,20 @@
 {
+  "example-packs/book-facets" : {
+    "registration" : {
+      "accepted" : {
+        "diagnostics" : [ ]
+      }
+    },
+    "composeRead" : "readable"
+  },
+  "example-packs/book-project" : {
+    "registration" : {
+      "accepted" : {
+        "diagnostics" : [ ]
+      }
+    },
+    "composeRead" : "readable"
+  },
   "example-packs/built-in" : {
     "registration" : {
       "accepted" : {

@@ -117,7 +117,8 @@ class EffectiveReadMapperTest {
                 List.of(),
                 Policy.LOCKED,
                 Reason.NOT_SELECTED,
-                suggestion);
+                suggestion,
+                Optional.empty());
     }
 
     private Page page(PageQuery query, Optional<After> next, List<EffectiveArtifact> items) {
@@ -193,6 +194,7 @@ class EffectiveReadMapperTest {
                 List.of(B, A),
                 Policy.OPEN,
                 Reason.CONDITIONALLY_OVERRIDDEN,
+                Optional.empty(),
                 Optional.empty());
         Page page = page(
                 new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
@@ -540,6 +542,48 @@ class EffectiveReadMapperTest {
                 .isEqualTo("/api/v1/activations/a-1/artifacts/directive/A");
         assertThat(wire.getNodes().get(3).getLinks().get("effective-artifact").getHref())
                 .isEqualTo("/api/v1/activations/a-1/artifacts/tactic/t");
+    }
+
+    @Test
+    void aDirectivesEnforcementIsServedOnTheContextAndListItemsAndAnyOtherKindCarriesNone() {
+        EffectiveArtifact plain = item(A, List.of(), Optional.empty());
+        EffectiveArtifact enforced = new EffectiveArtifact(
+                plain.ref(),
+                plain.packId(),
+                plain.level(),
+                State.ACTIVE,
+                plain.required(),
+                plain.satisfiedBy(),
+                plain.conditionallyOverriddenBy(),
+                plain.policy(),
+                plain.reason(),
+                plain.suggestion(),
+                Optional.of("required"));
+        EffectiveContext context = new EffectiveContext(
+                List.of(new EffectiveContext.Item(enforced, AppliesThrough.ACTION)),
+                List.of(),
+                List.of(),
+                EffectiveSkippedReport.empty());
+
+        assertThat(mapper.toContext(contextRead(context), true)
+                        .getArtifacts()
+                        .getFirst()
+                        .getEnforcement())
+                .isEqualTo("required");
+        assertThat(mapper.toList(
+                                page(
+                                        new PageQuery(
+                                                Optional.empty(),
+                                                Optional.empty(),
+                                                50,
+                                                Optional.empty(),
+                                                EnvironmentLens.NONE),
+                                        Optional.empty(),
+                                        List.of(enforced, plain)),
+                                false)
+                        .getItems())
+                .extracting(ai.speckitty.charter.api.model.EffectiveArtifact::getEnforcement)
+                .containsExactly("required", null);
     }
 
     @Test
@@ -1141,6 +1185,7 @@ class EffectiveReadMapperTest {
                                         List.of(),
                                         Policy.OPEN,
                                         Reason.SELECTED,
+                                        Optional.empty(),
                                         Optional.empty()),
                                 AppliesThrough.MISSION_TYPE),
                         new EffectiveContext.Item(

@@ -36,8 +36,8 @@
     overrider with conditions replaces it (`replacedBy`) and that overrider is applicable (not merely undetermined)
     and agent-performed, the overrider is answered in its place with fit `fallback`; never for `operator` or a role
     pinned to a human, which never fall back. Otherwise an inapplicable fallback is not answered, and the 404
-    `no_profile_matched` names its overrider. This is a provisional resolution (the dispatcher's of 2026-12-13, with
-    E8's conditions), conforming to the I-1 rulings: before it, a fallback the activation did not select was judged on
+    `no_profile_matched` names its overrider. This was confirmed by the Architect on 2026-12-13 (with E8's
+    conditions): before it, a fallback the activation did not select was judged on
     its own conditions and answered beside its applicable overrider, while a selected one was refused. A pick's
     `applicability` may carry `replacedBy` or `replacementUndetermined`, as an effective item's does.
   - **Agent profile:** `AgentProfileSpecializationContext` loses `languages` and `frameworks`; a profile states the

@@ -162,6 +162,20 @@ properties:
       rule: The rule of the effective-set algebra that decided the state.
       inputs:
       - schemas/ActivationConfig.yaml
+  enforcement:
+    type: string
+    description: >-
+      For a directive, its normative force as its holder authored it (required, lenient-adherence, advisory): how
+      strictly it binds where it applies. An item carries three facts apart: state and reason say whether it is adopted
+      (in force), enforcement how it binds, and applicability whether it pertains to the stated circumstances. It is
+      served on every read whatever the applicability, so an inapplicable directive stays visible as established
+      governance (I-1, D1): required and inapplicable means in force, with no obligation to fulfil it in these
+      circumstances. Inapplicability changes neither the adoption nor the force, and is no exemption.
+      `required` (the item's boolean) is about adoption — a governing preset requires the item or a pack locks it;
+      `enforcement` is the directive's normative force as its author states it. Absent for any other kind.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/EffectiveSet.java
+      symbol: EffectiveSet.EffectiveArtifact.enforcement
   skill:
     $ref: Skill.yaml
   applicability:

@@ -153,6 +153,7 @@ public class EffectiveProfileDtos {
                 links);
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
+        facts.enforcement().ifPresent(wire::setEnforcement);
         return wire;
     }
 

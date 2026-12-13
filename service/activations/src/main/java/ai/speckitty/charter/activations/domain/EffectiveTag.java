@@ -70,7 +70,9 @@ public record EffectiveTag(String token) {
      *       §3.2), riding the same unreleased {@code v5}, the target of an overrider with conditions stays in force as
      *       {@code conditionally_overridden}, and its mark may carry {@code replacedBy} or
      *       {@code replacementUndetermined}; with J5, riding it too, {@code include} is repeatable and its value
-     *       {@code body} serves each item's body inline, and the lens line names every value asked;
+     *       {@code body} serves each item's body inline, and the lens line names every value asked; with D1 (#752),
+     *       riding it too, a directive's item carries its {@code enforcement} on every read, pack content the closure
+     *       fingerprint already digests;
      *   <li>I-1 A2 (#712): profile selection, by role and by step, marks each candidate in the stated environment, never
      *       answers an inapplicable one, prefers an applicable one to an undetermined one, and answers the
      *       {@code environment} and every candidate it {@code considered}; its {@code language} and {@code framework}

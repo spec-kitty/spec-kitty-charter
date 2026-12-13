@@ -20,6 +20,7 @@ value:
       required: false
       policy: open
       reason: selected
+      enforcement: required
       appliesThrough: action
       _links:
         effective-artifact:
@@ -34,6 +35,7 @@ value:
       required: false
       policy: open
       reason: selected
+      enforcement: required
       appliesThrough: project
       _links:
         effective-artifact:

@@ -1,0 +1,33 @@
+# LABELLED COPY of packs/foundation/directives/034-test-first-development.directive.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
+# Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
+# The one change: its bare facet medium is qualified as book-facets::medium, the copy's own facet pack.
+id: DIRECTIVE_034
+schema_version: '1.0'
+title: Test-First Development
+intent: |
+  Test-first is the default practice where it provides useful feedback, design discovery or defect reproduction (DIRECTIVE_056), and the commit or PR reports the development sequence as it actually happened. Behavior a future edit could break unnoticed ships with a test that detects that break, whatever order it was written in. Where a real run or an existing gate already proves configuration or glue work, that evidence stands in for the test. Tactics are selected based on scope and risk.
+enforcement: required
+scope: |
+  Applies to all implementation work that produces executable behavior — new features, bug fixes, and refactoring that changes observable output — and to configuration and glue work without a lasting regression risk (CI workflow shape, wiring, settings files), which takes the evidence rule below instead of a test.
+  Behavior-preserving refactoring and documentation changes are not behavior with a lasting regression risk. A refactor's evidence is the existing suite staying green before and after each step; the refactor changes production code, not what the tests assert (tests that pinned the structure the refactor deliberately changes are moved to assert behavior, per DISCIPLINED_REFACTORING). A documentation change's evidence is its own checks (links, lint, rendering) and review. A test that asserts a structure was removed, or that a document contains its own text, is a change detector, not a regression test (tactic acceptance-criteria-non-vacuity; DIRECTIVE_056). When unsure whether a change preserves behavior, the second integrity rule applies.
+integrity_rules:
+- 'Behavior with a lasting regression risk ships with a test shown to fail when that behavior is broken: product logic; scripts that gate or classify (CI gates, linters, classifiers); invariants that must hold across future edits; and security or permission policy. Write that test first where it provides useful feedback, design discovery or defect reproduction.'
+- 'A change carries lasting regression risk when an unrelated future edit could break it unnoticed. Decide with the long-term-value question of tactic `acceptance-criteria-non-vacuity`: would a test of this change still catch a real regression in six months, or fail only when someone changes the configuration on purpose? When unsure, treat the change as carrying a lasting regression risk.'
+- The commit or PR reports the development sequence as it happened. A test written after the code says so and names its evidence that it detects the failure (for example a run against the unfixed or deliberately broken code). No red commit, reordered history or after-the-fact justification is manufactured to show test-first.
+- Shipping behavior with a lasting regression risk without such a test requires explicit justification in the commit or PR; the carve-out for configuration and glue work is not a skip.
+- For configuration and glue work without that risk, a recorded real run (for example the first run of a new workflow on a real runner) or an existing gate is the evidence; no test is written to restate the configuration. The evidence must exist and must run the changed configuration itself (the new or edited job, step or setting executes in it, visible in the run's log), and it would fail, or the changed part would not run at all, without the change. A run of other jobs on the same change does not count. The requirement is labelled `[evidenced-by-run]` and names the run or gate (tactic `acceptance-criteria-non-vacuity`). Configuration that encodes a security or permission policy carries lasting regression risk and is not glue; it gets a test that fails on a violating variant or a repository-wide policy check that covers it, labelled `[build]` (a new check) or `[folded]` (naming the existing check), never `[evidenced-by-run]`. A policy check covers the change only when it is shown to fail on a variant of the changed configuration that violates the policy (a recorded red); a check that would stay green on that variant does not cover it.
+- Behavior with a lasting regression risk that ships without a test shown to detect its failure does not conform, unless it takes the policy-check route of the previous rule with its recorded red, or carries the justification required above. Carve-out work without named evidence does not conform.
+- A bug-reproduction test that can only run AFTER the fix exists (it imports the fix's new symbol or passes its new parameter) captures the fix's shape, not the bug — it is invalid; rewrite it to drive the stable entry point, and move any new-API import to lazy/in-test scope so the reproduction still collects and fails red on the unfixed code.
+validation_criteria:
+- Each new behavior with a lasting regression risk has a test shown to fail when the behavior is broken (or a policy check with a recorded red for security or permission configuration, or a recorded justification), the reported development sequence matches what happened, and each `[evidenced-by-run]` item cites a run or gate that exists, runs the changed configuration itself and would fail, or not run the changed part at all, without the change (a run of other jobs on the same change does not count).
+- Bug fixes include a regression test that fails without the fix — and that failure is the bug's observable symptom (verified by running against the unfixed code), not a missing-new-symbol collection error.
+applicability:
+- facet: book-facets::medium
+  any_of:
+  - source-code
+  - machine-output
+considerations:
+  qualifications:
+  - text: 'In review, this directive is the standard a change is checked against: the reported development sequence, and a test that detects a break where the behaviour has a lasting regression risk. It does not oblige the reviewer to work test-first.'
+    basis: derived
+    ref: scope

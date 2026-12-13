@@ -1,0 +1,16 @@
+# Charter-authored TEST FIXTURE for the book-project example (I-1 §5, D10). It is not Open-Packs content and stands for
+# no real practice: it exists so the demonstration shows a directive whose author declares that it grants no allowance
+# (explicit_allowances none_declared), beside BOOK_LISTINGS (specified) and DIRECTIVE_050 (unspecified).
+schema_version: "1.0"
+id: BOOK_FIXTURE_NO_ALLOWANCE
+title: Fixture - Chapter Credits Name Every Contributor
+intent: >
+  A charter test fixture: the chapter's credits name every person whose work it describes.
+enforcement: required
+scope: >
+  A charter test fixture for the book-project example; it governs no real work.
+explicit_allowances:
+  none_declared:
+    note: >-
+      A charter test fixture: its author declares that this directive grants no allowance. That says nothing of what
+      a governing authority may authorize.
