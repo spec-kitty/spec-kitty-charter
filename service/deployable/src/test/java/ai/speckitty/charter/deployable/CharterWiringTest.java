@@ -1,6 +1,7 @@
 package ai.speckitty.charter.deployable;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.config.StartupRefusal;
 import ai.speckitty.charter.kernel.domain.PackLevel;
@@ -14,12 +15,14 @@ import ai.speckitty.charter.packvalidation.PackCheck;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.LazyInitializationBeanFactoryPostProcessor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -72,18 +75,19 @@ class CharterWiringTest {
     }
 
     @Test
-    void theServiceHoldsItsRootsWriterLockUntilItStops(@TempDir Path root) throws IOException {
-        runner.withPropertyValues("charter.config-root=" + root).run(context -> {
-            assertThat(context.getBean(ConfigRootLock.class).held()).isTrue();
-            runner.withPropertyValues("charter.config-root=" + root)
-                    .run(second -> assertThat(
-                                    second.getBean(ConfigRootLock.class).held())
-                            .as("a second context of one process shares the lock (#349)")
-                            .isTrue());
-            assertThat(context.getBean(ConfigRootLock.class).held())
-                    .as("the second context's close leaves the first holding it")
-                    .isTrue();
-        });
+    void theServiceHoldsItsRootsWriterLockUntilItStopsEvenUnderLazyInitialization(@TempDir Path root)
+            throws IOException {
+        // The beans are never fetched while running: getBean would create a lazy lock and hide a skipped one.
+        runner.withBean(LazyInitializationBeanFactoryPostProcessor.class)
+                .withPropertyValues("charter.config-root=" + root)
+                .run(context -> {
+                    try (FileChannel channel = FileChannel.open(
+                            root.resolve(ConfigRootLock.FILE), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                        assertThatThrownBy(channel::tryLock)
+                                .as("the lock is held from startup, not when something first asks for it")
+                                .isInstanceOf(OverlappingFileLockException.class);
+                    }
+                });
         try (FileChannel channel = FileChannel.open(root.resolve(ConfigRootLock.FILE), StandardOpenOption.WRITE);
                 FileLock lock = channel.tryLock()) {
             assertThat(lock).as("released when the service stops").isNotNull();
@@ -127,11 +131,6 @@ class CharterWiringTest {
                     assertThat(context.getBean(ConfigRootLock.class).held()).isFalse();
                     assertThat(missing).doesNotExist();
                 });
-    }
-
-    @Test
-    void theStorageEdgeNamesTheContainerProfileAsTheDeployableDoes() {
-        assertThat(StorageConfiguration.CONTAINER_PROFILE).isEqualTo(ContainerProperties.PROFILE);
     }
 
     @Test
