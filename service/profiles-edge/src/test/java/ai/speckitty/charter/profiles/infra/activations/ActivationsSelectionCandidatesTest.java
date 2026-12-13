@@ -83,7 +83,7 @@ class ActivationsSelectionCandidatesTest {
         when(service.stepProfileSelection(
                         eq(ID),
                         eq(new EffectiveTag.StepSelectionQuery("software-dev", "implement")),
-                        eq(EnvironmentLens.of(JAVA, false))))
+                        eq(EnvironmentLens.of(JAVA, Set.of()))))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(candidate("implementer-ivan", "built-in", 0)),
                         new ProfileCandidates.Pin.None(),
@@ -105,7 +105,7 @@ class ActivationsSelectionCandidatesTest {
         when(service.profileSelection(
                         eq(ID),
                         eq(new EffectiveTag.SelectionQuery("implementer")),
-                        eq(EnvironmentLens.of(JAVA, false))))
+                        eq(EnvironmentLens.of(JAVA, Set.of()))))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(
                                 candidate("implementer-ivan", "built-in", 0),

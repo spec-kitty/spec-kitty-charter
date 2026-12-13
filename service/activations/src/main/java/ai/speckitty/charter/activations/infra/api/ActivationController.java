@@ -13,6 +13,7 @@ import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
+import ai.speckitty.charter.activations.domain.Include;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.ActivationApi;
 import ai.speckitty.charter.api.model.Activation;
@@ -36,11 +37,14 @@ import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.web.InvalidParameter;
 import ai.speckitty.charter.web.WholeListValues;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +55,7 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 /**
  * The activation set (ADR-0020). The register is built: {@code createActivation}, {@code listActivations} (#723),
@@ -83,6 +88,12 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RestController
 @RequestMapping("${charter.api.base-path:/api/v1}")
 public class ActivationController implements ActivationApi {
+
+    /**
+     * The most items a page of the effective list holds when it asks {@code include=body} (J5): each item carries a
+     * whole artifact, so the page stays near one context's size; the default page size, 50, is within it.
+     */
+    private static final int MAX_PAGE_WITH_BODIES = 50;
 
     private final ActivationService activations;
     private final ActivationSelectionService selections;
@@ -212,10 +223,10 @@ public class ActivationController implements ActivationApi {
             String action,
             @Nullable String ifNoneMatch,
             @Nullable List<String> env,
-            @Nullable String include,
+            @Nullable Set<String> include,
             Integer depth) {
         boolean depthGiven = queryParamGiven("depth");
-        EnvironmentLens lens = lens(env, include);
+        EnvironmentLens lens = lens(env);
         return verified(
                 effective.actionContext(
                         new ActivationId(activationId),
@@ -233,10 +244,10 @@ public class ActivationController implements ActivationApi {
             String artifactId,
             @Nullable String ifNoneMatch,
             @Nullable List<String> env,
-            @Nullable String include,
+            @Nullable Set<String> include,
             Integer depth) {
         OptionalInt given = queryParamGiven("depth") ? OptionalInt.of(depth) : OptionalInt.empty();
-        EnvironmentLens lens = lens(env, include);
+        EnvironmentLens lens = lens(env);
         return verified(
                 effective.artifact(new ActivationId(activationId), kind, artifactId, depth, lens, ifNoneMatch),
                 EffectiveArtifactAnswer::sourceFingerprint,
@@ -272,16 +283,25 @@ public class ActivationController implements ActivationApi {
             String activationId,
             @Nullable String ifNoneMatch,
             @Nullable List<String> env,
+            @Nullable Set<String> include,
             @Nullable String kind,
             @Nullable String state,
             Integer pageSize,
             @Nullable String pageCursor) {
+        EnvironmentLens lens = lens(env);
+        if (lens.asks(Include.BODY) && pageSize > MAX_PAGE_WITH_BODIES) {
+            throw new InvalidParameter(
+                    InvalidParameter.In.QUERY,
+                    "pageSize",
+                    String.valueOf(pageSize),
+                    "above " + MAX_PAGE_WITH_BODIES + ", the most items a page that asks include=body holds");
+        }
         EffectiveReadService.PageQuery query = new EffectiveReadService.PageQuery(
                 Optional.ofNullable(kind).map(ActivationController::kindFilter),
                 Optional.ofNullable(state).map(ActivationController::stateFilter),
                 pageSize,
                 Optional.ofNullable(pageCursor).map(EffectiveCursor::decode),
-                lens(env, null));
+                lens);
         try {
             return verified(
                     effective.list(new ActivationId(activationId), query, ifNoneMatch),
@@ -297,8 +317,9 @@ public class ActivationController implements ActivationApi {
     }
 
     /**
-     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} is the only list
-     * parameter of these operations.
+     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} and {@code include} are
+     * the list parameters of these operations, and {@link #lens} reads {@code include} from the query itself, so a
+     * comma-joined {@code include} is one value the contract does not declare.
      *
      * @param binder the binder of this controller's requests
      */
@@ -308,22 +329,29 @@ public class ActivationController implements ActivationApi {
     }
 
     /**
-     * The lens of a read's {@code env}, which the contract's pattern has checked, and {@code include}, which is
-     * {@code considerations} or a {@code 400} problem without a code.
+     * The lens of a read's {@code env}, which the contract's pattern has checked, and its {@code include} values as the
+     * query repeats them: the generated parameter is a set, which collapses a repeated value, and its conversion splits
+     * a value at each comma, so the values are read from the query itself. A value the contract does not declare, a
+     * comma-joined one among them, or a value repeated ({@code uniqueItems}), is a {@code 400} problem without a code.
      */
-    private static EnvironmentLens lens(@Nullable List<String> env, @Nullable String include) {
-        if (include != null && !INCLUDE_CONSIDERATIONS.equals(include)) {
-            throw new InvalidParameter(
-                    InvalidParameter.In.QUERY,
-                    "include",
-                    include,
-                    InvalidParameter.oneOf(List.of(INCLUDE_CONSIDERATIONS)));
+    private static EnvironmentLens lens(@Nullable List<String> env) {
+        Set<Include> asked = EnumSet.noneOf(Include.class);
+        for (String token : queryValues("include")) {
+            Include value = Include.fromToken(token)
+                    .orElseThrow(() -> new InvalidParameter(
+                            InvalidParameter.In.QUERY,
+                            "include",
+                            token,
+                            InvalidParameter.oneOf(Arrays.stream(Include.values())
+                                    .map(Include::token)
+                                    .toList())));
+            if (!asked.add(value)) {
+                throw new InvalidParameter(
+                        InvalidParameter.In.QUERY, "include", token, "which the request repeats; ask each value once");
+            }
         }
-        return EnvironmentLens.of(env == null ? List.of() : env, include != null);
+        return EnvironmentLens.of(env == null ? List.of() : env, asked);
     }
-
-    /** The one value of {@code include} (the contract's enum). */
-    private static final String INCLUDE_CONSIDERATIONS = "considerations";
 
     @Override
     public ResponseEntity<ActivationChange> reactivateActivationArtifact(
@@ -421,6 +449,17 @@ public class ActivationController implements ActivationApi {
                         .header(HeaderNames.SOURCE_FINGERPRINT, fingerprint.apply(value))
                         .body(body.apply(value));
         };
+    }
+
+    /** The values of a query parameter as the request repeats them, each decoded; empty when it is absent. */
+    private static List<String> queryValues(String name) {
+        return ServletUriComponentsBuilder.fromCurrentRequest()
+                .build()
+                .getQueryParams()
+                .getOrDefault(name, List.of())
+                .stream()
+                .map(value -> value == null ? "" : UriUtils.decode(value, StandardCharsets.UTF_8))
+                .toList();
     }
 
     /** Whether the request named a query parameter that has a default, so that this is read from the request itself. */
