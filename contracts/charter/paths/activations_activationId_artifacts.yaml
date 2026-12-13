@@ -14,7 +14,8 @@ get:
     without a code, as is a malformed one or a pageSize out of range. summary counts the whole set, not the page, and is
     identical on every page. Nothing is filtered by language: a language is a fact of environment.facts like any
     other, and applicability marks an item, never removes it from force (I-1, D4). include serves the page's items their considerations
-    and allowances, or their bodies, as on the item and context reads (J5); the cursor does not bind it. A required artifact stays out of force, with required true, when it is an enhancer with no
+    and allowances, or their bodies, as on the item and context reads (J5); the cursor does not bind it. With include=body a page holds at most 50 items, and a
+    pageSize above 50 is a 400 Problem without a code. A required artifact stays out of force, with required true, when it is an enhancer with no
     target in force or is bound to a mission type that is not in force.
 
     ETag identifies the representation the request names: it changes with the activation's revision, with any pack of

@@ -60,6 +60,15 @@ Feature: An effective read serves each item's body inline when it is asked to
     Then the response status is 200
     And the field at "/items/0/body/kind" is "directive"
 
+  Scenario: a page that asks for bodies holds at most 50 items
+    When I GET "/activations/a-1/artifacts?include=body&pageSize=50"
+    Then the response status is 200
+    When I GET "/activations/a-1/artifacts?include=body&pageSize=51"
+    Then the response status is 400
+    And the problem has no code
+    When I GET "/activations/a-1/artifacts?include=considerations&pageSize=200"
+    Then the response status is 200
+
   Scenario: a read with bodies has a tag of its own
     When I GET "/activations/a-1/mission-types/software-dev/actions/implement/context"
     Then the response status is 200

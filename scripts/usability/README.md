@@ -160,8 +160,10 @@ as a 422 `unknown_artifact` and look like a pack gap. `service-usability-run.sh 
 `context-walk-include-body.py` counts the HTTP calls and the wall time a client spends assembling the context of every
 action of a mission type when it reads each action context with `include=body`: an item that carries its `body` needs
 no read of its `artifact` link, so a walk is one context read and one prompt read per action. It is the variant of the
-J5 baseline walk (`context-walk-latency.py`, the same walk with a read per item), with the same arguments and the same
-JSON summary on its last line, so the two compare call for call on one jar:
+J5 baseline walk, `context-walk-latency.py` (the same walk with a read per item), which lives on E7's branch
+`origin/claude/e7-j5-composition-memo`, not on this one (`git show
+origin/claude/e7-j5-composition-memo:scripts/usability/context-walk-latency.py`). Both take the same arguments and print
+the same JSON summary on their last line, so the two compare call for call on one jar:
 
 ```bash
 python3 -I scripts/usability/context-walk-include-body.py http://127.0.0.1:<port> <token file> software-dev --packs built-in

@@ -64,25 +64,38 @@ final class ArtifactDtos {
      * @param artifact the artifact as its pack stores it
      * @param guides the guide format a toolguide's guide is written in
      * @param links the envelope's links
-     * @return the envelope; empty for an entity of a kind the templated item read does not answer
+     * @return the envelope; empty for an entity of a kind the templated item read does not answer, each named
+     * @throws ClassCastException when an entity of a served kind is not that kind's domain type: a broken invariant
      */
     static Optional<Artifact> artifact(CharterArtifact artifact, GuideFormat guides, Map<String, Link> links) {
         Artifact envelope = new Artifact(
                 artifact.kind().token(), artifact.localId(), artifact.packId().value(), links);
-        return Optional.ofNullable(
-                switch (artifact) {
-                    case ai.speckitty.charter.packs.domain.Tactic tactic -> envelope.tactic(tactic(tactic));
-                    case ai.speckitty.charter.packs.domain.Directive directive ->
-                        envelope.directive(directive(directive));
-                    case ai.speckitty.charter.packs.domain.Styleguide styleguide ->
-                        envelope.styleguide(styleguide(styleguide));
-                    case ai.speckitty.charter.packs.domain.Paradigm paradigm -> envelope.paradigm(paradigm(paradigm));
-                    case ai.speckitty.charter.packs.domain.Toolguide toolguide ->
-                        envelope.toolguide(toolguide(toolguide, guides));
-                    case ai.speckitty.charter.packs.domain.Procedure procedure ->
-                        envelope.procedure(procedure(procedure));
-                    default -> null;
-                });
+        // Exhaustive over the kinds: a kind added to the kernel must say here whether the templated read answers it.
+        return switch (artifact.kind()) {
+            case TACTIC -> Optional.of(envelope.tactic(tactic((ai.speckitty.charter.packs.domain.Tactic) artifact)));
+            case DIRECTIVE ->
+                Optional.of(envelope.directive(directive((ai.speckitty.charter.packs.domain.Directive) artifact)));
+            case STYLEGUIDE ->
+                Optional.of(envelope.styleguide(styleguide((ai.speckitty.charter.packs.domain.Styleguide) artifact)));
+            case PARADIGM ->
+                Optional.of(envelope.paradigm(paradigm((ai.speckitty.charter.packs.domain.Paradigm) artifact)));
+            case TOOLGUIDE ->
+                Optional.of(
+                        envelope.toolguide(toolguide((ai.speckitty.charter.packs.domain.Toolguide) artifact, guides)));
+            case PROCEDURE ->
+                Optional.of(envelope.procedure(procedure((ai.speckitty.charter.packs.domain.Procedure) artifact)));
+            case AGENT_PROFILE,
+                    GLOSSARY,
+                    SKILL,
+                    ANTI_PATTERN,
+                    ASSET,
+                    TEMPLATE,
+                    MISSION_TYPE,
+                    GUARD,
+                    LIFECYCLE,
+                    STEP_ENHANCEMENT,
+                    ROUTING_CATALOG -> Optional.empty();
+        };
     }
 
     /**

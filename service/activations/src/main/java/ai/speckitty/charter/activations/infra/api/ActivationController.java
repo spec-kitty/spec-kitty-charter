@@ -87,6 +87,12 @@ import org.springframework.web.util.UriUtils;
 @RequestMapping("${charter.api.base-path:/api/v1}")
 public class ActivationController implements ActivationApi {
 
+    /**
+     * The most items a page of the effective list holds when it asks {@code include=body} (J5): each item carries a
+     * whole artifact, so the page stays near one context's size; the default page size, 50, is within it.
+     */
+    private static final int MAX_PAGE_WITH_BODIES = 50;
+
     private final ActivationService activations;
     private final ActivationSelectionService selections;
     private final ActivationExclusionService exclusions;
@@ -275,12 +281,20 @@ public class ActivationController implements ActivationApi {
             @Nullable String state,
             Integer pageSize,
             @Nullable String pageCursor) {
+        EnvironmentLens lens = lens(env);
+        if (lens.asks(Include.BODY) && pageSize > MAX_PAGE_WITH_BODIES) {
+            throw new InvalidParameter(
+                    InvalidParameter.In.QUERY,
+                    "pageSize",
+                    String.valueOf(pageSize),
+                    "above " + MAX_PAGE_WITH_BODIES + ", the most items a page that asks include=body holds");
+        }
         EffectiveReadService.PageQuery query = new EffectiveReadService.PageQuery(
                 Optional.ofNullable(kind).map(ActivationController::kindFilter),
                 Optional.ofNullable(state).map(ActivationController::stateFilter),
                 pageSize,
                 Optional.ofNullable(pageCursor).map(EffectiveCursor::decode),
-                lens(env));
+                lens);
         try {
             return verified(
                     effective.list(new ActivationId(activationId), query, ifNoneMatch),

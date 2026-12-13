@@ -9,13 +9,17 @@
     and a list's `first` and `next`) repeat every value asked.
   - **New value `body`:** each tactic, directive, styleguide, paradigm, toolguide and procedure item carries `body`, the
     `Artifact` envelope its `artifact` link answers (`getPackArtifact`), the same JSON. `EffectiveArtifact`,
-    `EffectiveContextArtifact`, `EffectiveArtifactRead` and their parity copies (`EffectiveGovernanceEntry`,
-    `EffectiveAgentProfileRead`, `EffectiveSkillRead`, `EffectiveGlossaryContextRead`, `EffectiveGlossaryTermRead`)
-    gain the optional `body` (`Artifact`). An item of another kind carries none; its `artifact` link stays its read.
+    `EffectiveContextArtifact` and `EffectiveArtifactRead` gain the optional `body` (`Artifact`); the reads that take
+    no `include` (the governance entry, the agent profile, skill and glossary reads) do not declare it. An item of
+    another kind carries none; its `artifact` link stays its read.
   - **The list takes `include`:** `listEffectiveArtifacts` serves its page's items their `considerations` and
-    `explicitAllowances`, or their `body`, as the item and context reads do; the cursor does not bind it.
+    `explicitAllowances`, or their `body`, as the item and context reads do; the cursor does not bind it. A page that
+    asks `include=body` holds at most 50 items (the default page size): a larger `pageSize` with it is a 400 Problem
+    without a code.
   - **Tags:** rides the unreleased v5 domain of `2026-12-12-applicable-environments.md`; the lens the list, item and
     context tags digest names every `include` value, so no tag moves again beyond v5.
   - **Core's seam:** core regenerates its client; sends `include` as repeated parameters; reads an item's `body` in
     place of a GET of its `artifact` link when present, and follows the link otherwise (scenarios:
     `effective-include.feature`).
+  - **Not in this change:** `include=body`'s `offering:read` requirement lands with whichever of #746 and J5 merges
+    second (ADR-0087 decision 7).

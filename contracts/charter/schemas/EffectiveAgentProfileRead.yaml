@@ -205,7 +205,5 @@ properties:
     $ref: Considerations.yaml
   explicitAllowances:
     $ref: ExplicitAllowances.yaml
-  body:
-    $ref: Artifact.yaml
   _links:
     $ref: Links.yaml

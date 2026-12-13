@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Count the HTTP calls and the wall time a client spends assembling one coherent context per action with include=body (J5).
 
-The variant of ``context-walk-latency.py`` for the inline bodies: each action context is read with ``include=body``,
-so an item that carries its ``body`` needs no read of its ``artifact`` link; only an item without one (a kind the
-templated pack read does not answer) is still read by its link. The context items carry no ``references`` link, so
-neither script follows one. Everything else is the same walk, so the two summaries compare call for call.
+The variant of ``context-walk-latency.py`` (E7's baseline walk, on ``origin/claude/e7-j5-composition-memo``, not on
+this branch) for the inline bodies: each action context is read with ``include=body``, so an item that carries its
+``body`` needs no read of its ``artifact`` link; only an item without one (a kind the templated pack read does not
+answer) is still read by its link. No context item carries a ``references`` link today, so the walk reads no
+references; it follows one only if an item carries it, as the baseline does. Everything else is the same walk, so the
+two summaries compare call for call.
 
 Run as ``python3 -I scripts/usability/context-walk-include-body.py`` (standard library only) against a running service:
 
@@ -15,8 +17,7 @@ Run as ``python3 -I scripts/usability/context-walk-include-body.py`` (standard l
     --preset PACK/ID   a preset to apply to the activation before the walk, e.g. built-in/default
 
 It creates one activation, reads the mission type's steps, and per action reads the action context with its bodies,
-then the text of each item that carries none (its ``artifact`` link) and its references (its ``references`` link, when
-present), then the action prompt.
+then the text of each item that carries none (its ``artifact`` link), then the action prompt.
 Every call is counted and nothing is cached on the client side, so the numbers are the service's. The last line is a
 JSON summary; compare a before and an after with the same packs, the same mission type and the same preset.
 """

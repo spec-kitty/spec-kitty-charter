@@ -9,7 +9,8 @@ description: >-
   (getPackArtifact), the same JSON, so a client that assembles a context needs no read per item. An item of another
   kind carries no body, and its artifact link stays the read of it. Left out, neither is served. A value outside the
   enum, or a value repeated, is a 400 Problem without a code. The links of the answer (self, and a list's first and
-  next) repeat every value asked, and the tag of the answer digests them.
+  next) repeat every value asked, and the tag of the answer digests them. A page of the effective list that asks body holds at most
+  50 items: a pageSize above 50 with include=body is a 400 Problem without a code.
 style: form
 explode: true
 schema:
