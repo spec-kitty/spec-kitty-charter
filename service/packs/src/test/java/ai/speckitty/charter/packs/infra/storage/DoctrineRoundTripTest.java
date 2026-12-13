@@ -408,6 +408,9 @@ class DoctrineRoundTripTest {
         assertThat(yaml.read(
                         DirectiveBinding.INSTANCE, head + "explicit_allowances: {none_declared: {note: n}}\n", FILE))
                 .isInstanceOf(FileRead.Read.class);
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: []\n", FILE))
+                .as("an empty list is no spelling of unspecified: leave the member out")
+                .isInstanceOf(FileRead.Unreadable.class);
         assertThat(yaml.read(
                         DirectiveBinding.INSTANCE,
                         head + "explicit_allowances: {none_declared: {}, extra: [waive]}\n",
