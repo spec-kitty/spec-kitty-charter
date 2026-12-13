@@ -1,5 +1,7 @@
 title: PresetApplication
-description: The body of a preset application (ADR-0020 D6). Send {} for the default.
+description: >-
+  The body of a preset application (ADR-0020 D6, J3). Send {} for the default: the preset's members are added to each
+  kind it lists, and every selection the activation already holds is kept.
 type: object
 additionalProperties: false
 required: []
@@ -8,7 +10,18 @@ properties:
     type: boolean
     description: >-
       When true, the exclusions of the ids the preset lists are cleared and reported in the change; absent or false
-      never removes a deny entry.
+      never removes a deny entry. It means the same with or without replace.
     x-source:
       path: docs/adr/0020-offering-and-activations.md
       symbol: D6
+  replace:
+    type: boolean
+    description: >-
+      When true, each selected.<kind> the preset lists becomes exactly its members, so the selections of those kinds
+      the preset does not name are removed (and reported in applied with change removed); a kind the preset does not
+      list is untouched. Absent or false, the preset is additive: its members join each kind it lists and nothing is
+      removed. A replacing preset removes selections, so it also needs the scope activation:compose (ADR-0087
+      amendment of 2026-12-13); a token without it is refused 403 scope_missing.
+    x-source:
+      path: docs/adr/0087-scoped-bearer-tokens-and-the-four-authorities.md
+      symbol: Amendment of 2026-12-13

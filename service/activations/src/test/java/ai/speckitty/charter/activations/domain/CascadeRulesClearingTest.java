@@ -83,7 +83,7 @@ class CascadeRulesClearingTest {
 
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T", "X");
         assertThat(change.cleared()).containsExactly(ref("tactic:X"));
-        assertThat(change.applied()).containsExactly(D, T, ref("tactic:X"));
+        assertThat(change.appliedRefs()).containsExactly(D, T, ref("tactic:X"));
     }
 
     @Test
@@ -141,7 +141,7 @@ class CascadeRulesClearingTest {
         assertThat(change.cleared()).isEmpty();
         assertThat(change.after().deactivated(AGENT_PROFILE)).containsExactly("Q");
         assertThat(change.after().selected(AGENT_PROFILE).orElseThrow()).containsExactly("P");
-        assertThat(change.applied()).containsExactly(p, ref("directive:R"));
+        assertThat(change.appliedRefs()).containsExactly(p, ref("directive:R"));
     }
 
     @Test
@@ -163,7 +163,7 @@ class CascadeRulesClearingTest {
         assertThat(change.cleared()).containsExactly(b);
         assertThat(change.after().deactivated(AGENT_PROFILE)).containsExactly("A");
         assertThat(change.after().selected(AGENT_PROFILE).orElseThrow()).containsExactly("B", "C");
-        assertThat(change.applied()).containsExactly(b, c, ref("directive:R"));
+        assertThat(change.appliedRefs()).containsExactly(b, c, ref("directive:R"));
     }
 
     @Test

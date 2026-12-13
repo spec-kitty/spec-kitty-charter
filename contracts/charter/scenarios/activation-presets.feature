@@ -1,14 +1,15 @@
 @contract @activations
 Feature: Applying a preset to an activation
   PUT …/activations/{activationId}/presets/{presetId} applies one preset the activation's closure holds
-  (ADR-0059 D6, ADR-0020 D6, FR-016, User Story 5). Each key the preset lists replaces that key of the document:
-  each selected.<kind> it lists, mission types under selected.mission_type (one kind model, IC-20; Q3: a preset may
-  name any kind). A key the preset does not list is left as it is.
+  (ADR-0059 D6, ADR-0020 D6, FR-016, User Story 5, J3). By default the preset is additive: its members join each
+  selected.<kind> it lists, mission types under selected.mission_type (one kind model, IC-20; Q3: a preset may name
+  any kind), and every selection the document holds is kept. With replace true each key the preset lists becomes
+  exactly its members. Either way a key the preset does not list is left as it is, and the packs never change.
   A preset lists a key when its file holds at least one member for it; the packs read an absent list and an empty
   one alike, so an empty list counts as not listed (A7). Without force a member the document denies is not
   selected and its deny entry stays; with force true the deny entries of the preset's members are cleared and
-  reported in cleared. applied lists every id the write added to or removed from selected or deactivated, so the
-  ids a replaced key drops are listed too; a kind is never an entry. A preset id no pack of
+  reported in cleared. applied lists every id the write added to or removed from selected or deactivated, each with
+  its change, added or removed, so the ids a replaced key drops are listed as removed; a kind is never an entry. A preset id no pack of
   the closure holds is 404 preset_not_found; when two packs of the closure hold one preset id, the last in merge
   order wins: a pack merges after the pack it extends by parent_pack, and two packs of one level that hold one
   preset id without being related by parent_pack are refused (pack_sibling_conflict). The write requires If-Match and answers an ActivationChange with the new revision as its ETag; a
@@ -199,10 +200,10 @@ Feature: Applying a preset to an activation
 
   # User Story 5: apply a preset.
 
-  Scenario: A preset replaces each key it lists and leaves the others untouched
-    US5 AS1 (ADR-0059 D6): team lists directives, so selected.directive becomes [B, C]; selected.tactic is not listed
-    and stays [t]. applied lists A, which the replaced
-    key dropped, as well as B and C (A1), and no kind. main's team wins over shared's, which lists tactic u.
+  Scenario: A preset adds its members by default and keeps every selection the document holds
+    J3: team lists directives, so B and C join selected.directive and A, which the preset does not name, stays;
+    selected.tactic is not listed and stays [t]. applied lists the additions, each as added, and no kind. main's team
+    wins over shared's, which lists tactic u. The packs are not changed.
     Given the activation "a-1" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["A"], "tactic": ["t"]}}
@@ -214,11 +215,44 @@ Feature: Applying a preset to an activation
     Then the response status is 200
     And the response header "ETag" is the quoted field "/revision"
     And the response header "ETag" differs from the stored ETag
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:A
-      directive:B
-      directive:C
+      added directive:B
+      added directive:C
+      """
+    And the field at "/cleared" holds exactly 0 items
+    When I GET "/activations/a-1"
+    Then the field at "/config/selected/directive" holds exactly the ids:
+      """
+      A
+      B
+      C
+      """
+    And the field at "/config/selected/tactic" holds exactly the ids:
+      """
+      t
+      """
+    And the field at "/config/packs" holds exactly 1 item
+    And the field at "/config/packs/0/packId" is "main"
+
+  Scenario: With replace a preset replaces each key it lists, reports the removals and leaves the others untouched
+    US5 AS1 (ADR-0059 D6), asked for with replace true: team lists directives, so selected.directive becomes [B, C];
+    selected.tactic is not listed and stays [t]. applied lists A, which the replaced key dropped, as removed, and B and
+    C as added (A1, J3). The packs are not changed.
+    Given the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["A"], "tactic": ["t"]}}
+      """
+    When I PUT "/activations/a-1/presets/team" with the stored ETag and the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      removed directive:A
+      added directive:B
+      added directive:C
       """
     And the field at "/cleared" holds exactly 0 items
     When I GET "/activations/a-1"
@@ -227,28 +261,30 @@ Feature: Applying a preset to an activation
       B
       C
       """
+    And the field at "/config/packs" holds exactly 1 item
     And the field at "/config/selected/tactic" holds exactly the ids:
       """
       t
       """
     And the response body has no field at "/config/activatedKinds"
 
-  Scenario: A preset that lists one kind leaves the selections of the other kinds untouched
-    A7, rewritten for the one kind model (IC-20): no-kinds lists directives only, so selected.tactic and
-    selected.mission_type, which it does not list, stay as they are.
+  Scenario: A replacing preset that lists one kind leaves the selections of the other kinds untouched
+    A7, rewritten for the one kind model (IC-20): no-kinds lists directives only, so with replace true only
+    selected.directive is replaced; selected.tactic and selected.mission_type, which it does not list, stay as they
+    are.
     Given the activation "a-1" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["B"], "mission_type": ["old-type"], "tactic": ["t"]}}
       """
     When I PUT "/activations/a-1/presets/no-kinds" with the stored ETag and the body:
       """
-      {}
+      {"replace": true}
       """
     Then the response status is 200
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:A
-      directive:B
+      added directive:A
+      removed directive:B
       """
     When I GET "/activations/a-1"
     Then the field at "/config/selected/tactic" holds exactly the ids:
@@ -305,10 +341,10 @@ Feature: Applying a preset to an activation
       """
       directive:M
       """
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      directive:B
-      directive:M
+      added directive:B
+      added directive:M
       """
     When I GET "/activations/a-1"
     Then the field at "/config/selected/directive" holds exactly the ids:
@@ -318,9 +354,32 @@ Feature: Applying a preset to an activation
       """
     And the response body has no field at "/config/deactivated"
 
-  Scenario: A preset that lists mission types replaces selected.mission_type
-    FR-016, R7: the replaced key's dropped id is in applied too (A1). Mission types are selected under
-    selected.mission_type (IC-20).
+  Scenario: A replacing preset that lists mission types replaces selected.mission_type
+    FR-016, R7: the replaced key's dropped id is in applied too, as removed (A1, J3). Mission types are selected
+    under selected.mission_type (IC-20).
+    Given the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"mission_type": ["old-type"]}}
+      """
+    When I PUT "/activations/a-1/presets/mission-types" with the stored ETag and the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      removed mission_type:old-type
+      added mission_type:software-dev
+      """
+    When I GET "/activations/a-1"
+    Then the field at "/config/selected/mission_type" holds exactly the ids:
+      """
+      software-dev
+      """
+    And the response body has no field at "/config/missionTypes"
+
+  Scenario: An additive preset that lists mission types keeps the mission types the document selects
+    J3: the default adds software-dev beside old-type.
     Given the activation "a-1" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"mission_type": ["old-type"]}}
@@ -330,17 +389,16 @@ Feature: Applying a preset to an activation
       {}
       """
     Then the response status is 200
-    And the field at "/applied" holds exactly the ids:
+    And the field at "/applied" holds exactly the changes:
       """
-      mission_type:old-type
-      mission_type:software-dev
+      added mission_type:software-dev
       """
     When I GET "/activations/a-1"
     Then the field at "/config/selected/mission_type" holds exactly the ids:
       """
+      old-type
       software-dev
       """
-    And the response body has no field at "/config/missionTypes"
 
   Scenario: A preset that lists no mission types leaves selected.mission_type untouched
     Given the activation "a-1" holds:
@@ -473,6 +531,24 @@ Feature: Applying a preset to an activation
       """
       GONE
       """
+
+  Scenario: A replace of the wrong type is 422 at its pointer, never coerced nor judged a replacing preset
+    PresetApplication.replace is a boolean: a string in its place is a fault of the body, judged after the
+    preconditions (FR-010); the body is then read as {}, so it is never taken as replace true. Nothing is stored.
+    Given the activation "a-1" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["A"]}}
+      """
+    When I PUT "/activations/a-1/presets/team" with the stored ETag and the body:
+      """
+      {"replace": "true"}
+      """
+    Then the response status is 422
+    And the problem code is "activation_invalid"
+    And the field at "/violations/0/pointer" is "/replace"
+    And the field at "/violations/0/code" is "unreadable_body"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
 
   Scenario: A force of the wrong type is 422 at its pointer, never coerced
     PresetApplication.force is a boolean: a string or a number in its place is a fault of the body, judged after

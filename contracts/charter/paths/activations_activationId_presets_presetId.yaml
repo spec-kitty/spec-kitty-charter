@@ -8,34 +8,43 @@ put:
     - activation:modify
   summary: Apply a preset.
   description: >-
-    Applies one preset the activation's closure holds (ADR-0059 D6). A preset may name any kind (one kind model,
+    Applies one preset the activation's closure holds (ADR-0059 D6, J3). A preset may name any kind (one kind model,
     IC-20; Q3, decision DM-01M6RCY40CQQTHC130RWF43W0D), skill, glossary and mission_type included, and every
-    kind of the preset is applied: each selected.<kind> it lists becomes exactly its members (its
-    activated_mission_types become selected.mission_type); a key it does not list is left as it is. A preset has no
-    kind gate: a pack whose preset carries the key activated_kinds is refused as 500 pack_unreadable when it is loaded (a 422 when the pack is registered is planned, PR A). A preset lists a key when it
-    holds at least
-    one member for it, so an empty list counts as not listed. The preset is expanded into the document, so writing
-    the document back never applies it twice. Without force a member the document denies is not selected and its
-    deny entry stays; with force true the deny entries of the preset's members are cleared and reported as cleared
-    (ADR-0020 D6). applied lists every id the write added to or removed from selected or deactivated, mission types
-    included; a kind is never an entry. A preset no pack of the activation's closure holds is 404 preset_not_found;
-    when two
-    packs of the closure hold one preset id, the last in merge order wins. A preset member the closure does not hold
-    (a preset a pack upgrade left stale) is 422 activation_invalid with an unknown_artifact violation at the whole
-    request (pointer ""), since the write has no body list to point into; nothing is stored. Requires If-Match
-    (ADR-0020 D6), the quoted revision or the current getActivation tag (a closure tag that no longer matches is 412; the answer keeps the revision as its ETag). An If-Match that is neither * nor one quoted sha256 tag (the revision or the getActivation tag) breaks its pattern and is 400 before anything
-    else is judged. Then the preconditions, in this order: 428 without If-Match, 404 activation_not_found, 412 when
-    stale; each comes before any 422, a fault of the body included, and before the preset is judged. One write, one new revision; answers the
-    ActivationChange and the new ETag. A write that changes nothing answers 200 with the same revision and an empty
-    applied and cleared. Stale ids are dropped on write (ADR-0059 amendment of 2026-11-06): the write first removes from the
-    stored document every id the activation's closure no longer declares (a pack upgrade removed it), in selected,
-    deactivated and selected.mission_type, and lists them in dropped; such a write is never a no-op, so it answers a
-    new revision. A pack pinned to a version no pack of the closure holds is dropped too (B1, decision
-    DM-01M6RN5Y406SB4KA13QYMQ2P8J): the pin leaves packs and is listed in droppedPins, which also makes a new
-    revision. A stale preset member the stored document already names is dropped and put back, which is still a
-    write that dropped an id, so it is judged and refused 422 as above. A preset the closure no longer holds is still 404 preset_not_found and nothing is dropped. An
-    unknown pack is not dropped: the write is still 422 activation_invalid (unknown_pack), and only a
-    replaceActivation recovers the document.
+    kind of the preset is applied (its activated_mission_types are selected.mission_type). By default the preset is
+    additive: its members join each selected.<kind> it lists, and every selection the activation already holds is
+    kept, whoever made it. With replace true each selected.<kind> it lists becomes exactly its members, a replacement
+    scoped by kind that the client asks for; the selections of those kinds the preset does not name are removed. In
+    both modes a key the preset does not list is left as it is, and languages are never changed; a preset
+    never adds or removes a pack (only an unheld pin is dropped, as below). The scope is activation:modify; replace true also needs activation:compose
+    (ADR-0087 amendment of 2026-12-13), since it removes what an establishing client adopted. A token without it is
+    refused 403 scope_missing naming activation:compose, with WWW-Authenticate Bearer error="insufficient_scope", once
+    the body is read and before anything is looked up: before the 428, the 404 and the 412 below. A preset has no kind gate: a pack whose
+    preset carries the key activated_kinds is refused as 500 pack_unreadable when it is loaded (a 422 when the pack is
+    registered is planned, PR A). A preset lists a key when it holds at least one member for it, so an empty list
+    counts as not listed. The preset is expanded into the document, so writing the document back never applies it
+    twice. Without force a member the document denies is not selected and its deny entry stays; with force true the
+    deny entries of the preset's members are cleared and reported as cleared (ADR-0020 D6), in both modes. applied
+    lists every id the write added to or removed from selected or deactivated, mission types included, each with its
+    change, added or removed, so the selections a replacing preset removed are listed as removed; a kind is never an
+    entry. A preset no pack of the activation's closure holds is 404 preset_not_found; when two packs of the closure
+    hold one preset id, the last in merge order wins. A preset member the closure does not hold (a preset a pack
+    upgrade left stale) is 422 activation_invalid with an unknown_artifact violation at the whole request (pointer
+    ""), since the write has no body list to point into; nothing is stored. Requires If-Match (ADR-0020 D6), the
+    quoted revision or the current getActivation tag (a closure tag that no longer matches is 412; the answer keeps the
+    revision as its ETag). An If-Match that is neither * nor one quoted sha256 tag (the revision or the getActivation
+    tag) breaks its pattern and is 400 before anything else is judged. Then the preconditions, in this order: 428
+    without If-Match, 404 activation_not_found, 412 when stale; each comes before any 422, a fault of the body
+    included, and before the preset is judged. A body with a fault is read as {} until its 422, so it is never judged
+    a replacing one. One write, one new revision; answers the ActivationChange and the new ETag. A write that changes
+    nothing answers 200 with the same revision and an empty applied and cleared. Stale ids are dropped on write
+    (ADR-0059 amendment of 2026-11-06): the write first removes from the stored document every id the activation's
+    closure no longer declares (a pack upgrade removed it), in selected, deactivated and selected.mission_type, and
+    lists them in dropped; such a write is never a no-op, so it answers a new revision. A pack pinned to a version no
+    pack of the closure holds is dropped too (B1, decision DM-01M6RN5Y406SB4KA13QYMQ2P8J): the pin leaves packs and is
+    listed in droppedPins, which also makes a new revision. A stale preset member the stored document already names is
+    dropped and put back, which is still a write that dropped an id, so it is judged and refused 422 as above. A preset
+    the closure no longer holds is still 404 preset_not_found and nothing is dropped. An unknown pack is not dropped:
+    the write is still 422 activation_invalid (unknown_pack), and only a replaceActivation recovers the document.
   tags:
   - Activation
   parameters:
@@ -63,6 +72,8 @@ put:
           examples:
             selected:
               $ref: ../examples/ActivationChange.selected.yaml
+            replaced:
+              $ref: ../examples/ActivationChange.preset-replaced.yaml
     '400':
       $ref: ../../_shared/responses/Problem.yaml
     '401':

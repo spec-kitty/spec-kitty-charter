@@ -66,7 +66,7 @@ class CascadeRulesEnhancesTest {
     void aCascadingSelectOfAnEnhancerSelectsItsTarget() {
         ActivationChange change = select(E);
 
-        assertThat(change.applied()).containsExactly(E, T);
+        assertThat(change.appliedRefs()).containsExactly(E, T);
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("E", "T");
     }
 
@@ -74,7 +74,7 @@ class CascadeRulesEnhancesTest {
     void aCascadingSelectOfATargetSelectsNoEnhancer() {
         ActivationChange change = select(T);
 
-        assertThat(change.applied()).containsExactly(T);
+        assertThat(change.appliedRefs()).containsExactly(T);
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T");
     }
 
@@ -82,7 +82,7 @@ class CascadeRulesEnhancesTest {
     void aCascadingDeactivateOfAnEnhancerUnselectsItsTarget() {
         ActivationChange change = deactivate(selecting("tactic:E", "tactic:T"), E);
 
-        assertThat(change.applied()).containsExactly(E, T);
+        assertThat(change.appliedRefs()).containsExactly(E, T);
         assertThat(change.after().selected(TACTIC)).isEmpty();
         assertThat(change.after().deactivated(TACTIC)).containsExactly("E");
     }
@@ -91,7 +91,7 @@ class CascadeRulesEnhancesTest {
     void aCascadingDeactivateOfAnEnhancerKeepsATargetAnotherActiveArtifactNeeds() {
         ActivationChange change = deactivate(selecting("directive:D", "tactic:E", "tactic:T"), E);
 
-        assertThat(change.applied()).containsExactly(E);
+        assertThat(change.appliedRefs()).containsExactly(E);
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T");
         assertThat(change.skipped().skippedShared()).containsExactly(new SkippedReport.SharedSkip(T, D));
     }

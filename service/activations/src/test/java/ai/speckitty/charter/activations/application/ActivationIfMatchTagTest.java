@@ -189,7 +189,7 @@ class ActivationIfMatchTagTest {
         ActivationWrites.Outcome outcome =
                 accepted(() -> selections.select(ID, "directive", "D2", Optional.empty(), false, List.of(), tag));
 
-        assertThat(outcome.change().applied()).hasSize(1);
+        assertThat(outcome.change().appliedRefs()).hasSize(1);
         packs.answer(closure(SECOND));
         assertThatThrownBy(() -> selections.unselect(ID, "directive", "D2", tag))
                 .isInstanceOfSatisfying(
@@ -204,7 +204,7 @@ class ActivationIfMatchTagTest {
         ActivationWrites.Outcome denied = accepted(() -> exclusions.deactivate(
                 ID, "directive", "D2", Optional.empty(), java.util.OptionalInt.empty(), List.of(), tag));
 
-        assertThat(denied.change().applied()).hasSize(1);
+        assertThat(denied.change().appliedRefs()).hasSize(1);
         StoredActivation after = denied.stored();
         String next = EntityTags.quote(
                 EffectiveTag.activation(after.revision(), closure(FIRST)).token());

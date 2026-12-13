@@ -101,7 +101,7 @@ class ActivationWriteWarningsTest {
 
         ActivationWrites.Outcome outcome = select(E);
 
-        assertThat(outcome.change().applied()).containsExactly(E);
+        assertThat(outcome.change().appliedRefs()).containsExactly(E);
         assertThat(outcome.change().warnings()).containsExactly(new Warning(Code.ENHANCED_TARGET_NOT_IN_FORCE, E));
     }
 
@@ -138,9 +138,9 @@ class ActivationWriteWarningsTest {
         ActivationWrites.Outcome unselected = selections.unselect(
                 ID, "tactic", "t", quoted(repository.find(ID).orElseThrow()));
 
-        assertThat(denied.change().applied()).containsExactly(E);
+        assertThat(denied.change().appliedRefs()).containsExactly(E);
         assertThat(denied.change().warnings()).isEmpty();
-        assertThat(unselected.change().applied()).containsExactly(T);
+        assertThat(unselected.change().appliedRefs()).containsExactly(T);
         assertThat(unselected.change().warnings()).isEmpty();
     }
 
@@ -151,7 +151,7 @@ class ActivationWriteWarningsTest {
         ActivationWrites.Outcome denied = exclusions.deactivate(
                 ID, "tactic", "e", Optional.empty(), OptionalInt.empty(), List.of(), quoted(stored));
 
-        assertThat(denied.change().applied()).containsExactly(E);
+        assertThat(denied.change().appliedRefs()).containsExactly(E);
         assertThat(denied.change().warnings())
                 .as("a deny is no addition: E9 puts the enhancer row before the deny row, and the write asked for it")
                 .isEmpty();
@@ -165,7 +165,7 @@ class ActivationWriteWarningsTest {
         ActivationWrites.Outcome unselected = selections.unselect(
                 ID, "tactic", "e", quoted(repository.find(ID).orElseThrow()));
 
-        assertThat(unselected.change().applied()).containsExactly(E);
+        assertThat(unselected.change().appliedRefs()).containsExactly(E);
         assertThat(unselected.change().warnings())
                 .as("a removal is no addition")
                 .isEmpty();
@@ -203,7 +203,7 @@ class ActivationWriteWarningsTest {
 
         ActivationWrites.Outcome again = select(E);
 
-        assertThat(again.change().applied()).isEmpty();
+        assertThat(again.change().appliedRefs()).isEmpty();
         assertThat(again.change().warnings()).isEmpty();
         assertThat(packs.queries()).hasSize(asked);
     }
@@ -231,9 +231,9 @@ class ActivationWriteWarningsTest {
         states.put(E, inactive(E, Reason.ENHANCED_TARGET_NOT_IN_FORCE));
 
         ActivationWrites.Outcome outcome = presets.apply(
-                ID, "team", false, List.of(), quoted(repository.find(ID).orElseThrow()));
+                ID, "team", false, false, List.of(), quoted(repository.find(ID).orElseThrow()));
 
-        assertThat(outcome.change().applied()).containsExactly(E, T);
+        assertThat(outcome.change().appliedRefs()).containsExactly(E, T);
         assertThat(outcome.change().warnings()).containsExactly(new Warning(Code.ENHANCED_TARGET_NOT_IN_FORCE, E));
     }
 }

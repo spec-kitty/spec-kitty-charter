@@ -12,6 +12,7 @@ import ai.speckitty.charter.activations.domain.SkippedReport;
 import ai.speckitty.charter.activations.domain.StaleIds;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.model.ActivationWarning;
+import ai.speckitty.charter.api.model.AppliedChange;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.PackPin;
 import ai.speckitty.charter.api.model.SharedSkip;
@@ -52,17 +53,26 @@ class ActivationChangeMapperTest {
                 List.of(new SkippedReport.SkippedDeactivated(X, true, List.of(D))),
                 List.of(P),
                 List.of(new SkippedReport.SharedSkip(T, D)));
-        ActivationChange change = new ActivationChange(after, List.of(RESEARCH, T, D), List.of(X), skipped);
+        ActivationChange change = new ActivationChange(
+                after,
+                List.of(
+                        ActivationChange.Applied.added(RESEARCH),
+                        ActivationChange.Applied.removed(T),
+                        ActivationChange.Applied.added(D)),
+                List.of(X),
+                skipped);
 
         ai.speckitty.charter.api.model.ActivationChange answer =
                 mapper.toChange(new ActivationWrites.Outcome(stored, change));
 
         assertThat(answer.getRevision()).isEqualTo(stored.revision().token());
         assertThat(answer.getApplied())
+                .as("sorted by id, each with whether the write added or removed it (J3)")
                 .containsExactly(
-                        reference(ArtifactReference.KindEnum.DIRECTIVE, "D"),
-                        reference(ArtifactReference.KindEnum.MISSION_TYPE, "research"),
-                        reference(ArtifactReference.KindEnum.TACTIC, "t"));
+                        new AppliedChange(AppliedChange.KindEnum.DIRECTIVE, "D", AppliedChange.ChangeEnum.ADDED),
+                        new AppliedChange(
+                                AppliedChange.KindEnum.MISSION_TYPE, "research", AppliedChange.ChangeEnum.ADDED),
+                        new AppliedChange(AppliedChange.KindEnum.TACTIC, "t", AppliedChange.ChangeEnum.REMOVED));
         assertThat(answer.getCleared()).containsExactly(reference(ArtifactReference.KindEnum.TACTIC, "x"));
         assertThat(answer.getSkipped().getSkippedByScope())
                 .containsExactly(
@@ -144,7 +154,7 @@ class ActivationChangeMapperTest {
         ActivationChange none = new ActivationChange(after, List.of(), List.of(), SkippedReport.empty());
         ActivationChange some = new ActivationChange(
                 after,
-                List.of(X, T),
+                List.of(ActivationChange.Applied.added(X), ActivationChange.Applied.added(T)),
                 List.of(),
                 SkippedReport.empty(),
                 List.of(),

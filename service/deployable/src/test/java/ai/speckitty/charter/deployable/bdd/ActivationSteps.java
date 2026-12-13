@@ -192,6 +192,25 @@ public class ActivationSteps {
                 .isEqualTo(ids.lines().map(String::strip).toList());
     }
 
+    /**
+     * The entries of an {@code applied} list, in order, each as {@code <change> <kind>:<artifactId>} (J3).
+     */
+    @Then("the field at {string} holds exactly the changes:")
+    public void holdsChanges(String pointer, String changes) throws Exception {
+        JsonNode list = JSON.readTree(http.body()).at(pointer);
+        assertThat(list.isArray())
+                .as("%s is an array: %s", pointer, http.body())
+                .isTrue();
+        List<String> held = new ArrayList<>();
+        for (JsonNode item : list) {
+            held.add(item.path("change").asString() + " " + item.path("kind").asString() + ":"
+                    + item.path("artifactId").asString());
+        }
+        assertThat(held)
+                .as("the changes of %s", pointer)
+                .isEqualTo(changes.lines().map(String::strip).toList());
+    }
+
     @Then("the response body has no field at {string}")
     public void noField(String pointer) throws Exception {
         assertThat(JSON.readTree(http.body()).at(pointer).isMissingNode())

@@ -32,6 +32,7 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.web.InvalidParameter;
+import ai.speckitty.charter.web.ScopeRefusals;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
@@ -45,6 +46,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
@@ -73,10 +75,20 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * effective reads are verified reads and send the {@code Charter-Source-Fingerprint} they verified on a {@code 200}; the
  * document read and the closure read send none (the closure read reports a change through its {@code ETag}). The
  * writes answer the revision as their {@code ETag} and take it, or the {@code getActivation} tag, as {@code If-Match}.
+ *
+ * <p>{@code applyActivationPreset} with {@code replace: true} also needs {@code activation:compose}, which the guard
+ * cannot judge from the method and path: it is judged here, once the body is read and before anything is looked up, and
+ * refused {@code 403 scope_missing} as the guard refuses ({@link ScopeRefusals}).
  */
 @RestController
 @RequestMapping("${charter.api.base-path:/api/v1}")
 public class ActivationController implements ActivationApi {
+
+    /**
+     * The scope a replacing preset needs beside its operation's {@code activation:modify} (ADR-0087 amendment of
+     * 2026-12-13): it removes selections, so a modifier cannot use it to undo what an establishing client adopted.
+     */
+    private static final String REPLACING_SCOPE = "activation:compose";
 
     private final ActivationService activations;
     private final ActivationSelectionService selections;
@@ -135,8 +147,12 @@ public class ActivationController implements ActivationApi {
     public ResponseEntity<ActivationChange> applyActivationPreset(
             String activationId, String presetId, PresetApplication presetApplication, @Nullable String ifMatch) {
         boolean force = Boolean.TRUE.equals(presetApplication.getForce());
-        return changed(
-                presets.apply(new ActivationId(activationId), presetId, force, DeferredBody.recorded(), ifMatch));
+        boolean replace = Boolean.TRUE.equals(presetApplication.getReplace());
+        if (replace) {
+            ScopeRefusals.require(RequestContextHolder.currentRequestAttributes(), REPLACING_SCOPE);
+        }
+        return changed(presets.apply(
+                new ActivationId(activationId), presetId, force, replace, DeferredBody.recorded(), ifMatch));
     }
 
     @Override

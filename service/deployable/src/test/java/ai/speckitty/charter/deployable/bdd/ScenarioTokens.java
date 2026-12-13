@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
  *   <li>{@code publisher}: {@code offering:read offering:publish}, a pack publisher such as open-packs CI;
  *   <li>{@code modifier}: {@code activation:read activation:modify}, a client that changes selections only;
  *   <li>{@code composer}: {@code offering:read activation:read activation:compose}, a client that establishes
- *       activations.
+ *       activations;
+ *   <li>{@code curator}: {@code activation:read activation:compose activation:modify}, a client that both establishes
+ *       and modifies, so it may apply a preset with {@code replace: true} (ADR-0087 amendment of 2026-12-13).
  * </ul>
  */
 public final class ScenarioTokens {
@@ -38,6 +40,11 @@ public final class ScenarioTokens {
                 new Holder(
                         "scenario-composer-token-0123456789-abcdef",
                         "offering:read activation:read activation:compose"));
+        holders.put(
+                "curator",
+                new Holder(
+                        "scenario-curator-token-0123456789-abcdefgh",
+                        "activation:read activation:compose activation:modify"));
         return Map.copyOf(holders);
     }
 

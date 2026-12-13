@@ -1,0 +1,37 @@
+summary: >-
+  A preset applied with replace true: it lists directives, so selected.directive became exactly its members.
+  DIRECTIVE_010 joined, and DIRECTIVE_024 and DIRECTIVE_030, which the preset does not name, were removed. The write's
+  path has no GET, so the answer has no self; up is the activation the change was applied to.
+value:
+  revision: sha256:8c2e4f6a1b3d5c7e9f0a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e
+  applied:
+    - kind: directive
+      artifactId: DIRECTIVE_010
+      change: added
+    - kind: directive
+      artifactId: DIRECTIVE_024
+      change: removed
+    - kind: directive
+      artifactId: DIRECTIVE_030
+      change: removed
+  cleared: []
+  skipped:
+    skippedByScope: []
+    skippedDeactivated: []
+    unreachedBehindDeactivated: []
+    skippedShared: []
+    staleIds: []
+    denyNotApplied: []
+    languageFiltered: []
+    overridden: []
+    missionTypeNotInForce: []
+    overrideNotApplied: []
+    enhancedTargetNotInForce: []
+    pinNotHeld: []
+    requiredNotHeld: []
+    requiredNotInForce: []
+  droppedPins: []
+  warnings: []
+  _links:
+    up:
+      href: /api/v1/activations/a-1

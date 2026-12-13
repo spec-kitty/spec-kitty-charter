@@ -110,7 +110,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome = service.select(ID, "directive", "D", ALL, false, List.of(), quoted(before));
 
         assertThat(outcome.stored().revision()).isNotEqualTo(before.revision());
-        assertThat(outcome.change().applied()).containsExactly(D, T);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D, T);
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(outcome.change().skipped().skippedDeactivated())
                 .containsExactly(new SkippedReport.SkippedDeactivated(X, true, List.of(D)));
@@ -131,7 +131,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome = service.select(ID, "directive", "D", ALL, true, List.of(), quoted(before));
 
         assertThat(outcome.change().cleared()).containsExactly(X);
-        assertThat(outcome.change().applied()).containsExactly(D, T, X);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D, T, X);
         assertThat(now().selected(ArtifactKind.TACTIC).orElseThrow()).containsExactly("t", "x");
         assertThat(now().deactivated(ArtifactKind.TACTIC)).containsExactly("e");
         assertThat(packs.calls()).isEqualTo(1);
@@ -147,7 +147,7 @@ class ActivationSelectionServiceTest {
                 service.select(ID, "directive", "D", Optional.empty(), false, List.of(), quoted(before));
 
         assertThat(packs.walked()).isEmpty();
-        assertThat(outcome.change().applied()).containsExactly(D);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D);
         assertThat(outcome.change().cleared()).containsExactly(D);
         assertThat(now().selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("D");
     }
@@ -160,7 +160,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome =
                 service.select(ID, "mission_type", "research", ALL, false, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(D2, RESEARCH);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D2, RESEARCH);
         assertThat(now().selected(ArtifactKind.MISSION_TYPE).orElseThrow()).containsExactly("research");
         assertThat(now().selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("D2");
         assertThat(packs.walked())
@@ -175,7 +175,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome =
                 service.select(ID, "mission_type", "research", Optional.empty(), false, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(RESEARCH);
+        assertThat(outcome.change().appliedRefs()).containsExactly(RESEARCH);
         assertThat(now().selected()).containsOnlyKeys(ArtifactKind.MISSION_TYPE);
         assertThat(packs.walked()).isEmpty();
     }
@@ -201,7 +201,7 @@ class ActivationSelectionServiceTest {
                 service.select(ID, "directive", "D", Optional.empty(), false, List.of(), quoted(before));
 
         assertThat(outcome.stored()).isEqualTo(before);
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(repository.replaces()).isZero();
     }
@@ -212,7 +212,7 @@ class ActivationSelectionServiceTest {
 
         ActivationWrites.Outcome outcome = service.unselect(ID, "directive", "D", quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(D);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D);
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(now().selected(ArtifactKind.DIRECTIVE)).isEmpty();
         assertThat(packs.calls()).isEqualTo(1);
@@ -225,7 +225,8 @@ class ActivationSelectionServiceTest {
 
         ActivationWrites.Outcome outcome = service.unselect(ID, "mission_type", "research", quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "research"));
+        assertThat(outcome.change().appliedRefs())
+                .containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "research"));
         assertThat(now().selected(ArtifactKind.MISSION_TYPE)).isEmpty();
     }
 
@@ -236,7 +237,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome = service.unselect(ID, "directive", "D", quoted(before));
 
         assertThat(outcome.stored().revision()).isEqualTo(before.revision());
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(repository.replaces()).isZero();
     }
 
@@ -331,7 +332,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome again =
                 service.select(ID, "directive", "d", Optional.empty(), false, List.of(), quoted(selected.stored()));
 
-        assertThat(selected.change().applied()).containsExactly(D);
+        assertThat(selected.change().appliedRefs()).containsExactly(D);
         assertThat(again.stored().revision())
                 .as("another spelling is a no-op")
                 .isEqualTo(selected.stored().revision());
@@ -339,7 +340,7 @@ class ActivationSelectionServiceTest {
 
         ActivationWrites.Outcome unselected = service.unselect(ID, "directive", "directive:d", quoted(again.stored()));
 
-        assertThat(unselected.change().applied()).containsExactly(D);
+        assertThat(unselected.change().appliedRefs()).containsExactly(D);
         assertThat(now().selected(ArtifactKind.DIRECTIVE)).isEmpty();
     }
 
@@ -352,7 +353,8 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome selected = service.select(
                 ID, "mission_type", "mission_type:RESEARCH", Optional.empty(), false, List.of(), quoted(before));
 
-        assertThat(selected.change().applied()).containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "research"));
+        assertThat(selected.change().appliedRefs())
+                .containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "research"));
         assertThat(now().selected(ArtifactKind.MISSION_TYPE).orElseThrow()).containsExactly("research");
         assertThatThrownBy(() -> service.select(
                         ID, "mission_type", "nope", Optional.empty(), false, List.of(), quoted(selected.stored())))
@@ -363,7 +365,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome unselected =
                 service.unselect(ID, "mission_type", "RESEARCH", quoted(selected.stored()));
 
-        assertThat(unselected.change().applied())
+        assertThat(unselected.change().appliedRefs())
                 .containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "research"));
         assertThat(now().selected(ArtifactKind.MISSION_TYPE)).isEmpty();
     }
@@ -391,7 +393,7 @@ class ActivationSelectionServiceTest {
                 });
         ActivationWrites.Outcome exact =
                 service.select(ID, "directive", "AB", Optional.empty(), false, List.of(), quoted(before));
-        assertThat(exact.change().applied()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "AB"));
+        assertThat(exact.change().appliedRefs()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "AB"));
     }
 
     @Test
@@ -430,8 +432,8 @@ class ActivationSelectionServiceTest {
                 service.select(ID, "tactic", "t", Optional.empty(), false, List.of(), quoted(before));
         ActivationWrites.Outcome unselected = service.unselect(ID, "tactic", "t", quoted(selected.stored()));
 
-        assertThat(selected.change().applied()).containsExactly(T);
-        assertThat(unselected.change().applied()).containsExactly(T);
+        assertThat(selected.change().appliedRefs()).containsExactly(T);
+        assertThat(unselected.change().appliedRefs()).containsExactly(T);
         assertThat(now().deactivated(ArtifactKind.DIRECTIVE))
                 .as("a stored deny entry on the floor is tolerated, not applied and not removed")
                 .containsExactly("D2");
@@ -466,7 +468,7 @@ class ActivationSelectionServiceTest {
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"),
                         new ArtifactRef(ArtifactKind.MISSION_TYPE, "gone-type"),
                         new ArtifactRef(ArtifactKind.TACTIC, "old"));
-        assertThat(outcome.change().applied()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "D2"));
+        assertThat(outcome.change().appliedRefs()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "D2"));
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(now().selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("D2");
         assertThat(now().selected(ArtifactKind.MISSION_TYPE)).isEmpty();
@@ -482,7 +484,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome =
                 service.select(ID, "directive", "D", Optional.empty(), false, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(outcome.change().dropped()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"));
         assertThat(outcome.stored().revision()).isNotEqualTo(before.revision());
         assertThat(repository.replaces()).isEqualTo(1);
@@ -509,7 +511,7 @@ class ActivationSelectionServiceTest {
         assertThat(outcome.change().dropped())
                 .containsExactly(
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"), new ArtifactRef(ArtifactKind.TACTIC, "old"));
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(outcome.stored().revision()).isNotEqualTo(before.revision());
         assertThat(now().selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("D");
@@ -525,7 +527,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome = service.unselect(ID, "mission_type", "gone-type", quoted(before));
 
         assertThat(outcome.change().dropped()).containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "gone-type"));
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(now().selected(ArtifactKind.MISSION_TYPE)).isEmpty();
     }
 
@@ -616,7 +618,7 @@ class ActivationSelectionServiceTest {
         ActivationWrites.Outcome outcome =
                 service.select(ID, "directive", "D", Optional.empty(), false, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(outcome.change().droppedPins()).containsExactly(PackRef.pinned(new PackIdentifier("main"), "9.9.9"));
         assertThat(outcome.stored().revision()).isNotEqualTo(before.revision());
         assertThat(repository.replaces()).isOne();

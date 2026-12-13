@@ -113,6 +113,23 @@ class OperationScopesContractTest {
         }
     }
 
+    /**
+     * The one scope a body adds (ADR-0087 amendment of 2026-12-13): {@code applyActivationPreset} declares
+     * {@code activation:modify}, and its description and its body's {@code replace} name the {@code activation:compose} a
+     * replacing preset also needs, which the controller judges.
+     */
+    @Test
+    void theReplacingPresetDeclaresTheScopeItsBodyAdds() {
+        Map<?, ?> item = load(text(CONTRACT + "paths/activations_activationId_presets_presetId.yaml"));
+        Map<?, ?> put = (Map<?, ?>) item.get("put");
+        Map<?, ?> body = load(text(CONTRACT + "schemas/PresetApplication.yaml"));
+        Map<?, ?> replace = (Map<?, ?>) ((Map<?, ?>) body.get("properties")).get("replace");
+
+        assertThat(declaredScope(put)).isEqualTo("activation:modify");
+        assertThat(String.valueOf(put.get("description"))).contains("replace true also needs activation:compose");
+        assertThat(String.valueOf(replace.get("description"))).contains("activation:compose");
+    }
+
     @Test
     void theTokenSchemeIsAPlainBearerScheme() {
         Map<?, ?> root = load(text(CONTRACT + "openapi.yaml"));

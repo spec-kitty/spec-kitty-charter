@@ -26,15 +26,16 @@ properties:
   applied:
     type: array
     items:
-      $ref: ArtifactReference.yaml
+      $ref: AppliedChange.yaml
     description: >-
-      The artifacts, mission types included, whose state the write changed. Measured after the stale ids are dropped,
-      against
-      the stored document without them, so a dropped id appears only in dropped, never here.
+      The artifacts, mission types included, whose state the write changed, sorted by kind and id, each once with its
+      change: added or removed (J3), so a client tells what a write removed from what it added. Measured after the
+      stale ids are dropped, against the stored document without them, so a dropped id appears only in dropped, never
+      here.
     x-derived:
       rule: >-
-        The ids the write added to or removed from selected or deactivated, measured against the stored document less
-        the ids in dropped.
+        The ids the write added to or removed from selected or deactivated, each with its direction, measured against
+        the stored document less the ids in dropped.
       inputs:
       - schemas/ActivationConfig.yaml
   cleared:

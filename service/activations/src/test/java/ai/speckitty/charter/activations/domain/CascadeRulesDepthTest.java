@@ -123,7 +123,7 @@ class CascadeRulesDepthTest {
                 CascadeRules.applySelect(EMPTY, LEAD, CascadeScope.all(), false, OptionalInt.of(0), walked);
 
         assertThat(change.skipped().skippedByDepth()).contains(List.of(ref("directive:HA"), ref("directive:HB")));
-        assertThat(change.applied()).containsExactly(LEAD, ref("directive:CORE"));
+        assertThat(change.appliedRefs()).containsExactly(LEAD, ref("directive:CORE"));
     }
 
     @Test
@@ -164,7 +164,7 @@ class CascadeRulesDepthTest {
                 EMPTY, LEAD, CascadeScope.none(), false, OptionalInt.of(0), withBeyond(Reach.empty(), "directive:HA"));
 
         assertThat(change.skipped().skippedByDepth()).isEmpty();
-        assertThat(change.applied()).containsExactly(LEAD);
+        assertThat(change.appliedRefs()).containsExactly(LEAD);
     }
 
     @Test
@@ -213,7 +213,7 @@ class CascadeRulesDepthTest {
                 CascadeRules.applyDeactivate(document, T, CascadeScope.all(), depth, own, others, Set.of());
 
         assertThat(shared.suggestsBound()).isEmpty();
-        assertThat(change.applied()).containsExactly(T);
+        assertThat(change.appliedRefs()).containsExactly(T);
         assertThat(change.after().selected(H.kind()).orElseThrow()).containsExactly("H", "O");
         assertThat(change.skipped().skippedShared()).containsExactly(new SkippedReport.SharedSkip(H, O));
         assertThat(change.skipped().skippedByDepth()).contains(List.of());

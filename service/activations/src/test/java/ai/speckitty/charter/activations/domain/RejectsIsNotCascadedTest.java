@@ -53,7 +53,7 @@ class RejectsIsNotCascadedTest {
 
         assertThat(change.after().selected(STYLEGUIDE).orElseThrow()).containsExactly("boring-code-review");
         assertThat(change.after().selected()).doesNotContainKey(ANTI_PATTERN);
-        assertThat(change.applied()).containsExactly(STYLE);
+        assertThat(change.appliedRefs()).containsExactly(STYLE);
     }
 
     @Test
@@ -66,6 +66,6 @@ class RejectsIsNotCascadedTest {
                 reach().start(CLEVER.urn()).build());
 
         assertThat(change.after().selected(ANTI_PATTERN).orElseThrow()).isEqualTo(List.of("clever-over-direct"));
-        assertThat(change.applied()).containsExactly(CLEVER);
+        assertThat(change.appliedRefs()).containsExactly(CLEVER);
     }
 }

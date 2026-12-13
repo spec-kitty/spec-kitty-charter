@@ -54,8 +54,8 @@ class CascadeRulesLineageTest {
 
         assertThat(change.after().selected(AGENT_PROFILE).orElseThrow()).containsExactly("P");
         assertThat(change.after().selected(DIRECTIVE).orElseThrow()).containsExactly("R");
-        assertThat(change.applied()).containsExactly(P, ref("directive:R"));
-        assertThat(change.applied()).doesNotContain(ref("agent_profile:Q"), ref("directive:S"));
+        assertThat(change.appliedRefs()).containsExactly(P, ref("directive:R"));
+        assertThat(change.appliedRefs()).doesNotContain(ref("agent_profile:Q"), ref("directive:S"));
         assertInNoBucket(change.skipped(), ref("agent_profile:Q"));
         assertInNoBucket(change.skipped(), ref("directive:S"));
     }

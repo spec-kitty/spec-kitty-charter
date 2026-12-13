@@ -9,6 +9,7 @@ import static ai.speckitty.charter.kernel.domain.ArtifactKind.TACTIC;
 import static ai.speckitty.charter.kernel.domain.RelationType.REQUIRES;
 import static ai.speckitty.charter.kernel.domain.RelationType.SUGGESTS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RelationType;
@@ -69,7 +70,7 @@ class CascadeRulesSelectTest {
 
         assertThat(change.after().selected(DIRECTIVE).orElseThrow()).containsExactly("D");
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T");
-        assertThat(change.applied()).containsExactly(D, ref("tactic:T"));
+        assertThat(change.appliedRefs()).containsExactly(D, ref("tactic:T"));
         assertThat(change.cleared()).isEmpty();
         assertThat(change.skipped().skippedDeactivated())
                 .containsExactly(new SkippedReport.SkippedDeactivated(ref("tactic:X"), true, List.of(D)));
@@ -86,7 +87,7 @@ class CascadeRulesSelectTest {
                 X_DENIED, CascadeScope.parse(Optional.of(List.of("directive"))).scope(), US3);
 
         assertThat(change.after().selected()).containsOnlyKeys(DIRECTIVE);
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.skipped().skippedByScope()).containsExactly(ref("tactic:T"));
     }
 
@@ -99,7 +100,7 @@ class CascadeRulesSelectTest {
         assertThat(plan.relations()).isEmpty();
         assertThat(plan.lineage()).isFalse();
         assertThat(change.after().selected()).containsOnlyKeys(DIRECTIVE);
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.skipped()).isEqualTo(SkippedReport.empty());
     }
 
@@ -122,7 +123,7 @@ class CascadeRulesSelectTest {
         ActivationChange change = select(X_DENIED.withDeny(DIRECTIVE, "D"), CascadeScope.none(), Reach.empty());
 
         assertThat(change.cleared()).containsExactly(D);
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.after().deactivated(DIRECTIVE)).isEmpty();
         assertThat(change.after().deactivated()).containsOnlyKeys(TACTIC);
     }
@@ -146,7 +147,7 @@ class CascadeRulesSelectTest {
     void anAlreadySelectedArtifactIsNotApplied() {
         ActivationDocument document = X_DENIED.withSelected(TACTIC, "T");
 
-        assertThat(select(document, CascadeScope.all(), US3).applied()).containsExactly(D);
+        assertThat(select(document, CascadeScope.all(), US3).appliedRefs()).containsExactly(D);
     }
 
     @Test
@@ -158,7 +159,7 @@ class CascadeRulesSelectTest {
 
         assertThat(change.after().selected(MISSION_TYPE).orElseThrow()).containsExactly("software-dev");
         assertThat(change.after().selected()).containsOnlyKeys(MISSION_TYPE);
-        assertThat(change.applied()).containsExactly(software);
+        assertThat(change.appliedRefs()).containsExactly(software);
     }
 
     @Test
@@ -171,7 +172,7 @@ class CascadeRulesSelectTest {
         ActivationChange change = select(X_DENIED, CascadeScope.all(), reach);
 
         assertThat(change.after().selected(MISSION_TYPE).orElseThrow()).containsExactly("m");
-        assertThat(change.applied()).contains(new ArtifactRef(MISSION_TYPE, "m"));
+        assertThat(change.appliedRefs()).contains(new ArtifactRef(MISSION_TYPE, "m"));
         assertThat(change.skipped().skippedByScope()).isEmpty();
     }
 
@@ -203,7 +204,7 @@ class CascadeRulesSelectTest {
 
         assertThat(plan.walks()).isTrue();
         assertThat(plan.starts()).containsExactly(m);
-        assertThat(change.applied()).containsExactly(ref("directive:S"), m);
+        assertThat(change.appliedRefs()).containsExactly(ref("directive:S"), m);
         assertThat(change.after().selected(DIRECTIVE).orElseThrow()).containsExactly("S");
     }
 
@@ -215,7 +216,7 @@ class CascadeRulesSelectTest {
 
         ActivationChange change = select(X_DENIED, CascadeScope.all(), reach);
 
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.skipped()).isEqualTo(SkippedReport.empty());
     }
 
@@ -233,7 +234,7 @@ class CascadeRulesSelectTest {
 
         ActivationChange change = ActivationChange.of(before, after, SkippedReport.empty());
 
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.applied()).containsExactly(ActivationChange.Applied.removed(D));
         assertThat(change.cleared()).isEmpty();
     }
 
@@ -254,7 +255,9 @@ class CascadeRulesSelectTest {
                 .document();
 
         assertThat(ActivationChange.of(before, after, SkippedReport.empty()).applied())
-                .containsExactly(D, ref("tactic:T"));
+                .as("D left selected and was denied, T left selected: both removed, D once (J3)")
+                .containsExactly(
+                        ActivationChange.Applied.removed(D), ActivationChange.Applied.removed(ref("tactic:T")));
     }
 
     @Test
@@ -262,9 +265,36 @@ class CascadeRulesSelectTest {
         ActivationChange change =
                 ActivationChange.of(X_DENIED, X_DENIED.withoutDeny(TACTIC, "X"), SkippedReport.empty());
 
-        assertThat(change.applied()).containsExactly(ref("tactic:X"));
+        assertThat(change.applied()).containsExactly(ActivationChange.Applied.added(ref("tactic:X")));
         assertThat(change.cleared()).containsExactly(ref("tactic:X"));
         assertThat(change.after().deactivated()).isEmpty();
+    }
+
+    @Test
+    void aSelectThatClearsTheTargetsDenyEntryAppliesItOnceAsAdded() {
+        ActivationChange change = ActivationChange.of(
+                X_DENIED, X_DENIED.withoutDeny(TACTIC, "X").withSelected(TACTIC, "X"), SkippedReport.empty());
+
+        assertThat(change.applied()).containsExactly(ActivationChange.Applied.added(ref("tactic:X")));
+        assertThat(change.cleared()).containsExactly(ref("tactic:X"));
+    }
+
+    @Test
+    void aDenyOfAnUnselectedIdAppliesItAsRemoved() {
+        ActivationChange change =
+                ActivationChange.of(X_DENIED, X_DENIED.withDeny(DIRECTIVE, "D"), SkippedReport.empty());
+
+        assertThat(change.applied()).containsExactly(ActivationChange.Applied.removed(D));
+    }
+
+    @Test
+    void anIdIsAppliedOnce() {
+        assertThatThrownBy(() -> new ActivationChange(
+                        X_DENIED,
+                        List.of(ActivationChange.Applied.added(D), ActivationChange.Applied.removed(D)),
+                        List.of(),
+                        SkippedReport.empty()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -273,7 +303,7 @@ class CascadeRulesSelectTest {
 
         ActivationChange change = select(document, CascadeScope.none(), Reach.empty());
 
-        assertThat(change.applied()).isEmpty();
+        assertThat(change.appliedRefs()).isEmpty();
         assertThat(change.cleared()).isEmpty();
         assertThat(change.after().revision()).isEqualTo(document.revision());
     }
@@ -293,7 +323,7 @@ class CascadeRulesSelectTest {
                                         .document(),
                                 after,
                                 SkippedReport.empty())
-                        .applied())
+                        .appliedRefs())
                 .containsExactly(new ArtifactRef(MISSION_TYPE, "software-dev"));
     }
 }

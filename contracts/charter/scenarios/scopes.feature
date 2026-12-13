@@ -7,8 +7,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
   (403 scope_missing, with WWW-Authenticate Bearer error="insufficient_scope" naming the scope), before anything is
   looked up. The suite's own token (charter.token) holds every scope, so every other scenario of the suite runs with
   all of them; this file runs with the suite's scoped tokens (ScenarioTokens): reader (offering:read activation:read),
-  publisher (offering:read offering:publish), modifier (activation:read activation:modify) and composer
-  (offering:read activation:read activation:compose). The scenario numbers are those of the token reshape's
+  publisher (offering:read offering:publish), modifier (activation:read activation:modify), composer
+  (offering:read activation:read activation:compose) and curator (activation:read activation:compose
+  activation:modify). One operation adds a scope its body asks for: applyActivationPreset with replace true also needs
+  activation:compose (ADR-0087 amendment of 2026-12-13), since a replacing preset removes selections. The scenario numbers are those of the token reshape's
   decision pack (section 3.3); 10 (the container health check), 11 (the start-up refusals) and 12 (the audit entry)
   are judged by the service's own tests, which configure what a contract scenario cannot.
 
@@ -36,6 +38,14 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       title: Second directive
       intent: Do the second thing
       enforcement: required
+      """
+    And the org pack "alpha" with the file "presets/second.yaml":
+      """
+      schema_version: '1.0'
+      id: second
+      description: The second directive.
+      activated_directives:
+        - id: DIRECTIVE_002
       """
     And the activation "a-1" holds:
       """
@@ -147,6 +157,64 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     And the field at "/config/packs/0/packId" is "alpha"
     And the field at "/config/packs" holds exactly 1 item
     And the field at "/config/selected/directive" holds exactly 2 items
+
+  Scenario: A modify-only token applies a preset additively but is refused a replacing one
+    ADR-0087 amendment of 2026-12-13 (B2-3: modification cannot circumvent establishment): the additive default
+    keeps DIRECTIVE_001, which the composer adopted, and adds DIRECTIVE_002 under activation:modify. replace true would
+    remove what the preset does not name, so it also needs activation:compose: the modifier is refused 403
+    scope_missing naming activation:compose, once the body is read and before anything is looked up (no If-Match is
+    asked for first), and nothing is stored.
+    Given I use the token "modifier"
+    When I PUT "/activations/a-1/presets/second" with the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I PUT "/activations/a-1/presets/second" with the stored ETag and the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+    When I PUT "/activations/a-1/presets/second" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_002
+      """
+    When I GET "/activations/a-1"
+    Then the field at "/config/selected/directive" holds exactly the ids:
+      """
+      DIRECTIVE_001
+      DIRECTIVE_002
+      """
+
+  Scenario: A token holding activation:compose and activation:modify applies a replacing preset, each entry its change
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/presets/second" with the stored ETag and the body:
+      """
+      {"replace": true}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      removed directive:DIRECTIVE_001
+      added directive:DIRECTIVE_002
+      """
+    When I GET "/activations/a-1"
+    Then the field at "/config/selected/directive" holds exactly the ids:
+      """
+      DIRECTIVE_002
+      """
+    And the field at "/config/packs" holds exactly 1 item
 
   Scenario: A compose token establishes an activation but cannot change what it selects or excludes
     Given I use the token "composer"

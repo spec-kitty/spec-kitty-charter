@@ -3,6 +3,7 @@ package ai.speckitty.charter.activations.infra.api;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationChange;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.AppliedChange;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.ContextTension;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
@@ -73,6 +74,7 @@ public class ActivationRuntimeHints implements RuntimeHintsRegistrar {
                         SkippedDeactivated.class,
                         SharedSkip.class,
                         ArtifactReference.class,
+                        AppliedChange.class,
                         Link.class);
         // The mix-in is read only for its class annotation, so the type alone is registered.
         hints.reflection().registerType(ActivationJson.omitAbsentMembers());
