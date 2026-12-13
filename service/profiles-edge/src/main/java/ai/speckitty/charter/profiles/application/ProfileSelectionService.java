@@ -4,9 +4,14 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.profiles.domain.selection.Candidates;
+import ai.speckitty.charter.profiles.domain.selection.ConditionMark;
+import ai.speckitty.charter.profiles.domain.selection.Considered;
+import ai.speckitty.charter.profiles.domain.selection.Pick;
 import ai.speckitty.charter.profiles.domain.selection.ProfileSelection;
 import ai.speckitty.charter.profiles.domain.selection.SelectionAnswer;
-import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
+import ai.speckitty.charter.profiles.domain.selection.StatedFact;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -41,17 +46,17 @@ public final class ProfileSelectionService {
      *
      * @param activationId the activation's id, exactly as the request names it
      * @param role the asked role, never {@code generic}: the REST edge refuses it by pattern
-     * @param context the asked context
+     * @param env the request's {@code env} entries, verbatim
      * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
      * @return the selection, or that the client holds the current representation
      * @throws CharterRefusal as the port refuses, then with {@code NO_PROFILE_MATCHED} when no profile in force fills the
-     *     role and no fallback answers it
+     *     role, no fallback answers it, and the role is not pinned to a profile in force that takes it
      */
-    public Outcome select(String activationId, String role, SelectionContext context, @Nullable String ifNoneMatch) {
+    public Outcome select(String activationId, String role, List<String> env, @Nullable String ifNoneMatch) {
         Objects.requireNonNull(activationId, "activationId");
         Objects.requireNonNull(role, "role");
-        Objects.requireNonNull(context, "context");
-        return answer(source.read(activationId, role, context), new Subject.Role(role), context, ifNoneMatch);
+        Objects.requireNonNull(env, "env");
+        return answer(source.read(activationId, role, env), new Subject.Role(role), ifNoneMatch);
     }
 
     /**
@@ -63,7 +68,7 @@ public final class ProfileSelectionService {
      * @param activationId the activation's id, exactly as the request names it
      * @param missionType the step's mission type
      * @param action the step
-     * @param context the asked context
+     * @param env the request's {@code env} entries, verbatim
      * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
      * @return the selection, or that the client holds the current representation
      * @throws CharterRefusal as the port refuses, an unknown mission type or step included, then with
@@ -71,37 +76,42 @@ public final class ProfileSelectionService {
      *     force
      */
     public Outcome selectForStep(
-            String activationId,
-            String missionType,
-            String action,
-            SelectionContext context,
-            @Nullable String ifNoneMatch) {
+            String activationId, String missionType, String action, List<String> env, @Nullable String ifNoneMatch) {
         Objects.requireNonNull(activationId, "activationId");
         Objects.requireNonNull(missionType, "missionType");
         Objects.requireNonNull(action, "action");
-        Objects.requireNonNull(context, "context");
-        SelectionCandidates.StepRead read = source.readForStep(activationId, missionType, action, context);
-        return answer(read.read(), new Subject.Step(missionType, action, read.role()), context, ifNoneMatch);
+        Objects.requireNonNull(env, "env");
+        SelectionCandidates.StepRead read = source.readForStep(activationId, missionType, action, env);
+        return answer(read.read(), new Subject.Step(missionType, action, read.role()), ifNoneMatch);
     }
 
     /** The selection of the subject's role, or of any role, refused when nothing answers, then compared to the tag. */
-    private static Outcome answer(
-            SelectionCandidates.Read read, Subject subject, SelectionContext context, @Nullable String ifNoneMatch) {
+    private static Outcome answer(SelectionCandidates.Read read, Subject subject, @Nullable String ifNoneMatch) {
         Optional<String> role = subject.role();
-        SelectionAnswer answer = role.map(asked -> ProfileSelection.select(asked, context, read.candidates()))
+        SelectionAnswer answer = role.map(asked -> ProfileSelection.select(asked, read.candidates()))
                 .orElseGet(() -> ProfileSelection.selectForAnyRole(read.candidates()));
-        SelectionAnswer.Matched matched = switch (answer) {
+        SelectionAnswer answered = switch (answer) {
             case SelectionAnswer.Matched found -> found;
+            case SelectionAnswer.PinUnsuitable pin -> pin;
             case SelectionAnswer.NoMatch none ->
                 throw new CharterRefusal(
                         RefusalCode.NO_PROFILE_MATCHED,
-                        noMatch(read.activationId(), subject, why(none.reason(), read.candidates())));
+                        noMatch(read.activationId(), subject, why(none.reason(), read.candidates(), read.marks())));
         };
         if (EntityTags.noneMatch(ifNoneMatch, read.etag())) {
             return new Outcome.NotModified(read.etag());
         }
         return new Outcome.Found(
-                new Selection(read.activationId(), subject, context, matched), read.sourceFingerprint(), read.etag());
+                new Selection(
+                        read.activationId(),
+                        subject,
+                        read.env(),
+                        read.environment(),
+                        read.marks(),
+                        read.candidates().pin().map(Candidates.Pin::profileId),
+                        answered),
+                read.sourceFingerprint(),
+                read.etag());
     }
 
     private static String noMatch(String activationId, Subject subject, String why) {
@@ -113,13 +123,14 @@ public final class ProfileSelectionService {
                         .map(role -> under + " fills the role " + role + " of the step " + step.missionType() + "/"
                                 + step.action() + ", and " + why)
                         .orElseGet(() -> under + " answers the step " + step.missionType() + "/" + step.action()
-                                + ", which names no role, and no fallback profile is in force.");
+                                + ", which names no role, and " + why);
         };
     }
 
     // Words the domain's reason: naming a missing fallback for a role that never falls back would send the operator
     // to a fix that cannot help (ADR-0078 decision 4).
-    private static String why(SelectionAnswer.NoMatch.Reason reason, Candidates candidates) {
+    private static String why(
+            SelectionAnswer.NoMatch.Reason reason, Candidates candidates, Map<String, ConditionMark> marks) {
         return switch (reason) {
             case OPERATOR -> "the role operator never falls back.";
             case PINNED_TO_HUMAN ->
@@ -127,6 +138,15 @@ public final class ProfileSelectionService {
                         + candidates.pin().map(Candidates.Pin::profileId).orElseThrow()
                         + ", so it is served only by a human-performed profile and never falls back.";
             case NO_FALLBACK -> "no fallback profile is in force.";
+            case FALLBACK_INAPPLICABLE -> {
+                String fallback = candidates.fallback().orElseThrow().profileId();
+                String replaced = Optional.ofNullable(marks.get(fallback))
+                        .flatMap(ConditionMark::replacedBy)
+                        .map(by -> ", replaced there by the " + by.kind() + " " + by.id())
+                        .orElse("");
+                yield "the fallback profile " + fallback + " is inapplicable in the stated environment" + replaced
+                        + ", so it is not answered.";
+            }
         };
     }
 
@@ -191,25 +211,79 @@ public final class ProfileSelectionService {
      *
      * @param activationId the activation's id
      * @param subject what the selection was asked for
-     * @param context the asked context
-     * @param answer the picked profiles, and whether they tie
+     * @param env the request's {@code env}, one entry per facet, for the links that repeat the read
+     * @param environment every fact of the environment the selection was asked in
+     * @param marks the mark of each candidate and of the fallback that writes conditions, by profile id
+     * @param pinned the id of the profile the role is pinned to, in force or not; empty without a pin
+     * @param answer the picked profiles and whether they tie, or the unsuitable pin, and every profile considered
      */
     public record Selection(
-            String activationId, Subject subject, SelectionContext context, SelectionAnswer.Matched answer) {
+            String activationId,
+            Subject subject,
+            List<String> env,
+            List<StatedFact> environment,
+            Map<String, ConditionMark> marks,
+            Optional<String> pinned,
+            SelectionAnswer answer) {
 
         /**
-         * Checks the fields.
+         * Checks and copies the fields.
          *
          * @param activationId the activation's id
          * @param subject what was asked
-         * @param context the context
-         * @param answer the answer
+         * @param env the request's env
+         * @param environment the stated environment
+         * @param marks the marks, by profile id
+         * @param pinned the pinned profile's id, or empty
+         * @param answer the answer: a match or an unsuitable pin
+         * @throws IllegalArgumentException when the answer is no match, or an unsuitable pin whose profile is not the
+         *     pinned one
          */
         public Selection {
             Objects.requireNonNull(activationId, "activationId");
             Objects.requireNonNull(subject, "subject");
-            Objects.requireNonNull(context, "context");
+            env = List.copyOf(env);
+            environment = List.copyOf(environment);
+            marks = Map.copyOf(marks);
+            Objects.requireNonNull(pinned, "pinned");
             Objects.requireNonNull(answer, "answer");
+            if (answer instanceof SelectionAnswer.NoMatch) {
+                throw new IllegalArgumentException("A selection answers a match or an unsuitable pin.");
+            }
+            if (answer instanceof SelectionAnswer.PinUnsuitable unsuitable
+                    && !pinned.equals(Optional.of(unsuitable.pin().profileId()))) {
+                throw new IllegalArgumentException("An unsuitable pin is the role's pinned profile.");
+            }
+        }
+
+        /**
+         * The answered profiles.
+         *
+         * @return the picks of a match; none for an unsuitable pin
+         */
+        public List<Pick> picks() {
+            return answer instanceof SelectionAnswer.Matched matched ? matched.picks() : List.of();
+        }
+
+        /**
+         * Whether more than one profile is answered.
+         *
+         * @return the tie of a match; {@code false} for an unsuitable pin
+         */
+        public boolean tie() {
+            return answer instanceof SelectionAnswer.Matched matched && matched.tie();
+        }
+
+        /**
+         * The role's pin as a constraint: the pinned profile when it is considered, that is in force and taking the
+         * role.
+         *
+         * @return the considered pinned profile, or empty
+         */
+        public Optional<Considered> pin() {
+            return pinned.flatMap(id -> answer.considered().stream()
+                    .filter(profile -> profile.profileId().equals(id))
+                    .findFirst());
         }
     }
 

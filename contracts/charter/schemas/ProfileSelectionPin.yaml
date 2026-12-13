@@ -1,0 +1,42 @@
+title: ProfileSelectionPin
+description: >-
+  The role's pin as a constraint (ADR-0078 decision 3, I-1 A2): the profile a pack of the closure pins the role to,
+  in force and taking the role, with the pack that holds the version in force and its mark. A pin is the adopter's
+  established allocation, not a judgement of suitability: it narrows selection to the pinned profile and its
+  specializations, and is never passed over for a profile outside the pin or for the fallback. Whether it is a suitable allocation
+  in the stated environment is answered by candidates: when the pinned profile or a specialization of it is suitable,
+  it is answered there; when every one of them that takes the role is inapplicable, candidates is empty and no suitable allocation exists
+  under the pin, and the pinned profile is reported here, inapplicable, as the constraint, and in considered with
+  selection inapplicable. applicability is its mark as an effective item carries it, with replacedBy when a
+  conditional overrider replaces it; it is absent for a profile that writes no conditions and that no conditional
+  overrider decides, which is applicable. A selection carries no pin when the role is not pinned, or when the pinned
+  profile is not in force or does not take the role.
+  _links holds effective-artifact, the read of the profile under the activation (getEffectiveAgentProfile).
+type: object
+additionalProperties: false
+required:
+- id
+- pack
+- _links
+properties:
+  id:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The pinned profile's declared profile-id.
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Candidates.java
+      symbol: Candidates.Pin.profileId
+  pack:
+    type: string
+    minLength: 1
+    description: The configured identifier of the pack that holds the version of the pinned profile in force.
+    x-source:
+      path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
+      symbol: Considered.pack
+  applicability:
+    $ref: EffectiveApplicability.yaml
+  _links:
+    $ref: Links.yaml
+x-source:
+  path: service/profiles-edge/src/main/java/ai/speckitty/charter/profiles/application/ProfileSelectionService.java
+  symbol: ProfileSelectionService.Selection.pin

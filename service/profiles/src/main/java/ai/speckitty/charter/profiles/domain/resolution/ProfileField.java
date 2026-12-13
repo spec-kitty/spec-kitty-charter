@@ -460,8 +460,6 @@ record ProfileField(
 
     private static @Nullable Object specializationContext(SpecializationContext value) {
         return object(fields(
-                "languages", list(value.languages()),
-                "frameworks", list(value.frameworks()),
                 "file-patterns", list(value.filePatterns()),
                 "domain-keywords", list(value.domainKeywords()),
                 "writing-style", list(value.writingStyle()),

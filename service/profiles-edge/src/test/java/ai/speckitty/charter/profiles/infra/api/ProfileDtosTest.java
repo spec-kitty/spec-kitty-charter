@@ -264,8 +264,10 @@ class ProfileDtosTest {
         assertThat(context.get("writingStyle").get(1).asString()).isEqualTo("terse");
         assertThat(context.get("complexityPreference").isArray()).isTrue();
         assertThat(context.get("complexityPreference").get(0).asString()).isEqualTo("low");
-        assertThat(context.get("languages").get(1).asString()).isEqualTo("kotlin");
-        assertThat(context.get("frameworks").get(0).asString()).isEqualTo("spring");
+        assertThat(context.has("languages"))
+                .as("languages and frameworks are the profile's applicability (I-1 A2)")
+                .isFalse();
+        assertThat(context.has("frameworks")).isFalse();
         assertThat(context.get("filePatterns").get(0).asString()).isEqualTo("src/**");
         assertThat(context.get("domainKeywords").get(0).asString()).isEqualTo("maven");
     }
@@ -325,23 +327,22 @@ class ProfileDtosTest {
     @Test
     void aSpecializationContextOfSixEmptyListsAndAnAbsentOneAreBothNullBecauseTheDomainDoesNotKeepThemApart() {
         AgentProfile absent = leanProfile("built-in", "a");
-        AgentProfile sixEmpty = AgentProfile.builder()
+        AgentProfile fourEmpty = AgentProfile.builder()
                 .id(absent.id())
                 .packId(new PackIdentifier("built-in"))
                 .name("a")
                 .role("implementer")
                 .purpose("p")
                 .specialization(absent.specialization())
-                .specializationContext(
-                        new SpecializationContext(List.of(), List.of(), List.of(), List.of(), List.of(), List.of()))
+                .specializationContext(new SpecializationContext(List.of(), List.of(), List.of(), List.of()))
                 .build();
 
         assertThat(wire(absent).get("specializationContext").isNull()).isTrue();
-        assertThat(wire(sixEmpty).get("specializationContext").isNull()).isTrue();
+        assertThat(wire(fourEmpty).get("specializationContext").isNull()).isTrue();
     }
 
     @Test
-    void aContextWithOneListIsWrittenWholeWithTheOtherFiveEmpty() {
+    void aContextWithOneListIsWrittenWholeWithTheOtherThreeEmpty() {
         AgentProfile lean = leanProfile("built-in", "a");
         AgentProfile oneList = AgentProfile.builder()
                 .id(lean.id())
@@ -350,15 +351,14 @@ class ProfileDtosTest {
                 .role("implementer")
                 .purpose("p")
                 .specialization(lean.specialization())
-                .specializationContext(new SpecializationContext(
-                        List.of(), List.of(), List.of(), List.of(), List.of("pragmatic"), List.of()))
+                .specializationContext(new SpecializationContext(List.of(), List.of(), List.of("pragmatic"), List.of()))
                 .build();
 
         JsonNode context = wire(oneList).get("specializationContext");
 
         assertThat(context.isObject()).isTrue();
         assertThat(context.get("writingStyle").get(0).asString()).isEqualTo("pragmatic");
-        assertThat(context.get("languages")).isEmpty();
+        assertThat(context.get("filePatterns")).isEmpty();
     }
 
     @Test

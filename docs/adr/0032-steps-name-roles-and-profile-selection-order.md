@@ -49,6 +49,8 @@ annotated:
 - decision 9 (ruling D2): the pin still filters first, but its tie-break is unreachable. Under the ruled order every
   in-force specialization of the pinned profile is deeper than it, so the pinned profile is answered only when no
   specialization survives, and then alone. ADR-0078 gives the argument.
+  *Amended 2026-12-13 (the Architect's ruling on #747):* an inapplicable pinned profile is never answered; it is
+  reported as the role's pin, the constraint, and with no suitable specialization no candidate is answered.
 
 ## Context
 
