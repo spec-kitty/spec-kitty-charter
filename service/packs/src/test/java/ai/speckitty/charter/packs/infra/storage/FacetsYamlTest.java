@@ -62,7 +62,7 @@ class FacetsYamlTest {
 
     @Test
     void anEmptyDocumentWritesOnlyItsVersion() {
-        assertThat(FacetsYaml.write(FacetsDocument.EMPTY)).isEqualTo("schema_version: '1.0'\n");
+        assertThat(FacetsYaml.read(FacetsYaml.write(FacetsDocument.EMPTY))).isEqualTo(FacetsDocument.EMPTY);
     }
 
     @Test

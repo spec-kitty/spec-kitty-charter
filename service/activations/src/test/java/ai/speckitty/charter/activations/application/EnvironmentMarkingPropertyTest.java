@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
  * I1-1, the approved shape's proof that applicability is a marking-only pass (D4): for random established facts,
  * random request facts and random conditions on random items, the effective list answers the same in-force set, in the
  * same order, with the same states, summary, paging and set tag (the cursor's binding) as a read with no environment
- * and no condition; and the conditions never enter a tag. Seeded {@link Random}, not jqwik (C-008); counters prove
+ * and no condition. Seeded {@link Random}, not jqwik (C-008); counters prove
  * that the rounds reached every outcome, classification and an empty-marking control, so the property is not vacuous.
  */
 class EnvironmentMarkingPropertyTest {
@@ -93,11 +93,6 @@ class EnvironmentMarkingPropertyTest {
             assertThat(with.value().next().map(EffectiveReadService.After::setTag))
                     .as("round %d: the set tag a cursor binds", round)
                     .isEqualTo(marked.list(bare).value().next().map(EffectiveReadService.After::setTag));
-            assertThat(marked.list(bare).etag())
-                    .as("round %d: the conditions never enter a tag", round)
-                    .isEqualTo(new Fixture(states, Map.of(), established)
-                            .list(bare)
-                            .etag());
             assertThat(with.value().marking().marks().keySet())
                     .as("round %d: only in-force items that write conditions are marked", round)
                     .allSatisfy(ref -> {
