@@ -15,6 +15,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -40,6 +42,8 @@ import org.springframework.core.env.Environment;
 @ComponentScan("ai.speckitty.charter.packs.infra.storage")
 @EnableConfigurationProperties(StorageProperties.class)
 public class StorageConfiguration {
+
+    private static final Logger LOG = LoggerFactory.getLogger(StorageConfiguration.class);
 
     /** The properties the configuration root replaced; a stale one fails the start rather than serving nothing. */
     private static final List<ConfigurationPropertyName> RETIRED =
@@ -128,7 +132,28 @@ public class StorageConfiguration {
     Locations storageLocations(ObjectProvider<ConfigRoot> root, Environment environment) {
         rejectRetired(environment);
         ConfigRoot configured = root.getIfAvailable();
-        return configured == null ? List::of : new StorageRootLocations(configured.packs());
+        if (configured == null) {
+            LOG.info("No configuration root (charter.config-root) is set: the service serves no packs.");
+            return List::of;
+        }
+        LOG.info(whereThePacksAre(configured));
+        return new StorageRootLocations(configured.packs());
+    }
+
+    /**
+     * The operator's line at start (J11): where the packs are read from, and, when that directory does not exist yet,
+     * that no pack is served and how to provide one.
+     *
+     * @param root the configuration root
+     * @return the line
+     */
+    static String whereThePacksAre(ConfigRoot root) {
+        String where = "Packs are read from " + root.packs() + "/<pack>/ (charter.config-root " + root.root()
+                + ", set with --configRootLocation=<dir> or CHARTER_CONFIGROOT).";
+        return Files.isDirectory(root.packs())
+                ? where
+                : where + " It does not exist yet, so no pack is served: copy each pack directory into it, or register"
+                        + " packs with registration on (charter.registration.enabled=true).";
     }
 
     private static void rejectRetired(Environment environment) {
