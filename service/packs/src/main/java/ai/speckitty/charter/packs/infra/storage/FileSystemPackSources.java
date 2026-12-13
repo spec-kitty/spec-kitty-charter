@@ -139,9 +139,8 @@ public final class FileSystemPackSources implements PackSources {
             parts.add(new Part(name + "/" + relative, bytes(root.resolve(relative), name, relative)));
         }
         // An entry the composing read refuses is digested by its name and what it is, never read (#734): a link is
-        // never
-        // followed and a special file never opened. The marker cannot collide with a file's part, whose name holds no
-        // NUL. A pack that holds neither adds nothing, so its fingerprint is unchanged.
+        // never followed and a special file never opened. The marker cannot collide with a file's part, whose name
+        // holds no NUL. A pack that holds neither adds nothing, so its fingerprint is unchanged.
         for (String relative : covered.links()) {
             parts.add(new Part(name + "/" + relative + "\0link", new byte[0]));
         }
