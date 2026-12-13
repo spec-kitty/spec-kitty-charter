@@ -19,6 +19,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * How git is run (T089, T152, plan.md "The system git binary"): the exact argument list, the environment built from
@@ -86,6 +88,38 @@ class GitCommandTest {
                 .satisfies(call -> assertThat(call.arguments())
                         .containsExactlyElementsOf(pinned("init", "--bare", "--template=", "/work/repo.git")));
         assertThat(GitCommand.PINS).containsExactlyElementsOf(PINS);
+    }
+
+    /**
+     * The rule the git floor holds under (ADR-0065 D10, note of 2026-12-13): the source never runs a subcommand that
+     * makes a work tree or fetches more than one repository's objects. Anything but init, fetch, rev-parse, ls-tree and
+     * cat-file is refused before a process starts, and so is an option other than --git-dir= before the subcommand.
+     */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "clone",
+                "checkout",
+                "switch",
+                "restore",
+                "worktree",
+                "submodule",
+                "pull",
+                "-C",
+                "--work-tree=/x",
+                "-c",
+                "archive",
+                "bundle"
+            })
+    void aSubcommandOutsideTheAllowedSetIsRefusedBeforeAProcessStarts(String first) throws IOException {
+        GitCommand git = command();
+
+        assertThatThrownBy(() -> git.run(List.of("--git-dir=/work/repo.git", first, "fetch"), 1024))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> git.run(List.of(), 1024)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(shim.calls()).isEmpty();
+        assertThat(GitCommand.SUBCOMMANDS)
+                .containsExactlyInAnyOrder("init", "fetch", "rev-parse", "ls-tree", "cat-file");
     }
 
     /**

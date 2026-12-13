@@ -324,6 +324,27 @@ published-artifact kind (`pkg:charter/<id>@<version>`) is deferred.
 A source kind is off unless `charter.pack-sources.<kind>.enabled` is set; the git allowlist is empty by default; a
 disabled kind answers `503 pack_source_unavailable`.
 
+*Note of 2026-12-13 (journey J11): what the git source may run, and its hardening.* A security review of the git floor
+checked the git flaws fixed from 2.43.0 to 2.50.1 against the commands and pins of the source and found none
+reachable: CVE-2024-32002 and CVE-2025-48384 (a clone with submodules or a work tree), CVE-2024-32004, -32020, -32021
+and -32465 (a local clone), CVE-2025-48385 (bundle URIs during a clone), CVE-2024-50349 and CVE-2024-52006
+(credential prompts and helpers), CVE-2025-48386 (the Windows credential manager), and CVE-2025-27613, -27614, -46334
+and -46835 (gitk and Git GUI). CVE-2024-52005 (terminal escapes in the sideband output) is not fixed in any release,
+so no floor affects it; the source captures git's stderr and never writes it to a terminal. That finding holds under
+one rule, which a test now guarantees:
+
+- The source runs only `init`, `fetch`, `rev-parse`, `ls-tree` and `cat-file`, with no global option but
+  `--git-dir=`: never a clone, a checkout, a worktree or a submodule, nothing that makes a work tree. `GitCommand`
+  refuses any other subcommand before a process starts (`GitCommandTest`,
+  `aSubcommandOutsideTheAllowedSetIsRefusedBeforeAProcessStarts`), and no other class of the service starts a process
+  but `GitVersionCheck`, which asks `--version` only (`GitProcessStartTest`).
+- Every run also pins `transfer.bundleURI=false`, `fetch.recurseSubmodules=false` and an empty `credential.helper`.
+  Each repeats git's default, so a later change of config or command cannot reopen CVE-2025-48385, a submodule fetch
+  or a credential helper.
+
+A clone or a checkout added later makes CVE-2024-32002 and CVE-2025-48384 relevant again, and the git floor is
+reviewed with it.
+
 ### D11. The archive limits
 
 Every archive, whatever its source, goes through one bounded, path-safe extractor into a fresh staging directory:
