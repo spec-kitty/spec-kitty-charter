@@ -154,3 +154,15 @@ only when `--jar` is not given.
 `governance.charter.selected_directives` of `.kittify/charter/charter.yaml` and requires each id to be a value of the
 table and to appear in the translated document. A wrong id in the table fails it; it would otherwise reach the service
 as a 422 `unknown_artifact` and look like a pack gap. `service-usability-run.sh --self-check` runs it among its own.
+
+## The context walk with inline bodies (J5)
+
+`context-walk-include-body.py` counts the HTTP calls and the wall time a client spends assembling the context of every
+action of a mission type when it reads each action context with `include=body`: an item that carries its `body` needs
+no read of its `artifact` link, so a walk is one context read and one prompt read per action. It is the variant of the
+J5 baseline walk (`context-walk-latency.py`, the same walk with a read per item), with the same arguments and the same
+JSON summary on its last line, so the two compare call for call on one jar:
+
+```bash
+python3 -I scripts/usability/context-walk-include-body.py http://127.0.0.1:<port> <token file> software-dev --packs built-in
+```
