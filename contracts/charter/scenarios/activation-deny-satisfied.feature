@@ -20,8 +20,8 @@
 Feature: A deny entry on a required artifact is accepted when an active override satisfies the requirement
   The floor of an activation write (ADR-0012 D7, ADR-0059 D4): a deny entry on an artifact a pack locks is 409
   artifact_locked, and one on an artifact a pack requires is 409 artifact_required, unless an artifact that overrides it
-  is active in the document as it will be stored (selected or required, within the language filter, bound to a mission
-  type in force, not denied and not hidden itself). The rule is the in-force resolution's own, so a write that is
+  is active in the document as it will be stored (selected or required, bound to a mission type in force, not denied
+  and not hidden itself; applicability plays no part, I-1 D4). The rule is the in-force resolution's own, so a write that is
   accepted is a deny entry the next read applies. An enhancement never satisfies, and a locked artifact is never
   satisfied by an override. A create judges every deny entry of the body; a deactivate judges the named target whether
   or not its deny entry is already stored; a replace and the other writes judge only the deny entries they add (a
@@ -397,8 +397,8 @@ Feature: A deny entry on a required artifact is accepted when an active override
     ADR-0063 D3, C21; the write consults the merged closure for a deny entry on a required artifact only. core
     (built-in) locks LK, leaves OP open and has a governing preset requiring OP. The project pack proj replaces LK,
     which a locked artifact does not allow, so the layer merge of core and proj is refused. A PUT that denies OP, which
-    core requires, is therefore 500 override_not_permitted (#639, ruling Q-B), naming LK, where #399 answered 409
-    artifact_required, and nothing
+    core requires, is therefore refused override_not_permitted (#639, ruling Q-B), naming LK, where #399 answered 409
+    artifact_required; it is 422, as the write named core and proj, the packs whose merge is refused (#722), and nothing
     is stored. The control, in the same scenario, denies X, which nothing requires: the merge is not consulted, and the
     document is stored (201).
     Given the built-in pack "core" with the file "pack.yaml":
@@ -469,7 +469,7 @@ Feature: A deny entry on a required artifact is accepted when an active override
       """
       {"schemaVersion": 2, "packs": [{"packId": "core"}, {"packId": "proj"}], "deactivated": {"directive": ["OP"]}}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "override_not_permitted"
     And the field at "/detail" contains "directive:LK"
     When I GET "/activations/a-2"

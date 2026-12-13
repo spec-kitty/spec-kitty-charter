@@ -60,9 +60,13 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
 
     /** The domain's candidates for the activation's: the profiles, the pin with its specializations and the fallback. */
     static Candidates candidates(ProfileCandidates read) {
-        Optional<String> pinned = switch (read.pin()) {
-            case ProfileCandidates.Pin.Pinned pin -> Optional.of(pin.profileId());
+        Optional<Candidates.Pin> pinned = switch (read.pin()) {
+            case ProfileCandidates.Pin.Pinned pin ->
+                Optional.of(new Candidates.Pin(AgentProfile.class.cast(pin.profile())));
             case ProfileCandidates.Pin.None _ -> Optional.empty();
+            case ProfileCandidates.Pin.Overridden overridden ->
+                throw new IllegalStateException("The activations slice answered the override of the profile "
+                        + overridden.profileId() + " pinned to a human instead of refusing it.");
             case ProfileCandidates.Pin.Conflict conflict ->
                 throw new IllegalStateException("The activations slice answered a role pin conflict among the packs "
                         + conflict.packs() + " instead of refusing it.");

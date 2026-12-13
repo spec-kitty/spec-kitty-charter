@@ -55,7 +55,8 @@ description: >-
 
   Every fault of a closure check is named (#556, ADR-0075 slice 7). A write or a removal judged by the closure checks
   answers one refusal for all of its faults: the composition and reference codes, the five relation codes and
-  specialization_cycle, the fallback_profile, role_pin and profile_enhancement_drops_field codes, and
+  specialization_cycle, the fallback_profile and role_pin codes (role_pin_overridden aside, which only the selection
+  reads raise) and profile_enhancement_drops_field, and
   governance_policy_violation (each write the mutability level refuses is one fault). pack_has_dependents already
   names every dependent in its one refusal (ADR-0081), and a removal with a dependent composes nothing more. With one fault the refusal is
   as it was. With several, its code and status are the first fault's, in the order the checks judge them; its detail
@@ -88,10 +89,16 @@ description: >-
   x-refusal declares, for every code, the HTTP status it is answered with, whether the read may be retried,
   and whether an operation of this version raises it (raised). A code has one status, except where its entry
   carries an operations map: operations.<operationId>.status is the status that one operation answers the
-  code with, in place of the entry's status, and every other operation answers the entry's status. Only
-  the thirteen operations that answer the composition codes as 422 declare one (below): getPackRegistration,
-  deletePack, deletePackArtifact, deletePackRelationship, putPackRelationship and the eight per-artifact writes (registerPack and
-  putPack of a directive, a paradigm, a styleguide and a toolguide). A code is raised when an operation of this version
+  code with, in place of the entry's status, and every other operation answers the entry's status. An operation
+  entry that also carries otherwise answers status only under the condition its operation states, and otherwise
+  the status otherwise names: createActivation and replaceActivation answer the eleven composition codes,
+  profile_enhancement_drops_field and the two codes of a closure's layer merge 422 when the write names packs other
+  than those the activation builds on (a create that names packs, or a replace that names packs other than the stored
+  document's), since the request proposed what does not compose, and 500 otherwise, when packs the request did not change stopped composing (#722). Only
+  the operations that answer the composition codes as 422 declare one (below): getPackRegistration,
+  deletePack, deletePackArtifact, deletePackRelationship, putPackRelationship, the eight per-artifact writes (registerPack and
+  putPack of a directive, a paradigm, a styleguide and a toolguide), and, under their condition, createActivation and
+  replaceActivation. A code is raised when an operation of this version
   reaches the code that refuses with it, even when no configuration of this version provokes the refusal
   (governance_policy_violation), or when an operation of this version lists it as the code of a violation inside a 422
   validation_failed: a refused registration lists every fault of the pack as a violation whose pointer is the
@@ -180,7 +187,7 @@ description: >-
   commit_mismatch, the first word of the problem's
   detail; a filesystem source refuses every path it will not read with the same path_refused, so the answer does
   not reveal what exists. pack_source_unavailable (503): registration, or the source kind, is switched
-  off, or the system git is missing or older than 2.50.1. override_not_permitted, enhances_cycle, conflicting_relations,
+  off, or the system git is missing or older than 2.43.0. override_not_permitted, enhances_cycle, conflicting_relations,
   self_override and override_cycle: a relation the registration impact check refuses, naming the root pack of the
   closure and the packs involved (IC-15): an overrides edge onto a target that is not open, or an enhancement of a step
   whose mission type is locked (a step takes its mission type's level, OD-2), an enhances cycle or an enhancer with no
@@ -340,6 +347,7 @@ enum:
   - role_pin_unknown
   - role_pin_not_fitting
   - role_pin_conflict
+  - role_pin_overridden
   - specialization_cycle
   - profile_enhancement_drops_field
   - routing_catalog_not_in_force
@@ -529,6 +537,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_dependency_unknown:
     status: 500
     retryable: false
@@ -560,6 +574,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_dependency_out_of_range:
     status: 500
     retryable: false
@@ -591,6 +611,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_parent_unresolved:
     status: 500
     retryable: false
@@ -622,6 +648,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_level_violation:
     status: 500
     retryable: false
@@ -653,6 +685,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_name_conflict:
     status: 500
     retryable: false
@@ -684,6 +722,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_duplicate_id:
     status: 500
     retryable: false
@@ -715,6 +759,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_sibling_conflict:
     status: 500
     retryable: false
@@ -746,6 +796,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_reference_unqualified:
     status: 500
     retryable: false
@@ -777,6 +833,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_reference_pack_missing:
     status: 500
     retryable: false
@@ -808,6 +870,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_reference_artifact_missing:
     status: 500
     retryable: false
@@ -839,6 +907,12 @@ x-refusal:
         status: 422
       putPackToolguide:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   pack_version_conflict:
     status: 409
     retryable: false
@@ -875,7 +949,7 @@ x-refusal:
     status: 503
     retryable: false
     raised: true
-    description: registration or the source kind is switched off, or the system git is missing or older than 2.50.1
+    description: registration or the source kind is switched off, or the system git is missing or older than 2.43.0
   override_not_permitted:
     status: 500
     retryable: false
@@ -911,6 +985,12 @@ x-refusal:
         status: 422
       deletePackRelationship:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   enhances_cycle:
     status: 422
     retryable: false
@@ -955,6 +1035,12 @@ x-refusal:
         status: 422
       deletePackRelationship:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
   override_cycle:
     status: 422
     retryable: false
@@ -1130,6 +1216,16 @@ x-refusal:
       derivation (ADR-0030, ruling D3). Raised by the registration and by the selection reads (selectAgentProfile,
       selectAgentProfileForStep), for the asked role or the role the asked step names, when two unrelated packs that
       pin differently meet in one activation
+  role_pin_overridden:
+    status: 422
+    retryable: false
+    raised: true
+    description: >-
+      a pack pins a role to a profile its own closure holds as human-performed, and another pack of the activation's
+      closure overrides that profile with a version that is not human-performed, so the pin would hand the role to an
+      agent (#717, ADR-0078 decision 4 as amended). Raised by the selection reads (selectAgentProfile,
+      selectAgentProfileForStep) for the pinned role, never by a registration: the overriding pack stays registrable
+      and serves every activation that does not hold the pin
   specialization_cycle:
     status: 422
     retryable: false
@@ -1166,6 +1262,12 @@ x-refusal:
         status: 422
       deletePackRelationship:
         status: 422
+      createActivation:
+        status: 422
+        otherwise: 500
+      replaceActivation:
+        status: 422
+        otherwise: 500
     description: >-
       an agent profile that enhances another would drop part of it: a list item, a sub-field or a value of a top-level
       field it declares is missing or changed, or it declares a non-empty excluding (rulings D5 and D7, #380). Identity

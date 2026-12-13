@@ -220,7 +220,7 @@ class ProfileCorpusTest {
                         .toList());
         putIfDeclared(wire, "initializationDeclaration", yaml, "initialization-declaration");
         wire.put("specializationContext", expectedContext(map(yaml, "specialization-context")));
-        wire.put("appliesToLanguages", list(yaml, "applies_to_languages"));
+        wire.put("applicability", expectedApplicability(yaml));
         wire.put(
                 "directiveReferences",
                 list(yaml, "directive-references").stream()
@@ -232,6 +232,22 @@ class ProfileCorpusTest {
         wire.put("selfReviewProtocol", expectedProtocol(map(yaml, "self-review-protocol")));
         wire.put("excluding", expectedExcluding(yaml.get("excluding")));
         return wire;
+    }
+
+    /** The profile's applicability conditions on the wire: {@code {facet, mode, values}} from the YAML's mode key. */
+    private static List<Map<String, Object>> expectedApplicability(Map<String, Object> yaml) {
+        return list(yaml, "applicability").stream()
+                .map(condition -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> c = (Map<String, Object>) condition;
+                    String mode = c.containsKey("any_of") ? "any_of" : "none_of";
+                    Map<String, Object> out = new LinkedHashMap<>();
+                    out.put("facet", c.get("facet"));
+                    out.put("mode", mode);
+                    out.put("values", c.get(mode));
+                    return out;
+                })
+                .toList();
     }
 
     /** Null when the file declares no context, and when it declares one with six empty lists. */

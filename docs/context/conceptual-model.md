@@ -320,9 +320,10 @@ reviewer role to a locked, human-performed reviewer profile; no step changes.
 **[performer](/glossary/governance/#performer)**, an agent or a human, and only a human-performed
 profile may take the operator role (ADR [0078](/adr/0078-agent-profile-selection-performer-and-effective-profile/) decision 4). A step that asks for the operator is
 served by a human-performed profile or by nothing: it never gets the fallback profile, which is
-always agent-performed. A human-performed profile serves another role only when an org pins that
-role to it. In a procedure, the operator role marks where to ask the Human in Charge; in a mission
-step it could have a human implement or review a work package (sensible, not yet needed).
+always agent-performed. A human-performed profile serves another role only through a pin: when an
+org pins that role to it, or to a profile it specializes. A role pinned to a human stays with a human:
+only human-performed profiles serve it, and it never gets the fallback. In a procedure, the operator
+role marks where to ask the Human in Charge; in a mission step it could have a human implement or review a work package (sensible, not yet needed).
 
 ### Ethos and the opening statement
 

@@ -1,0 +1,25 @@
+schema_version: '1.0'
+id: book-direct
+name: Book interview, the author's own statements
+description: Statements made directly by the interviewee, verbatim (CR-6 class "direct"). One term per statement.
+terms:
+- id: tenet-fidelity
+  name: "tenet: fidelity, with readers"
+  definition: "Fidelity first, but never at the cost of a listing no reader can follow."
+  status: active
+- id: pref-fidelity
+  name: "preference: behavioural fidelity +0.9"
+  definition: "Behavioural fidelity: +0.9. The book's promise."
+  status: active
+- id: pref-maintainable-listings
+  name: "preference: maintainable +0.2 for listings"
+  definition: "Maintainable: +0.2 for chapter listings. Listings are short-lived; the companion repository is where maintainability matters."
+  status: active
+- id: pref-extensible
+  name: "preference: extensible, deliberately unexpressed"
+  definition: "Extensible: deliberately unexpressed. The author said: I'd rather not say yet."
+  status: active
+- id: pref-deprioritise-extensible-deadline
+  name: "preference: extensible, deprioritised near a deadline"
+  definition: "When a chapter is a week from its deadline, we deprioritise extensibility further."
+  status: active

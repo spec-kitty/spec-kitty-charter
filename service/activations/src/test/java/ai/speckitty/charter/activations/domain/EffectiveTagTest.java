@@ -348,8 +348,8 @@ class EffectiveTagTest {
     @Test
     void theGraphTagOfAFixedInputIsAFixedLiteral() {
         assertThat(EffectiveTag.graph(GOLDEN_REVISION, closure("sha256:one")).token())
-                .as("graph, domain v4")
-                .isEqualTo("sha256:fa64a657d7dfc9267fa8814bfeff1337b8a7b00f496c719dd3a76276b4081ecc");
+                .as("graph, domain v5")
+                .isEqualTo("sha256:6b99ba65ab2a8384f6906906e1c5d107d284c94676ce8bb7361748e125442fe0");
     }
 
     @Test
@@ -359,8 +359,8 @@ class EffectiveTagTest {
                                 closure("sha256:one"),
                                 new EffectiveTag.ContextQuery("software-dev", "implement", 0))
                         .token())
-                .as("context, domain v4")
-                .isEqualTo("sha256:a79c8507ccb766f3bd996d5afe4ab0cfac64964c3139c9d9127d10ba682107d1");
+                .as("context, domain v5, the empty lens")
+                .isEqualTo("sha256:f71da82379b1624b7333d35fc62ee00a184ffa25ae94454889fb2f17221785e4");
     }
 
     /**
@@ -388,8 +388,8 @@ class EffectiveTagTest {
                                 new EffectiveTag.ContextQuery("software-dev", "implement", 0))
                         .token())
                 .isNotEqualTo(contextV2);
-        assertThat(sha256("charter-effective-read\0v4\ngraph\n" + GOLDEN_REVISION.token() + "\nsha256:one\n"))
-                .as("the control: the v4 recipe over the same inputs is the tag")
+        assertThat(sha256("charter-effective-read\0v5\ngraph\n" + GOLDEN_REVISION.token() + "\nsha256:one\n"))
+                .as("the control: the v5 recipe over the same inputs is the tag")
                 .isEqualTo(EffectiveTag.graph(GOLDEN_REVISION, closure("sha256:one"))
                         .token());
     }
@@ -471,6 +471,56 @@ class EffectiveTagTest {
                                 new EffectiveTag.ContextQuery("software-dev", "implement", 0))
                         .token())
                 .isNotEqualTo(contextV3);
+    }
+
+    /**
+     * Two changes moved the domain to {@code v5} under an unchanged revision and closure fingerprint: ADR-0078 decision
+     * 4 as amended 2026-12-12 (#707, #713: a role pinned to a human keeps human-performed candidates only and never
+     * falls back), and I-1 (the effective list, item and context answer each conditioned item's applicability and the
+     * read's environment, and their tags digest the read's lens). {@code v4} was released (contract 0.2.0-rc.3), so a
+     * tag a client kept from {@code v4} never matches again. The {@code v4} tokens are the literals the earlier recipe
+     * gave for the same inputs.
+     */
+    @Test
+    void aTagOfTheV4RecipeNoLongerMatchesAnyEffectiveRead() {
+        String graphV4 = "sha256:fa64a657d7dfc9267fa8814bfeff1337b8a7b00f496c719dd3a76276b4081ecc";
+        String contextV4 = "sha256:a79c8507ccb766f3bd996d5afe4ab0cfac64964c3139c9d9127d10ba682107d1";
+
+        assertThat(sha256("charter-effective-read\0v4\ngraph\n" + GOLDEN_REVISION.token() + "\nsha256:one\n"))
+                .as("the v4 literal is the v4 recipe over the same inputs")
+                .isEqualTo(graphV4);
+        assertThat(sha256("charter-effective-read\0v4\ncontext\n" + GOLDEN_REVISION.token()
+                        + "\nsha256:one\nmissionType=software-dev\naction=implement\ndepth=0"))
+                .as("the v4 literal is the v4 recipe over the same inputs")
+                .isEqualTo(contextV4);
+        assertThat(EffectiveTag.graph(GOLDEN_REVISION, closure("sha256:one")).token())
+                .isNotEqualTo(graphV4);
+        assertThat(EffectiveTag.context(
+                                GOLDEN_REVISION,
+                                closure("sha256:one"),
+                                new EffectiveTag.ContextQuery("software-dev", "implement", 0))
+                        .token())
+                .isNotEqualTo(contextV4);
+    }
+
+    @Test
+    void theLensIsPartOfTheTagAndTheEmptyLensIsTheTagOfAReadThatStatesNothing() {
+        ClosureSnapshot closure = closure("sha256:one");
+        EffectiveTag.ContextQuery query = new EffectiveTag.ContextQuery("software-dev", "implement", 0);
+        String none = EnvironmentLens.normalized(java.util.Map.of(), false);
+        String design = EnvironmentLens.normalized(
+                new java.util.TreeMap<>(
+                        java.util.Map.of("foundation::activity", new java.util.TreeSet<>(java.util.Set.of("design")))),
+                false);
+
+        assertThat(EffectiveTag.context(GOLDEN_REVISION, closure, query, none))
+                .isEqualTo(EffectiveTag.context(GOLDEN_REVISION, closure, query));
+        assertThat(EffectiveTag.context(GOLDEN_REVISION, closure, query, design))
+                .isNotEqualTo(EffectiveTag.context(GOLDEN_REVISION, closure, query, none));
+        assertThat(EffectiveTag.context(
+                        GOLDEN_REVISION, closure, query, EnvironmentLens.normalized(java.util.Map.of(), true)))
+                .as("include is part of the tag")
+                .isNotEqualTo(EffectiveTag.context(GOLDEN_REVISION, closure, query, none));
     }
 
     private static String sha256(String preimage) {

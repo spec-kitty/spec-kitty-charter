@@ -48,6 +48,7 @@ class EffectiveContextTest {
                 state,
                 false,
                 List.of(),
+                List.of(),
                 Policy.OPEN,
                 reason,
                 reason == Reason.NOT_SELECTED
@@ -250,7 +251,6 @@ class EffectiveContextTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
                 List.of(ref("step_enhancement:other")),
                 List.of(),
                 List.of());
@@ -272,7 +272,6 @@ class EffectiveContextTest {
     void aMissionTypeInForceLeavesTheMissionTypeBucketEmptyAndTheOtherBucketsAsTheyAre() {
         EffectiveSkippedReport others = new EffectiveSkippedReport(
                 List.of(ref("directive:Gone")),
-                List.of(),
                 List.of(),
                 List.of(),
                 List.of(),

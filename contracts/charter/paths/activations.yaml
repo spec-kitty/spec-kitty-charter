@@ -6,9 +6,7 @@ get:
     read (getActivation), so a client that does not know an activation's id can find it (#723). Today every client
     sees every activation; once a token is entitled to a set of activation ids (ADR-0020 D12), the list, unreadable
     included, holds only that set, so no id leaks. The list is unpaged, deliberately: a service holds the activations
-    of the projects it serves, which are few. A later paged form keeps a request without a page size answering the
-    whole list, so a client that reads one answer as the whole list stays right. A
-    service that holds none answers 200 with an empty list. A stored document that cannot be read is not an entry: its
+    of the projects it serves, which are few. A service that holds none answers 200 with an empty list. A stored document that cannot be read is not an entry: its
     id is in unreadable, and its own read (getActivation) answers its fault. The list judges no pack and composes
     nothing, so a pack that cannot be read or packs that do not compose never refuse it. It reads only the stored
     documents: it takes no If-None-Match, carries no ETag and never answers 304. Its path is the register's, which the
@@ -47,8 +45,8 @@ post:
     the closure locks is 409 artifact_locked, and one on an artifact a pack of the closure requires is 409
     artifact_required, naming the pack, unless an active override of it satisfies the requirement in the document as it
     will be stored: an artifact that overrides it (an overrides edge of the merged closure) and is in force, selected or
-    required, within the language filter and bound to a mission type in force, not denied and not hidden by an override
-    itself. An enhancement never satisfies, and a locked artifact is never satisfied by an override (operator ruling Q9,
+    required, and bound to a mission type in force, not denied and not hidden by an override itself (applicability
+    plays no part: an inapplicable override stays in force, I-1 D4). An enhancement never satisfies, and a locked artifact is never satisfied by an override (operator ruling Q9,
     research R12). The create judges every deny entry of the body. A body over 1 MiB, an unknown member or a null is 422
     activation_invalid. A body that sends activatedKinds or missionTypes is 422 validation_failed, with one violation
     per member at its pointer naming its replacement (selected.mission_type for missionTypes; selected.<kind> for
@@ -58,7 +56,11 @@ post:
     (ActivationChange.droppedPins). A deny entry on a mission type is judged as on any kind: on a locked one it is 409,
     and on a required one it is 409 unless an override satisfies it. A closure whose layer merge refuses reaches this
     write as its 500 (override_not_permitted for a forbidden layer override, #639) when the body denies a required
-    artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does. Nothing is stored
+    artifact, which asks the merge (DIV-230); a deny entry on an artifact nothing requires never does. A write that
+    names packs whose closure does not compose (a pack composition code, profile_enhancement_drops_field or a
+    layer-merge code) is 422 with that code and its packs: the request proposed what does not compose (#722). A create
+    that names none keeps the code's own 500, since its closure is every configured pack, which the request did not
+    choose. Nothing is stored
     on a refusal.
   tags:
   - Activation

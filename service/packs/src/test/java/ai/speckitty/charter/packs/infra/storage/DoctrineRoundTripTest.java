@@ -3,7 +3,14 @@ package ai.speckitty.charter.packs.infra.storage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.kernel.domain.ConfigValue;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
+import ai.speckitty.charter.kernel.domain.guidance.Consideration;
+import ai.speckitty.charter.kernel.domain.guidance.Considerations;
+import ai.speckitty.charter.kernel.domain.guidance.FacetReference;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.packs.domain.PackContents.FileRead;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,16 +45,135 @@ class DoctrineRoundTripTest {
                 Optional.of("global"),
                 List.of("rule", "other", "rule"),
                 List.of("criterion"),
-                List.of("allowance"));
+                new Allowances.Specified(List.of("allowance")),
+                Guidance.NONE);
+
+        assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
+                .isEqualTo(dso);
+    }
+
+    /** Guidance carrying every shape: a qualified and a bare facet, both modes, sections and every entry field. */
+    private static Guidance fullGuidance() {
+        Map<Considerations.Section, List<Consideration>> sections = new LinkedHashMap<>();
+        sections.put(
+                Considerations.Section.RESISTING_FORCES,
+                List.of(new Consideration(
+                        "Legacy readers resist the change",
+                        Optional.of(Consideration.Basis.SOURCE_STATED),
+                        Optional.of("book p. 12"),
+                        Optional.of("legacy-readers"),
+                        List.of(),
+                        Optional.empty())));
+        sections.put(
+                Considerations.Section.CONTRAINDICATIONS,
+                List.of(new Consideration(
+                        "Adapt the gate in a regulated domain",
+                        Optional.of(Consideration.Basis.DERIVED),
+                        Optional.empty(),
+                        Optional.of("ci-regulated"),
+                        List.of(),
+                        Optional.empty())));
+        sections.put(
+                Considerations.Section.MITIGATIONS,
+                List.of(new Consideration(
+                        "Stage the reader swap",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        List.of("legacy-readers"),
+                        Optional.of("tactic:staged-swap"))));
+        return new Guidance(
+                List.of(
+                        new ApplicabilityCondition(
+                                FacetReference.parse("facets::activity"),
+                                ApplicabilityCondition.Mode.ANY_OF,
+                                List.of("implementation", "review")),
+                        new ApplicabilityCondition(
+                                FacetReference.parse("medium"),
+                                ApplicabilityCondition.Mode.NONE_OF,
+                                List.of("slides"))),
+                new Considerations(sections));
+    }
+
+    @Test
+    void aDirectiveKeepsItsGuidanceAndItsDeclarationOfNoAllowance() {
+        DirectiveDso dso = new DirectiveDso(
+                "D",
+                "1.0",
+                "T",
+                "I",
+                "required",
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                new Allowances.NoneDeclared(Optional.of("No case known that warrants one"), Optional.empty()),
+                fullGuidance());
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
     }
 
     @Test
+    void anEmptyDeclarationOfNoAllowanceStaysApartFromOmitted() {
+        DirectiveDso dso = new DirectiveDso(
+                "D",
+                "1.0",
+                "T",
+                "I",
+                "required",
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                new Allowances.NoneDeclared(Optional.empty(), Optional.empty()),
+                Guidance.NONE);
+
+        assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
+                .isEqualTo(dso);
+    }
+
+    @Test
+    void aTacticAndAStyleguideKeepTheirGuidance() {
+        TacticDso tactic = new TacticDso(
+                "t",
+                "1.0",
+                "Tactic",
+                List.of(new TacticDso.Step("Step", Optional.empty(), List.of())),
+                Optional.empty(),
+                Optional.empty(),
+                List.of(),
+                fullGuidance());
+        StyleguideDso styleguide = new StyleguideDso(
+                "s",
+                "1.0",
+                "Styleguide",
+                "code",
+                List.of(new PrincipleDso("p", "A principle.")),
+                List.of(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                fullGuidance());
+
+        assertThat(read(yaml.read(TacticBinding.INSTANCE, yaml.write(TacticBinding.INSTANCE, tactic), FILE)))
+                .isEqualTo(tactic);
+        assertThat(read(yaml.read(
+                        StyleguideBinding.INSTANCE, yaml.write(StyleguideBinding.INSTANCE, styleguide), FILE)))
+                .isEqualTo(styleguide);
+    }
+
+    @Test
     void aMinimalDirectiveNormalizesAbsentListsToEmpty() {
-        DirectiveDso dso =
-                new DirectiveDso("D", "1.0", "T", "I", "advisory", Optional.empty(), List.of(), List.of(), List.of());
+        DirectiveDso dso = new DirectiveDso(
+                "D",
+                "1.0",
+                "T",
+                "I",
+                "advisory",
+                Optional.empty(),
+                List.of(),
+                List.of(),
+                Allowances.UNSPECIFIED,
+                Guidance.NONE);
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
                 .isEqualTo(dso);
@@ -58,7 +184,7 @@ class DoctrineRoundTripTest {
         Map<String, ConfigValue> lint = new LinkedHashMap<>();
         lint.put("limit", ConfigValue.of(42));
         lint.put("ratio", ConfigValue.of(new java.math.BigDecimal("1.5")));
-        lint.put("strict", ConfigValue.of(true));
+        lint.put("required", ConfigValue.of(true));
         lint.put("quotedNumber", ConfigValue.of("42"));
         lint.put("nothing", ConfigValue.of(null));
         lint.put("emptyMap", ConfigValue.of(new LinkedHashMap<String, Object>()));
@@ -78,7 +204,7 @@ class DoctrineRoundTripTest {
                 Optional.of(tooling),
                 Optional.of("quality"),
                 Optional.of(new ConfigValue.Mapping(new LinkedHashMap<>(lint))),
-                List.of("java"));
+                LanguageApplicability.guidance("java"));
 
         StyleguideDso back =
                 read(yaml.read(StyleguideBinding.INSTANCE, yaml.write(StyleguideBinding.INSTANCE, dso), FILE));
@@ -91,7 +217,7 @@ class DoctrineRoundTripTest {
         assertThat(((ConfigValue.Mapping) back.structuralLintConfig().orElseThrow())
                         .entries()
                         .keySet())
-                .containsExactly("limit", "ratio", "strict", "quotedNumber", "nothing", "emptyMap", "list");
+                .containsExactly("limit", "ratio", "required", "quotedNumber", "nothing", "emptyMap", "list");
     }
 
     @Test
@@ -224,6 +350,80 @@ class DoctrineRoundTripTest {
         assertThat(violation.pointer()).containsExactly("alt-roles", "1");
     }
 
+    @Test
+    void aMitigationAddressingAnUnknownIdIsUnreadableAtTheAddress() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                considerations:
+                  disadvantages:
+                    - {text: Slow, id: slow}
+                  mitigations:
+                """;
+
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Cache, addresses: [slow]}\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        FileRead<DirectiveDso> read =
+                yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Cache, addresses: [slow, fast]}\n", FILE);
+        assertThat(read).isInstanceOf(FileRead.Unreadable.class);
+        var violation = ((FileRead.Unreadable<DirectiveDso>) read).violations().getFirst();
+        assertThat(violation.pointer()).containsExactly("considerations", "mitigations", "0", "addresses", "1");
+        assertThat(violation.args().get(Wording.REASON)).asString().startsWith("considerations_reference_unknown");
+    }
+
+    @Test
+    void aBlankConsiderationTextIsUnreadableNotAnException() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                considerations:
+                  rationale:
+                """;
+
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Because}\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        // a blank text, and one of Unicode spaces that the schema's \S lets through and the model refuses
+        for (String text : List.of("'  '", "'\u2003'")) {
+            assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: " + text + "}\n", FILE))
+                    .isInstanceOf(FileRead.Unreadable.class);
+        }
+    }
+
+    @Test
+    void allowancesAreAListOrADeclarationOfNoneNeverBoth() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                """;
+
+        assertThat(yaml.read(
+                        DirectiveBinding.INSTANCE, head + "explicit_allowances: {none_declared: {note: n}}\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: []\n", FILE))
+                .as("an empty list is no spelling of unspecified: leave the member out")
+                .isInstanceOf(FileRead.Unreadable.class);
+        assertThat(yaml.read(
+                        DirectiveBinding.INSTANCE,
+                        head + "explicit_allowances: {none_declared: {}, extra: [waive]}\n",
+                        FILE))
+                .isInstanceOf(FileRead.Unreadable.class);
+        assertThat(yaml.read(
+                        DirectiveBinding.INSTANCE,
+                        head.replace("advisory", "lenient-adherence") + "explicit_allowances: {none_declared: {}}\n",
+                        FILE))
+                .as("lenient adherence needs listed allowances")
+                .isInstanceOf(FileRead.Unreadable.class);
+    }
+
     /** FR-016: the schemas are closed-world; the control proves the same fixture reads clean without the stray key. */
     @Test
     void anUnknownTopLevelKeyIsUnreadableWhileTheKnownKeyControlReadsClean() {
@@ -253,6 +453,6 @@ class DoctrineRoundTripTest {
                 tooling,
                 Optional.empty(),
                 lint,
-                List.of());
+                Guidance.NONE);
     }
 }

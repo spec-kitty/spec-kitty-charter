@@ -15,6 +15,11 @@ description: >-
   A write that would store a document whose closure puts in force a step enhancement filling a slot the prompt in
   force of its step does not declare answers 422 prompt_slot_missing (C38, ADR-0066 decision 8), naming the
   enhancement, its pack, the slot, the step and the pack that holds the prompt in force, before the document is stored.
+
+  A create or replace that names packs other than those the activation builds on, whose closure then does not compose,
+  answers 422 with the refusal of the compose: one of the eleven pack composition codes (pack_sibling_conflict among
+  them), profile_enhancement_drops_field, self_override or override_not_permitted, with the packs it names (#722). The
+  same codes are 500 when the write names no packs or keeps the stored ones.
 headers:
   Charter-Contract-Version:
     $ref: ../headers/CharterContractVersion.yaml

@@ -20,6 +20,9 @@ it recommends. Decisions it feeds land in a [decision record](/adr/) or an issue
 measurements are not updated as the code moves on; a later assessment gets its own note. A note may
 carry dated clarifications, marked with their date, that correct a reading of its findings.
 
+- [Decision brief: a role pinned to a human profile, 2026-12-12](/plans/engineering-notes/adr-0078-d4-decision-brief-2026-12-12/) —
+  what ADR-0078 decision 4 guarantees for a role pinned to a human-performed profile, the service's behavior with
+  a reproduction (a human refinement is dropped, an agent refinement takes the role), and the options for #707 and #713.
 - [Journey scenario qualification, 2026-12-12](/plans/engineering-notes/journey-qualification-2026-12-12/) — each
   `@WIP` user-journey scenario run against the service at `914d0e6`: 11 pass and lose the tag, 7 are gaps or need a
   ruling (one defect, #707), 9 are wrong against an accepted record with a correction proposed, and 1 cannot run here.
@@ -86,3 +89,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
   findings on N1 (no activation history, attribution or proposals), N3 (one version per pack, so a pin can stop
   holding, signalled but not gated; publication is adoption by default) and J4 (a lock implies an obligation; governing presets bind by
   inclusion; requirement kinds are declared but not consumed in Core), with the decisions each needs.
+- [The Charter ecosystem: design, domain model, and gaps, 2026-12-12](/plans/engineering-notes/charter-ecosystem-journeys-gaps-2026-12-12/) —
+  the intended ecosystem and domain model from the Architect's rulings D1 to D10 and the transfers recorded by K4, the Wayfinder debrief "Capability before integration" of 2026-12-12; the as-is CLI
+  charter journeys with source files; how Charter and a consumer would carry each (preserved, preserved differently,
+  gap or retired pending decision); and the service's present weaknesses and open decisions.

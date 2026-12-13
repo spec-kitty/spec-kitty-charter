@@ -25,7 +25,6 @@ import java.util.Objects;
  * @param requiredNotHeld the must-have items of a governing preset that no pack of the closure holds
  * @param requiredNotInForce the required artifacts that cannot stand in force
  * @param pinNotHeld the version pins of the document that no pack of the closure satisfies
- * @param languageFiltered the artifacts the document names that the language filter excludes
  * @param missionTypeNotInForce the artifacts the document names that are bound to a mission type not in force
  * @param skippedDeactivated the artifacts the document denies; at read {@code viaRequires} is {@code false} and
  *     {@code requiredBy} is empty
@@ -39,14 +38,13 @@ public record EffectiveSkippedReport(
         List<ArtifactRef> requiredNotHeld,
         List<RequiredNotInForce> requiredNotInForce,
         List<PinNotHeld> pinNotHeld,
-        List<ArtifactRef> languageFiltered,
         List<ArtifactRef> missionTypeNotInForce,
         List<SkippedDeactivated> skippedDeactivated,
         List<Overridden> overridden) {
 
     private static final EffectiveSkippedReport EMPTY = new EffectiveSkippedReport(
             List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-            List.of(), List.of());
+            List.of());
 
     /** Why a deny entry was not applied. */
     public enum DenyReason {
@@ -231,7 +229,6 @@ public record EffectiveSkippedReport(
      * @param requiredNotHeld the must-have items nobody holds
      * @param requiredNotInForce the required artifacts that cannot stand
      * @param pinNotHeld the pins no pack satisfies
-     * @param languageFiltered the artifacts the language filter excludes
      * @param missionTypeNotInForce the artifacts bound to a mission type not in force
      * @param skippedDeactivated the denied artifacts
      * @param overridden the hidden artifacts
@@ -248,7 +245,6 @@ public record EffectiveSkippedReport(
                 pinNotHeld,
                 Comparator.comparing(PinNotHeld::packId, ActivationDocument.CODE_POINT_ORDER)
                         .thenComparing(PinNotHeld::version, ActivationDocument.CODE_POINT_ORDER));
-        languageFiltered = sorted(languageFiltered, Comparator.naturalOrder());
         missionTypeNotInForce = sorted(missionTypeNotInForce, Comparator.naturalOrder());
         skippedDeactivated = sorted(skippedDeactivated, Comparator.comparing(SkippedDeactivated::ref));
         overridden = sorted(overridden, Comparator.comparing(Overridden::ref));
@@ -279,7 +275,6 @@ public record EffectiveSkippedReport(
                 requiredNotHeld,
                 requiredNotInForce,
                 pinNotHeld,
-                languageFiltered,
                 missionTypes,
                 skippedDeactivated,
                 overridden);
@@ -308,7 +303,6 @@ public record EffectiveSkippedReport(
                 + requiredNotHeld.size()
                 + requiredNotInForce.size()
                 + pinNotHeld.size()
-                + languageFiltered.size()
                 + missionTypeNotInForce.size()
                 + skippedDeactivated.size()
                 + overridden.size();

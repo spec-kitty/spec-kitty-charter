@@ -3,6 +3,7 @@ package ai.speckitty.charter.packs.domain;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.Constraints;
 import ai.speckitty.charter.kernel.validation.ModularRuleset;
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ public final class Toolguide implements CharterArtifact {
     private final String summary;
     private final Guide guide;
     private final List<String> commands;
-    private final List<String> appliesToLanguages;
+    private final Guidance guidance;
     private final Optional<String> lastUpdated;
 
     /**
@@ -72,7 +73,7 @@ public final class Toolguide implements CharterArtifact {
      * @param summary the summary
      * @param guide the guide
      * @param commands the commands, in authored order
-     * @param appliesToLanguages the languages it applies to, in authored order
+     * @param guidance where it pertains and how to weigh it (I-1)
      * @param lastUpdated the last-updated text, possibly empty
      * @throws ai.speckitty.charter.kernel.validation.ConstraintBreachException when an invariant is breached
      */
@@ -86,7 +87,7 @@ public final class Toolguide implements CharterArtifact {
             String summary,
             Guide guide,
             List<String> commands,
-            List<String> appliesToLanguages,
+            Guidance guidance,
             Optional<String> lastUpdated) {
         this.id = Objects.requireNonNull(id, "id");
         this.packId = Objects.requireNonNull(packId, "packId");
@@ -97,7 +98,7 @@ public final class Toolguide implements CharterArtifact {
         this.summary = Objects.requireNonNull(summary, "summary");
         this.guide = Objects.requireNonNull(guide, "guide");
         this.commands = List.copyOf(commands);
-        this.appliesToLanguages = List.copyOf(appliesToLanguages);
+        this.guidance = Objects.requireNonNull(guidance, "guidance");
         this.lastUpdated = Objects.requireNonNull(lastUpdated, "lastUpdated");
         RULES.guard(this);
     }
@@ -215,12 +216,17 @@ public final class Toolguide implements CharterArtifact {
     }
 
     /**
-     * The languages the toolguide applies to, in authored order.
+     * Where the toolguide pertains and how to weigh it (I-1): its applicability conditions and its considerations.
      *
-     * @return an immutable list
+     * @return its guidance; {@link Guidance#NONE} when it writes neither
      */
-    public List<String> appliesToLanguages() {
-        return appliesToLanguages;
+    public Guidance guidance() {
+        return guidance;
+    }
+
+    @Override
+    public Optional<Guidance> writtenGuidance() {
+        return Optional.of(guidance);
     }
 
     /**
@@ -259,7 +265,7 @@ public final class Toolguide implements CharterArtifact {
         private @Nullable String summary;
         private @Nullable Guide guide;
         private final List<String> commands = new ArrayList<>();
-        private final List<String> appliesToLanguages = new ArrayList<>();
+        private Guidance guidance = Guidance.NONE;
         private Optional<String> lastUpdated = Optional.empty();
 
         private Builder() {}
@@ -365,13 +371,13 @@ public final class Toolguide implements CharterArtifact {
         }
 
         /**
-         * Appends a language the toolguide applies to.
+         * Sets where the toolguide pertains and how to weigh it (I-1).
          *
-         * @param value the language
+         * @param value the guidance
          * @return this builder
          */
-        public Builder appliesToLanguage(String value) {
-            this.appliesToLanguages.add(value);
+        public Builder guidance(Guidance value) {
+            this.guidance = Objects.requireNonNull(value, "guidance");
             return this;
         }
 
@@ -406,7 +412,7 @@ public final class Toolguide implements CharterArtifact {
                     Objects.requireNonNull(summary, "summary"),
                     Objects.requireNonNull(guide, "guide"),
                     commands,
-                    appliesToLanguages,
+                    guidance,
                     lastUpdated);
         }
     }

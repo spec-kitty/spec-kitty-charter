@@ -1,0 +1,12 @@
+schema_version: '1.0'
+pack_id: 01M8B00KQRGANZAT10N0000001
+pack_version: 1.0.0
+parent_pack: null
+name: book-org
+pack_level: org
+depends_on:
+  - { pack_id: 01M75HSYR9S9KPA372PHGT0EX3, range: ">=3.8,<4" }
+  - { pack_id: 01M75PCTK534T6D38GECDYXYG0, range: ">=2.0,<3" }
+  - { pack_id: 01M75HSYS69RYRFPB4WCC5AC9D, range: ">=3.8,<4" }
+  - { pack_id: 01M75PCTD0V3AFZA9EAXDJ894D, range: ">=3.8,<4" }
+  - { pack_id: 01M75PCTC6HS38NX8HJGT26VTP, range: ">=3.8,<4" }

@@ -8,6 +8,7 @@ import ai.speckitty.charter.packs.domain.ConfiguredPack;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
+import ai.speckitty.charter.packs.domain.facets.FacetsDocument;
 import ai.speckitty.charter.packs.examples.ExamplePacks;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -126,8 +127,8 @@ class OneReadTest {
         FilesystemPackStore.PackRead read = store.read(PackDirectory.of(pack), graphs);
         Pack assembled = StoreRead.assembly(key, read, new HashMap<>(), graphs, new ArrayList<>())
                 .build();
-        ReadCounters built = ReadCounters.during(() ->
-                CompositionFactsBuilder.build(assembled, read, graphs.documents(), MutabilityPolicySource.empty()));
+        ReadCounters built = ReadCounters.during(() -> CompositionFactsBuilder.build(
+                assembled, read, graphs.documents(), MutabilityPolicySource.empty(), FacetsDocument.EMPTY));
 
         assertThat(built).isEqualTo(new ReadCounters(0, 0, 0));
         assertThat(ReadCounters.during(() -> store.read(PackDirectory.of(pack), graphs))

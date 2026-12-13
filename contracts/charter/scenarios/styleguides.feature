@@ -49,7 +49,7 @@ Feature: Styleguides are read and registered functionally
         "kind": "styleguide",
         "id": "java-style",
         "packId": "qa",
-        "styleguide": {"id": "java-style", "schemaVersion": "1.0", "title": "Java style", "scope": "code", "principles": [{"name": "Prefer immutability", "description": "Prefer immutability."}], "patterns": [], "tooling": [], "qualityTest": null, "structuralLintConfig": null, "appliesToLanguages": []},
+        "styleguide": {"id": "java-style", "schemaVersion": "1.0", "title": "Java style", "scope": "code", "principles": [{"name": "Prefer immutability", "description": "Prefer immutability."}], "patterns": [], "tooling": [], "qualityTest": null, "structuralLintConfig": null, "applicability": [], "considerations": {"importance": null, "enablingForces": null, "resistingForces": null, "contraindications": null, "benefits": null, "disadvantages": null, "mitigations": null, "rationale": null, "qualifications": null, "alternatives": null}},
         "_links": {
           "self": {"href": "/api/v1/packs/qa/artifacts/styleguide/java-style"},
           "collection": {"href": "/api/v1/packs/qa/artifacts?kind=styleguide"}
@@ -140,10 +140,10 @@ Feature: Styleguides are read and registered functionally
     Then the response status is 404
 
     Examples:
-      | case                 | fields                                | detail                                                                                                                     |
-      | a null list          | , "appliesToLanguages": null          | The appliesToLanguages list is null; a list is sent as an array, [] when it is empty, and an optional one may be left out. |
-      | a null item          | , "appliesToLanguages": ["java", null] | Item 1 of the appliesToLanguages list is null; a list holds no null item.                                                  |
-      | a removed references | , "references": ["docs/style.md"]     | A styleguide registration has no member references; a relationship is registered through PUT /packs/{packId}/relationships. |
+      | case                 | fields                                                                                  | detail                                                                                                                      |
+      | a null list          | , "applicability": null                                                                 | The applicability list is null; a list is sent as an array, [] when it is empty, and an optional one may be left out.       |
+      | a null item          | , "applicability": [{"facet": "language", "mode": "any_of", "values": ["java"]}, null] | Item 1 of the applicability list is null; a list holds no null item.                                                        |
+      | a removed references | , "references": ["docs/style.md"]                                                       | A styleguide registration has no member references; a relationship is registered through PUT /packs/{packId}/relationships. |
 
   Scenario: A styleguide registration body over 1 MiB is refused before it is read (#310)
     When I PUT "/packs/qa/artifacts/styleguide/java-style" with the body, its "title" padded to 1048576 bytes:

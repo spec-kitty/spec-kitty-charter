@@ -272,6 +272,61 @@ class RefusalHandlerTest {
         return handler.refused(new ai.speckitty.charter.kernel.domain.CharterRefusal(code, "detail"), request);
     }
 
+    private ResponseEntity<CharterRefusal> proposedIn(String operation, RefusalCode code) throws NoSuchMethodException {
+        org.springframework.mock.web.MockHttpServletRequest servlet =
+                new org.springframework.mock.web.MockHttpServletRequest();
+        org.springframework.web.context.request.ServletWebRequest request =
+                new org.springframework.web.context.request.ServletWebRequest(servlet);
+        request.setAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
+                new org.springframework.web.method.HandlerMethod(
+                        new Operations(), Operations.class.getDeclaredMethod(operation)),
+                org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        return handler.refused(
+                new ai.speckitty.charter.kernel.domain.CharterRefusal(code, "detail").proposedByTheRequest(), request);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = RefusalCode.class,
+            names = {
+                "PACK_DEPENDENCY_CYCLE",
+                "PACK_DEPENDENCY_UNKNOWN",
+                "PACK_DEPENDENCY_OUT_OF_RANGE",
+                "PACK_PARENT_UNRESOLVED",
+                "PACK_LEVEL_VIOLATION",
+                "PACK_NAME_CONFLICT",
+                "PACK_DUPLICATE_ID",
+                "PACK_SIBLING_CONFLICT",
+                "PACK_REFERENCE_UNQUALIFIED",
+                "PACK_REFERENCE_PACK_MISSING",
+                "PACK_REFERENCE_ARTIFACT_MISSING",
+                "PROFILE_ENHANCEMENT_DROPS_FIELD",
+                "SELF_OVERRIDE",
+                "OVERRIDE_NOT_PERMITTED"
+            })
+    @DisplayName("a create or replace that proposed packs which do not compose answers 422, the request's fault (#722)")
+    void aCreateOrReplaceThatProposedThePacksAnswers422(RefusalCode code) throws NoSuchMethodException {
+        for (String write : List.of("createActivation", "replaceActivation")) {
+            assertThat(proposedIn(write, code).getStatusCode())
+                    .as("%s of %s, marked as proposed by the request: 422", code, write)
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+            assertThat(refusedIn(write, code).getStatusCode())
+                    .as("%s of %s, unmarked (packs the request did not change): 500", code, write)
+                    .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+        assertThat(proposedIn("selectActivationArtifact", code).getStatusCode())
+                .as("%s of selectActivationArtifact, marked: a write that cannot change the packs keeps 500", code)
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @Test
+    @DisplayName("the mark changes nothing for a code that is not a composition code")
+    void theMarkLeavesOtherCodesAlone() throws NoSuchMethodException {
+        assertThat(proposedIn("createActivation", RefusalCode.PACK_UNREADABLE).getStatusCode())
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
     @Test
     @DisplayName(
             "prompt_fragment_invalid is a 422 on putPackRelationship alone: the code's own status is 500 elsewhere")

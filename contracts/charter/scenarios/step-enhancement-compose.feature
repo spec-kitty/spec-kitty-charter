@@ -11,7 +11,8 @@ Feature: A step enhancement composes only onto a held step whose mission type ta
     along the closure without the enhancing pack's own policy. An enhancement of a step whose mission type is locked
     is refused override_not_permitted on every surface, every such enhancement named (operator ruling D2): 422 at
     registration and on the impact-checked writes, 500 on the reads and the activation writes, whatever the
-    activation selects, as a forbidden layer override is (C21). An extendable mission type takes the enhancement.
+    activation selects, as a forbidden layer override is (C21); an activation create or replace that changes the
+    packs it builds on answers it 422, as the request proposed them (#722). An extendable mission type takes the enhancement.
 
   Every rule is shown on each surface with one failing fixture and one passing twin that differ only in the faulty
   part: the step the edge names, the pack its qualifier names, or the level of the mission type. The reads are the
@@ -112,7 +113,7 @@ Feature: A step enhancement composes only onto a held step whose mission type ta
       """
       {"schemaVersion": 2, "packs": [{"packId": "base"}, {"packId": "enhancer"}]}
       """
-    Then the response status is 500
+    Then the response status is 422
     And the problem code is "pack_reference_artifact_missing"
     When I GET "/activations/a-2"
     Then the response status is 404

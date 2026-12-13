@@ -96,4 +96,32 @@ class CharterRefusalTest {
         assertThat(pack.via()).containsExactly("org-pack");
         assertThat(new RequiringPack("team-pack", List.of()).via()).isEmpty();
     }
+
+    @Test
+    void aMarkedRefusalKeepsEverythingButTheMark() {
+        IllegalStateException cause = new IllegalStateException("underneath");
+        IllegalArgumentException suppressed = new IllegalArgumentException("beside");
+        CharterRefusal refusal = new CharterRefusal(RefusalCode.PACK_SIBLING_CONFLICT, "left and right collide", cause);
+        refusal.addSuppressed(suppressed);
+
+        CharterRefusal marked = refusal.proposedByTheRequest();
+
+        assertThat(refusal.isProposedByTheRequest())
+                .as("the original is unchanged")
+                .isFalse();
+        assertThat(marked.isProposedByTheRequest()).isTrue();
+        assertThat(marked.code()).isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
+        assertThat(marked.getMessage()).isEqualTo("left and right collide");
+        assertThat(marked.getCause()).isSameAs(cause);
+        assertThat(marked.getSuppressed()).containsExactly(suppressed);
+        assertThat(marked.getStackTrace()).isEqualTo(refusal.getStackTrace());
+        assertThat(marked.proposedByTheRequest())
+                .as("marking twice is marking once")
+                .isSameAs(marked);
+        assertThat(new CharterRefusal(RefusalCode.PACK_SIBLING_CONFLICT, "detail")
+                        .proposedByTheRequest()
+                        .getCause())
+                .as("a refusal without a cause gains none")
+                .isNull();
+    }
 }

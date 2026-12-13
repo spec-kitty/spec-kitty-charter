@@ -1,7 +1,7 @@
 title: ActivationListEntry
 description: >-
   One stored activation in the list of activations (listActivations): its id, its revision and, in _links, self (the
-  activation's read, getActivation).
+  activation's read, getActivation) and collection (the list it is an entry of, listActivations).
 type: object
 additionalProperties: false
 required:

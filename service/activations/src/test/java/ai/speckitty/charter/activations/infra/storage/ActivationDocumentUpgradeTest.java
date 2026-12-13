@@ -60,11 +60,11 @@ class ActivationDocumentUpgradeTest {
                         "{\"activatedKinds\":[],\"missionTypes\":[],\"schemaVersion\":1,\"selected\":{\"tactic\":[]}}",
                         "{\"schemaVersion\":2}"),
                 Arguments.of(
-                        "packs, deny lists and languages are kept as they are",
-                        "{\"activatedKinds\":[\"tactic\"],\"deactivated\":{\"directive\":[\"D9\"]},\"languages\":[],"
+                        "packs and deny lists are kept as they are",
+                        "{\"activatedKinds\":[\"tactic\"],\"deactivated\":{\"directive\":[\"D9\"]},"
                                 + "\"missionTypes\":[\"software-dev\"],\"packs\":[{\"packId\":\"zeta\","
                                 + "\"version\":\"1.0\"},{\"packId\":\"alpha\"}],\"schemaVersion\":1}",
-                        "{\"deactivated\":{\"directive\":[\"D9\"]},\"languages\":[],\"packs\":[{\"packId\":\"zeta\","
+                        "{\"deactivated\":{\"directive\":[\"D9\"]},\"packs\":[{\"packId\":\"zeta\","
                                 + "\"version\":\"1.0\"},{\"packId\":\"alpha\"}],\"schemaVersion\":2,"
                                 + "\"selected\":{\"mission_type\":[\"software-dev\"]}}"),
                 Arguments.of(

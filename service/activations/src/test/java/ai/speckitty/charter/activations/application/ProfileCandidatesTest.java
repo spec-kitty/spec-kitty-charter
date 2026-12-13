@@ -133,7 +133,10 @@ class ProfileCandidatesTest {
                         candidate("java-jenny", "built-in", 0, "implementer-ivan"),
                         candidate("java-spring", "project", 2, "java-jenny", "implementer-ivan"),
                         candidate("project-reviewer", "project", 2)),
-                new ProfileCandidates.Pin.Pinned("implementer-ivan", "project"),
+                new ProfileCandidates.Pin.Pinned(
+                        "implementer-ivan",
+                        "project",
+                        candidate("implementer-ivan", "built-in", 0).profile()),
                 new ProfileCandidates.Fallback.None());
 
         assertThat(pinned.pinnedSpecializations()).containsExactlyInAnyOrder("java-jenny", "java-spring");

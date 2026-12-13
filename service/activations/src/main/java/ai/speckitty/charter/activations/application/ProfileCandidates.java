@@ -87,18 +87,46 @@ public record ProfileCandidates(List<Candidate> candidates, Pin pin, Fallback fa
          *
          * @param profileId the pinned profile
          * @param pack the configured id of the most derived pack that pins it
+         * @param profile the pinned profile as the closure holds it, in force or not; selection reads its performer
+         *     (ADR-0078 decision 4, #707, #713)
          */
-        record Pinned(String profileId, String pack) implements Pin {
+        record Pinned(String profileId, String pack, CharterArtifact profile) implements Pin {
 
             /**
              * Checks the fields.
              *
              * @param profileId the pinned profile
              * @param pack the pinning pack
+             * @param profile the pinned profile
              */
             public Pinned {
                 Objects.requireNonNull(profileId, "profileId");
                 Objects.requireNonNull(pack, "pack");
+                Objects.requireNonNull(profile, "profile");
+            }
+        }
+
+        /**
+         * The role is pinned to a profile the pinning pack holds as human-performed, and another pack of the closure
+         * overrides it with a version that is not ({@code role_pin_overridden}, #717).
+         *
+         * @param profileId the pinned profile
+         * @param pinningPack the configured id of the most derived pack that pins it
+         * @param winningPack the configured id of the pack whose version of the profile wins the layer merge
+         */
+        record Overridden(String profileId, String pinningPack, String winningPack) implements Pin {
+
+            /**
+             * Checks the fields.
+             *
+             * @param profileId the pinned profile
+             * @param pinningPack the pinning pack
+             * @param winningPack the overriding pack
+             */
+            public Overridden {
+                Objects.requireNonNull(profileId, "profileId");
+                Objects.requireNonNull(pinningPack, "pinningPack");
+                Objects.requireNonNull(winningPack, "winningPack");
             }
         }
 

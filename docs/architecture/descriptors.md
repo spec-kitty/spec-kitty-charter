@@ -2,7 +2,7 @@
 title: Charter descriptor files
 description: Every charter descriptor file — pack, manifest, graph fragment, pack document, preset and each artifact kind — with its purpose, key fields, file naming, location and CRG links.
 doc_status: draft
-updated: 2026-11-14T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Architecture
 kind: Reference
 related:
@@ -228,7 +228,10 @@ Its `id` becomes the node URN `<kind>:<id>`; its relations to other artifacts li
 graph (shards or fragment), never in the descriptor
 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). A few fields name
 other artifacts as data, not as relations: an agent profile's `*-references`, a skill's `enhances`
-and `overrides`. A schema is closed, so a file that still carries a removed field, such as
+and `overrides`. Six kinds (tactic, directive, styleguide, toolguide, procedure and agent profile) may also state where they
+apply in an `applicability` list of conditions `{facet, any_of | none_of}` over the facets a pack declares in
+`facets.yaml` ([Pack schema: Facets](/architecture/pack-schemas/facets/)); language is one such facet, and no kind carries
+a separate language field. A schema is closed, so a file that still carries a removed field, such as
 `references`, `procedures` or `directive_refs`, is refused as an unknown field.
 
 ### Directive — `*.directive.yaml`
@@ -237,7 +240,7 @@ A binding rule. Schema: `directive.schema.yaml`.
 
 - **Required:** `id`, `schema_version`, `title`, `intent`, `enforcement`.
 - **Key fields:** `scope`, `integrity_rules`, `validation_criteria`,
-  `explicit_allowances`. Its steps are procedure artifacts, which it `requires` through graph
+  `explicit_allowances` (a list, or `{none_declared: {note, ref}}`), `applicability`, `considerations`. Its steps are procedure artifacts, which it `requires` through graph
   edges.
 - **Naming:** `NNN-<slug>.directive.yaml` for numbered built-ins (id `DIRECTIVE_NNN`); ids
   match `^[A-Z][A-Z0-9_-]*$`.
@@ -248,7 +251,7 @@ A binding rule. Schema: `directive.schema.yaml`.
 A reusable technique as ordered steps. Schema: `tactic.schema.yaml`.
 
 - **Required:** `id`, `schema_version`, `name`, `steps`.
-- **Key fields:** `purpose`, `failure_modes`, `applies_to_languages`, `notes`. Neither the tactic
+- **Key fields:** `purpose`, `failure_modes`, `applicability`, `considerations`, `notes`. Neither the tactic
   nor its steps carry `references`.
 - **Naming:** `<kebab-id>.tactic.yaml`; built-ins may sit in topic subdirectories.
 - **CRG:** `tactic:<id>`; target of directive and action edges.
@@ -262,8 +265,8 @@ Conventions for a kind of work. Schema: `styleguide.schema.yaml`.
   ([ADR-0067](/adr/0067-paradigms-and-styleguides-state-named-principles/)); a name is 1 to 64
   characters, a description 1 to 255, neither blank, and a name is unique within the list,
   ignoring case and surrounding white space.
-- **Key fields:** `patterns`, `tooling`, `quality_test`, `applies_to_languages`,
-  `structural_lint_config`. A styleguide carries no anti-pattern: an anti-pattern is its own file,
+- **Key fields:** `patterns`, `tooling`, `quality_test`, `applicability`,
+  `considerations`, `structural_lint_config`. A styleguide carries no anti-pattern: an anti-pattern is its own file,
   and a `rejects` graph edge names it. A citation that names no pack artifact lives
   in the text, as "(source: …)" or a closing "Sources: …" in the last principle.
 - **CRG:** `styleguide:<id>`.
@@ -275,7 +278,7 @@ How to use one tool. Schema: `toolguide.schema.json`; the guide's shape is
 
 - **Required:** `id` (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`), `schema_version`, `tool`, `title`,
   `guide_path`, `summary`.
-- **Key fields:** `commands`, `applies_to_languages`, `last_updated`. A citation that names no
+- **Key fields:** `commands`, `applicability`, `considerations`, `last_updated`. A citation that names no
   pack artifact lives in the guide's text.
 - `guide_path` is `<id>.guide.md`, the toolguide's guide beside the descriptor. The guide is a
   structured Markdown companion (schema `toolguide-guide.schema.json`): no frontmatter, an H1
@@ -307,7 +310,7 @@ A multi-step operating procedure with entry and exit conditions. Schema:
   `entry_condition`, `exit_condition`, `steps` (at least one).
 - **Steps:** `{title, description?, role?, on_success?, on_failure?}`; `role` is an open role
   token such as `operator`, absent when any role may act.
-- **Key fields:** `notes`, `applies_to_languages`. An optional list holds at least one entry when
+- **Key fields:** `notes`, `applicability`, `considerations`. An optional list holds at least one entry when
   present. A procedure carries no anti-pattern: an anti-pattern is its own file, and a `rejects`
   graph edge names it.
 - **CRG:** `procedure:<id>`.
@@ -329,7 +332,7 @@ kebab-case.
   `routing-priority`, `max-concurrent-tasks`, `collaboration`, `mode-defaults`,
   `initialization-declaration`, `specialization-context`, `directive-references`,
   `tactic-references`, `toolguide-references`, `styleguide-references`,
-  `self-review-protocol`, `model`, `effort`.
+  `self-review-protocol`, `model`, `effort`, `applicability`.
 - **CRG:** `agent_profile:<id>`. Lineage is a `specializes_from` edge in the graph, never a
   profile field. A runtime handoff is a substep's `delegates_to` data, not an edge: the `delegates_to` relation is
   retired ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)).

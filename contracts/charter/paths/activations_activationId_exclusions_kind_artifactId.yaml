@@ -15,8 +15,8 @@ put:
     not reported. A named artifact a pack locks is 409 artifact_locked, and one a pack requires is 409
     artifact_required, naming every requiring pack, unless an active override of it satisfies the requirement in the
     document as it will be stored: an artifact that overrides it (an overrides edge of the merged closure) and is in
-    force, selected or required, within the language filter and bound to a mission type in force, not denied and not
-    hidden by an override itself. An enhancement never satisfies, and a locked artifact is never satisfied by an
+    force, selected or required, and bound to a mission type in force, not denied and not hidden by an override itself
+    (applicability plays no part: an inapplicable override stays in force, I-1 D4). An enhancement never satisfies, and a locked artifact is never satisfied by an
     override (operator ruling Q9, research R12); nothing is stored on a refusal (A1: The requirement of a governing
     preset id is the union, across the levels (built-in, org, project), of the must-have items of the copy in force at
     each level. Within one level the copy of the pack last in closure order replaces the others, a child pack's copy its

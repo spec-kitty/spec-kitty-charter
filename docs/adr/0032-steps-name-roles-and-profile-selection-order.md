@@ -43,6 +43,9 @@ annotated:
   any other. An agent-performed profile that takes it is invalid content, and `operator` never falls back: with no
   human candidate the answer is `404 no_profile_matched`. A human-performed profile serves another role only through
   a pin that fits it.
+  *Amended 2026-12-12 (#707, #713; ADR-0078 decision 4 as amended):* through a pin means as the pinned profile or as
+  one of its specializations, so decision 4's refinement holds for a human pin too. A role pinned to a human-performed
+  profile keeps only human-performed candidates and never falls back.
 - decision 9 (ruling D2): the pin still filters first, but its tie-break is unreachable. Under the ruled order every
   in-force specialization of the pinned profile is deeper than it, so the pinned profile is answered only when no
   specialization survives, and then alone. ADR-0078 gives the argument.

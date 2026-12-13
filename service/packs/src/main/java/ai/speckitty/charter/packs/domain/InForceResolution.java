@@ -25,17 +25,25 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 /**
  * Decides what is in force: a stratified fixed point over the merged closure (research R13, rules E2 to E9). The strata
  * never change an earlier one, and each is monotone over a finite set:
  *
  * <ol>
- *   <li><strong>Candidates</strong> (E2, E3): the selected ids of the merged closure within the language filter, minus the
+ *   <li><strong>Candidates</strong> (E2, E3): the selected ids of the merged closure, minus the
  *       deny entries, plus every locked artifact.
  *   <li><strong>Overrides</strong> (E4, C27, A3): transitive from the top, so in {@code F -> E -> T} only {@code F}
  *       stays. An override never hides an artifact that is not {@code open}.
  * </ol>
+ *
+ * <p>Only an overrider without applicability conditions replaces its target (I-1 spec §3.2, L22). An overrider with
+ * conditions is a conditional specialisation: it hides nothing, its {@code open} target in force keeps its place with
+ * the reason {@link Reason#CONDITIONALLY_OVERRIDDEN} naming it, and the marking of a read decides, in the read's
+ * environment, whether it replaces the target there. Adoption never reads the environment (D4), so such an edge never
+ * changes the in-force set. Its edges still count for the override-cycle refusal. A replacement that hides a
+ * conditional overrider takes over its edges with its own conditionality: it hides what that overrider overrides.
  *
  * <p>The function reads only its arguments and changes nothing but the counts of a {@link WorkMeter} bound around it
  * ({@link ResolutionWork}); the iteration bounds are the size of the closure, and a bound crossed fails loudly rather than
@@ -48,27 +56,58 @@ public final class InForceResolution {
     /**
      * The merged edges the strata walk, as plain values.
      *
-     * @param overrides each overrider with the artifacts its {@code overrides} edges name
+     * @param overrides each overrider without conditions (a replacement) with the artifacts its {@code overrides} edges
+     *     name
+     * @param conditionalOverrides each overrider that writes applicability conditions (a conditional specialisation,
+     *     L22) with the artifacts its {@code overrides} edges name
      * @param enhances each enhancer with the artifacts its {@code enhances} edges name
      * @param bindings each artifact bound to a mission type, beyond the steps ({@code action:M/s} is bound to
      *     {@code mission_type:M} by its URN): a step enhancer of a held step, bound to the step's mission type (OD-6)
      */
-    public record Edges(Map<Urn, Set<Urn>> overrides, Map<Urn, Set<Urn>> enhances, Map<Urn, Urn> bindings) {
+    public record Edges(
+            Map<Urn, Set<Urn>> overrides,
+            Map<Urn, Set<Urn>> conditionalOverrides,
+            Map<Urn, Set<Urn>> enhances,
+            Map<Urn, Urn> bindings) {
 
         /** No edge and no extra binding. */
-        public static final Edges NONE = new Edges(Map.of(), Map.of(), Map.of());
+        public static final Edges NONE = new Edges(Map.of(), Map.of(), Map.of(), Map.of());
 
         /**
          * Checks and copies the fields.
          *
-         * @param overrides the overrides edges
+         * @param overrides the overrides edges of the replacements
+         * @param conditionalOverrides the overrides edges of the conditional specialisations
          * @param enhances the enhances edges
          * @param bindings the extra bindings
+         * @throws IllegalArgumentException when an overrider is filed as both
          */
         public Edges {
             overrides = Map.copyOf(Objects.requireNonNull(overrides, "overrides"));
+            conditionalOverrides = Map.copyOf(Objects.requireNonNull(conditionalOverrides, "conditionalOverrides"));
             enhances = Map.copyOf(Objects.requireNonNull(enhances, "enhances"));
             bindings = Map.copyOf(Objects.requireNonNull(bindings, "bindings"));
+            Set<Urn> both = new TreeSet<>(overrides.keySet());
+            both.retainAll(conditionalOverrides.keySet());
+            if (!both.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "an overrider is a replacement or a conditional specialisation, not both: " + both);
+            }
+        }
+
+        /**
+         * The same edges with the {@code overrides} edges of every overrider that writes conditions filed as conditional
+         * specialisations (L22).
+         *
+         * @param conditioned whether an overrider writes applicability conditions
+         * @return the edges, split
+         */
+        public Edges splitBy(Predicate<Urn> conditioned) {
+            Map<Urn, Set<Urn>> replacing = new LinkedHashMap<>();
+            Map<Urn, Set<Urn>> conditional = new LinkedHashMap<>(conditionalOverrides);
+            overrides.forEach(
+                    (source, targets) -> (conditioned.test(source) ? conditional : replacing).put(source, targets));
+            return new Edges(replacing, conditional, enhances, bindings);
         }
     }
 
@@ -126,6 +165,7 @@ public final class InForceResolution {
         private final Set<Urn> required = new LinkedHashSet<>();
         private final Map<Urn, Set<Urn>> overridable = new HashMap<>();
         private final Map<Urn, Set<Urn>> notApplied = new HashMap<>();
+        private final Map<Urn, Set<Urn>> conditional = new HashMap<>();
         private final int bound;
 
         Model(MergedClosure merged, Edges edges, InForceRequest request) {
@@ -140,11 +180,15 @@ public final class InForceResolution {
                 }
             });
             merged.floor().requiredBy().keySet().stream().filter(held::contains).forEach(required::add);
-            edges.overrides().forEach(this::classify);
+            edges.overrides().forEach((source, targets) -> classify(source, targets, overridable));
+            edges.conditionalOverrides().forEach((source, targets) -> classify(source, targets, conditional));
         }
 
-        /** Splits an overrider's edges into those that hide an {@code open} target and those that do not (C27). */
-        private void classify(Urn source, Set<Urn> targets) {
+        /**
+         * Splits an overrider's edges into those that apply to an {@code open} target, filed in {@code applying}, and
+         * those that do not (C27).
+         */
+        private void classify(Urn source, Set<Urn> targets, Map<Urn, Set<Urn>> applying) {
             if (!held.contains(source)) {
                 return;
             }
@@ -156,7 +200,7 @@ public final class InForceResolution {
                                 .policy()
                                 .level()
                         == MutabilityLevel.OPEN;
-                (open ? overridable : notApplied)
+                (open ? applying : notApplied)
                         .computeIfAbsent(source, ignored -> new LinkedHashSet<>())
                         .add(target);
             }
@@ -174,9 +218,7 @@ public final class InForceResolution {
         }
 
         private boolean candidate(Urn urn) {
-            return request.selected().contains(urn)
-                    && !request.deactivated().contains(urn)
-                    && request.admits(merged.languages().getOrDefault(urn, Set.of()));
+            return request.selected().contains(urn) && !request.deactivated().contains(urn);
         }
 
         /** Refuses an override cycle that the candidates or the floor reach (C28, {@code DM-01M6RN6BWE6SVZZE8ERQ8Z9MV6}). */
@@ -203,6 +245,9 @@ public final class InForceResolution {
             for (Urn target : overridable.getOrDefault(node, Set.of())) {
                 walk(target, path, finished);
             }
+            for (Urn target : conditional.getOrDefault(node, Set.of())) {
+                walk(target, path, finished);
+            }
             path.remove(node);
             finished.add(node);
         }
@@ -224,6 +269,7 @@ public final class InForceResolution {
                 Urn next = todo.removeLast();
                 if (seen.add(next)) {
                     todo.addAll(edgesOf(next, withdrawn));
+                    todo.addAll(takenOverBy(next, withdrawn));
                 }
                 steps = bounded(steps);
             }
@@ -232,6 +278,14 @@ public final class InForceResolution {
 
         private Set<Urn> edgesOf(Urn source, Set<Urn> withdrawn) {
             return withdrawn.contains(source) ? Set.of() : overridable.getOrDefault(source, Set.of());
+        }
+
+        /**
+         * The artifacts a conditional overrider that is itself hidden overrides: its replacement takes over its edges with
+         * the replacement's own conditionality, so the replacement hides them (L22).
+         */
+        private Set<Urn> takenOverBy(Urn hidden, Set<Urn> withdrawn) {
+            return withdrawn.contains(hidden) ? Set.of() : conditional.getOrDefault(hidden, Set.of());
         }
 
         /** Counts one step of a walk and fails loudly when a walk takes more steps than the closure can need. */
@@ -435,7 +489,9 @@ public final class InForceResolution {
                     reason,
                     required.contains(urn) || locked.contains(urn),
                     satisfiedBy(urn, outcome),
-                    overriddenBy(urn, outcome, reason),
+                    reason == Reason.CONDITIONALLY_OVERRIDDEN
+                            ? conditionallyOverriddenBy(urn, outcome)
+                            : overriddenBy(urn, outcome, reason),
                     bucketOf(urn, state, reason));
         }
 
@@ -455,6 +511,22 @@ public final class InForceResolution {
          */
         private List<Urn> overriddenBy(Urn urn, Outcome outcome, Reason reason) {
             return reason == Reason.OVERRIDDEN ? overridersOf(urn, outcome.inForce(), outcome.reach()) : List.of();
+        }
+
+        /**
+         * Every artifact in force with conditions whose own {@code overrides} edge names an {@code open} artifact in force
+         * (L22), in the ruled order: never through a chain, since a conditional specialisation hides nothing.
+         */
+        private List<Urn> conditionallyOverriddenBy(Urn urn, Outcome outcome) {
+            if (!outcome.inForce().contains(urn)) {
+                return List.of();
+            }
+            return conditional.entrySet().stream()
+                    .filter(entry -> outcome.inForce().contains(entry.getKey())
+                            && entry.getValue().contains(urn))
+                    .map(Map.Entry::getKey)
+                    .sorted(this::inRuledOrder)
+                    .toList();
         }
 
         /** The ruled order of two overriders (#439): the level of the winning pack (built-in, org, project), then the URN. */
@@ -479,18 +551,19 @@ public final class InForceResolution {
         /** The first row of the precedence table that holds (E9). */
         private Reason reasonOf(Urn urn, Outcome outcome) {
             if (outcome.inForce().contains(urn)) {
-                return locked.contains(urn)
-                        ? Reason.LOCKED
-                        : required.contains(urn) ? Reason.REQUIRED : Reason.SELECTED;
+                if (locked.contains(urn)) {
+                    return Reason.LOCKED;
+                }
+                if (!conditionallyOverriddenBy(urn, outcome).isEmpty()) {
+                    return Reason.CONDITIONALLY_OVERRIDDEN;
+                }
+                return required.contains(urn) ? Reason.REQUIRED : Reason.SELECTED;
             }
             if (bindingOut(urn, outcome.inForce())) {
                 return Reason.MISSION_TYPE_NOT_IN_FORCE;
             }
             if (enhancerOut(urn, outcome.inForce())) {
                 return Reason.ENHANCED_TARGET_NOT_IN_FORCE;
-            }
-            if (!request.admits(merged.languages().getOrDefault(urn, Set.of()))) {
-                return Reason.LANGUAGE_FILTERED;
             }
             if (request.deactivated().contains(urn)) {
                 return Reason.DEACTIVATED;
@@ -507,7 +580,6 @@ public final class InForceResolution {
             return switch (reason) {
                 case MISSION_TYPE_NOT_IN_FORCE -> Optional.of(Bucket.MISSION_TYPE_NOT_IN_FORCE);
                 case ENHANCED_TARGET_NOT_IN_FORCE -> Optional.of(Bucket.ENHANCED_TARGET_NOT_IN_FORCE);
-                case LANGUAGE_FILTERED -> Optional.of(Bucket.LANGUAGE_FILTERED);
                 case DEACTIVATED -> Optional.of(Bucket.DEACTIVATED);
                 case OVERRIDDEN -> Optional.of(Bucket.OVERRIDDEN);
                 default -> Optional.empty();

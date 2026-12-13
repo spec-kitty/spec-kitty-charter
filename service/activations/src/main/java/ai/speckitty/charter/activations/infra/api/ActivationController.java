@@ -12,6 +12,7 @@ import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.ActivationApi;
 import ai.speckitty.charter.api.model.Activation;
@@ -34,6 +35,7 @@ import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.web.InvalidParameter;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -44,6 +46,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -203,25 +207,40 @@ public class ActivationController implements ActivationApi {
 
     @Override
     public ResponseEntity<EffectiveActionContext> getEffectiveActionContext(
-            String activationId, String missionType, String action, @Nullable String ifNoneMatch, Integer depth) {
+            String activationId,
+            String missionType,
+            String action,
+            @Nullable String ifNoneMatch,
+            @Nullable List<String> env,
+            @Nullable String include,
+            Integer depth) {
         boolean depthGiven = queryParamGiven("depth");
+        EnvironmentLens lens = lens(env, include);
         return verified(
                 effective.actionContext(
                         new ActivationId(activationId),
                         new EffectiveTag.ContextQuery(missionType, action, depth),
+                        lens,
                         ifNoneMatch),
                 EffectiveReadService.ContextRead::sourceFingerprint,
-                read -> reads.toContext(read, depthGiven));
+                read -> reads.toContext(read, depthGiven, lens));
     }
 
     @Override
     public ResponseEntity<EffectiveArtifactRead> getEffectiveArtifact(
-            String activationId, String kind, String artifactId, @Nullable String ifNoneMatch, Integer depth) {
+            String activationId,
+            String kind,
+            String artifactId,
+            @Nullable String ifNoneMatch,
+            @Nullable List<String> env,
+            @Nullable String include,
+            Integer depth) {
         OptionalInt given = queryParamGiven("depth") ? OptionalInt.of(depth) : OptionalInt.empty();
+        EnvironmentLens lens = lens(env, include);
         return verified(
-                effective.artifact(new ActivationId(activationId), kind, artifactId, depth, ifNoneMatch),
+                effective.artifact(new ActivationId(activationId), kind, artifactId, depth, lens, ifNoneMatch),
                 EffectiveArtifactAnswer::sourceFingerprint,
-                answer -> artifacts.toRead(answer, given));
+                answer -> artifacts.toRead(answer, given, lens));
     }
 
     @Override
@@ -252,6 +271,7 @@ public class ActivationController implements ActivationApi {
     public ResponseEntity<EffectiveArtifactList> listEffectiveArtifacts(
             String activationId,
             @Nullable String ifNoneMatch,
+            @Nullable List<String> env,
             @Nullable String kind,
             @Nullable String state,
             Integer pageSize,
@@ -260,7 +280,8 @@ public class ActivationController implements ActivationApi {
                 Optional.ofNullable(kind).map(ActivationController::kindFilter),
                 Optional.ofNullable(state).map(ActivationController::stateFilter),
                 pageSize,
-                Optional.ofNullable(pageCursor).map(EffectiveCursor::decode));
+                Optional.ofNullable(pageCursor).map(EffectiveCursor::decode),
+                lens(env, null));
         try {
             return verified(
                     effective.list(new ActivationId(activationId), query, ifNoneMatch),
@@ -274,6 +295,55 @@ public class ActivationController implements ActivationApi {
                     "which belongs to another set of effective artifacts; read the first page again");
         }
     }
+
+    /**
+     * Keeps each {@code env} entry whole (I-1). The entry's grammar separates a facet's values with {@code ,}, and the
+     * default conversion of one query value to a list splits at every comma, so {@code env=activity:analysis,review}
+     * would reach the contract's pattern as two entries and be refused 400. A list is converted from the values as
+     * the query repeats them, each kept as written; {@code env} is the only list parameter of these operations.
+     *
+     * @param binder the binder of this controller's requests
+     */
+    @InitBinder
+    void keepListValuesWhole(WebDataBinder binder) {
+        binder.registerCustomEditor(List.class, new WholeValues());
+    }
+
+    /** A list of the query's values for one parameter, each value as written. */
+    private static final class WholeValues extends java.beans.PropertyEditorSupport {
+
+        @Override
+        public void setAsText(String text) {
+            setValue(new ArrayList<>(List.of(text)));
+        }
+
+        @Override
+        public void setValue(@Nullable Object value) {
+            if (value instanceof String[] values) {
+                super.setValue(new ArrayList<>(List.of(values)));
+            } else {
+                super.setValue(value);
+            }
+        }
+    }
+
+    /**
+     * The lens of a read's {@code env}, which the contract's pattern has checked, and {@code include}, which is
+     * {@code considerations} or a {@code 400} problem without a code.
+     */
+    private static EnvironmentLens lens(@Nullable List<String> env, @Nullable String include) {
+        if (include != null && !INCLUDE_CONSIDERATIONS.equals(include)) {
+            throw new InvalidParameter(
+                    InvalidParameter.In.QUERY,
+                    "include",
+                    include,
+                    InvalidParameter.oneOf(List.of(INCLUDE_CONSIDERATIONS)));
+        }
+        return EnvironmentLens.of(env == null ? List.of() : env, include != null);
+    }
+
+    /** The one value of {@code include} (the contract's enum). */
+    private static final String INCLUDE_CONSIDERATIONS = "considerations";
 
     @Override
     public ResponseEntity<ActivationChange> reactivateActivationArtifact(

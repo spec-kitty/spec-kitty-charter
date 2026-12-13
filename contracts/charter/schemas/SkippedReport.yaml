@@ -15,7 +15,6 @@ required:
 - skippedShared
 - staleIds
 - denyNotApplied
-- languageFiltered
 - overridden
 - missionTypeNotInForce
 - overrideNotApplied
@@ -91,24 +90,14 @@ properties:
       rule: The entries of deactivated that name a locked artifact or a required artifact no active override satisfies.
       inputs:
       - schemas/ActivationConfig.yaml
-  languageFiltered:
-    type: array
-    items:
-      $ref: ArtifactReference.yaml
-    description: >-
-      The selected artifacts the language filter excludes. The filter applies at read only, and a document with no
-      languages filters nothing (#408 ruling 2).
-    x-derived:
-      rule: The selected artifacts whose applies_to_languages list holds none of the document's languages.
-      inputs:
-      - schemas/ActivationConfig.yaml
   overridden:
     type: array
     items:
       $ref: OverriddenArtifact.yaml
     description: >-
       The artifacts hidden by an active overrides edge, each once, with every active artifact that overrides it, by
-      level then URN (#439).
+      level then URN (#439). Only an overrider that writes no applicability condition hides its target; the target of
+      one that writes conditions stays in force as conditionally_overridden (L22), and is not listed here.
     x-derived:
       rule: The targets of the overrides edges from active artifacts, a locked target excepted.
       inputs:

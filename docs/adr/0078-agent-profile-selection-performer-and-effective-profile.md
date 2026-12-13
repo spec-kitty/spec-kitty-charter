@@ -92,7 +92,8 @@ It **amends**, each with a dated note where it stands:
    - Filters, in this order: the role pin; the performer rule (decision 4); role fit, primary or alt-role; then the
      context. Then the best role-fit tier left, then the greatest depth, then the highest `routing-priority`, 50 when
      absent. More than one left is a tie, answered whole (ADR-0032 decision 8), sorted by closure position and then
-     id. Nothing left: the fallback in force, else `404 no_profile_matched`.
+     id. Nothing left: the fallback in force, else `404 no_profile_matched`; never the fallback for `operator` or, as
+     decision 4 is amended (2026-12-12), for a role pinned to a human-performed profile.
    - **Context** is an optional `language` and `framework`. Only a *specialization*, a profile with an in-force
      `specializes_from` ancestor, that declares `languages` or `frameworks` is judged: every asked dimension it
      declares must contain the asked value, and at least one must. A root, a specialization that declares neither, and
@@ -121,6 +122,23 @@ It **amends**, each with a dated note where it stands:
      and that is not `performer: human` is invalid content.
    - **`operator` never falls back.** With no human candidate, the answer is `404 no_profile_matched`.
    - **A human-performed profile serves another role only through a pin**, and the pin must fit (decision 3).
+     *Amended 2026-12-12 (Architect, #707 and #713): through a pin means as the pinned profile or as one of its
+     in-force specializations (ADR-0032 decision 4). A role pinned to a human-performed profile stays with a human: only
+     human-performed candidates are kept, so an agent specialization of the pinned profile is no candidate, and the role
+     never falls back, since the fallback is agent-performed. The pinned profile's own declared performer decides,
+     in force or not.*
+     *Ruled 2026-12-12 (operator, #714): through a pin to an agent-performed profile, a human-performed
+     specialization of the pinned profile serves the role, where its context fits. To watch, re-evaluate later: a pack
+     below the org can route steps of an agent-pinned role to a human the org did not plan for. If that bites, the
+     remedy is a separate org policy setting, not a change to the pin rule.*
+     *Amended 2026-12-12 (#717; the Architect's ruling that the guarantee holds across profile overrides and that the
+     refusal is scoped, with the enforcement boundary recorded on #717):* "the pinned profile's own declared performer"
+     is the version each pinning pack's own closure holds, and the version in force: the pin is to a human when either
+     declares `performer: human`. When another pack of an activation's closure overrides that profile with a version that
+     is not human-performed, the selection reads of that activation refuse the pinned role with
+     `422 role_pin_overridden`. The refusal is scoped to the Charter that holds the pin: no registration is refused for
+     it, since the overriding pack is a valid offering wherever the pin is not, and activation writes judge it no more
+     than any other closure fault.
    - **A fallback profile is agent-performed.** A human-performed `fallback_profile` is refused at registration with
      `422 fallback_profile_not_agent`, since a fallback serves every role.
 5. **#380: an enhancement replaces fields, and a replacement that loses content is refused** *(operator, D5)*.

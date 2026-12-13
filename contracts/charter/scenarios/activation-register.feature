@@ -71,6 +71,8 @@ Feature: The activation register and the packs an activation builds on
     And the field at "/items/1/activationId" is "b-2"
     And the field at "/unreadable" holds exactly 0 items
     And following the link "self" of every element of "items" answers 200
+    When I GET "/activations"
+    Then following the link "collection" of every element of "items" answers 200
 
   Scenario: A service that holds no activation lists none
     When I GET "/activations"

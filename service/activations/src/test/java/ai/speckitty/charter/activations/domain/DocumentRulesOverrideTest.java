@@ -341,11 +341,10 @@ class DocumentRulesOverrideTest {
     }
 
     @Test
-    void theQueryTheFactsAreAskedCarriesTheLanguageFilterAndThePinsOfTheStoredDocument() {
+    void theQueryTheFactsAreAskedCarriesTheSelectionTheDenyEntriesAndThePinsOfTheStoredDocument() {
         Facts facts = new Facts().satisfied(T, F);
         ActivationDocument document = ActivationDocument.builder()
                 .packs(List.of(PackRef.pinned(new PackIdentifier("main"), "1.0.0")))
-                .languages(List.of("java"))
                 .selected(DIRECTIVE, List.of("F"))
                 .deactivated(DIRECTIVE, List.of("T"))
                 .build()
@@ -356,7 +355,6 @@ class DocumentRulesOverrideTest {
         assertThat(facts.asked()).singleElement().satisfies(query -> {
             assertThat(query.selected()).containsExactly(F);
             assertThat(query.deactivated()).containsExactly(T);
-            assertThat(query.languages()).contains(java.util.Set.of("java"));
             assertThat(query.pins()).containsEntry("main", "1.0.0");
         });
     }

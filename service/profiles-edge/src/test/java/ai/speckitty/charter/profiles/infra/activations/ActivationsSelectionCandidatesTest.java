@@ -20,6 +20,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.profiles.application.SelectionCandidates;
+import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.selection.Candidates;
 import ai.speckitty.charter.profiles.domain.selection.SelectionCandidate;
 import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
@@ -115,7 +116,7 @@ class ActivationsSelectionCandidatesTest {
                         tuple("implementer-ivan", "built-in", 0),
                         tuple("reviewer-rita", "org-base", 1),
                         tuple("project-reviewer", "project", 2));
-        assertThat(candidates.pinnedProfileId()).isEmpty();
+        assertThat(candidates.pin()).isEmpty();
         assertThat(candidates.pinnedSpecializationIds()).isEmpty();
         assertThat(candidates.fallback()).hasValueSatisfying(fallback -> {
             assertThat(fallback.profileId()).isEqualTo("generic-agent");
@@ -127,18 +128,21 @@ class ActivationsSelectionCandidatesTest {
 
     @Test
     void aPinCarriesThePinnedProfileAndItsInForceSpecializations() {
+        ProfileCandidates.Candidate ivan = candidate("implementer-ivan", "built-in", 0);
         when(service.profileSelection(any(), any()))
                 .thenReturn(read(new ProfileCandidates(
                         List.of(
-                                candidate("implementer-ivan", "built-in", 0),
+                                ivan,
                                 candidate("java-jenny", "built-in", 0, "implementer-ivan"),
                                 candidate("project-reviewer", "project", 2)),
-                        new ProfileCandidates.Pin.Pinned("implementer-ivan", "project"),
+                        new ProfileCandidates.Pin.Pinned("implementer-ivan", "project", ivan.profile()),
                         new ProfileCandidates.Fallback.None())));
 
         Candidates candidates = adapter.read("a-1", "implementer", JAVA).candidates();
 
-        assertThat(candidates.pinnedProfileId()).contains("implementer-ivan");
+        assertThat(candidates.pin())
+                .as("the pinned profile itself travels with the pin, for selection to read its performer")
+                .contains(new Candidates.Pin((AgentProfile) ivan.profile()));
         assertThat(candidates.pinnedSpecializationIds()).containsExactly("java-jenny");
         assertThat(candidates.candidates())
                 .filteredOn(candidate -> candidate.profileId().equals("java-jenny"))

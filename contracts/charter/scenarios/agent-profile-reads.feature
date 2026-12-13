@@ -37,6 +37,19 @@ Feature: A pack's agent profile is read with its governance
       name: built-in
       pack_level: built-in
       """
+    And the built-in pack "built-in" with the file "facets.yaml":
+      """
+      schema_version: "1.0"
+      facets:
+        - id: language
+          title: Language
+          description: The languages of the work at hand.
+          use: applicability
+          cardinality: many
+          values:
+            - id: java
+              title: Java
+      """
     And the built-in pack "built-in" with the file "agent_profiles/lone.agent.yaml":
       """
       profile-id: lone
@@ -53,8 +66,9 @@ Feature: A pack's agent profile is read with its governance
       description: Java-specialist implementer
       schema-version: "1.0"
       role: implementer
-      applies_to_languages:
-        - java
+      applicability:
+        - facet: language
+          any_of: [java]
       capabilities:
         - java-implementation
         - junit-testing
@@ -206,13 +220,13 @@ Feature: A pack's agent profile is read with its governance
           "collaboration": {"handoffTo": [], "handoffFrom": [], "worksWith": [], "outputArtifacts": [], "operatingProcedures": [], "canonicalVerbs": []},
           "modeDefaults": [],
           "specializationContext": null,
-          "appliesToLanguages": [],
           "directiveReferences": [],
           "tacticReferences": [],
           "toolguideReferences": [],
           "styleguideReferences": [],
           "selfReviewProtocol": null,
-          "excluding": null
+          "excluding": null,
+          "applicability": []
         },
         "governance": [],
         "_links": {

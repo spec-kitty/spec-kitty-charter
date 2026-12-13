@@ -26,7 +26,7 @@ content:
           title: Pack source unavailable
           status: 503
           code: pack_source_unavailable
-          detail: 'Registration is switched off: charter.registration.enabled is not true.'
+          detail: 'Registration is switched off: set charter.registration.enabled=true (env CHARTER_REGISTRATION_ENABLED=true).'
       registry-busy:
         summary: The registry lock was not free in time; a plain Problem, with Retry-After.
         value:

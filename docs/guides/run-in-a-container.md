@@ -28,7 +28,7 @@ committed file holds one.
 No container image is published yet ([#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234)). You need one
 you built yourself.
 
-If your image will register packs from a git repository, it must carry git 2.50.1 or later (see
+If your image will register packs from a git repository, it must carry git 2.43.0 or later (see
 [Registering packs](#registering-packs)). No published image carries it yet: adding git to a published image is the scope
 of #234.
 
@@ -129,7 +129,7 @@ properties like any other setting (`CHARTER_REGISTRATION_ENABLED`, and so on). T
 - Allowlists and the root are empty by default, so a source nobody configured is refused: set
   `charter.pack-sources.https.allowed-hosts`, `charter.pack-sources.git.allowed-hosts` and
   `charter.pack-sources.filesystem.root`. A path source switched on with no root stops the start.
-- The image must carry **git 2.50.1 or later** for the git source, on the `PATH` or at
+- The image must carry **git 2.43.0 or later** for the git source, on the `PATH` or at
   `charter.pack-sources.git.executable`. The service checks the version at every start. With an old or missing git, the
   git source answers `503 pack_source_unavailable` and the other kinds work. The service never uses JGit and never
   checks out a work tree.

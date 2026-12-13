@@ -3,6 +3,7 @@ package ai.speckitty.charter.packs.infra.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +26,7 @@ import ai.speckitty.charter.packs.application.ServiceInfoQuery;
 import ai.speckitty.charter.packs.infra.storage.FileStagingArea;
 import ai.speckitty.charter.packs.infra.storage.FileSystemPackSources;
 import ai.speckitty.charter.testfixtures.Await;
+import ai.speckitty.charter.web.ProblemHandler;
 import ai.speckitty.charter.web.RefusalHandler;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -36,6 +38,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
@@ -95,6 +99,10 @@ class PackSourceRegistrationTest {
     }
 
     private MockMvc mvcWith(List<PackSourceFetcher> fetchers, ServiceInfoQuery info) {
+        return mvcWith(fetchers, info, List.of(new PackSourceBodyAdvice(), new RefusalHandler()));
+    }
+
+    private MockMvc mvcWith(List<PackSourceFetcher> fetchers, ServiceInfoQuery info, List<Object> advices) {
         PackSourceIntake intake = new PackSourceIntake(sources, new PackSourceStagers(fetchers), info::worktree);
         PackRegistrationController controller = new PackRegistrationController(
                 jobs,
@@ -106,7 +114,7 @@ class PackSourceRegistrationTest {
                 mock(PackDocumentController.class));
         return MockMvcBuilders.standaloneSetup(controller)
                 .addInterceptors(new RegistrationAdmission(registration, jobs, info))
-                .setControllerAdvice(new PackSourceBodyAdvice(), new RefusalHandler())
+                .setControllerAdvice(advices.toArray())
                 .addPlaceholderValue("charter.api.base-path", "/api/v1")
                 .build();
     }
@@ -123,6 +131,19 @@ class PackSourceRegistrationTest {
             request.header(headers[i], headers[i + 1]);
         }
         return mvc.perform(request);
+    }
+
+    /**
+     * Sends a body to the controller with the service's problem handler beside the advices, as the application has it,
+     * which answers a body the guard refused ({@code InvalidBody}).
+     */
+    private ResultActions sendJudged(String body) throws Exception {
+        MockMvc judged = mvcWith(
+                List.of(stub(PackSourceKind.HTTPS_ARCHIVE)),
+                info,
+                List.of(new PackSourceBodyAdvice(), new RefusalHandler(), new ProblemHandler()));
+        return judged.perform(
+                post("/api/v1/packs").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private void awaitAudit() {
@@ -215,7 +236,10 @@ class PackSourceRegistrationTest {
 
         send(git("refs/heads/main", null))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("pack_source_unavailable"));
+                .andExpect(jsonPath("$.code").value("pack_source_unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("The git source is switched off: set charter.pack-sources.git.enabled=true"
+                                + " (env CHARTER_PACKSOURCES_GIT_ENABLED=true)."));
     }
 
     @Test
@@ -224,7 +248,10 @@ class PackSourceRegistrationTest {
 
         send(BODY)
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("pack_source_unavailable"));
+                .andExpect(jsonPath("$.code").value("pack_source_unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("Registration is switched off: set charter.registration.enabled=true"
+                                + " (env CHARTER_REGISTRATION_ENABLED=true)."));
 
         assertThat(jobs.retained()).isZero();
     }
@@ -235,7 +262,10 @@ class PackSourceRegistrationTest {
 
         send(BODY)
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("pack_source_unavailable"));
+                .andExpect(jsonPath("$.code").value("pack_source_unavailable"))
+                .andExpect(jsonPath("$.detail")
+                        .value("The https_archive source is switched off: set charter.pack-sources.https.enabled=true"
+                                + " (env CHARTER_PACKSOURCES_HTTPS_ENABLED=true)."));
 
         assertThat(jobs.retained()).isZero();
         assertThat(fetched).isEmpty();
@@ -252,6 +282,95 @@ class PackSourceRegistrationTest {
                         .value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("git.example.org"))));
 
         assertThat(jobs.retained()).isZero();
+    }
+
+    /** J11: a body without its required packId is the 400 that names the member, not a bare 400. */
+    @Test
+    void aBodyWithoutItsPackIdIsABadRequestThatNamesTheMissingMember() throws Exception {
+        sendJudged("{\"kind\":\"https_archive\",\"url\":\"https://packs.example.org/acme.tar.gz\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").doesNotExist())
+                .andExpect(jsonPath("$.detail").value("The request body breaks its schema in 1 place(s)."))
+                .andExpect(jsonPath("$.violations.length()").value(1))
+                .andExpect(jsonPath("$.violations[0].pointer").value("/packId"))
+                .andExpect(jsonPath("$.violations[0].code").value("missing_member"))
+                .andExpect(jsonPath("$.violations[0].detail")
+                        .value("The body has no member '/packId', which is required."));
+
+        assertThat(jobs.retained()).isZero();
+        assertThat(fetched).isEmpty();
+    }
+
+    /** Every breach of the body is named in one answer: in document order, then each required member left out. */
+    @Test
+    void everyBreachOfTheBodyIsNamedAtItsPointerInOneAnswer() throws Exception {
+        sendJudged("{\"kind\":\"svn\",\"url\":null,\"sha256\":\"ABC\",\"branch\":\"main\",\"path\":7,\""
+                        + "k".repeat(100) + "\":1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The request body breaks its schema in 7 place(s)."))
+                .andExpect(jsonPath("$.violations[*].pointer")
+                        .value(org.hamcrest.Matchers.contains(
+                                "/kind", "/url", "/sha256", "/branch", "/path", "/" + "k".repeat(64), "/packId")))
+                .andExpect(jsonPath("$.violations[*].code")
+                        .value(org.hamcrest.Matchers.contains(
+                                "not_one_of",
+                                "null_value",
+                                "pattern_mismatch",
+                                "unknown_member",
+                                "unreadable_body",
+                                "unknown_member",
+                                "missing_member")))
+                .andExpect(
+                        jsonPath("$.violations[0].detail")
+                                .value(
+                                        "The value at '/kind' is \"svn\", which is not one of https_archive, git or filesystem."))
+                .andExpect(jsonPath("$.violations[2].detail")
+                        .value("The value at '/sha256' does not match the pattern ^[0-9a-f]{64}$."))
+                .andExpect(jsonPath("$.violations[5].pointer").value("/" + "k".repeat(64)))
+                .andExpect(jsonPath("$.violations[5].detail")
+                        .value("The body has a member '/" + "k".repeat(63) + "…' its schema does not declare."));
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            quoteCharacter = '`',
+            value = {"[]|The body is not a JSON object.", "not json|The body is not JSON."})
+    void aBodyThatIsNoJsonObjectIsABadRequestAtTheWholeBody(String body, String detail) throws Exception {
+        sendJudged(body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.violations[0].pointer").value(""))
+                .andExpect(jsonPath("$.violations[0].code").value("unreadable_body"))
+                .andExpect(jsonPath("$.violations[0].detail").value(detail));
+    }
+
+    @Test
+    void aPackIdOverItsLengthIsNamedWithTheBound() throws Exception {
+        sendJudged("{\"kind\":\"https_archive\",\"packId\":\"" + "a".repeat(64)
+                        + "\",\"url\":\"https://packs.example.org/a.tgz\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.violations[0].code").value("length_out_of_range"))
+                .andExpect(jsonPath("$.violations[0].detail")
+                        .value("The value at '/packId' is 64 characters long; it must be at most 63."));
+    }
+
+    @Test
+    void anEmptyObjectNamesBothRequiredMembersInNameOrder() throws Exception {
+        sendJudged("{}")
+                .andExpect(status().isBadRequest())
+                .andExpect(
+                        jsonPath("$.violations[*].pointer").value(org.hamcrest.Matchers.contains("/kind", "/packId")))
+                .andExpect(jsonPath("$.violations[*].code")
+                        .value(org.hamcrest.Matchers.contains("missing_member", "missing_member")));
+    }
+
+    @Test
+    void aRepeatedMemberIsNamed() throws Exception {
+        sendJudged("{\"kind\":\"https_archive\",\"packId\":\"a\",\"packId\":\"b\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.violations[0].code").value("duplicate_member"))
+                .andExpect(jsonPath("$.violations[0].pointer").value("/packId"));
     }
 
     @Test

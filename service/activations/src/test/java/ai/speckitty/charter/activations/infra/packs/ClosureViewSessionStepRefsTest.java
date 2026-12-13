@@ -365,8 +365,8 @@ class ClosureViewSessionStepRefsTest {
                         relationship("step_enhancement:x", RelationType.ENHANCES, "action:M/missing"));
         PacksSession session = closure.session();
 
-        InForceAnswer answer = session.inForce(new InForceQuery(
-                Set.of(ref("step_enhancement:x"), ref("mission_type:M")), Set.of(), Optional.empty(), Map.of()));
+        InForceAnswer answer = session.inForce(
+                new InForceQuery(Set.of(ref("step_enhancement:x"), ref("mission_type:M")), Set.of(), Map.of()));
 
         assertThat(answer.states().get(ref("step_enhancement:x")).state())
                 .isEqualTo(ai.speckitty.charter.activations.domain.EffectiveSet.State.INACTIVE);
@@ -444,7 +444,7 @@ class ClosureViewSessionStepRefsTest {
                 root);
     }
 
-    // ---- the merged closure: winners, languages, edges and layer overrides ----
+    // ---- the merged closure: winners, edges and layer overrides ----
 
     private static Closure steps() {
         Relationship scopes = relationship("action:M/s", RelationType.SCOPE, "directive:D");
@@ -468,22 +468,6 @@ class ClosureViewSessionStepRefsTest {
 
         assertThat(merged.winners().keySet())
                 .containsExactlyInAnyOrder(ref("mission_type:M"), D_REF, ref("tactic:t"), ref("step_enhancement:e"));
-    }
-
-    @Test
-    void aStepHasNoLanguagesInTheMergedSnapshotAndAnArtifactHas() {
-        Closure closure = new Closure()
-                .languages(Map.of("action:M/s", List.of("java"), "directive:D", List.of("java")))
-                .pack(
-                        "beta",
-                        PackLevel.BUILT_IN,
-                        List.of(),
-                        List.of("mission_type:M", "action:M/s", "directive:D"),
-                        LINK);
-
-        MergedSnapshot merged = closure.session().merged();
-
-        assertThat(merged.languages()).containsOnlyKeys(D_REF);
     }
 
     @Test
@@ -516,7 +500,6 @@ class ClosureViewSessionStepRefsTest {
                         .map(ClosureViewSessionStepRefsTest::ref)
                         .collect(java.util.stream.Collectors.toSet()),
                 Set.of(),
-                Optional.empty(),
                 Map.of());
     }
 
@@ -618,12 +601,6 @@ class ClosureViewSessionStepRefsTest {
         private final List<PackUnderResolution> packs = new ArrayList<>();
         private final Map<String, PackCompositionFacts> facts = new LinkedHashMap<>();
         private final Map<PackUlid, MutabilityPolicySource> policies = new LinkedHashMap<>();
-        private Map<String, List<String>> languages = Map.of();
-
-        Closure languages(Map<String, List<String>> declared) {
-            this.languages = declared;
-            return this;
-        }
 
         Closure pack(String name, PackLevel level, List<String> dependsOn, List<String> held, Relationship... edges) {
             String id = FixtureUlids.of(name);
@@ -644,7 +621,7 @@ class ClosureViewSessionStepRefsTest {
             facts.put(
                     name,
                     CompositionFacts.of(
-                            List.of(), held, List.of(), List.of(), policy, List.of(), Arrays.asList(edges), languages));
+                            List.of(), held, List.of(), List.of(), policy, List.of(), Arrays.asList(edges)));
             policies.put(new PackUlid(id), policy);
             return this;
         }

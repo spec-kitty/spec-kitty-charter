@@ -2,7 +2,6 @@ package ai.speckitty.charter.deployable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
@@ -13,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,8 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A fault of the activation store is the service's, not the client's: a stored document that cannot be read back is
- * answered {@code 500 internal_error}, with the generic detail and nothing of the failure (no exception name, no stack
- * frame, no path), on the read and on the write that reads it first.
+ * answered {@code 500 internal_error} on read, with the generic detail and nothing of the failure (no exception name,
+ * no stack frame, no path). The write and delete recovery of such a document (#738) is covered by the scenarios.
  */
 @SpringBootTest(
         classes = CharterServiceApplication.class,
@@ -43,6 +43,10 @@ class ActivationStorageFaultTest {
 
     private static final String BROKEN = "broken";
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String NOT_AN_ACTIVATION = "{ this is not an activation";
+
+    /** The broken document's file; each test starts from it as written. */
+    private static Path brokenFile;
 
     /** A file register holding one document that is not JSON, over the fixture packs. */
     @TestConfiguration(proxyBeanMethods = false)
@@ -58,10 +62,8 @@ class ActivationStorageFaultTest {
         ActivationRepository brokenActivationRepository() {
             try {
                 Path root = Files.createTempDirectory("charter-broken-activations");
-                Path file = Files.createDirectories(
-                                root.resolve(ActivationDirectoryName.encode(new ActivationId(BROKEN))))
+                brokenFile = root.resolve(ActivationDirectoryName.encode(new ActivationId(BROKEN)))
                         .resolve("activation.json");
-                Files.writeString(file, "{ this is not an activation", StandardCharsets.UTF_8);
                 return new FileActivationRepository(root);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -71,6 +73,12 @@ class ActivationStorageFaultTest {
 
     @Autowired
     MockMvc mvc;
+
+    @BeforeEach
+    void storeTheBrokenDocument() throws IOException {
+        Files.createDirectories(brokenFile.getParent());
+        Files.writeString(brokenFile, NOT_AN_ACTIVATION, StandardCharsets.UTF_8);
+    }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
         return mvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer " + ActivationTestWiring.TOKEN))
@@ -97,13 +105,5 @@ class ActivationStorageFaultTest {
     void anUnreadableStoredDocumentIsAnInternalErrorOnRead() throws Exception {
         isAnInternalErrorThatLeaksNothing(send(get("/api/v1/activations/" + BROKEN)));
         isAnInternalErrorThatLeaksNothing(send(get("/api/v1/activations/" + BROKEN + "/packs")));
-    }
-
-    @Test
-    void anUnreadableStoredDocumentIsAnInternalErrorOnAConditionalWrite() throws Exception {
-        isAnInternalErrorThatLeaksNothing(send(put("/api/v1/activations/" + BROKEN)
-                .header(HttpHeaders.IF_MATCH, "*")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": 2}")));
     }
 }

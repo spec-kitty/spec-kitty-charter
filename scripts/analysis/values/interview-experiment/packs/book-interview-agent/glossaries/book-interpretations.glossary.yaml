@@ -1,0 +1,9 @@
+schema_version: '1.0'
+id: book-interpretations
+name: Book interview, the agent's interpretations
+description: Interpretations an interviewing agent inferred from the author's answers (CR-6 class "interpretation"). Draft until the author confirms; never the author's belief.
+terms:
+- id: interp-traceability
+  name: "interpretation: values traceability"
+  definition: "Likely values traceability: sources are cited in drafts. Inferred by the interviewing agent; not confirmed."
+  status: draft

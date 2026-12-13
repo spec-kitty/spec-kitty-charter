@@ -1,5 +1,6 @@
 package ai.speckitty.charter.packs.infra.storage;
 
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +37,7 @@ import java.util.Optional;
  * @param initializationDeclaration the {@code initialization-declaration}, when declared
  * @param performer the {@code performer} token, when declared
  * @param specializationContext the {@code specialization-context}
- * @param appliesToLanguages the {@code applies_to_languages}, in authored order
+ * @param applicability the {@code applicability} conditions, in authored order
  * @param directiveReferences the {@code directive-references}, in authored order
  * @param tacticReferences the {@code tactic-references}, in authored order
  * @param toolguideReferences the {@code toolguide-references}, in authored order
@@ -64,7 +65,7 @@ record AgentProfileDso(
         Optional<String> initializationDeclaration,
         Optional<String> performer,
         SpecializationContext specializationContext,
-        List<String> appliesToLanguages,
+        List<ApplicabilityCondition> applicability,
         List<DirectiveRef> directiveReferences,
         List<ArtifactRef> tacticReferences,
         List<ArtifactRef> toolguideReferences,
@@ -94,7 +95,7 @@ record AgentProfileDso(
      * @param initializationDeclaration the initialization declaration
      * @param performer the performer token
      * @param specializationContext the specialization context
-     * @param appliesToLanguages the languages it applies to
+     * @param applicability the conditions
      * @param directiveReferences the directive references
      * @param tacticReferences the tactic references
      * @param toolguideReferences the toolguide references
@@ -122,7 +123,7 @@ record AgentProfileDso(
         Objects.requireNonNull(initializationDeclaration, "initializationDeclaration");
         Objects.requireNonNull(performer, "performer");
         Objects.requireNonNull(specializationContext, "specializationContext");
-        appliesToLanguages = List.copyOf(appliesToLanguages);
+        applicability = List.copyOf(applicability);
         directiveReferences = List.copyOf(directiveReferences);
         tacticReferences = List.copyOf(tacticReferences);
         toolguideReferences = List.copyOf(toolguideReferences);

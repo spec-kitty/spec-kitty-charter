@@ -78,19 +78,16 @@ class ClosureViewMergedTest {
     }
 
     private static PackCompositionFacts holding(
-            MutabilityPolicySource policy,
-            Map<String, List<String>> languages,
-            List<Relationship> edges,
-            String... held) {
-        return CompositionFacts.of(List.of(), List.of(held), List.of(), List.of(), policy, List.of(), edges, languages);
+            MutabilityPolicySource policy, List<Relationship> edges, String... held) {
+        return CompositionFacts.of(List.of(), List.of(held), List.of(), List.of(), policy, List.of(), edges);
     }
 
     private static PackCompositionFacts holding(String... held) {
-        return holding(MutabilityPolicySource.empty(), Map.of(), List.of(), held);
+        return holding(MutabilityPolicySource.empty(), List.of(), held);
     }
 
     private static PackCompositionFacts locking(Urn urn, MutabilityLevel level, String... held) {
-        return holding(MutabilityPolicySource.builder().entry(urn, level).build(), Map.of(), List.of(), held);
+        return holding(MutabilityPolicySource.builder().entry(urn, level).build(), List.of(), held);
     }
 
     private static Relationship edge(String from, RelationType type, String to) {
@@ -230,30 +227,6 @@ class ClosureViewMergedTest {
     }
 
     @Test
-    void theMergedLanguagesAreTheWinnersOwn() {
-        pack(
-                "org",
-                PackLevel.ORG,
-                List.of(),
-                holding(
-                        MutabilityPolicySource.empty(),
-                        Map.of("directive:D", List.of("java")),
-                        List.of(),
-                        "directive:D"));
-        pack(
-                "project",
-                PackLevel.PROJECT,
-                List.of("org"),
-                holding(
-                        MutabilityPolicySource.empty(),
-                        Map.of("directive:D", List.of("rust")),
-                        List.of(),
-                        "directive:D"));
-
-        assertThat(snapshot().merged().closure().languages()).containsEntry(D, Set.of("rust"));
-    }
-
-    @Test
     void aReachOverTheMergedEdgesNeverFollowsAnEdgeOfAnOverriddenArtifact() {
         pack(
                 "org",
@@ -261,7 +234,6 @@ class ClosureViewMergedTest {
                 List.of(),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.REQUIRES, "tactic:T1")),
                         "directive:D",
                         "tactic:T1"));
@@ -271,7 +243,6 @@ class ClosureViewMergedTest {
                 List.of("org"),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.REQUIRES, "tactic:T2")),
                         "directive:D",
                         "tactic:T2"));
@@ -319,7 +290,6 @@ class ClosureViewMergedTest {
                 List.of(),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.REQUIRES, "directive:X")),
                         "directive:D",
                         "directive:X"));
@@ -338,7 +308,6 @@ class ClosureViewMergedTest {
                 List.of(),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.REQUIRES, "directive:X")),
                         "directive:D",
                         "directive:X"));
@@ -361,7 +330,6 @@ class ClosureViewMergedTest {
                 List.of(),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.OVERRIDES, "directive:X")),
                         "directive:D",
                         "directive:X"));
@@ -384,7 +352,6 @@ class ClosureViewMergedTest {
                 List.of(),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.OVERRIDES, "directive:X")),
                         "directive:D",
                         "directive:X"));
@@ -405,7 +372,6 @@ class ClosureViewMergedTest {
                 List.of("alpha"),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:E", RelationType.OVERRIDES, "alpha::directive:X")),
                         "directive:E"));
 
@@ -423,7 +389,6 @@ class ClosureViewMergedTest {
                 List.of(),
                 holding(
                         MutabilityPolicySource.empty(),
-                        Map.of(),
                         List.of(edge("directive:D", RelationType.ENHANCES, "directive:X")),
                         "directive:D",
                         "directive:X"));
@@ -439,7 +404,7 @@ class ClosureViewMergedTest {
     // ---- the edge-index faults of the merge, in the order the merge met them (#639, review F1, F6b) ---------------
 
     private static PackCompositionFacts held(MutabilityPolicySource policy, List<Relationship> edges, String... held) {
-        return holding(policy, Map.of(), edges, held);
+        return holding(policy, edges, held);
     }
 
     /** org-a locks L and holds L and the step M/s, in the order given; org-b holds M/s too; proj replaces L. */

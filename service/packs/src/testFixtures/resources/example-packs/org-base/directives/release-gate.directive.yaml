@@ -1,0 +1,88 @@
+schema_version: "1.0"
+id: ORG_RELEASE_GATE
+title: Release Gate
+intent: >
+  A change is released only after a reviewer has read its handoff note and the tests it names have run green.
+enforcement: required
+scope: >
+  Applies while implementing or reviewing a change, in any language but shell.
+explicit_allowances:
+  none_declared:
+    note: The organisation declares no allowance for the release gate.
+    ref: Org handbook, release section
+applicability:
+  - facet: built-in::activity
+    any_of: [implementation, review]
+  - facet: built-in::language
+    none_of: [shell]
+considerations:
+  importance:
+    - id: release-gate-importance
+      text: The importance of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  enabling_forces:
+    - id: release-gate-enabling-forces
+      text: The enabling forces of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  resisting_forces:
+    - id: release-gate-resisting-forces
+      text: The resisting forces of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  contraindications:
+    - id: release-gate-contraindications
+      text: The contraindications of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  benefits:
+    - id: release-gate-benefits
+      text: The benefits of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  disadvantages:
+    - id: release-gate-disadvantages
+      text: The disadvantages of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  mitigations:
+    - id: release-gate-mitigations
+      text: The mitigations of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  rationale:
+    - id: release-gate-rationale
+      text: The rationale of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  qualifications:
+    - id: release-gate-qualifications
+      text: The qualifications of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff
+  alternatives:
+    - id: release-gate-alternatives
+      text: The alternatives of release-gate, as the source states it.
+      basis: source-stated
+      ref: Example pack documentation, release-gate
+      addresses: [release-gate-disadvantages]
+      artefact: tactic:adversarial-qa-handoff

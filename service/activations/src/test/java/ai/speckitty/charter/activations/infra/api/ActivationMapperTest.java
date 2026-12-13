@@ -11,10 +11,12 @@ import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.ActivationEnvironment;
 import ai.speckitty.charter.api.model.ActivationList;
 import ai.speckitty.charter.api.model.ActivationPackList;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
+import ai.speckitty.charter.api.model.EnvironmentStatement;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.api.model.OfferingPack;
 import ai.speckitty.charter.api.model.PackPin;
@@ -38,7 +40,7 @@ class ActivationMapperTest {
 
         ActivationDocument document = mapper.toDocument(config).document();
 
-        assertThat(document.languages()).isEmpty();
+        assertThat(document.facts()).isEmpty();
         assertThat(document.packs()).isEmpty();
         assertThat(document.selected()).isEmpty();
         assertThat(document)
@@ -49,7 +51,7 @@ class ActivationMapperTest {
     void everyMemberReachesTheDocument() {
         ActivationConfig config = new ActivationConfig(2)
                 .packs(List.of(new PackPin("beta"), new PackPin("alpha").version("1.0.0")))
-                .languages(List.of("java"))
+                .environment(new ActivationEnvironment(List.of(new EnvironmentStatement("language", List.of("java")))))
                 .selected(new SelectedArtifacts()
                         .agentProfile(List.of("p2", "p1"))
                         .missionType(List.of("software-dev")))
@@ -63,7 +65,8 @@ class ActivationMapperTest {
                 .contains(List.of(
                         PackRef.of(new PackIdentifier("beta")), PackRef.pinned(new PackIdentifier("alpha"), "1.0.0")));
         assertThat(document.selected(ArtifactKind.MISSION_TYPE).orElseThrow()).containsExactly("software-dev");
-        assertThat(document.languages().orElseThrow()).containsExactly("java");
+        assertThat(document.facts()).containsOnlyKeys("language");
+        assertThat(document.facts().get("language")).containsExactly("java");
         assertThat(document.selected(ArtifactKind.AGENT_PROFILE).orElseThrow()).containsExactly("p1", "p2");
         assertThat(document.deactivated(ArtifactKind.TACTIC)).containsExactly("T1");
     }
@@ -98,7 +101,7 @@ class ActivationMapperTest {
                         org.assertj.core.groups.Tuple.tuple("beta", null),
                         org.assertj.core.groups.Tuple.tuple("alpha", "1.0.0"));
         assertThat(canonical.getSelected().getMissionType()).containsExactly("a", "b");
-        assertThat(canonical.getLanguages()).isNull();
+        assertThat(canonical.getEnvironment()).isNull();
         assertThat(canonical.getSelected().getDirective()).containsExactly("D1", "D2");
         assertThat(canonical.getSelected().getSkill())
                 .as("an empty allow list is left out (FR-042)")
@@ -120,8 +123,9 @@ class ActivationMapperTest {
         assertThat(list.getItems()).singleElement().satisfies(entry -> {
             assertThat(entry.getActivationId()).isEqualTo("a-1");
             assertThat(entry.getRevision()).isEqualTo(document.revision().token());
-            assertThat(entry.getLinks()).containsOnlyKeys("self");
+            assertThat(entry.getLinks()).containsOnlyKeys("self", "collection");
             assertThat(entry.getLinks().get("self").getHref()).isEqualTo("/api/v1/activations/a-1");
+            assertThat(entry.getLinks().get("collection").getHref()).isEqualTo("/api/v1/activations");
         });
         assertThat(list.getUnreadable()).containsExactly("broken");
         assertThat(list.getLinks().get("self").getHref()).isEqualTo("/api/v1/activations");
@@ -139,6 +143,7 @@ class ActivationMapperTest {
         assertThat(activation.getLinks())
                 .containsOnlyKeys(
                         "self",
+                        "collection",
                         "artifacts",
                         "offering",
                         "edit",

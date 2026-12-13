@@ -63,6 +63,13 @@ class ProfileSelectionTest {
             0);
     private static final SelectionCandidate HUMAN_REVIEWER =
             candidate(profile("human-reviewer", "reviewer").performer(Optional.of(Performer.HUMAN)), ORG_BASE, 1, 0);
+    private static final SelectionCandidate HUMAN_JAVA_REVIEWER = candidate(
+            profile("human-java-reviewer", "reviewer")
+                    .performer(Optional.of(Performer.HUMAN))
+                    .specializationContext(context(List.of("java"), List.of())),
+            ORG_BASE,
+            1,
+            1);
     private static final SelectionCandidate PROJECT_REVIEWER =
             candidate(profile("project-reviewer", "reviewer").altRole("implementer"), PROJECT, 2, 0);
     private static final SelectionCandidate GENERIC = candidate(
@@ -101,7 +108,19 @@ class ProfileSelectionTest {
         return Candidates.unpinned(candidates, Optional.of(GENERIC));
     }
 
+    // The pin's performer is the pinned candidate's own, as the activations slice reads it from the closure. A pinned
+    // profile that is not among the candidates reads as agent here: pin an out-of-force human with pinnedTo.
     private static Candidates pinned(List<SelectionCandidate> candidates, String pin, Set<String> specializations) {
+        AgentProfile pinned = candidates.stream()
+                .filter(candidate -> candidate.profileId().equals(pin))
+                .map(SelectionCandidate::profile)
+                .findFirst()
+                .orElseThrow();
+        return pinnedTo(candidates, new Candidates.Pin(pinned), specializations);
+    }
+
+    private static Candidates pinnedTo(
+            List<SelectionCandidate> candidates, Candidates.Pin pin, Set<String> specializations) {
         return new Candidates(candidates, Optional.of(pin), specializations, Optional.of(GENERIC));
     }
 
@@ -154,7 +173,7 @@ class ProfileSelectionTest {
         void operatorNeverFallsBack() {
             assertThat(ProfileSelection.select(
                             AgentProfile.OPERATOR_ROLE, SelectionContext.NONE, unpinned(List.of(IVAN, RENATA))))
-                    .isEqualTo(new SelectionAnswer.NoMatch());
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR));
         }
     }
 
@@ -239,6 +258,89 @@ class ProfileSelectionTest {
         }
 
         @Test
+        @DisplayName(
+                "a human specialization of a pinned human, in its context, is answered over the pinned profile (#707)")
+        void humanSpecializationOfPinnedHumanAnswered() {
+            assertThat(ProfileSelection.select(
+                            "reviewer",
+                            language("java"),
+                            pinned(
+                                    List.of(HUMAN_REVIEWER, HUMAN_JAVA_REVIEWER, RENATA),
+                                    "human-reviewer",
+                                    Set.of("human-java-reviewer"))))
+                    .isEqualTo(single("human-java-reviewer", ORG_BASE, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("outside its context, the pinned human answers (the control)")
+        void pinnedHumanOutsideSpecializationContext() {
+            assertThat(ProfileSelection.select(
+                            "reviewer",
+                            language("go"),
+                            pinned(
+                                    List.of(HUMAN_REVIEWER, HUMAN_JAVA_REVIEWER, RENATA),
+                                    "human-reviewer",
+                                    Set.of("human-java-reviewer"))))
+                    .isEqualTo(single("human-reviewer", ORG_BASE, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("an agent specialization of a pinned human is no candidate: the role stays with a human (#713)")
+        void agentSpecializationOfPinnedHumanExcluded() {
+            SelectionCandidate agentBot = candidate(profile("review-bot", "reviewer"), PROJECT, 2, 1);
+            SelectionCandidate declaredAgent = candidate(
+                    profile("review-agent", "reviewer").performer(Optional.of(Performer.AGENT)), PROJECT, 2, 1);
+
+            assertThat(ProfileSelection.select(
+                            "reviewer",
+                            SelectionContext.NONE,
+                            pinned(
+                                    List.of(HUMAN_REVIEWER, agentBot, declaredAgent, RENATA),
+                                    "human-reviewer",
+                                    Set.of("review-bot", "review-agent"))))
+                    .isEqualTo(single("human-reviewer", ORG_BASE, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("a role pinned to a human with no human candidate left is no match, never the agent fallback")
+        void pinnedHumanNeverFallsBack() {
+            SelectionCandidate agentBot = candidate(profile("review-bot", "reviewer"), PROJECT, 2, 1);
+
+            assertThat(ProfileSelection.select(
+                            "reviewer",
+                            SelectionContext.NONE,
+                            pinnedTo(
+                                    List.of(agentBot, RENATA),
+                                    new Candidates.Pin(HUMAN_REVIEWER.profile()),
+                                    Set.of("review-bot"))))
+                    .as("the pinned human is out of force, and its agent specialization is no candidate")
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.PINNED_TO_HUMAN));
+        }
+
+        @Test
+        @DisplayName("a human specialization of a pinned agent serves through the pin")
+        void humanSpecializationOfPinnedAgentAnswered() {
+            SelectionCandidate humanRenata = candidate(
+                    profile("human-renata", "reviewer").performer(Optional.of(Performer.HUMAN)), PROJECT, 2, 1);
+
+            assertThat(ProfileSelection.select(
+                            "reviewer",
+                            SelectionContext.NONE,
+                            pinned(List.of(RENATA, humanRenata, RITA), "reviewer-renata", Set.of("human-renata"))))
+                    .isEqualTo(single("human-renata", PROJECT, Fit.PRIMARY));
+        }
+
+        @Test
+        @DisplayName("a role pinned to an agent with nothing left answers the fallback")
+        void pinnedAgentFallsBack() {
+            assertThat(ProfileSelection.select(
+                            "reviewer",
+                            SelectionContext.NONE,
+                            pinnedTo(List.of(RITA), new Candidates.Pin(RENATA.profile()), Set.of())))
+                    .isEqualTo(FALLBACK);
+        }
+
+        @Test
         @DisplayName("an agent declared as such is kept like an absent performer")
         void declaredAgentKept() {
             SelectionCandidate agent = candidate(
@@ -273,7 +375,7 @@ class ProfileSelectionTest {
             assertThat(ProfileSelection.selectForAnyRole(unpinned(EXAMPLE_PACKS)))
                     .isEqualTo(FALLBACK);
             assertThat(ProfileSelection.selectForAnyRole(Candidates.unpinned(EXAMPLE_PACKS, Optional.empty())))
-                    .isEqualTo(new SelectionAnswer.NoMatch());
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK));
         }
     }
 
@@ -498,7 +600,7 @@ class ProfileSelectionTest {
         void noFallbackNoMatch() {
             assertThat(ProfileSelection.select(
                             "facilitator", SelectionContext.NONE, Candidates.unpinned(EXAMPLE_PACKS, Optional.empty())))
-                    .isEqualTo(new SelectionAnswer.NoMatch());
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.NO_FALLBACK));
         }
     }
 

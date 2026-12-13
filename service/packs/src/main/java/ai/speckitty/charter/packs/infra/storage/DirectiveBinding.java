@@ -2,6 +2,7 @@ package ai.speckitty.charter.packs.infra.storage;
 
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.Enforcement;
@@ -44,7 +45,12 @@ enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
                 .scope(dso.scope().orElse(null));
         dso.integrityRules().forEach(builder::integrityRule);
         dso.validationCriteria().forEach(builder::validationCriterion);
-        dso.explicitAllowances().forEach(builder::explicitAllowance);
+        switch (dso.allowances()) {
+            case Allowances.Specified specified -> specified.allowances().forEach(builder::explicitAllowance);
+            case Allowances.NoneDeclared none -> builder.noneDeclared(none);
+            case Allowances.Unspecified unspecified -> {}
+        }
+        builder.guidance(dso.guidance());
         return builder.build();
     }
 
@@ -59,6 +65,7 @@ enum DirectiveBinding implements KindBinding<DirectiveDso, Directive> {
                 directive.scope(),
                 directive.integrityRules(),
                 directive.validationCriteria(),
-                directive.explicitAllowances());
+                directive.allowances(),
+                directive.guidance());
     }
 }
