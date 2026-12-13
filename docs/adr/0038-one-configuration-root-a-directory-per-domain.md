@@ -93,6 +93,11 @@ a local directory, a shared drive or, later, a database behind the same ports.
    longer has a case: packs are discovered, not configured.
    *(Superseded in part by ADR-0041, 2026-10-28, under the container profile only: the root
    must be absolute and exist, or the start fails.)*
+   *(Narrowed 2026-12-12, [#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729): the
+   writer lock of [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) creates a root
+   that does not exist yet at startup, so that a fresh root is guarded from the first start. It
+   creates the root and nothing else; a domain directory is still created by the first write, a
+   root that cannot be created is not locked, and under the container profile nothing is created.)*
 5. **Provisioning.** Packs arrive through the registration of new packs once it is served. Until
    then a pack is provisioned by copying it into `<root>/packs/`.
 6. **Retired properties fail loudly.** `charter.packs[*]` and `charter.storage.*` are no longer read;

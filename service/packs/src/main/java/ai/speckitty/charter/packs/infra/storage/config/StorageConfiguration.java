@@ -5,6 +5,7 @@ import ai.speckitty.charter.packs.domain.PackReading;
 import ai.speckitty.charter.packs.domain.ProfileEnhancementGateway;
 import ai.speckitty.charter.packs.infra.storage.AgentProfileEnhancements;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
+import ai.speckitty.charter.packs.infra.storage.ConfigRootLock;
 import ai.speckitty.charter.packs.infra.storage.DomainRepositoryService;
 import ai.speckitty.charter.packs.infra.storage.FileSystemPackInspector;
 import ai.speckitty.charter.packs.infra.storage.Locations;
@@ -16,6 +17,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.LazyInitializationExcludeFilter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
@@ -34,12 +36,19 @@ import org.springframework.core.env.Environment;
  * database-backed sibling would swap the {@link SerializationStrategy} bean, not the service.
  *
  * <p>A test replaces the root with a {@code @Primary} {@link ConfigRoot} of its own (the deployable's
- * {@code ConfigRootTestConfiguration}); the pack locations follow it. No bean here creates a directory.
+ * {@code ConfigRootTestConfiguration}); the pack locations follow it. The writer lock is the one bean that creates a
+ * directory: the root itself, when it does not exist yet and the container profile is not active (#729).
  */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("ai.speckitty.charter.packs.infra.storage")
 @EnableConfigurationProperties(StorageProperties.class)
 public class StorageConfiguration {
+
+    /**
+     * The container profile (ADR-0041), under which the root must already exist; the deployable's
+     * {@code ContainerProperties.PROFILE}, which a test there keeps equal.
+     */
+    public static final String CONTAINER_PROFILE = "container";
 
     /** The properties the configuration root replaced; a stale one fails the start rather than serving nothing. */
     private static final List<ConfigurationPropertyName> RETIRED =
@@ -113,6 +122,40 @@ public class StorageConfiguration {
             throw new StartupRefusal("charter.config-root must name a directory; it names something else that exists");
         }
         return new ConfigRoot(root);
+    }
+
+    /**
+     * The one writer of the configuration root (#349): held from startup until the context closes, so a second service
+     * process started on the same root refuses to start; the contexts of one process share it. A root that does not
+     * exist yet is created to be locked (#729), except under the container profile, whose root must already be the
+     * mounted volume (ADR-0041). Without a configured root there is nothing to guard.
+     *
+     * @param root the configuration root, the {@code @Primary} one when a test supplies its own
+     * @param environment the environment, read for the container profile
+     * @return the lock; one that holds nothing when no root is configured, or the root cannot be created or
+     *     written
+     * @throws StartupRefusal when another charter service holds the root
+     */
+    @Bean(destroyMethod = "close")
+    ConfigRootLock configRootLock(ObjectProvider<ConfigRoot> root, Environment environment) {
+        ConfigRoot configured = root.getIfAvailable();
+        if (configured == null) {
+            return ConfigRootLock.none();
+        }
+        return environment.matchesProfiles(CONTAINER_PROFILE)
+                ? ConfigRootLock.acquireExisting(configured)
+                : ConfigRootLock.acquire(configured);
+    }
+
+    /**
+     * Keeps the writer lock eager when {@code spring.main.lazy-initialization} is set, so no setting can start a second
+     * writer.
+     *
+     * @return the filter that excludes the lock from lazy initialization
+     */
+    @Bean
+    static LazyInitializationExcludeFilter configRootLockIsEager() {
+        return LazyInitializationExcludeFilter.forBeanTypes(ConfigRootLock.class);
     }
 
     /**
