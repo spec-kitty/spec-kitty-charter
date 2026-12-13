@@ -1,0 +1,16 @@
+# Charter-authored for the book-project example (I-1 §5): a directive whose author specifies its allowances.
+schema_version: "1.0"
+id: BOOK_LISTINGS
+title: Chapter Listings Come From The Repository
+intent: >
+  Every code listing in the chapter is copied from the migration's repository at a tagged commit, so a reader can run
+  what the chapter shows.
+enforcement: required
+scope: >
+  Applies while drafting or revising the chapter, to every COBOL and Java listing it prints.
+explicit_allowances:
+  - A listing may be shortened with an elision marker where the omitted lines do not change its meaning.
+  - Pseudocode may stand in for a COBOL paragraph whose source the project may not publish, labelled as pseudocode.
+applicability:
+  - facet: book-facets::activity
+    any_of: [drafting, revision]

@@ -11,7 +11,7 @@ import java.util.Map;
  * {@code project} that depends on both and settles that contest as their distribution pack (#358); the org pack
  * {@code org-mandate}, which depends on {@code built-in} and on which no pack depends (ADR-0080, #108); and the org
  * pack {@code tensions}, which depends on {@code built-in} and holds one case of each tension (ADR-0045, #602); and the
- * book project of I-1 §5: the org pack {@code foundation}, which declares facets only, and the project pack
+ * book project of I-1 §5: the org pack {@code book-facets}, which declares facets only, and the project pack
  * {@code book-project}, which depends on it alone and holds labelled copies of Open-Packs artefacts. They carry only
  * canonical shapes; an invalid shape belongs to an error-handling fixture, never here.
  *
@@ -52,10 +52,10 @@ public final class ExamplePacks {
      * The book project's facet pack, at org: a labelled copy of Open-Packs' foundation facets (activity, medium,
      * language), with no artifact; it depends on nothing and only {@link #BOOK_PROJECT} depends on it (I-1 §5).
      */
-    public static final String FOUNDATION = "foundation";
+    public static final String BOOK_FACETS = "book-facets";
 
     /**
-     * The book-project example pack, at project; it depends on {@link #FOUNDATION} alone and holds the guidance of one
+     * The book-project example pack, at project; it depends on {@link #BOOK_FACETS} alone and holds the guidance of one
      * undertaking with three activities: COBOL analysis, Java implementation and a book chapter (I-1 §5).
      */
     public static final String BOOK_PROJECT = "book-project";
@@ -68,7 +68,7 @@ public final class ExamplePacks {
             PROJECT, PackLevel.PROJECT,
             ORG_MANDATE, PackLevel.ORG,
             TENSIONS, PackLevel.ORG,
-            FOUNDATION, PackLevel.ORG,
+            BOOK_FACETS, PackLevel.ORG,
             BOOK_PROJECT, PackLevel.PROJECT);
 
     private static volatile Path copied;
@@ -98,7 +98,7 @@ public final class ExamplePacks {
      * One example pack's directory.
      *
      * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE},
-     *     {@link #TENSIONS}, {@link #FOUNDATION} or {@link #BOOK_PROJECT}
+     *     {@link #TENSIONS}, {@link #BOOK_FACETS} or {@link #BOOK_PROJECT}
      * @return its directory
      */
     public static Path pack(String name) {
@@ -112,18 +112,18 @@ public final class ExamplePacks {
      * The eight pack names in the compose's stable order (by level, then by name), built-in first, as the store
      * configures them.
      *
-     * @return {@link #BUILT_IN}, {@link #FOUNDATION}, {@link #ORG_ALT}, {@link #ORG}, {@link #ORG_MANDATE},
+     * @return {@link #BUILT_IN}, {@link #BOOK_FACETS}, {@link #ORG_ALT}, {@link #ORG}, {@link #ORG_MANDATE},
      *     {@link #TENSIONS}, {@link #BOOK_PROJECT}, {@link #PROJECT}
      */
     public static List<String> names() {
-        return List.of(BUILT_IN, FOUNDATION, ORG_ALT, ORG, ORG_MANDATE, TENSIONS, BOOK_PROJECT, PROJECT);
+        return List.of(BUILT_IN, BOOK_FACETS, ORG_ALT, ORG, ORG_MANDATE, TENSIONS, BOOK_PROJECT, PROJECT);
     }
 
     /**
      * The level one example pack is configured at.
      *
      * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE},
-     *     {@link #TENSIONS}, {@link #FOUNDATION} or {@link #BOOK_PROJECT}
+     *     {@link #TENSIONS}, {@link #BOOK_FACETS} or {@link #BOOK_PROJECT}
      * @return its level
      */
     public static PackLevel level(String name) {

@@ -6,5 +6,5 @@ purpose: Implement the Java replacement and show that it behaves as the COBOL pr
 specialization:
   primary-focus: Java implementation driven by characterisation tests
 applicability:
-  - facet: foundation::language
+  - facet: book-facets::language
     any_of: [java]

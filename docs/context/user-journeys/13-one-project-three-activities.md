@@ -44,26 +44,30 @@ information and legitimate discretion, not about storage and retrieval.
 
 ## Steps
 
-1. The project adopts the example packs `foundation` (the facets) and `book-project` (the guidance)
+1. The project adopts the example packs `book-facets` (the facets) and `book-project` (the guidance)
    in one activation, with its established facts. It never writes the activation again.
 2. The COBOL specialist analyses: `env=activity:analysis&env=language:cobol`. The COBOL
    characterization tactic applies. The Java styleguide is reported inapplicable, with the deciding
    fact: `language` is `cobol`, stated by the request. For the implementer role the service proposes
    the COBOL specialist and lists the Java specialist as considered and inapplicable.
 3. The Java specialist implements: `env=activity:implementation&env=language:java`. The marks reverse,
-   and `avoid-gold-plating` applies. The activation is the same: `language: java` refines the
-   established `[cobol, java]`.
+   and `avoid-gold-plating` and `DIRECTIVE_034`, Test-First Development, apply. The activation is the
+   same: `language: java` refines the established `[cobol, java]`.
 4. The Architect reviews: `env=activity:review`. `easy-to-change` applies, and its contraindication
    `ci-legacy` says that some legacy systems cannot be made nimble overnight and names the strangler
    and facade patterns. The reviewer weighs them; the service gives no verdict.
 5. The editorial specialist drafts the chapter (`env=activity:drafting`) and revises it
-   (`env=activity:revision`). `DIRECTIVE_047`, Audience-Oriented Writing, applies only now, because
-   the project's established media include human-facing text. Its forces, disadvantages, mitigations
+   (`env=activity:revision`). `DIRECTIVE_047`, Audience-Oriented Writing, applies only now: its
+   activity condition is drafting or revision, and its medium condition is met by the project's
+   established human-facing text in every read. Its forces, disadvantages, mitigations
    and qualifications are served, so the writer can weigh segmenting the audience into personas.
+   `DIRECTIVE_034` is required, and is reported inapplicable while drafting, with the deciding fact. It
+   stays in force: inapplicable is not exempt. `BOOK_LISTINGS`, a charter-authored directive for the
+   chapter's code listings, applies now too and shows the two allowances its author specifies.
 6. Throughout, `DIRECTIVE_050`, Credential Handling Discipline, is in force and unconditioned. Its
    allowances read "none declared", with the author's note that this says nothing of what a governing
    authority may authorize.
-7. Across all five reads the same nine items are in force, and the activation's revision does not
+7. Across all five reads the same eleven items are in force, with the same states and reasons, and the activation's revision does not
    change.
 
 ## Diagram
@@ -72,9 +76,9 @@ information and legitimate discretion, not about storage and retrieval.
 sequenceDiagram
     participant A as Actor (specialist or Architect)
     participant S as Charter service
-    Note over S: one activation: packs foundation, book-project;<br/>medium [human-facing-text, source-code], language [cobol, java]
+    Note over S: one activation: packs book-facets, book-project;<br/>medium [human-facing-text, source-code], language [cobol, java]
     A->>S: effective list, env=activity:analysis&env=language:cobol
-    S-->>A: 9 in force; COBOL tactic applies; Java styleguide inapplicable (language is cobol)
+    S-->>A: 11 in force; COBOL tactic applies; Java styleguide inapplicable (language is cobol)
     A->>S: profile selection for implementer, same env
     S-->>A: cobol-colette; java-jules considered, inapplicable
     A->>S: effective list, env=activity:review
@@ -105,6 +109,8 @@ prose in Open-Packs artifacts and in the practice sources they quote.
 
 - The specification's overrider, an implementation-only styleguide that replaces a general one
   (L22), is not in the example yet. It joins once conditional overrides land.
+- The specification sketches two facet packs (activity and medium; language). The example has one,
+  `book-facets`, because the Open-Packs file it copies declares all three facets.
 - The copies in `book-project` follow Open-Packs pull request #394 at `11efbb1`. They are not kept in
   sync; the facet conditions are E3's derivations, awaiting the author's confirmation.
 

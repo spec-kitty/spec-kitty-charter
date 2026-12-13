@@ -1,5 +1,6 @@
 # LABELLED COPY of packs/writing/directives/047-audience-oriented-writing.directive.yaml from spec-kitty-open-packs pull request #394 at 11efbb1, for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
+# The one change: its facets foundation::medium and foundation::activity are qualified as book-facets::medium and book-facets::activity.
 id: DIRECTIVE_047
 schema_version: '1.0'
 title: Audience-Oriented Writing
@@ -16,10 +17,10 @@ validation_criteria:
 - A reader unfamiliar with the artifact's origin can infer, from tone and detail level alone, roughly who it was written for.
 - For Common Docs pages, the named persona is expressed as an `audience:` frontmatter field that resolves to the project's persona source, or names the persona in plain words where the project keeps none (see DIRECTIVE_042 and the common-docs styleguide).
 applicability:
-- facet: foundation::medium
+- facet: book-facets::medium
   any_of:
   - human-facing-text
-- facet: foundation::activity
+- facet: book-facets::activity
   any_of:
   - drafting
   - revision

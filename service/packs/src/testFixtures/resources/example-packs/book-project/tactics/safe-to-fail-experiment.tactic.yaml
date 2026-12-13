@@ -1,6 +1,6 @@
 # LABELLED COPY of packs/foundation/tactics/analysis/safe-to-fail-experiment.tactic.yaml from spec-kitty-open-packs pull request #394 at 11efbb1, for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its bare facet activity is qualified as foundation::activity, the copy's own facet pack.
+# The one change: its bare facet activity is qualified as book-facets::activity, the copy's own facet pack.
 id: safe-to-fail-experiment
 schema_version: '1.0'
 name: Safe-to-Fail Experiment
@@ -31,7 +31,7 @@ failure_modes:
 - Running experiments on production data or critical paths.
 - Not archiving negative results, so future teams repeat the experiment blindly.
 applicability:
-- facet: foundation::activity
+- facet: book-facets::activity
   any_of:
   - exploration
 considerations:

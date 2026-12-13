@@ -10,5 +10,5 @@ principles:
     description: "Every characterisation case of the COBOL program runs as a test against the Java replacement."
 quality_test: "Could a reader find each COBOL rule in the Java code by its name, and does every characterisation case run?"
 applicability:
-  - facet: foundation::language
+  - facet: book-facets::language
     any_of: [java]

@@ -1,4 +1,12 @@
 {
+  "example-packs/book-facets" : {
+    "registration" : {
+      "accepted" : {
+        "diagnostics" : [ ]
+      }
+    },
+    "composeRead" : "readable"
+  },
   "example-packs/book-project" : {
     "registration" : {
       "accepted" : {
@@ -14,14 +22,6 @@
           "code" : "file_not_held",
           "detail" : "missions/software-dev/templates/README.md: not held (Orientation notes beside the mission templates they describe. Not pack content and not templates.)"
         } ]
-      }
-    },
-    "composeRead" : "readable"
-  },
-  "example-packs/foundation" : {
-    "registration" : {
-      "accepted" : {
-        "diagnostics" : [ ]
       }
     },
     "composeRead" : "readable"

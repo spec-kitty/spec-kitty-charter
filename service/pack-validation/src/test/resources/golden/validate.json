@@ -1,4 +1,7 @@
 {
+  "example-packs/book-facets" : {
+    "findings" : [ ]
+  },
   "example-packs/book-project" : {
     "findings" : [ ]
   },
@@ -10,9 +13,6 @@
       "place" : [ ],
       "detail" : "missions/software-dev/templates/README.md: not held (Orientation notes beside the mission templates they describe. Not pack content and not templates.)"
     } ]
-  },
-  "example-packs/foundation" : {
-    "findings" : [ ]
   },
   "example-packs/org-alt" : {
     "findings" : [ ]

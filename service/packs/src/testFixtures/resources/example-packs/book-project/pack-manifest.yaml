@@ -1,39 +1,47 @@
 schema_version: '1.0'
-manifest_hash: 1eb7a3feb42d530f20d2050bff598cae357bf21cba2a33b1bec685408870a158
+manifest_hash: 8f4ae6c8cb2b9fa39f5de569b12cf07828a39dbb049b7e879699ab90b5ca6240
 constituents:
 - kind: agent_profile
   id: cobol-colette
   path: agent_profiles/cobol-colette.agent.yaml
-  content_hash: 8f79327872a5212a948413b71219d10ca5a4b5bc465b0692cbc39e49b77a4970
+  content_hash: a82e66b0cb5f5e71321a8c2d9c55fdfcc0bc1bbe91fe465f9a9a03fb36c956d3
 - kind: agent_profile
   id: java-jules
   path: agent_profiles/java-jules.agent.yaml
-  content_hash: ec2e362d2c8dee7b7d4bb5102da2589cc305e0263730ed90c8e95adbc9e58ff4
+  content_hash: e3232b42f4c301ab6ea029f5a30eb7834afed3d7f19b30b0b5156c333e2dbd46
+- kind: directive
+  id: DIRECTIVE_034
+  path: directives/034-test-first-development.directive.yaml
+  content_hash: da05ac0c7aecfb77535293cf6f15ad588aae4c919995fba59f1f8c6ca0aa7c26
 - kind: directive
   id: DIRECTIVE_047
   path: directives/047-audience-oriented-writing.directive.yaml
-  content_hash: 4f5fa31326631a3f552c51db85e7508adbdd6320544901db9fe68ff5d7d60238
+  content_hash: aaeb8d44820d2beeaff28f52d8b81cd3aad8c7fd1c707fcefd1a5d357adfb02e
 - kind: directive
   id: DIRECTIVE_050
   path: directives/050-credential-handling-discipline.directive.yaml
   content_hash: 32d180c90a2afeb6b54872e7de12c2b2060524817e0eed05815fd5c6d451944c
+- kind: directive
+  id: BOOK_LISTINGS
+  path: directives/book-listings.directive.yaml
+  content_hash: 583e558cc832d22b6c5374e0240568f6a97cdad65352df20fca1b83bf8f45e55
 - kind: styleguide
   id: java-migration-style
   path: styleguides/java-migration-style.styleguide.yaml
-  content_hash: 3360164645cd6c18b06fa204bd96b11eed7d45579ebe8a15ad6bf59350b2e131
+  content_hash: d14d2c5185393e47bce48a3ebb5db26b746281b2bd15bafdcc5ebf6f7c90d331
 - kind: tactic
   id: avoid-gold-plating
   path: tactics/avoid-gold-plating.tactic.yaml
-  content_hash: 2def22c5e162e20baf5720e4425dcd516f8ca020e9379a985dccb6fb2936c486
+  content_hash: f41a5fabebd25e60ddc56adc5714406a8b2c6c9bd20202010d419aa5a4c0f106
 - kind: tactic
   id: cobol-characterisation
   path: tactics/cobol-characterisation.tactic.yaml
-  content_hash: 87da1aa4d6b460add71cd0261f03bd37b999519a931e2483f6cbf4b1ec3bf42d
+  content_hash: 3131682abc013be4ce4379e000f25ebfd3c8fa54e242e2a741a224fa30d7c386
 - kind: tactic
   id: easy-to-change
   path: tactics/easy-to-change.tactic.yaml
-  content_hash: e9700687f53ae9db34658d748e1ee9260096a703e13838c21c36bfc1797b24c1
+  content_hash: 0ffba8c5bd054b0d7f5924901793828c4ce3f8158a06296cde453fe66ebf0230
 - kind: tactic
   id: safe-to-fail-experiment
   path: tactics/safe-to-fail-experiment.tactic.yaml
-  content_hash: 8112611895cbbfdb765af795aca976bcc02ef0432e4ae2fe3583c8ea1da32a0f
+  content_hash: 18f6e05cdd6ca5e5f35f656859fde2697698320d5e5757fa3d892cbf970715f1

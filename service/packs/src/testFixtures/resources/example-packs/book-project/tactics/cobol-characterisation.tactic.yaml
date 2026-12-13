@@ -13,7 +13,7 @@ steps:
   description: |
     For every paragraph that decides something, write the rule it encodes and where the rule comes from.
 applicability:
-- facet: foundation::language
+- facet: book-facets::language
   any_of:
   - cobol
 considerations:

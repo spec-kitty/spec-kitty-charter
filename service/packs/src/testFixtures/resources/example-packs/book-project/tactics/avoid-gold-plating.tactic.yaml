@@ -1,6 +1,6 @@
 # LABELLED COPY of packs/foundation/tactics/avoid-gold-plating.tactic.yaml from spec-kitty-open-packs pull request #394 at 11efbb1, for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its bare facet activity is qualified as foundation::activity, the copy's own facet pack.
+# The one change: its bare facet activity is qualified as book-facets::activity, the copy's own facet pack.
 id: avoid-gold-plating
 schema_version: '1.0'
 name: Avoid Gold Plating
@@ -34,7 +34,7 @@ steps:
 failure_modes:
 - Complexity creep — each small addition looks reasonable in isolation, but the cumulative effect degrades simplicity and the system becomes harder to understand and maintain.
 applicability:
-- facet: foundation::activity
+- facet: book-facets::activity
   any_of:
   - design
   - implementation

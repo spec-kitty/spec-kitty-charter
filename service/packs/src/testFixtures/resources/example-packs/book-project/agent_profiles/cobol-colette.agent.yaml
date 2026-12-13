@@ -6,5 +6,5 @@ purpose: Read and change the existing COBOL system, and pin its behaviour before
 specialization:
   primary-focus: COBOL programs, copybooks and batch job flows
 applicability:
-  - facet: foundation::language
+  - facet: book-facets::language
     any_of: [cobol]
