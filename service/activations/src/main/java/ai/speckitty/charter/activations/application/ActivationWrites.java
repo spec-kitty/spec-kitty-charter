@@ -12,6 +12,7 @@ import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.DocumentRules;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EstablishedChoices;
+import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.StaleIds;
@@ -23,6 +24,7 @@ import ai.speckitty.charter.kernel.domain.RefusalViolation;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import ai.speckitty.charter.kernel.transport.ScopeMissingException;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -434,10 +436,25 @@ public class ActivationWrites {
                 change,
                 session::inForce,
                 session::tensions,
-                query -> roles.fillers(role -> session.profileCandidates(role, query)));
+                (was, now) -> roles.changes(reader(session, was), reader(session, now)));
         if (!undermined.isEmpty()) {
             throw new ScopeMissingException(COMPOSE_SCOPE, EstablishedChoices.reason(undermined));
         }
+    }
+
+    /** A document's profile candidates, read from the write's session. */
+    private static RoleFilling.Reader reader(PacksSession session, MergedSnapshot.InForceQuery query) {
+        return new RoleFilling.Reader() {
+            @Override
+            public ProfileCandidates any() {
+                return session.profileCandidates(Optional.empty(), query);
+            }
+
+            @Override
+            public Map<String, ProfileCandidates> roles(Set<String> roles) {
+                return session.profileCandidates(roles, query);
+            }
+        };
     }
 
     /**

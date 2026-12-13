@@ -16,7 +16,10 @@ import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CostTier;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * One verified read of an activation's closure, kept for the whole request (NFR-007): the snapshot the document rules
@@ -262,6 +265,22 @@ public interface PacksSession {
      */
     default ProfileCandidates profileCandidates(Optional<String> role, InForceQuery query) {
         return ProfileCandidates.NONE;
+    }
+
+    /**
+     * The profile candidates of several roles under one request, as {@link #profileCandidates(Optional, InForceQuery)}
+     * answers each. A session may resolve what the roles share once; the default asks each role in turn.
+     *
+     * @param roles the asked roles
+     * @param query what the document selects, denies and filters
+     * @return the candidates, the pin and the fallback of each role
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal as {@link #profileCandidates(Optional, InForceQuery)}
+     *     does
+     */
+    default Map<String, ProfileCandidates> profileCandidates(Set<String> roles, InForceQuery query) {
+        Map<String, ProfileCandidates> read = new TreeMap<>();
+        roles.forEach(role -> read.put(role, profileCandidates(Optional.of(role), query)));
+        return read;
     }
 
     /**

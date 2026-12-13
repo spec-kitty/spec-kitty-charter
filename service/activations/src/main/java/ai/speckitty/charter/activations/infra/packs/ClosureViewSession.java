@@ -55,6 +55,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
@@ -272,30 +273,60 @@ final class ClosureViewSession implements PacksSession {
     @Override
     public ProfileCandidates profileCandidates(Optional<String> role, InForceQuery query) {
         Objects.requireNonNull(role, "role");
-        InForceStates states = statesOf(query);
-        List<InForceProfiles.Profile> inForce = InForceProfiles.candidates(view, states);
-        List<ProfileCandidates.Candidate> candidates =
-                inForce.stream().map(ClosureViewSession::candidateOf).toList();
-        ClosureRoleFacts facts = ClosureRoleFacts.of(view);
-        ProfileCandidates.Pin pin = switch (role.map(facts::pinFor).orElseGet(ClosureRoleFacts.PinFact.None::new)) {
-            case ClosureRoleFacts.PinFact.None _ -> new ProfileCandidates.Pin.None();
-            case ClosureRoleFacts.PinFact.Pinned pinned ->
-                new ProfileCandidates.Pin.Pinned(
-                        pinned.profileId(), pinned.pack().value(), pinnedProfile(pinned.profileId(), inForce, states));
-            case ClosureRoleFacts.PinFact.Conflict conflict ->
-                new ProfileCandidates.Pin.Conflict(values(conflict.packs()));
-        };
-        ProfileCandidates.Fallback fallback = switch (facts.fallbackInForce()) {
-            case ClosureRoleFacts.FallbackFact.None _ -> new ProfileCandidates.Fallback.None();
-            case ClosureRoleFacts.FallbackFact.Declared declared ->
-                InForceProfiles.held(view, declared.profileId(), states)
-                        .<ProfileCandidates.Fallback>map(held -> new ProfileCandidates.Fallback.Held(
-                                candidateOf(held), declared.pack().value()))
-                        .orElseGet(ProfileCandidates.Fallback.None::new);
-            case ClosureRoleFacts.FallbackFact.Conflict conflict ->
-                new ProfileCandidates.Fallback.Conflict(values(conflict.packs()));
-        };
-        return new ProfileCandidates(candidates, pin, fallback);
+        return new RoleReads(query).read(role);
+    }
+
+    /**
+     * The profile candidates of several roles: the in-force profiles, the closure role facts and the fallback are
+     * resolved once, and only the pin is read per role.
+     */
+    @Override
+    public Map<String, ProfileCandidates> profileCandidates(Set<String> roles, InForceQuery query) {
+        RoleReads reads = new RoleReads(query);
+        Map<String, ProfileCandidates> read = new TreeMap<>();
+        roles.forEach(role -> read.put(role, reads.read(Optional.of(role))));
+        return read;
+    }
+
+    /** What every role's candidates share under one request, resolved once; the pin is read per role. */
+    private final class RoleReads {
+
+        private final InForceStates states;
+        private final List<InForceProfiles.Profile> inForce;
+        private final List<ProfileCandidates.Candidate> candidates;
+        private final ClosureRoleFacts facts;
+        private final ProfileCandidates.Fallback fallback;
+
+        RoleReads(InForceQuery query) {
+            states = statesOf(query);
+            inForce = InForceProfiles.candidates(view, states);
+            candidates = inForce.stream().map(ClosureViewSession::candidateOf).toList();
+            facts = ClosureRoleFacts.of(view);
+            fallback = switch (facts.fallbackInForce()) {
+                case ClosureRoleFacts.FallbackFact.None _ -> new ProfileCandidates.Fallback.None();
+                case ClosureRoleFacts.FallbackFact.Declared declared ->
+                    InForceProfiles.held(view, declared.profileId(), states)
+                            .<ProfileCandidates.Fallback>map(held -> new ProfileCandidates.Fallback.Held(
+                                    candidateOf(held), declared.pack().value()))
+                            .orElseGet(ProfileCandidates.Fallback.None::new);
+                case ClosureRoleFacts.FallbackFact.Conflict conflict ->
+                    new ProfileCandidates.Fallback.Conflict(values(conflict.packs()));
+            };
+        }
+
+        ProfileCandidates read(Optional<String> role) {
+            ProfileCandidates.Pin pin = switch (role.map(facts::pinFor).orElseGet(ClosureRoleFacts.PinFact.None::new)) {
+                case ClosureRoleFacts.PinFact.None _ -> new ProfileCandidates.Pin.None();
+                case ClosureRoleFacts.PinFact.Pinned pinned ->
+                    new ProfileCandidates.Pin.Pinned(
+                            pinned.profileId(),
+                            pinned.pack().value(),
+                            pinnedProfile(pinned.profileId(), inForce, states));
+                case ClosureRoleFacts.PinFact.Conflict conflict ->
+                    new ProfileCandidates.Pin.Conflict(values(conflict.packs()));
+            };
+            return new ProfileCandidates(candidates, pin, fallback);
+        }
     }
 
     /**

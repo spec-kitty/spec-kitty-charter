@@ -18,9 +18,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
 
   The pack alpha holds DIRECTIVE_001 to DIRECTIVE_006: DIRECTIVE_003 overrides DIRECTIVE_001, DIRECTIVE_004 is in a
   tension with DIRECTIVE_001 that nothing reconciles, DIRECTIVE_005 requires DIRECTIVE_002 and DIRECTIVE_006 requires
-  DIRECTIVE_003. Its preset second names DIRECTIVE_002 and its preset overrider names DIRECTIVE_003. It holds two
-  agent profiles that take the role reviewer: reviewer-ann at the default routing-priority and reviewer-max at 90. The
-  activation a-1 selects DIRECTIVE_001.
+  DIRECTIVE_003. Its preset second names DIRECTIVE_002 and its preset overrider names DIRECTIVE_003. It holds three
+  agent profiles that take the role reviewer: reviewer-ann at the default routing-priority, reviewer-max at 90, and
+  reviewer-java, which specializes reviewer-ann and declares the language java; and implementer-ida, who takes the role
+  implementer. The activation a-1 selects DIRECTIVE_001.
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -106,6 +107,27 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       specialization:
         primary-focus: Review
       """
+    And the org pack "alpha" with the file "agent_profiles/reviewer-java.agent.yaml":
+      """
+      profile-id: reviewer-java
+      name: Java reviewer
+      role: reviewer
+      purpose: Review Java.
+      specialization:
+        primary-focus: Java review
+      specialization-context:
+        languages:
+          - java
+      """
+    And the org pack "alpha" with the file "agent_profiles/implementer-ida.agent.yaml":
+      """
+      profile-id: implementer-ida
+      name: Ida
+      role: implementer
+      purpose: Implement.
+      specialization:
+        primary-focus: Implementation
+      """
     And the org pack "alpha" with the file "presets/overrider.yaml":
       """
       schema_version: '1.0'
@@ -133,6 +155,9 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       - source: directive:DIRECTIVE_006
         target: directive:DIRECTIVE_003
         relation: requires
+      - source: agent_profile:reviewer-java
+        target: agent_profile:reviewer-ann
+        relation: specializes_from
       """
     And the activation "a-1" holds:
       """
@@ -615,6 +640,53 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     And the field at "/applied" holds exactly the changes:
       """
       added agent_profile:reviewer-max
+      """
+
+  Scenario: A modifier's select of a specialization that takes over a role in the language it declares is refused
+    reviewer-java specializes reviewer-ann and declares java: with nothing asked, reviewer-ann still fills reviewer,
+    but asked for java the deeper reviewer-java would fill it in her place. The role is judged in every language and
+    framework a profile in force declares, so the write is refused for a modifier; a curator's applies.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-java" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "the role reviewer (language java), which agent_profile:reviewer-ann fills, would be filled by agent_profile:reviewer-java"
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java"
+    Then the response status is 200
+    And the field at "/candidates/0/id" is "reviewer-ann"
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/agent_profile/reviewer-java" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    When I GET "/activations/a-x/roles/reviewer/profile-selection?language=java"
+    Then the field at "/candidates/0/id" is "reviewer-java"
+
+  Scenario: A modifier's select of a profile for a role no established profile fills is applied
+    implementer-ida takes implementer, which no profile in force filled, and leaves reviewer to reviewer-ann: an
+    addition that substitutes nothing.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"agent_profile": ["reviewer-ann"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/agent_profile/implementer-ida" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added agent_profile:implementer-ida
       """
 
   Scenario: A modifier's select that would clear an established exclusion is refused; a curator's is applied
