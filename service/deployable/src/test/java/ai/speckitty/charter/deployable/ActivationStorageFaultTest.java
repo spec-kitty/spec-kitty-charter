@@ -1,9 +1,7 @@
 package ai.speckitty.charter.deployable;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
@@ -34,8 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A fault of the activation store is the service's, not the client's: a stored document that cannot be read back is
  * answered {@code 500 internal_error} on read, with the generic detail and nothing of the failure (no exception name,
- * no stack frame, no path). A write recovers it (#738): one without a precondition, or with {@code If-Match: *},
- * replaces it, and one naming a revision is {@code 412}, since none names it.
+ * no stack frame, no path). The write and delete recovery of such a document (#738) is covered by the scenarios.
  */
 @SpringBootTest(
         classes = CharterServiceApplication.class,
@@ -108,35 +105,5 @@ class ActivationStorageFaultTest {
     void anUnreadableStoredDocumentIsAnInternalErrorOnRead() throws Exception {
         isAnInternalErrorThatLeaksNothing(send(get("/api/v1/activations/" + BROKEN)));
         isAnInternalErrorThatLeaksNothing(send(get("/api/v1/activations/" + BROKEN + "/packs")));
-    }
-
-    @Test
-    void aWriteNamingARevisionOverAnUnreadableStoredDocumentIs412AndWritesNothing() throws Exception {
-        String someRevision = "\"sha256:" + "0".repeat(64) + "\"";
-
-        MockHttpServletResponse answer = send(put("/api/v1/activations/" + BROKEN)
-                .header(HttpHeaders.IF_MATCH, someRevision)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": 2}"));
-
-        assertThat(answer.getStatus()).as(answer.getContentAsString()).isEqualTo(412);
-        assertThat(Files.readString(brokenFile, StandardCharsets.UTF_8)).isEqualTo(NOT_AN_ACTIVATION);
-    }
-
-    @Test
-    void aWriteWithIfMatchStarReplacesAnUnreadableStoredDocument() throws Exception {
-        MockHttpServletResponse answer = send(put("/api/v1/activations/" + BROKEN)
-                .header(HttpHeaders.IF_MATCH, "*")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": 2}"));
-
-        assertThat(answer.getStatus()).as(answer.getContentAsString()).isEqualTo(200);
-        assertThat(send(get("/api/v1/activations/" + BROKEN)).getStatus()).isEqualTo(200);
-    }
-
-    @Test
-    void aDeleteWithoutIfMatchRemovesAnUnreadableStoredDocument() throws Exception {
-        assertThat(send(delete("/api/v1/activations/" + BROKEN)).getStatus()).isEqualTo(204);
-        assertThat(brokenFile).doesNotExist();
     }
 }

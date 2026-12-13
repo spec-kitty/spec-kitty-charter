@@ -7,4 +7,5 @@
   `If-None-Match: *`; nothing is written. Before, every write and delete of such an activation was refused with its
   read fault, and only a hand edit of the file recovered it. The read still refuses it, a store that cannot be read
   at all is still 500, and the per-artifact and preset writes, which need the stored document, still answer its read
-  fault (issue #738).
+  fault. A document that a newer schema wrote, read by an older service, also reads as unreadable, and a `PUT`
+  without a precondition replaces it (issue #738).

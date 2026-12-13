@@ -524,7 +524,7 @@ Feature: One kind model on the activation document
   Scenario: A stored document that carries the retired languages is refused on read and replaced by a PUT without a precondition
     Given the stored file of the activation "a-1" holds:
       """
-      {"languages": ["java"], "schemaVersion": 2}
+      {"languages": ["java"], "packs": [{"packId": "main"}], "schemaVersion": 2}
       """
     When I GET "/activations/a-1"
     Then the response status is 422
@@ -550,7 +550,7 @@ Feature: One kind model on the activation document
   Scenario: A PUT with If-Match * replaces a stored document that does not read
     Given the stored file of the activation "a-1" holds:
       """
-      {"languages": ["java"], "schemaVersion": 2}
+      {"languages": ["java"], "packs": [{"packId": "main"}], "schemaVersion": 2}
       """
     When I PUT "/activations/a-1" with the header "If-Match": "*" and the body:
       """
@@ -563,7 +563,7 @@ Feature: One kind model on the activation document
   Scenario Outline: A stored document that does not read is deleted without If-Match or with If-Match *, and no other tag names it
     Given the stored file of the activation "a-1" holds:
       """
-      {"languages": ["java"], "schemaVersion": 2}
+      {"languages": ["java"], "packs": [{"packId": "main"}], "schemaVersion": 2}
       """
     When I DELETE "/activations/a-1" with the header "If-Match": '"sha256:0000000000000000000000000000000000000000000000000000000000000000"'
     Then the response status is 412
