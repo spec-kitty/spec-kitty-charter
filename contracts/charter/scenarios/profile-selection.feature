@@ -21,7 +21,8 @@ Feature: The profile that fills a role is selected under an activation
   the pin narrows the candidates first, then a human-performed profile serves only operator or a role through a pin,
   as the pinned profile or a specialization of it, and a role pinned to a human keeps human-performed profiles only;
   then role fit, applicability in the stated environment (I-1 A2: an inapplicable profile is never selected, and an
-  applicable one is preferred to an undetermined one; a pinned profile is answered whatever its mark), the tier, the
+  applicable one is preferred to an undetermined one; a pin is kept whatever its mark, as the constraint, and an
+  inapplicable pin is never answered as suitable nor passed over), the tier, the
   longest specializes_from chain and routing-priority; every candidate left is answered, marked a tie when there is
   more than one; with none left, the fallback in force, never for operator, a role pinned to a human or an
   inapplicable fallback. The answer names the environment and every profile it considered, the inapplicable ones
@@ -296,10 +297,14 @@ Feature: The profile that fills a role is selected under an activation
     Then the response status is 404
     And the problem code is "no_profile_matched"
 
-  Scenario: A pinned profile is answered with its mark, inapplicable included; an inapplicable fallback is never answered
-    I-1 A2, E1's ruling: a pin is the adopter's established allocation, not an operational candidate, so the pinned
-    java-reviewer is answered for Python work, marked inapplicable, and selection never falls through to another
-    profile or the fallback. The fallback is answered with its own mark: fallback-java applies to Java work, is
+  Scenario: An inapplicable pin is the constraint, not a suitable candidate; an inapplicable fallback is never answered
+    I-1 A2, E1's ruling and the Architect's on #747: a pin is the adopter's established allocation, not an operational
+    candidate. For Python work the pinned java-reviewer is inapplicable, so no suitable allocation exists under the
+    pin: no candidate is answered, the pin is reported with its inapplicable mark and considered inapplicable, and
+    selection never falls through to another profile or the fallback. java-reviewer is for every activity but analysis:
+    for Java analysis the pin is unsuitable too, and the fallback, which applies to Java work (as the facilitator read
+    shows), is still not answered in its place. For Java review the pin is answered, applicable, and reported as the
+    pin too. The fallback is answered with its own mark: fallback-java applies to Java work, is
     undetermined with no language stated, and for Python work it is inapplicable, so it is never answered and the read
     is no_profile_matched.
     Given the example pack "built-in" of the charter
@@ -333,6 +338,8 @@ Feature: The profile that fills a role is selected under an activation
       applicability:
         - facet: built-in::language
           any_of: [java]
+        - facet: built-in::activity
+          none_of: [analysis]
       """
     And the org pack "java-team" with the file "agent_profiles/fallback-java.agent.yaml":
       """
@@ -352,12 +359,36 @@ Feature: The profile that fills a role is selected under an activation
       """
     When I GET "/activations/j/roles/reviewer/profile-selection?env=language:python"
     Then the response status is 200
+    And the field at "/candidates" holds exactly 0 items
+    And the field at "/pin/id" is "java-reviewer"
+    And the field at "/pin/pack" is "java-team"
+    And the field at "/pin/applicability/outcome" is "inapplicable"
+    And the field at "/pin/applicability/failed/0/facet" is "built-in::language"
+    And the field at "/pin/_links/effective-artifact/href" is "/api/v1/activations/j/artifacts/agent_profile/java-reviewer"
+    And the field at "/considered" holds exactly 1 item
+    And the field at "/considered/0/id" is "java-reviewer"
+    And the field at "/considered/0/selection" is "inapplicable"
+    When I GET "/activations/j/roles/reviewer/profile-selection?env=activity:analysis&env=language:java"
+    Then the response status is 200
+    And the field at "/candidates" holds exactly 0 items
+    And the field at "/pin/id" is "java-reviewer"
+    And the field at "/pin/applicability/outcome" is "inapplicable"
+    And the field at "/pin/applicability/failed/0/facet" is "built-in::activity"
+    And the field at "/considered/0/selection" is "inapplicable"
+    When I GET "/activations/j/roles/facilitator/profile-selection?env=activity:analysis&env=language:java"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      fallback-java in java-team as fallback
+      """
+    When I GET "/activations/j/roles/reviewer/profile-selection?env=activity:review&env=language:java"
+    Then the response status is 200
     And the selection answers exactly:
       """
       java-reviewer in java-team as primary
       """
-    And the field at "/candidates/0/applicability/outcome" is "inapplicable"
-    And the field at "/candidates/0/applicability/failed/0/facet" is "built-in::language"
+    And the field at "/pin/id" is "java-reviewer"
+    And the field at "/pin/applicability/outcome" is "applicable"
     And the field at "/considered/0/selection" is "picked"
     When I GET "/activations/j/roles/facilitator/profile-selection"
     Then the response status is 200
@@ -499,10 +530,11 @@ Feature: The profile that fills a role is selected under an activation
     And the problem code is "no_profile_matched"
     And the field at "/detail" contains "team-generic is inapplicable in the stated environment, replaced there by the agent_profile team-generic-implementing"
 
-  Scenario: A pin answers the pinned profile even where a conditional overrider replaces it, naming the overrider
-    The dispatcher's ruling (a) of 2026-12-13: a pin is the adopter's allocation and an overrider is the publisher's,
-    so the overrider never enters the pinned role. While implementing, implementer-ivan is answered as the last resort,
-    marked inapplicable with replacedBy naming ivan-while-implementing, and the consumer decides.
+  Scenario: A pin stays the constraint even where a conditional overrider replaces it, naming the overrider
+    The dispatcher's ruling (a) of 2026-12-13 and the Architect's on #747: a pin is the adopter's allocation and an
+    overrider is the publisher's, so the overrider never enters the pinned role. While implementing, implementer-ivan
+    is replaced, so no suitable allocation exists under the pin: no candidate is answered, the pin is reported marked
+    inapplicable with replacedBy naming ivan-while-implementing, and the consumer decides.
     Given the example pack "built-in" of the charter
     And the org pack "pin-team" with the file "pack.yaml":
       """
@@ -549,13 +581,13 @@ Feature: The profile that fills a role is selected under an activation
       """
     When I GET "/activations/p/roles/implementer/profile-selection?env=activity:implementation"
     Then the response status is 200
-    And the selection answers exactly:
-      """
-      implementer-ivan in built-in as primary
-      """
-    And the field at "/candidates/0/applicability/outcome" is "inapplicable"
-    And the field at "/candidates/0/applicability/replacedBy/artifactId" is "ivan-while-implementing"
-    And the field at "/considered/0/selection" is "picked"
+    And the field at "/candidates" holds exactly 0 items
+    And the field at "/pin/id" is "implementer-ivan"
+    And the field at "/pin/pack" is "built-in"
+    And the field at "/pin/applicability/outcome" is "inapplicable"
+    And the field at "/pin/applicability/replacedBy/artifactId" is "ivan-while-implementing"
+    And the field at "/considered" holds exactly 1 item
+    And the field at "/considered/0/selection" is "inapplicable"
     And the field at "/considered/0/replacedBy/artifactId" is "ivan-while-implementing"
 
   Scenario: Two unrelated packs that declare different fallbacks are fallback_profile_conflict, even when a profile matches

@@ -84,6 +84,7 @@ class ProfileSelectionTest {
         return switch (answer) {
             case SelectionAnswer.Matched matched ->
                 new SelectionAnswer.Matched(matched.picks(), matched.tie(), List.of());
+            case SelectionAnswer.PinUnsuitable pin -> pin;
             case SelectionAnswer.NoMatch none -> new SelectionAnswer.NoMatch(none.reason(), List.of());
         };
     }
@@ -180,29 +181,24 @@ class ProfileSelectionTest {
         }
 
         @Test
-        @DisplayName("an inapplicable pinned profile is answered with its mark: a pin never falls through (I-1 A2, E1)")
-        void inapplicablePinnedProfileIsAnsweredMarked() {
+        @DisplayName(
+                "an inapplicable pinned profile is kept as the constraint, never picked: a pin never falls through "
+                        + "(I-1 A2, the Architect's ruling on #747)")
+        void inapplicablePinnedProfileIsTheConstraint() {
             List<SelectionCandidate> kotlinWork = EXAMPLE_PACKS.stream()
                     .map(candidate -> candidate.equals(JENNY) ? marked(candidate, Applicable.INAPPLICABLE) : candidate)
                     .toList();
 
             SelectionAnswer answer = ProfileSelection.select("implementer", pinned(kotlinWork, "java-jenny", Set.of()));
 
-            assertThat(picked(answer))
-                    .isEqualTo(new SelectionAnswer.Matched(
-                            List.of(new Pick("java-jenny", BUILT_IN, Fit.PRIMARY, Applicable.INAPPLICABLE)),
-                            false,
-                            List.of()));
-            assertThat(answer.considered())
-                    .singleElement()
-                    .isEqualTo(
-                            new Considered("java-jenny", BUILT_IN, Applicable.INAPPLICABLE, Considered.Outcome.PICKED));
+            Considered jenny =
+                    new Considered("java-jenny", BUILT_IN, Applicable.INAPPLICABLE, Considered.Outcome.INAPPLICABLE);
+            assertThat(answer).isEqualTo(new SelectionAnswer.PinUnsuitable(jenny, List.of(jenny)));
         }
 
         @Test
-        @DisplayName(
-                "through a pin, an inapplicable specialization is set aside, and the pinned profile is outranked by "
-                        + "an applicable one")
+        @DisplayName("through a pin, an inapplicable specialization and an inapplicable pinned profile are set aside, "
+                + "and an applicable specialization is answered")
         void pinnedSpecializationsAreJudged() {
             List<SelectionCandidate> candidates =
                     List.of(marked(IVAN, Applicable.INAPPLICABLE), JENNY, marked(PEDRO, Applicable.INAPPLICABLE));
@@ -214,7 +210,7 @@ class ProfileSelectionTest {
             assertThat(answer.considered())
                     .extracting(Considered::profileId, Considered::outcome)
                     .containsExactly(
-                            tuple("implementer-ivan", Considered.Outcome.OUTRANKED),
+                            tuple("implementer-ivan", Considered.Outcome.INAPPLICABLE),
                             tuple("java-jenny", Considered.Outcome.PICKED),
                             tuple("python-pedro", Considered.Outcome.INAPPLICABLE));
         }
@@ -286,16 +282,17 @@ class ProfileSelectionTest {
         }
 
         @Test
-        @DisplayName("a role pinned to an inapplicable human stays with that human (ADR-0078 decision 4)")
+        @DisplayName(
+                "a role pinned to an inapplicable human stays with that human, as the constraint, and is never given "
+                        + "to an agent (ADR-0078 decision 4)")
         void inapplicablePinnedHumanStaysWithTheHuman() {
             SelectionCandidate inapplicableHuman = marked(HUMAN_REVIEWER, Applicable.INAPPLICABLE);
 
-            assertThat(picked(ProfileSelection.select(
-                            "reviewer", pinned(List.of(inapplicableHuman, RENATA), "human-reviewer", Set.of()))))
-                    .isEqualTo(new SelectionAnswer.Matched(
-                            List.of(new Pick("human-reviewer", ORG_BASE, Fit.PRIMARY, Applicable.INAPPLICABLE)),
-                            false,
-                            List.of()));
+            Considered human = new Considered(
+                    "human-reviewer", ORG_BASE, Applicable.INAPPLICABLE, Considered.Outcome.INAPPLICABLE);
+            assertThat(ProfileSelection.select(
+                            "reviewer", pinned(List.of(inapplicableHuman, RENATA), "human-reviewer", Set.of())))
+                    .isEqualTo(new SelectionAnswer.PinUnsuitable(human, List.of(human)));
         }
 
         @Test

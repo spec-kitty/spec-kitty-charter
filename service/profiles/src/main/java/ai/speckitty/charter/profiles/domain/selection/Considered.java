@@ -18,11 +18,15 @@ public record Considered(String profileId, String pack, Applicable applicable, O
         /** It is answered. */
         PICKED,
         /**
-         * It fits, and another candidate came first: a better mark, role fit, depth or priority; a pinned profile a
-         * specialization of it came before is outranked, whatever its mark.
+         * It fits, and another candidate came first: a better mark, role fit, depth or priority, or, for the pinned
+         * profile, a specialization of it.
          */
         OUTRANKED,
-        /** Its conditions fail in the asked environment, so it is never answered; never the pinned profile. */
+        /**
+         * Its conditions fail in the asked environment, or a conditional overrider replaces it, so it is never
+         * answered; the pinned profile included, which then stays the role's constraint ({@link
+         * SelectionAnswer.PinUnsuitable}).
+         */
         INAPPLICABLE
     }
 

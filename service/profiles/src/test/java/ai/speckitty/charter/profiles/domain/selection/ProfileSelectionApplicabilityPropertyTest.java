@@ -21,16 +21,16 @@ import org.junit.jupiter.api.Test;
  * alt-roles, pins and fallbacks, selection
  *
  * <ul>
- *   <li>answers an inapplicable profile only as a pinned profile's last resort, when every other candidate that took
- *       the role is inapplicable too;
+ *   <li>never answers an inapplicable profile, the pinned one included;
  *   <li>answers an undetermined profile only when no candidate that took the role is applicable;
+ *   <li>answers an unsuitable pin exactly when a pinned profile in force takes the role and every candidate that took
+ *       it is inapplicable, and then nothing else: no other profile and no fallback (the Architect's ruling on #747);
  *   <li>never answers an inapplicable fallback, and never the fallback while a pinned profile in force takes the role;
- *   <li>lists every profile that took the role as considered, an inapplicable one as {@code inapplicable} unless it is
- *       the pinned profile, which is {@code outranked} when not answered.
+ *   <li>lists every profile that took the role as considered, an inapplicable one as {@code inapplicable}.
  * </ul>
  *
- * <p>Seeded {@link Random}, not jqwik (C-008); counters prove the rounds reached every kind of answer, an inapplicable
- * pin answered as the last resort among them, so the property is not vacuous.
+ * <p>Seeded {@link Random}, not jqwik (C-008); counters prove the rounds reached every kind of answer, an unsuitable
+ * pin among them, so the property is not vacuous.
  */
 class ProfileSelectionApplicabilityPropertyTest {
 
@@ -42,7 +42,7 @@ class ProfileSelectionApplicabilityPropertyTest {
     private final Map<String, Integer> reached = new LinkedHashMap<>();
 
     @Test
-    void selectionAnswersAnInapplicableProfileOnlyAsAPinsLastResortAndListsEveryCandidate() {
+    void selectionNeverAnswersAnInapplicableProfileAndKeepsAnUnsuitablePinAsTheConstraint() {
         Random random = new Random(SEED);
         for (int round = 0; round < ROUNDS; round++) {
             List<SelectionCandidate> generated = candidates(random);
@@ -55,9 +55,36 @@ class ProfileSelectionApplicabilityPropertyTest {
             SelectionAnswer answer = ProfileSelection.select(role, candidates);
 
             List<SelectionCandidate> taking = taking(candidates.candidates(), candidates, role);
-            checkConsidered(round, answer, taking, candidates);
+            checkConsidered(round, answer, taking);
+            answer.considered().stream()
+                    .filter(considered -> candidates
+                            .pin()
+                            .map(Candidates.Pin::profileId)
+                            .filter(considered.profileId()::equals)
+                            .isPresent())
+                    .filter(considered -> considered.outcome() == Considered.Outcome.OUTRANKED)
+                    .forEach(considered -> count("pin outranked"));
+            boolean pinTakes = taking.stream().anyMatch(candidates::isPinned);
+            boolean everyInapplicable =
+                    taking.stream().allMatch(candidate -> candidate.applicable() == Applicable.INAPPLICABLE);
+            assertThat(answer instanceof SelectionAnswer.PinUnsuitable)
+                    .as(
+                            "round %d: an unsuitable pin exactly when the pin takes the role and all are inapplicable",
+                            round)
+                    .isEqualTo(pinTakes && everyInapplicable);
             switch (answer) {
                 case SelectionAnswer.Matched matched -> checkPicks(round, matched, taking, candidates);
+                case SelectionAnswer.PinUnsuitable pin -> {
+                    assertThat(candidates.isPinned(taking.stream()
+                                    .filter(candidate -> candidate
+                                            .profileId()
+                                            .equals(pin.pin().profileId()))
+                                    .findFirst()
+                                    .orElseThrow()))
+                            .as("round %d: the unsuitable pin is the pinned profile", round)
+                            .isTrue();
+                    count("pin unsuitable");
+                }
                 case SelectionAnswer.NoMatch none -> {
                     assertThat(taking.stream().anyMatch(candidates::isPinned))
                             .as("round %d: a pinned profile in force that takes the role is never dropped", round)
@@ -71,7 +98,7 @@ class ProfileSelectionApplicabilityPropertyTest {
                 .containsKeys(
                         "APPLICABLE",
                         "UNDETERMINED",
-                        "pinned last resort",
+                        "pin unsuitable",
                         "fallback",
                         "FALLBACK_INAPPLICABLE",
                         "NO_FALLBACK",
@@ -89,28 +116,18 @@ class ProfileSelectionApplicabilityPropertyTest {
                 .toList();
     }
 
-    private void checkConsidered(
-            int round, SelectionAnswer answer, List<SelectionCandidate> taking, Candidates candidates) {
+    private void checkConsidered(int round, SelectionAnswer answer, List<SelectionCandidate> taking) {
         assertThat(answer.considered())
                 .as("round %d: every profile that took the role is considered", round)
                 .extracting(Considered::profileId)
                 .containsExactlyInAnyOrderElementsOf(
                         taking.stream().map(SelectionCandidate::profileId).toList());
         for (Considered considered : answer.considered()) {
-            boolean pinned = candidates
-                    .pin()
-                    .map(Candidates.Pin::profileId)
-                    .filter(considered.profileId()::equals)
-                    .isPresent();
+            assertThat(considered.outcome() == Considered.Outcome.INAPPLICABLE)
+                    .as("round %d: %s is set aside as inapplicable exactly when it is", round, considered.profileId())
+                    .isEqualTo(considered.applicable() == Applicable.INAPPLICABLE);
             if (considered.outcome() == Considered.Outcome.INAPPLICABLE) {
-                assertThat(considered.applicable()).isEqualTo(Applicable.INAPPLICABLE);
-                assertThat(pinned)
-                        .as("round %d: the pinned profile is never set aside", round)
-                        .isFalse();
                 count("considered inapplicable");
-            }
-            if (pinned && considered.outcome() == Considered.Outcome.OUTRANKED) {
-                count("pin outranked");
             }
         }
     }
@@ -118,9 +135,10 @@ class ProfileSelectionApplicabilityPropertyTest {
     private void checkPicks(
             int round, SelectionAnswer.Matched matched, List<SelectionCandidate> taking, Candidates candidates) {
         boolean anyApplicable = taking.stream().anyMatch(candidate -> candidate.applicable() == Applicable.APPLICABLE);
-        boolean everyInapplicable =
-                taking.stream().allMatch(candidate -> candidate.applicable() == Applicable.INAPPLICABLE);
         for (Pick pick : matched.picks()) {
+            assertThat(pick.applicable())
+                    .as("round %d: %s is inapplicable but answered", round, pick.profileId())
+                    .isNotEqualTo(Applicable.INAPPLICABLE);
             if (pick.fit() == Fit.FALLBACK) {
                 assertThat(pick.applicable()).isNotEqualTo(Applicable.INAPPLICABLE);
                 assertThat(taking.stream().anyMatch(candidates::isPinned))
@@ -129,17 +147,7 @@ class ProfileSelectionApplicabilityPropertyTest {
                 count("fallback");
                 continue;
             }
-            boolean pinned = candidates
-                    .pin()
-                    .map(Candidates.Pin::profileId)
-                    .filter(pick.profileId()::equals)
-                    .isPresent();
-            if (pick.applicable() == Applicable.INAPPLICABLE) {
-                assertThat(pinned && everyInapplicable)
-                        .as("round %d: %s is inapplicable but not a pin's last resort", round, pick.profileId())
-                        .isTrue();
-                count("pinned last resort");
-            } else if (pick.applicable() == Applicable.UNDETERMINED) {
+            if (pick.applicable() == Applicable.UNDETERMINED) {
                 assertThat(anyApplicable)
                         .as("round %d: %s is undetermined while an applicable one was left", round, pick.profileId())
                         .isFalse();

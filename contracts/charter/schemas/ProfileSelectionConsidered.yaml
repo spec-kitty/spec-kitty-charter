@@ -47,9 +47,9 @@ properties:
     description: >-
       What selection made of the profile: picked when it is answered; outranked when another remained before it (an
       applicable one before an undetermined one, then the better role fit, the longer chain or the higher
-      routing-priority), and the pinned profile when a specialization of it was answered; inapplicable when its
-      conditions fail or a conditional overrider replaces it, so it is never answered, which the pinned profile never
-      is.
+      routing-priority), or, for the pinned profile, a specialization of it; inapplicable when its conditions fail or a
+      conditional overrider replaces it, so it is never answered, the pinned profile included: the pin then stays the
+      role's constraint (ProfileSelectionRead.pin) and is not presented as a suitable allocation.
     x-source:
       path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
       symbol: Considered.Outcome

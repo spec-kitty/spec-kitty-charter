@@ -582,8 +582,9 @@ and toolguides.
   (primary or alt-role) and applicability (I-1 A2, #712): each candidate is marked as the effective reads mark it, on
   its own conditions and, with L22, by any overrider with conditions that overrides it (a replaced one is inapplicable,
   naming the overrider), in the environment the activation establishes and the request states (`env`), an inapplicable one is never selected and an
-  applicable one is preferred to an undetermined one; a pinned profile in force is answered, marked, as the last
-  resort when every specialization of it is inapplicable. Then the
+  applicable one is preferred to an undetermined one; a pin in force is reported as the role's constraint (`pin`),
+  and when the pinned profile and every specialization of it that takes the role are inapplicable, no candidate is answered and nothing
+  takes the pin's place. Then the
   best role-fit tier, the longest in-force `specializes_from` chain and `routing-priority` (50 when absent). Several
   left are a tie, answered whole and marked (ADR-0032 decision 8); none left, the fallback in force marked `fallback`
   with its own mark (never for `operator`, a role pinned to a human, or an inapplicable fallback); no fallback,

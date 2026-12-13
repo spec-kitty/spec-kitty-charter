@@ -25,20 +25,22 @@ import java.util.stream.Collectors;
  *   <li>applicability (I-1 §3.1, A2): a candidate inapplicable in the asked environment is never selected, and an
  *       applicable one is preferred to an undetermined one, each judged on its own conditions: the undetermined ones
  *       remain only when no applicable one does. Through a pin, the pinned profile and its specializations are
- *       ranked alike; the pinned profile is answered, marked, as the last resort when every specialization is
- *       inapplicable: a pin in force is the adopter's established allocation, so it is never dropped and never falls
- *       through to the fallback (E1's rulings, I-1 §3.1; ADR-0078 decision 4). A pin to a profile out of force behaves
- *       as before;
+ *       ranked alike. When the pinned profile took the role and every candidate that took it is inapplicable, the answer is
+ *       {@link SelectionAnswer.PinUnsuitable}: the pin is the adopter's established allocation, so it is kept as the
+ *       constraint, never answered as a suitable pick and never passed over for another profile or the fallback (the
+ *       Architect's ruling on #747, I-1 §3.1; ADR-0078 decision 4). A pin to a profile out of force behaves as
+ *       before;
  *   <li>tier: the best role fit;
  *   <li>depth: the longest in-force chain;
  *   <li>priority: the highest {@code routing-priority}, absent counting as {@value #DEFAULT_ROUTING_PRIORITY};
  *   <li>tie: every candidate left, sorted by closure position then id;
- *   <li>none: the fallback, or no match; never the fallback for {@code operator}, for a role pinned to a human, or
- *       when the fallback is itself inapplicable.
+ *   <li>none: an unsuitable pin when the pinned profile took the role, else the fallback, or no match; never the
+ *       fallback under such a pin, for {@code operator}, for a role pinned to a human, or when the fallback is itself
+ *       inapplicable.
  * </ol>
  *
  * <p>Every candidate that takes the role is answered as {@link Considered}, with what became of it. The answer is a
- * deterministic proposal: it judges no suitability and grants no permission.
+ * deterministic proposal: it judges no suitability beyond the marks and grants no permission.
  *
  * <p>The pinned profile is never among the tied: a surviving specialization of it is deeper, so ADR-0032 decision 9's
  * pin tie-break is unreachable and has no branch here. Selection reads each candidate's declared fields only (D6).
@@ -59,7 +61,7 @@ public final class ProfileSelection {
      *
      * @param role the asked role
      * @param candidates the candidates, pin and fallback in force, each marked in the asked environment
-     * @return the picked profiles, the fallback, or no match, and every candidate judged for the role
+     * @return the picked profiles, the fallback, an unsuitable pin, or no match, and every candidate judged for the role
      * @throws IllegalArgumentException when the role is the reserved {@value AgentProfile#GENERIC_ROLE}
      */
     public static SelectionAnswer select(String role, Candidates candidates) {
@@ -75,12 +77,22 @@ public final class ProfileSelection {
                 .filter(performer(operator, candidates))
                 .filter(candidate -> candidate.profile().roleFit(role).fits())
                 .toList();
-        List<Scored> left = byPriority(byDepth(byTier(byApplicability(taking, candidates).stream()
+        List<Scored> left = byPriority(byDepth(byTier(byApplicability(taking).stream()
                 .map(candidate -> new Scored(candidate, candidate.profile().roleFit(role)))
                 .toList())));
-        List<Considered> considered = considered(taking, left, candidates);
+        List<Considered> considered = considered(taking, left);
         if (!left.isEmpty()) {
             return matched(left, considered);
+        }
+        Optional<Considered> pin = considered.stream()
+                .filter(profile -> candidates
+                        .pin()
+                        .map(Candidates.Pin::profileId)
+                        .filter(profile.profileId()::equals)
+                        .isPresent())
+                .findFirst();
+        if (pin.isPresent()) {
+            return new SelectionAnswer.PinUnsuitable(pin.orElseThrow(), considered);
         }
         if (operator) {
             return new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR, considered);
@@ -126,43 +138,33 @@ public final class ProfileSelection {
     }
 
     // Step 5 (I-1 §3.1, A2, E1's ruling (iii)): the applicable candidates when any is left, else the undetermined ones,
-    // the pinned profile and its specializations ranked alike; the pinned profile, marked, as the last resort when
-    // every
-    // other candidate is inapplicable, so a pin is never dropped.
-    private static List<SelectionCandidate> byApplicability(List<SelectionCandidate> taking, Candidates candidates) {
+    // the pinned profile and its specializations ranked alike; none when every candidate is inapplicable.
+    private static List<SelectionCandidate> byApplicability(List<SelectionCandidate> taking) {
         boolean anyApplicable = taking.stream().anyMatch(candidate -> candidate.applicable() == Applicable.APPLICABLE);
         Applicable kept = anyApplicable ? Applicable.APPLICABLE : Applicable.UNDETERMINED;
-        List<SelectionCandidate> left = taking.stream()
+        return taking.stream()
                 .filter(candidate -> candidate.applicable() == kept)
                 .toList();
-        if (!left.isEmpty()) {
-            return left;
-        }
-        return taking.stream().filter(candidates::isPinned).toList();
     }
 
     // Every candidate that took the role, with what became of it, in the tie order.
-    private static List<Considered> considered(
-            List<SelectionCandidate> taking, List<Scored> left, Candidates candidates) {
+    private static List<Considered> considered(List<SelectionCandidate> taking, List<Scored> left) {
         Set<String> picked =
                 left.stream().map(scored -> scored.candidate().profileId()).collect(Collectors.toSet());
         return taking.stream()
                 .sorted(Comparator.comparingInt(SelectionCandidate::closurePosition)
                         .thenComparing(SelectionCandidate::profileId))
                 .map(candidate -> new Considered(
-                        candidate.profileId(),
-                        candidate.pack(),
-                        candidate.applicable(),
-                        outcome(candidate, picked, candidates)))
+                        candidate.profileId(), candidate.pack(), candidate.applicable(), outcome(candidate, picked)))
                 .toList();
     }
 
-    // A pinned profile is never set aside as inapplicable: when it is not answered, a deeper specialization was.
-    private static Considered.Outcome outcome(SelectionCandidate candidate, Set<String> picked, Candidates candidates) {
+    // An inapplicable profile is never answered, the pinned one included; any other one left unanswered came after.
+    private static Considered.Outcome outcome(SelectionCandidate candidate, Set<String> picked) {
         if (picked.contains(candidate.profileId())) {
             return Considered.Outcome.PICKED;
         }
-        return candidate.applicable() == Applicable.INAPPLICABLE && !candidates.isPinned(candidate)
+        return candidate.applicable() == Applicable.INAPPLICABLE
                 ? Considered.Outcome.INAPPLICABLE
                 : Considered.Outcome.OUTRANKED;
     }

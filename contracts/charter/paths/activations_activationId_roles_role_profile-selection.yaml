@@ -17,7 +17,8 @@ get:
   summary: Select the agent profile that fills a role under an activation.
   description: >-
     Which agent profile fills the role {role} under the activation (ADR-0032 decision 1, ADR-0069 decision 4, ADR-0068;
-    rulings D1 to D4 of slice G): the service answers the profile, every tied profile, or the fallback, so a client
+    rulings D1 to D4 of slice G): the service answers the profile, every tied profile, or the fallback, or, under a pin
+    no suitable profile fills, none, so a client
     never walks the profiles itself. The candidates are the agent profiles the activation puts in force, each the
     winner of the layer merge, read with its own declared fields (not inherited ones); a profile that enhances another
     profile is never a candidate. The order, in which every filter runs before the tier is picked:
@@ -37,10 +38,13 @@ get:
     applicable. An inapplicable
     profile never remains. When an applicable profile remains, the undetermined ones do not; otherwise the undetermined
     ones remain. Through a pin, the pinned profile and its in-force specializations are ranked alike, by mark first and
-    then by the steps below, and the pinned profile is answered, marked inapplicable, as the last resort when every
-    specialization of it is inapplicable too: a pin to a profile in force is the adopter's established allocation, so
-    it is never dropped and never falls through to the fallback. A pin to a profile that is not in force narrows to its
-    specializations as before, and with none left the fallback rules of step 10 apply.
+    then by the steps below. A pin to a profile in force that takes the role is the adopter's established allocation,
+    reported in pin with its mark: when the pinned profile and every specialization of it that takes the role are
+    inapplicable, no
+    suitable allocation exists under the pin, so the answer is 200 with candidates empty, the pinned profile in pin and
+    in considered, marked inapplicable, and no other profile and no fallback answered in its place; a role pinned to a
+    human so stays with a human. A pin to a profile that is not in force narrows to its specializations as before, and
+    with none left the fallback rules of step 10 apply.
     6. Tier. The best fit left: primary over alt.
     7. Depth. The longest in-force specializes_from chain.
     8. Priority. The highest routing-priority, an absent one counting as 50.
@@ -78,7 +82,9 @@ get:
   - $ref: ../parameters/EnvQuery.yaml
   responses:
     '200':
-      description: The profile that fills the role, every tied profile, or the fallback.
+      description: >-
+        The profile that fills the role, every tied profile, or the fallback; or, under a pin whose pinned profile and
+        specializations that take the role are all inapplicable, no candidate and the pin reported as the constraint.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -99,6 +105,8 @@ get:
               $ref: ../examples/ProfileSelectionRead.tie.yaml
             inapplicable-considered:
               $ref: ../examples/ProfileSelectionRead.inapplicable-considered.yaml
+            pin-unsuitable:
+              $ref: ../examples/ProfileSelectionRead.pin-unsuitable.yaml
     '304':
       $ref: ../responses/NotModified.yaml
     '400':

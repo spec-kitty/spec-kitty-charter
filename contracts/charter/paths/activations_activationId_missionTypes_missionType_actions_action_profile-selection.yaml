@@ -8,7 +8,8 @@ get:
   description: >-
     Which agent profile acts on the step {action} of the mission type {missionType} under the activation (ADR-0032
     decision 1, FR-012 of slice G): exactly what selectAgentProfile answers, in the same stated environment (env), for
-    the role the step names, so a client never reads the step's role and asks again. A step names a role and never a
+    the role the step names, so a client never reads the step's role and asks again: with the role's pin as pin, and,
+    under a pin no suitable profile fills, no candidate. A step names a role and never a
     profile, and a substep never delegates to one, so the role is the only source of the step's profile. The step is
     read at its place, as getEffectiveMissionStep, getEffectiveActionContext and getEffectiveStepPrompt read it: the
     version of the mission type that wins the layer merge when it declares the step, else the version of the pack
@@ -39,7 +40,10 @@ get:
   - $ref: ../parameters/EnvQuery.yaml
   responses:
     '200':
-      description: The profile that fills the step's role, every tied profile, or the fallback.
+      description: >-
+        The profile that fills the step's role, every tied profile, or the fallback; or, under a pin whose pinned
+        profile and specializations that take the role are all inapplicable, no candidate and the pin reported as the
+        constraint.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
