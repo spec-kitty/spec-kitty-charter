@@ -171,7 +171,7 @@ class EnvironmentMarkingTest {
     }
 
     @Test
-    void anOverriderIsJudgedByItsOwnFinalMarkSoAChainIsJudgedFromItsTop() {
+    void anOverriderReplacesItsTargetByItsOwnConditionsSoAChainLeavesOnlyItsTopApplicable() {
         conditions.put(SPECIAL, List.of(IMPLEMENTING));
         conditions.put(TOP, List.of(JAVA));
         overriders.put(GENERAL, List.of(SPECIAL));
@@ -180,20 +180,14 @@ class EnvironmentMarkingTest {
         EnvironmentMarking marking = mark(Map.of(ACTIVITY, List.of("implementation"), LANGUAGE, List.of("java")));
 
         assertThat(marking.markOf(SPECIAL).orElseThrow().replacedBy()).contains(TOP);
-        assertThat(marking.markOf(GENERAL))
-                .as("its overrider is itself replaced, so it is judged on its own: unconditioned")
-                .isEmpty();
-        assertThat(marking.inapplicable()).containsExactly(SPECIAL);
-    }
-
-    @Test
-    void aCycleOfConditionalOverridesIsABrokenInvariant() {
-        conditions.put(SPECIAL, List.of(IMPLEMENTING));
-        conditions.put(GENERAL, List.of(IMPLEMENTING));
-        overriders.put(GENERAL, List.of(SPECIAL));
-        overriders.put(SPECIAL, List.of(GENERAL));
-
-        assertThatThrownBy(() -> mark(Map.of())).isInstanceOf(IllegalStateException.class);
+        assertThat(marking.markOf(GENERAL).orElseThrow().replacedBy())
+                .as("its overrider's own conditions hold, though it is itself replaced")
+                .contains(SPECIAL);
+        assertThat(marking.markOf(TOP).orElseThrow().outcome()).isEqualTo(Outcome.APPLICABLE);
+        assertThat(marking.inapplicable()).containsExactly(GENERAL, SPECIAL);
+        assertThat(markOf(GENERAL, Map.of()).replacementUndetermined())
+                .as("the overrider's own conditions are open")
+                .isPresent();
     }
 
     @Test

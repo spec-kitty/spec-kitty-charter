@@ -2,13 +2,10 @@ package ai.speckitty.charter.activations.domain;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -17,7 +14,7 @@ import java.util.function.Function;
  * member of the answer are what they would be without it, which the property test of I1-1 proves.
  *
  * <p>An item in force that overriders with conditions name (reason {@code conditionally_overridden}, L22, spec §3.2) is
- * judged with them, each overrider by its own mark, in the order the in-force resolution names them (the level of its
+ * judged with them, each overrider by the outcome of its own conditions, in the order the in-force resolution names them (the level of its
  * winning pack, then its URN; #439):
  *
  * <ol>
@@ -29,9 +26,9 @@ import java.util.function.Function;
  *   <li>else (every overrider inapplicable) the item is judged on its own conditions.
  * </ol>
  *
- * <p>Such an item is marked even when it writes no condition, whenever an overrider decides its mark. An overrider's
- * mark is its own final mark, so a chain of conditional specialisations is judged from its top. An override cycle is
- * refused at adoption, so the walk ends.
+ * <p>Such an item is marked even when it writes no condition, whenever an overrider decides its mark. An overrider replaces
+ * its target by its own conditions, not by its final mark: in a chain each item is replaced by its direct overrider
+ * wherever that overrider's own conditions hold, so the chain leaves only its top applicable.
  *
  * @param environment the read's environment
  * @param marks the mark of each in-force item that writes conditions, or whose mark an overrider decides
@@ -110,12 +107,10 @@ public record EnvironmentMarking(
         return Optional.ofNullable(marks.get(item));
     }
 
-    /** The marks of one read, each computed once. */
+    /** The marks of one read. */
     private static final class Marker {
 
         private final Inputs inputs;
-        private final Map<ArtifactRef, Applicability> judged = new HashMap<>();
-        private final Set<ArtifactRef> judging = new HashSet<>();
 
         Marker(Inputs inputs) {
             this.inputs = inputs;
@@ -123,29 +118,13 @@ public record EnvironmentMarking(
 
         /** The item's mark when it carries one: it writes conditions, or an overrider decided it. */
         Optional<Applicability> carried(ArtifactRef item) {
-            Applicability mark = markOf(item);
+            Applicability mark = judge(item);
             boolean writes = !inputs.conditionsOf().apply(item).isEmpty();
             return writes || !mark.equals(Applicability.UNCONDITIONED) ? Optional.of(mark) : Optional.empty();
         }
 
-        Applicability markOf(ArtifactRef item) {
-            Applicability known = judged.get(item);
-            if (known != null) {
-                return known;
-            }
-            if (!judging.add(item)) {
-                throw new IllegalStateException(
-                        "the conditional overrides of " + item + " form a cycle, which adoption refuses");
-            }
-            Applicability mark = judge(item);
-            judging.remove(item);
-            judged.put(item, mark);
-            return mark;
-        }
-
         private Applicability judge(ArtifactRef item) {
-            Applicability own =
-                    Applicability.evaluate(inputs.conditionsOf().apply(item), inputs.environment(), inputs.index());
+            Applicability own = ownOf(item);
             List<ArtifactRef> overriders = inputs.overridersOf().apply(item);
             Optional<ArtifactRef> applying = first(overriders, Applicability.Outcome.APPLICABLE);
             if (applying.isPresent()) {
@@ -156,13 +135,17 @@ public record EnvironmentMarking(
             }
             return first(overriders, Applicability.Outcome.UNDETERMINED)
                     .map(pending ->
-                            own.replacementUndetermined(pending, markOf(pending).open()))
+                            own.replacementUndetermined(pending, ownOf(pending).open()))
                     .orElse(own);
+        }
+
+        private Applicability ownOf(ArtifactRef item) {
+            return Applicability.evaluate(inputs.conditionsOf().apply(item), inputs.environment(), inputs.index());
         }
 
         private Optional<ArtifactRef> first(List<ArtifactRef> overriders, Applicability.Outcome outcome) {
             return overriders.stream()
-                    .filter(overrider -> markOf(overrider).outcome() == outcome)
+                    .filter(overrider -> ownOf(overrider).outcome() == outcome)
                     .findFirst();
         }
     }

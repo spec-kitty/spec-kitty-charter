@@ -134,6 +134,9 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
             case ProfileCandidates.Pin.Pinned pin ->
                 Optional.of(new Candidates.Pin(AgentProfile.class.cast(pin.profile())));
             case ProfileCandidates.Pin.None _ -> Optional.empty();
+            case ProfileCandidates.Pin.Overridden overridden ->
+                throw new IllegalStateException("The activations slice answered the override of the profile "
+                        + overridden.profileId() + " pinned to a human instead of refusing it.");
             case ProfileCandidates.Pin.Conflict conflict ->
                 throw new IllegalStateException("The activations slice answered a role pin conflict among the packs "
                         + conflict.packs() + " instead of refusing it.");

@@ -148,7 +148,7 @@ final class GuidanceYaml {
 
     /**
      * Reads a directive's allowances in their three states (D10): a list specifies them, {@code {none_declared: {note?,
-     * ref?}}} declares none, and an omitted or empty list leaves them unspecified.
+     * ref?}}} declares none, and an omitted member leaves them unspecified (the schema refuses an empty list).
      *
      * @param root the directive's mapping
      * @return its allowances

@@ -21,8 +21,8 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
 
 ### Breaking
 
-- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; operator ruling A1 of
-  2026-12-12).
+- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; Architect ruling A1
+  (revised), 2026-12-12).
   - **Facets:** a pack may hold `facets.yaml` (`facets.schema.json`, file kind `facets`): facets with an id, a
     required `use` (`applicability` or `value-scoping`), cardinality `one` or `many` and declared values, or `extends`
     of another pack's facet, written `<pack>::<id>`, adding values. A registration that writes a condition on a
@@ -31,9 +31,12 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
     agent-profile schemas, and a file that carries it no longer validates. All six doctrine kinds take `applicability`,
     a list of at most 64 conditions `{facet, any_of | none_of}` over declared facets, bare or `<pack>::`-qualified,
     each naming one to 256 values.
+    A facet's and a value's `title` and a consideration's `text` hold a non-space character, and a facet name
+    is at most 129 characters (a 63-character pack, `::`, a 64-character id).
   - **Guidance:** tactics, directives, styleguides, toolguides and procedures take `considerations` (ten optional
     sections, `contraindications` among them); a directive's `explicit_allowances` is a list or
-    `{none_declared: {note, ref}}`.
+    `{none_declared: {note, ref}}`; an empty `explicit_allowances` list is refused, the member being left out
+    for an unspecified state.
 
 - An agent profile's `specialization-context` loses `languages` and `frameworks` (I-1 A2, #712), in
   `agent-profile.schema.json`, and a profile that writes either no longer validates: the languages and frameworks a

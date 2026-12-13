@@ -29,6 +29,8 @@ properties:
       symbol: Consideration.ref
   id:
     type: ['string', 'null']
+    maxLength: 64
+    pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
     description: The entry's id within the artifact's considerations, which a mitigation's addresses can name.
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
@@ -38,6 +40,8 @@ properties:
     description: On a mitigation, the ids of the disadvantages or resisting forces it addresses.
     items:
       type: string
+      maxLength: 64
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Consideration.java
       symbol: Consideration.addresses

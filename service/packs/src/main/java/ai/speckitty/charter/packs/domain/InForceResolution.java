@@ -42,7 +42,8 @@ import java.util.function.Predicate;
  * conditions is a conditional specialisation: it hides nothing, its {@code open} target in force keeps its place with
  * the reason {@link Reason#CONDITIONALLY_OVERRIDDEN} naming it, and the marking of a read decides, in the read's
  * environment, whether it replaces the target there. Adoption never reads the environment (D4), so such an edge never
- * changes the in-force set. Its edges still count for the override-cycle refusal.
+ * changes the in-force set. Its edges still count for the override-cycle refusal. A replacement that hides a
+ * conditional overrider takes over its edges with its own conditionality: it hides what that overrider overrides.
  *
  * <p>The function reads only its arguments and changes nothing but the counts of a {@link WorkMeter} bound around it
  * ({@link ResolutionWork}); the iteration bounds are the size of the closure, and a bound crossed fails loudly rather than
@@ -268,6 +269,7 @@ public final class InForceResolution {
                 Urn next = todo.removeLast();
                 if (seen.add(next)) {
                     todo.addAll(edgesOf(next, withdrawn));
+                    todo.addAll(takenOverBy(next, withdrawn));
                 }
                 steps = bounded(steps);
             }
@@ -276,6 +278,14 @@ public final class InForceResolution {
 
         private Set<Urn> edgesOf(Urn source, Set<Urn> withdrawn) {
             return withdrawn.contains(source) ? Set.of() : overridable.getOrDefault(source, Set.of());
+        }
+
+        /**
+         * The artifacts a conditional overrider that is itself hidden overrides: its replacement takes over its edges with
+         * the replacement's own conditionality, so the replacement hides them (L22).
+         */
+        private Set<Urn> takenOverBy(Urn hidden, Set<Urn> withdrawn) {
+            return withdrawn.contains(hidden) ? Set.of() : conditional.getOrDefault(hidden, Set.of());
         }
 
         /** Counts one step of a walk and fails loudly when a walk takes more steps than the closure can need. */

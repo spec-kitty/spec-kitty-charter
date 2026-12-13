@@ -165,7 +165,7 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         return refusedParameter(InvalidParameter.missing(InvalidParameter.In.QUERY, ex.getParameterName()));
     }
 
-    // A violation on a parameter, or on an element of a list parameter (a repeated query value such as env, I-1 A2), is
+    // A violation on a parameter, or on an element of a list parameter (the repeated query value env), is
     // the request's; one on a return value is the service's own.
     private static boolean onParameter(ConstraintViolation<?> violation) {
         ElementKind last = null;

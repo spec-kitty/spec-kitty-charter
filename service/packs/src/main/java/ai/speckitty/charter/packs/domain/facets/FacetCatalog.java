@@ -164,6 +164,16 @@ public final class FacetCatalog {
         return holders.isEmpty() ? new Resolution.Unknown() : new Resolution.Unqualified(holders);
     }
 
+    /**
+     * The packs a pack's content reaches: itself and its {@code depends_on} closure.
+     *
+     * @param pack the writing pack
+     * @return the packs whose facets and values it may name
+     */
+    public Set<PackIdentifier> reachOf(PackIdentifier pack) {
+        return closure.apply(Objects.requireNonNull(pack, "pack"));
+    }
+
     private List<FacetId> candidates(String id) {
         return facets.keySet().stream()
                 .filter(facet -> facet.id().equals(id))

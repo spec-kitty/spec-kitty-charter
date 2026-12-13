@@ -66,9 +66,11 @@ get:
     cannot compose or merge answers its 500. Then an env statement the closure cannot resolve is 422
     validation_failed, with one environment_* violation per fact, as the effective reads refuse it. Then two packs of the closure, neither derived from the other, that
     declare different fallback profiles are 422 fallback_profile_conflict, and two packs of the closure that pin the
-    role to different profiles are 422 role_pin_conflict, whether or not a profile would match. Then a role no profile
-    fills, with no fallback or for a role that never falls back, is 404 no_profile_matched. Every refusal comes before
-    the ETag is compared, so none is a 304. stale_input and internal_error may be retried; the answer is never partial.
+    role to different profiles are 422 role_pin_conflict, whether or not a profile would match, and a pin to a profile
+    the pinning pack holds as human-performed, which another pack of the closure overrides with a version that is not,
+    is 422 role_pin_overridden. Then a role no profile fills, with no fallback or for a role that never falls back, is
+    404 no_profile_matched. Every refusal comes before the ETag is compared, so none is a 304. stale_input and
+    internal_error may be retried; the answer is never partial.
 
     Each candidate links effective-artifact, its read under this activation (getEffectiveAgentProfile). The ETag
     follows the rule of the effective reads: it names the role and the resolved env, and changes with the
@@ -146,8 +148,10 @@ get:
         Refused with 422 before any profile is matched, in this order: an env statement the closure cannot resolve
         (validation_failed, one environment_* violation per fact); then the closure's packs disagree on what selection
         reads: two packs, neither derived from the other, declare different fallback profiles
-        (fallback_profile_conflict), or two packs pin the role to different profiles (role_pin_conflict). Each conflict
-        detail names the packs.
+        (fallback_profile_conflict), or two packs pin the role to different profiles (role_pin_conflict), or a pack pins
+        the role to a profile it holds as human-performed and another pack of the closure overrides that profile with a
+        version that is not, which would hand the role to an agent (role_pin_overridden, #717). Each conflict detail
+        names the packs.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -185,6 +189,14 @@ get:
                 code: role_pin_conflict
                 detail: The packs team-a, team-b of the activation a-1's closure pin the role reviewer to different
                   profiles.
+            role-pin-overridden:
+              summary: A pack of the closure overrides the human profile the role is pinned to with one that is not human.
+              value:
+                title: Role pin overridden
+                status: 422
+                code: role_pin_overridden
+                detail: The pack suspicious pins the role reviewer to the human-performed profile human-reviewer, and the
+                  pack proj of the activation a-1's closure overrides it with a version that is not human-performed.
     '500':
       $ref: ../responses/OfferingUnreadable.yaml
     default:

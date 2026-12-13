@@ -13,8 +13,8 @@ properties:
     description: >-
       The facet, as the pack writes it: a bare id names the writing pack's own facet, <pack>::<id> a facet of a pack in
       its depends_on closure.
-    pattern: ^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$
-    maxLength: 194
+    pattern: '^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$'
+    maxLength: 129
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/ApplicabilityCondition.java
       symbol: ApplicabilityCondition.facet
