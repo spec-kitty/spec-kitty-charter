@@ -196,6 +196,19 @@ class DirectiveControllerTest {
     }
 
     @Test
+    void aConsiderationWithBlankTextIsA422AtItsFieldAndWritesNothing() throws Exception {
+        String bad = body("GUARD").replace("}", ",\"considerations\":{\"rationale\":[{\"text\":\"  \"}]}}");
+        mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bad))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.code").value("validation_failed"))
+                .andExpect(jsonPath("$.detail")
+                        .value(org.hamcrest.Matchers.containsString("considerations.rationale[0].text")));
+        assertThat(store.commits).as("a refused registration commits nothing").isZero();
+    }
+
+    @Test
     void anAbsentListIsEmptyAndANullScopeIsStillAccepted() throws Exception {
         // The positive controls of the matrix above: every list left out, and the one member typed nullable.
         mvc.perform(post("/api/v1/packs/pack-a/artifacts/directive")
