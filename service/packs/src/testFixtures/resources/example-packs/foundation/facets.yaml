@@ -1,0 +1,68 @@
+# LABELLED COPY of packs/foundation/facets.yaml from spec-kitty-open-packs pull request #394 at 11efbb1, for charter's book-project example (I-1 §5).
+# Not authoritative and not kept in sync: the Open-Packs file is. Example packs cannot depend on Open-Packs (ADR-0070).
+schema_version: '1.0'
+facets:
+- id: activity
+  title: Kind of activity
+  description: The kind of work being done at the moment guidance is asked for.
+  use: applicability
+  cardinality: one
+  values:
+  - id: analysis
+    title: Analysing an existing system or text
+  - id: design
+    title: Designing a change
+  - id: design-review
+    title: Reviewing a design
+  - id: implementation
+    title: Implementing a change
+  - id: review
+    title: Reviewing a change
+  - id: exploration
+    title: Exploring options or learning
+  - id: drafting
+    title: Drafting human-facing text
+  - id: revision
+    title: Revising human-facing text
+- id: medium
+  title: Medium of the work product
+  description: What the work produces or changes.
+  use: applicability
+  cardinality: many
+  values:
+  - id: human-facing-text
+    title: Text written for human readers
+  - id: source-code
+    title: Source code
+  - id: machine-output
+    title: Machine-readable output or configuration
+- id: language
+  title: Programming or markup language
+  description: A language the work is written in. A language-specific artefact pertains only where one of its languages is in play; a language-neutral one names no language.
+  use: applicability
+  cardinality: many
+  values:
+  - id: cobol
+    title: COBOL
+  - id: css
+    title: CSS
+  - id: go
+    title: Go
+  - id: html
+    title: HTML
+  - id: java
+    title: Java
+  - id: javascript
+    title: JavaScript
+  - id: kotlin
+    title: Kotlin
+  - id: php
+    title: PHP
+  - id: python
+    title: Python
+  - id: rust
+    title: Rust
+  - id: twig
+    title: Twig
+  - id: typescript
+    title: TypeScript

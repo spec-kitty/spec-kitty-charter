@@ -35,6 +35,7 @@ class ExamplePacksComposeTest {
     private static final String RANGE = ">=1.0,<2";
     private static final String BUILT_IN_DEPENDENCY =
             "depends_on:\n  - pack_id: " + BUILT_IN_PACK_ID + "\n    range: \"" + RANGE + "\"\n";
+    private static final String FOUNDATION_PACK_ID = "01M7B00K000000000000F0VNDA";
     private static final String ORG_ALT_PACK_ID = "01M74H0000000000000000RG2A";
     /** The project's depends_on: org-base and org-alt, whose contest it settles as their distribution pack (#358). */
     private static final String ORG_DEPENDENCY = "depends_on:\n  - pack_id: " + ORG_PACK_ID + "\n    range: \"" + RANGE
@@ -104,18 +105,20 @@ class ExamplePacksComposeTest {
     }
 
     @Test
-    @DisplayName("the served packs are exactly the six examples, each serving its dependency")
+    @DisplayName("the served packs are exactly the eight examples, each serving its dependencies")
     void everyExamplePackTogether() {
         List<OfferingEntry> served = offering(
                 ExamplePacks.names().stream().map(ExamplePacksComposeTest::real).toArray(PackLocation[]::new));
 
         assertThat(served).extracting(OfferingEntry::name).containsExactlyElementsOf(ExamplePacks.names());
         assertThat(served.get(0).dependencies()).isEmpty();
-        assertServesItsDependency(served.get(1), BUILT_IN_PACK_ID);
+        assertThat(served.get(1).dependencies()).isEmpty();
         assertServesItsDependency(served.get(2), BUILT_IN_PACK_ID);
         assertServesItsDependency(served.get(3), BUILT_IN_PACK_ID);
         assertServesItsDependency(served.get(4), BUILT_IN_PACK_ID);
-        assertThat(served.get(5).dependencies())
+        assertServesItsDependency(served.get(5), BUILT_IN_PACK_ID);
+        assertServesItsDependency(served.get(6), FOUNDATION_PACK_ID);
+        assertThat(served.get(7).dependencies())
                 .extracting(ResolvedEdge::to, ResolvedEdge::range)
                 .containsExactly(tuple(ORG_PACK_ID, RANGE), tuple(ORG_ALT_PACK_ID, RANGE));
     }

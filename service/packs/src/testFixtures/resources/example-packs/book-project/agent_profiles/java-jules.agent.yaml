@@ -1,0 +1,10 @@
+# Charter-authored for the book-project example (I-1 §5, A2): the implementer where Java is in play.
+profile-id: java-jules
+name: Java Jules
+role: implementer
+purpose: Implement the Java replacement and show that it behaves as the COBOL program did.
+specialization:
+  primary-focus: Java implementation driven by characterisation tests
+applicability:
+  - facet: foundation::language
+    any_of: [java]

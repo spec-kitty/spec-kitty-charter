@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# Book-project demo (I-1 §5): one project, three activities, one unchanged activation, read in five environments.
+#
+#   scripts/usability/book-project-demo.sh [--jar <path>] [--keep]
+#
+# The project migrates a COBOL system to Java and writes a book chapter about it. It starts the service over the
+# charter's example packs foundation and book-project, adopts the guidance once (with the established facts
+# medium: [human-facing-text, source-code] and language: [cobol, java]) and reads it as the journey goes: a COBOL
+# specialist analyses, a Java specialist implements, the Architect reviews, an editorial specialist drafts and revises
+# the chapter. It shows, against the built jar:
+#   - changing the environment changes what applies; adoption stays the same (the in-force set and the revision);
+#   - the actor gets considerations, alternatives and allowances to weigh, and keeps its discretion;
+#   - inapplicable guidance is reported with its deciding fact, not hidden.
+# It exits 0 only when every check holds. The last line is a one-line summary.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+REPO=$(cd "$HERE/../.." && pwd)
+JAR=""
+KEEP=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --jar) JAR=${2:?--jar needs a path}; shift 2 ;;
+        --keep) KEEP=1; shift ;;
+        -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+for tool in curl jq java; do command -v "$tool" >/dev/null || { echo "error: $tool is required" >&2; exit 2; }; done
+
+WORK=$(mktemp -d)
+SERVER_PID=""
+cleanup() {
+    [[ -n $SERVER_PID ]] && kill "$SERVER_PID" 2>/dev/null || true
+    if [[ $KEEP -eq 0 ]]; then rm -rf "$WORK"; else echo "work directory kept: $WORK"; fi
+}
+trap cleanup EXIT
+
+if [[ -z $JAR ]]; then
+    echo "== build :deployable:bootJar"
+    (cd "$REPO" && ./gradlew --max-workers=1 -q :deployable:bootJar) >"$WORK/gradle.log" 2>&1 ||
+        { tail -20 "$WORK/gradle.log" >&2; exit 3; }
+    JAR=$(ls -t "$REPO"/service/deployable/build/libs/deployable-*.jar | grep -v -- '-plain' | head -1)
+fi
+
+EXAMPLES="$REPO/service/packs/src/testFixtures/resources/example-packs"
+mkdir -p "$WORK/config/packs"
+cp -R "$EXAMPLES/foundation" "$EXAMPLES/book-project" "$WORK/config/packs/"
+
+TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" >"$WORK/curl.cfg"
+chmod 600 "$WORK/curl.cfg"
+echo "== start the service ($JAR)"
+CHARTER_WORKTREE_TOKEN=$TOKEN java -jar "$JAR" --configRootLocation="$WORK/config" --server.port=0 \
+    >"$WORK/service.log" 2>&1 &
+SERVER_PID=$!
+PORT=""
+for _ in $(seq 1 240); do
+    PORT=$(sed -n 's/.*Tomcat started on port \([0-9]*\).*/\1/p' "$WORK/service.log" | head -1)
+    [[ -n $PORT ]] && break
+    kill -0 "$SERVER_PID" 2>/dev/null || { tail -20 "$WORK/service.log" >&2; exit 3; }
+    sleep 0.5
+done
+[[ -n $PORT ]] || { echo "error: the service reported no port" >&2; exit 3; }
+API="http://127.0.0.1:$PORT/api/v1"
+
+call() { # method path [body] -> prints the status; the body is in $WORK/body.json
+    local args=(-sS -K "$WORK/curl.cfg" -X "$1" -o "$WORK/body.json" -w '%{http_code}')
+    [[ $# -ge 3 ]] && args+=(-H 'Content-Type: application/json' --data "$3")
+    curl "${args[@]}" "$API$2"
+}
+get() { # path -> the body; fails the run on a status other than 200
+    local status
+    status=$(call GET "$1")
+    [[ $status == 200 ]] || { echo "error: GET $1 answered $status: $(cat "$WORK/body.json")" >&2; exit 4; }
+    cat "$WORK/body.json"
+}
+
+CHECKS=0
+FAILED=0
+check() { # description condition-result
+    CHECKS=$((CHECKS + 1))
+    if [[ $2 == true ]]; then echo "   ok   $1"; else echo "   FAIL $1"; FAILED=$((FAILED + 1)); fi
+}
+holds() { [[ $1 == "$2" ]] && echo true || echo false; }
+
+ACTIVATION='{"schemaVersion":2,"packs":[{"packId":"book-project"}],
+  "selected":{
+    "directive":["DIRECTIVE_047","DIRECTIVE_050"],
+    "tactic":["avoid-gold-plating","cobol-characterisation","easy-to-change","safe-to-fail-experiment"],
+    "styleguide":["java-migration-style"],
+    "agent_profile":["cobol-colette","java-jules"]},
+  "environment":{"facts":[
+    {"facet":"medium","values":["human-facing-text","source-code"]},
+    {"facet":"language","values":["cobol","java"]}]}}'
+echo "== adopt the guidance once (packs: book-project)"
+status=$(call POST /activations "$ACTIVATION")
+[[ $status == 201 ]] || { echo "error: create answered $status: $(cat "$WORK/body.json")" >&2; exit 4; }
+AID=$(jq -r .activationId "$WORK/body.json")
+REV_BEFORE=$(jq -r .revision "$WORK/body.json")
+echo "   activation $AID, revision $REV_BEFORE"
+jq -r '.config.environment.facts[] | "   established: \(.facet) = \(.values | join(", "))"' "$WORK/body.json"
+
+# One read of the effective list: prints what applies and what does not, with the deciding fact; sets SET (the
+# in-force set: kind, id, state and reasons of every item) and OUTCOMES (id=outcome for every item).
+read_list() { # label env-query
+    local label=$1 query=$2 body
+    echo
+    echo "== $label: $query"
+    body=$(get "/activations/$AID/artifacts?pageSize=200&$query")
+    SET=$(jq -c '[.items[] | {kind, artifactId, state, reasons}]' <<<"$body")
+    OUTCOMES=$(jq -r '[.items[] | .artifactId + "=" + (.applicability.outcome // "none")] | sort | join(" ")' <<<"$body")
+    jq -r '.items[] | select(.applicability.outcome == "applicable") | "   applies       \(.kind):\(.artifactId)"' <<<"$body"
+    jq -r '.items[] | select(.applicability.outcome == "undetermined")
+        | "   undetermined  \(.kind):\(.artifactId)  (open: \([.applicability.open[]?.facet] | join(", ")))"' <<<"$body"
+    jq -r '.items[] | select(.applicability.outcome == "inapplicable")
+        | "   inapplicable  \(.kind):\(.artifactId)  (\([.applicability.failed[]? | .facet + " is " + (.stated | join(",")) + " (" + .origin + ")"] | join("; ")))"' \
+        <<<"$body"
+    jq -r '.items[] | select(.applicability == null) | "   unconditioned \(.kind):\(.artifactId)"' <<<"$body"
+}
+outcome() { # id -> its outcome in the last read_list
+    tr ' ' '\n' <<<"$OUTCOMES" | sed -n "s/^$1=//p"
+}
+propose() { # env-query -> prints the proposal; sets PICK and CONSIDERED
+    local body
+    body=$(get "/activations/$AID/roles/implementer/profile-selection?$1")
+    PICK=$(jq -r '[.candidates[].id] | join(",")' <<<"$body")
+    CONSIDERED=$(jq -r '[.considered[] | .id + ":" + .outcome + "/" + .selection] | join(" ")' <<<"$body")
+    echo "   implementer:  proposes $PICK; considered $CONSIDERED"
+}
+
+read_list "read 1, the COBOL specialist analyses" "env=activity:analysis&env=language:cobol"
+SET1=$SET; O1_COBOL=$(outcome cobol-characterisation); O1_JAVA=$(outcome java-migration-style)
+O1_047=$(outcome DIRECTIVE_047)
+propose "env=activity:analysis&env=language:cobol"; P1=$PICK C1=$CONSIDERED
+
+read_list "read 2, the Java specialist implements" "env=activity:implementation&env=language:java"
+SET2=$SET; O2_COBOL=$(outcome cobol-characterisation); O2_JAVA=$(outcome java-migration-style)
+O2_047=$(outcome DIRECTIVE_047); O2_AGP=$(outcome avoid-gold-plating)
+propose "env=activity:implementation&env=language:java"; P2=$PICK C2=$CONSIDERED
+
+read_list "read 3, the Architect reviews" "env=activity:review"
+SET3=$SET; O3_ETC=$(outcome easy-to-change); O3_047=$(outcome DIRECTIVE_047)
+echo "   easy-to-change, what the reviewer can weigh:"
+ETC=$(get "/activations/$AID/artifacts/tactic/easy-to-change?include=considerations&env=activity:review")
+jq -r '.considerations.contraindications[]? | "     contraindication \(.id // "-"): \(.text)"' <<<"$ETC"
+jq -r '.considerations.resistingForces[]? | select(.id == "rf-legacy") | "     resisting force \(.id): \(.text)"' <<<"$ETC"
+CI_LEGACY=$(jq -r '[.considerations.contraindications[]? | select(.id == "ci-legacy")] | length' <<<"$ETC")
+
+read_list "read 4, the editorial specialist drafts the chapter" "env=activity:drafting"
+SET4=$SET; O4_047=$(outcome DIRECTIVE_047); O4_SAFE=$(outcome safe-to-fail-experiment)
+echo "   DIRECTIVE_047, what the writer can weigh (served, not evaluated):"
+D047=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_047?include=considerations&env=activity:drafting")
+jq -r '.considerations | to_entries[] | select(.value | length > 0) | "     \(.key): \(.value | length)"' <<<"$D047"
+jq -r '.considerations.disadvantages[]? | select(.id == "dis-seg") | "     disadvantage \(.id): \(.text)"' <<<"$D047"
+jq -r '.considerations.mitigations[]? | select(.addresses // [] | index("dis-seg"))
+    | "     mitigation for dis-seg: \(.text)"' <<<"$D047"
+jq -r '.considerations.qualifications[]? | "     qualification: \(.text)"' <<<"$D047"
+SECTIONS_047=$(jq -r '[.considerations | keys[]] | sort | join(",")' <<<"$D047")
+
+read_list "read 5, the editorial specialist revises the chapter" "env=activity:revision"
+SET5=$SET; O5_047=$(outcome DIRECTIVE_047)
+
+echo
+echo "== the discretion DIRECTIVE_050 leaves (env=activity:drafting)"
+D050=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_050?include=considerations&env=activity:drafting")
+jq -r '"   applicability \(.applicability.outcome // "unconditioned"); allowances \(.explicitAllowances.state)"' <<<"$D050"
+jq -r '"   note: \(.explicitAllowances.note)"' <<<"$D050"
+NONE_DECLARED=$(jq -r '.explicitAllowances.state' <<<"$D050")
+
+echo
+echo "== alternatives are served too (safe-to-fail-experiment, env=activity:exploration)"
+STF=$(get "/activations/$AID/artifacts/tactic/safe-to-fail-experiment?include=considerations&env=activity:exploration")
+jq -r '"   applicability \(.applicability.outcome)"' <<<"$STF"
+jq -r '.considerations.alternatives[]? | "   alternative: \(.text)"' <<<"$STF"
+ALTERNATIVES=$(jq -r '[.considerations.alternatives[]?] | length' <<<"$STF")
+
+REV_AFTER=$(get "/activations/$AID" | jq -r .revision)
+
+echo
+echo "== checks"
+check "the in-force set is identical across the five reads" \
+    "$([[ -n $SET1 && $SET1 == "$SET2" && $SET2 == "$SET3" && $SET3 == "$SET4" && $SET4 == "$SET5" ]] && echo true || echo false)"
+check "the activation was never written (revision $REV_BEFORE)" "$(holds "$REV_AFTER" "$REV_BEFORE")"
+check "DIRECTIVE_047 applies to drafting and revision only" \
+    "$([[ $O4_047 == applicable && $O5_047 == applicable && $O1_047 == inapplicable && $O2_047 == inapplicable && $O3_047 == inapplicable ]] && echo true || echo false)"
+check "drafting: DIRECTIVE_047 serves forces, disadvantages, mitigations and qualifications" \
+    "$([[ $SECTIONS_047 == *disadvantages* && $SECTIONS_047 == *enablingForces* && $SECTIONS_047 == *resistingForces* && $SECTIONS_047 == *mitigations* && $SECTIONS_047 == *qualifications* ]] && echo true || echo false)"
+check "review: easy-to-change applies, with its contraindication ci-legacy" \
+    "$([[ $O3_ETC == applicable && $CI_LEGACY == 1 ]] && echo true || echo false)"
+check "DIRECTIVE_050 shows allowances none declared" "$(holds "$NONE_DECLARED" none_declared)"
+check "safe-to-fail-experiment serves an alternative, and is inapplicable while drafting" \
+    "$([[ $ALTERNATIVES -ge 1 && $O4_SAFE == inapplicable ]] && echo true || echo false)"
+check "analysis in COBOL: the COBOL tactic applies, the Java styleguide does not" \
+    "$([[ $O1_COBOL == applicable && $O1_JAVA == inapplicable ]] && echo true || echo false)"
+check "implementation in Java: the reverse, and avoid-gold-plating applies" \
+    "$([[ $O2_COBOL == inapplicable && $O2_JAVA == applicable && $O2_AGP == applicable ]] && echo true || echo false)"
+check "analysis in COBOL proposes cobol-colette; java-jules considered, inapplicable" \
+    "$([[ $P1 == cobol-colette && $C1 == *"java-jules:inapplicable/inapplicable"* ]] && echo true || echo false)"
+check "implementation in Java proposes java-jules; cobol-colette considered, inapplicable" \
+    "$([[ $P2 == java-jules && $C2 == *"cobol-colette:inapplicable/inapplicable"* ]] && echo true || echo false)"
+echo "summary: $((CHECKS - FAILED))/$CHECKS checks hold; in-force items: $(jq 'length' <<<"$SET1")"
+[[ $FAILED -eq 0 ]]

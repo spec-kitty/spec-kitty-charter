@@ -52,12 +52,13 @@ class ProfileGovernanceCorpusTest {
         List<String> profiles = new ArrayList<>(new TreeSet<>(view.heldIds().get(ArtifactKind.AGENT_PROFILE)));
 
         List<String> onDisk = new ArrayList<>();
-        for (String pack : ExamplePacks.names()) {
+        for (String pack :
+                List.of(ExamplePacks.BUILT_IN, ExamplePacks.ORG, ExamplePacks.ORG_ALT, ExamplePacks.PROJECT)) {
             PackFiles.filesEndingWith(ExamplePacks.pack(pack).resolve("agent_profiles"), ".agent.yaml")
                     .forEach(name -> onDisk.add(name.substring(0, name.length() - ".agent.yaml".length())));
         }
         assertThat(profiles)
-                .as("the project closure holds exactly the profile files of the three example packs on disk")
+                .as("the project closure holds exactly the profile files of its four packs on disk")
                 .isNotEmpty()
                 .containsExactlyInAnyOrderElementsOf(onDisk);
         int listed = 0;

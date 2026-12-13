@@ -1,0 +1,13 @@
+# Example project pack (ADR-0070, I-1 §5): the book project. One undertaking holds three activities: analysing a COBOL
+# system, implementing its Java replacement, and writing a book chapter about the migration. Its directives and three
+# of its tactics are labelled copies of Open-Packs artefacts (see README.md); the COBOL tactic, the Java styleguide and
+# the two implementer profiles are charter-authored. It depends on foundation, for the facets, and on nothing else.
+schema_version: "1.0"
+pack_id: 01M7B00K0000000000B00KPRJ1
+pack_version: 1.0.0
+parent_pack: null
+name: book-project
+pack_level: project
+depends_on:
+  - pack_id: 01M7B00K000000000000F0VNDA
+    range: ">=1.0,<2"

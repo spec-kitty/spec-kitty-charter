@@ -1,4 +1,7 @@
 {
+  "example-packs/book-project" : {
+    "findings" : [ ]
+  },
   "example-packs/built-in" : {
     "findings" : [ {
       "code" : "file_not_held",
@@ -7,6 +10,9 @@
       "place" : [ ],
       "detail" : "missions/software-dev/templates/README.md: not held (Orientation notes beside the mission templates they describe. Not pack content and not templates.)"
     } ]
+  },
+  "example-packs/foundation" : {
+    "findings" : [ ]
   },
   "example-packs/org-alt" : {
     "findings" : [ ]

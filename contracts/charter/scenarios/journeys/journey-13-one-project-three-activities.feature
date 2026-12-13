@@ -1,0 +1,157 @@
+@contract @journey-13
+# Journey: docs/context/user-journeys/13-one-project-three-activities.md
+# The book-project demonstration of I-1 (specification §5) as a contract journey, over charter's example packs
+# foundation and book-project (ADR-0070). The project migrates a COBOL system to Java and writes a book chapter about
+# it: one undertaking, three activities, one activation that is never written. The guidance it adopts is labelled
+# copies of Open-Packs artefacts (book-project/README.md) and a few charter-authored ones.
+#
+# What the journey shows, and only that: changing the stated environment changes what applies while adoption stays the
+# same; the actor is served considerations, alternatives and allowances to weigh, and no verdict; inapplicable guidance
+# is reported with its deciding fact, not dropped. Undetermined facts, refinement and contradiction have their own
+# scenarios (applicable-environments.feature). scripts/usability/book-project-demo.sh walks the same reads against a
+# built jar.
+
+Feature: Journey 13 — one project, three activities, one unchanged activation
+  A COBOL specialist analyses the existing system, a Java specialist implements its replacement, the Architect reviews,
+  and an editorial specialist drafts and revises the chapter. Each asks the same activation for guidance, stating the
+  activity it is doing and, where it matters, the language. The activation establishes the media and the languages of
+  the project once.
+
+  Background:
+    Given the example pack "foundation" of the charter
+    And the example pack "book-project" of the charter
+    And the activation "book" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "book-project"}],
+       "selected": {
+         "directive": ["DIRECTIVE_047", "DIRECTIVE_050"],
+         "tactic": ["avoid-gold-plating", "cobol-characterisation", "easy-to-change", "safe-to-fail-experiment"],
+         "styleguide": ["java-migration-style"],
+         "agent_profile": ["cobol-colette", "java-jules"]},
+       "environment": {"facts": [
+         {"facet": "medium", "values": ["human-facing-text", "source-code"]},
+         {"facet": "language", "values": ["cobol", "java"]}]}}
+      """
+
+  Scenario: Each activity is told what applies to it, every read holds the same items in force, and nothing is written
+    When I GET "/activations/book"
+    Then the response status is 200
+    And I remember the field "revision" of the response body
+    # 1. The COBOL specialist analyses.
+    When I GET "/activations/book/artifacts?env=activity:analysis&env=language:cobol&pageSize=200"
+    Then the response status is 200
+    And the field at "/items" holds exactly 9 items
+    And the field "artifactId" of the elements of "inapplicable" is, in order:
+      """
+      java-jules
+      DIRECTIVE_047
+      java-migration-style
+      avoid-gold-plating
+      easy-to-change
+      safe-to-fail-experiment
+      """
+    When I GET "/activations/book/artifacts/tactic/cobol-characterisation?env=activity:analysis&env=language:cobol"
+    Then the field at "/applicability/outcome" is "applicable"
+    When I GET "/activations/book/artifacts/styleguide/java-migration-style?env=activity:analysis&env=language:cobol"
+    Then the field at "/state" is "active"
+    And the field at "/applicability/outcome" is "inapplicable"
+    And the field at "/applicability/failed/0/facet" is "foundation::language"
+    And the field at "/applicability/failed/0/stated/0" is "cobol"
+    And the field at "/applicability/failed/0/origin" is "request"
+    # 2. The Java specialist implements: the language marks reverse, the activation is not changed.
+    When I GET "/activations/book/artifacts?env=activity:implementation&env=language:java&pageSize=200"
+    Then the response status is 200
+    And the field at "/items" holds exactly 9 items
+    And the field "artifactId" of the elements of "inapplicable" is, in order:
+      """
+      cobol-colette
+      DIRECTIVE_047
+      cobol-characterisation
+      easy-to-change
+      safe-to-fail-experiment
+      """
+    When I GET "/activations/book/artifacts/styleguide/java-migration-style?env=activity:implementation&env=language:java"
+    Then the field at "/applicability/outcome" is "applicable"
+    When I GET "/activations/book/artifacts/tactic/avoid-gold-plating?env=activity:implementation&env=language:java"
+    Then the field at "/applicability/outcome" is "applicable"
+    # 3. The Architect reviews; both languages are established, so both language-bound items apply.
+    When I GET "/activations/book/artifacts?env=activity:review&pageSize=200"
+    Then the response status is 200
+    And the field at "/items" holds exactly 9 items
+    And the field "artifactId" of the elements of "inapplicable" is, in order:
+      """
+      DIRECTIVE_047
+      safe-to-fail-experiment
+      """
+    # 4. and 5. The editorial specialist drafts and revises the chapter.
+    When I GET "/activations/book/artifacts?env=activity:drafting&pageSize=200"
+    Then the response status is 200
+    And the field at "/items" holds exactly 9 items
+    And the field "artifactId" of the elements of "inapplicable" is, in order:
+      """
+      avoid-gold-plating
+      easy-to-change
+      safe-to-fail-experiment
+      """
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_047?env=activity:revision"
+    Then the field at "/state" is "active"
+    And the field at "/applicability/outcome" is "applicable"
+    When I GET "/activations/book"
+    Then the field "revision" of the response body is the remembered one
+
+  Scenario: The reviewer is served the practice's contraindication, which names other approaches for a legacy system
+    When I GET "/activations/book/artifacts/tactic/easy-to-change?env=activity:review&include=considerations"
+    Then the response status is 200
+    And the field at "/applicability/outcome" is "applicable"
+    And the field at "/considerations/contraindications" holds exactly 1 item
+    And the field at "/considerations/contraindications/0/id" is "ci-legacy"
+    And the field at "/considerations/contraindications/0/basis" is "source_stated"
+
+  Scenario: The writer is served the directive's forces, disadvantages, mitigations and qualifications, not a verdict
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_047?env=activity:drafting&include=considerations"
+    Then the response status is 200
+    And the field at "/applicability/outcome" is "applicable"
+    And the field at "/considerations/enablingForces" holds exactly 4 items
+    And the field at "/considerations/resistingForces" holds exactly 3 items
+    And the field at "/considerations/disadvantages" holds exactly 4 items
+    And the field at "/considerations/disadvantages/0/id" is "dis-seg"
+    And the field at "/considerations/mitigations" holds exactly 3 items
+    And the field at "/considerations/mitigations/0/addresses/0" is "dis-seg"
+    And the field at "/considerations/qualifications" holds exactly 2 items
+    And the field at "/considerations/qualifications/1/basis" is "derived"
+
+  Scenario: An alternative is served with the practice it is an alternative to
+    When I GET "/activations/book/artifacts/tactic/safe-to-fail-experiment?env=activity:exploration&include=considerations"
+    Then the response status is 200
+    And the field at "/applicability/outcome" is "applicable"
+    And the field at "/considerations/alternatives" holds exactly 1 item
+
+  Scenario: A directive that declares no allowance says so, and says nothing of what may be authorised
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_050?env=activity:drafting&include=considerations"
+    Then the response status is 200
+    And the field at "/applicability" is absent
+    And the field at "/explicitAllowances/state" is "none_declared"
+    And the field at "/explicitAllowances/allowances" holds exactly 0 items
+    And the field at "/explicitAllowances/ref" is "integrity_rules[1]"
+
+  Scenario: The implementer proposed follows the language; the other specialist is listed as considered and inapplicable
+    When I GET "/activations/book/roles/implementer/profile-selection?env=activity:analysis&env=language:cobol"
+    Then the response status is 200
+    And the field "id" of the elements of "candidates" is, in order:
+      """
+      cobol-colette
+      """
+    And the field "id" of the elements of "considered" is, in order:
+      """
+      cobol-colette
+      java-jules
+      """
+    And the field at "/considered/1/outcome" is "inapplicable"
+    When I GET "/activations/book/roles/implementer/profile-selection?env=activity:implementation&env=language:java"
+    Then the response status is 200
+    And the field "id" of the elements of "candidates" is, in order:
+      """
+      java-jules
+      """
+    And the field at "/considered/0/id" is "cobol-colette"
+    And the field at "/considered/0/outcome" is "inapplicable"

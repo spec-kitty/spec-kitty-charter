@@ -10,8 +10,9 @@ import java.util.Map;
  * {@code org-base} and {@code org-alt} that depend on it, siblings that contest one styleguide; the project pack
  * {@code project} that depends on both and settles that contest as their distribution pack (#358); the org pack
  * {@code org-mandate}, which depends on {@code built-in} and on which no pack depends (ADR-0080, #108); and the org
- * pack {@code tensions}, which depends on {@code built-in} and holds one case of each tension (ADR-0045, #602). They
- * carry only
+ * pack {@code tensions}, which depends on {@code built-in} and holds one case of each tension (ADR-0045, #602); and the
+ * book project of I-1 §5: the org pack {@code foundation}, which declares facets only, and the project pack
+ * {@code book-project}, which depends on it alone and holds labelled copies of Open-Packs artefacts. They carry only
  * canonical shapes; an invalid shape belongs to an error-handling fixture, never here.
  *
  * <p>The packs ship as classpath resources, inside a jar when another module reads them. On first use the tree is
@@ -47,6 +48,18 @@ public final class ExamplePacks {
      */
     public static final String ORG_MANDATE = "org-mandate";
 
+    /**
+     * The book project's facet pack, at org: a labelled copy of Open-Packs' foundation facets (activity, medium,
+     * language), with no artifact; it depends on nothing and only {@link #BOOK_PROJECT} depends on it (I-1 §5).
+     */
+    public static final String FOUNDATION = "foundation";
+
+    /**
+     * The book-project example pack, at project; it depends on {@link #FOUNDATION} alone and holds the guidance of one
+     * undertaking with three activities: COBOL analysis, Java implementation and a book chapter (I-1 §5).
+     */
+    public static final String BOOK_PROJECT = "book-project";
+
     private static final String RESOURCE = "/example-packs";
     private static final Map<String, PackLevel> LEVELS = Map.of(
             BUILT_IN, PackLevel.BUILT_IN,
@@ -54,7 +67,9 @@ public final class ExamplePacks {
             ORG_ALT, PackLevel.ORG,
             PROJECT, PackLevel.PROJECT,
             ORG_MANDATE, PackLevel.ORG,
-            TENSIONS, PackLevel.ORG);
+            TENSIONS, PackLevel.ORG,
+            FOUNDATION, PackLevel.ORG,
+            BOOK_PROJECT, PackLevel.PROJECT);
 
     private static volatile Path copied;
 
@@ -82,8 +97,8 @@ public final class ExamplePacks {
     /**
      * One example pack's directory.
      *
-     * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE} or
-     *     {@link #TENSIONS}
+     * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE},
+     *     {@link #TENSIONS}, {@link #FOUNDATION} or {@link #BOOK_PROJECT}
      * @return its directory
      */
     public static Path pack(String name) {
@@ -94,21 +109,21 @@ public final class ExamplePacks {
     }
 
     /**
-     * The six pack names in the compose's stable order (by level, then by name), built-in first, as the store
+     * The eight pack names in the compose's stable order (by level, then by name), built-in first, as the store
      * configures them.
      *
-     * @return {@link #BUILT_IN}, {@link #ORG_ALT}, {@link #ORG}, {@link #ORG_MANDATE}, {@link #TENSIONS},
-     *     {@link #PROJECT}
+     * @return {@link #BUILT_IN}, {@link #FOUNDATION}, {@link #ORG_ALT}, {@link #ORG}, {@link #ORG_MANDATE},
+     *     {@link #TENSIONS}, {@link #BOOK_PROJECT}, {@link #PROJECT}
      */
     public static List<String> names() {
-        return List.of(BUILT_IN, ORG_ALT, ORG, ORG_MANDATE, TENSIONS, PROJECT);
+        return List.of(BUILT_IN, FOUNDATION, ORG_ALT, ORG, ORG_MANDATE, TENSIONS, BOOK_PROJECT, PROJECT);
     }
 
     /**
      * The level one example pack is configured at.
      *
-     * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE} or
-     *     {@link #TENSIONS}
+     * @param name {@link #BUILT_IN}, {@link #ORG}, {@link #ORG_ALT}, {@link #PROJECT}, {@link #ORG_MANDATE},
+     *     {@link #TENSIONS}, {@link #FOUNDATION} or {@link #BOOK_PROJECT}
      * @return its level
      */
     public static PackLevel level(String name) {

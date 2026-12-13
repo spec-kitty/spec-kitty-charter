@@ -1,0 +1,30 @@
+# Charter-authored for the book-project example (I-1 §5): guidance that pertains only where COBOL is in play.
+schema_version: '1.0'
+id: cobol-characterisation
+name: COBOL Characterisation
+purpose: |
+  Record what an existing COBOL program does, and why, before anyone changes or replaces it, so that the replacement
+  can be shown to behave the same.
+steps:
+- title: Pin the observable behaviour
+  description: |
+    Run the program on representative input files and keep each input with its output, as characterisation cases.
+- title: Name the business rule behind each branch
+  description: |
+    For every paragraph that decides something, write the rule it encodes and where the rule comes from.
+applicability:
+- facet: foundation::language
+  any_of:
+  - cobol
+considerations:
+  disadvantages:
+  - id: dis-dead-code
+    text: Characterising every paragraph preserves dead branches nobody relies on
+    basis: derived
+    ref: Charter book-project example
+  mitigations:
+  - text: Check each branch against production logs before keeping its case
+    basis: derived
+    ref: Charter book-project example
+    addresses:
+    - dis-dead-code
