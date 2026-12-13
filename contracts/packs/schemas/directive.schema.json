@@ -184,6 +184,7 @@
           "items": {
             "type": "string"
           },
+          "minItems": 1,
           "title": "Allowances Listed",
           "type": "array"
         },

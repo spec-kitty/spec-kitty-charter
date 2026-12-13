@@ -35,7 +35,8 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
     is at most 129 characters (a 63-character pack, `::`, a 64-character id).
   - **Guidance:** tactics, directives, styleguides, toolguides and procedures take `considerations` (ten optional
     sections, `contraindications` among them); a directive's `explicit_allowances` is a list or
-    `{none_declared: {note, ref}}`.
+    `{none_declared: {note, ref}}`; an empty `explicit_allowances` list is refused, the member being left out
+    for an unspecified state.
 
 - An agent profile's references are patterned (#673; operator rulings of 2026-11-26), in `agent-profile.schema.json`.
   - **Directive codes:** a `directive-references` `code` is the directive's id, written
