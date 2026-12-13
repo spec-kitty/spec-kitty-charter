@@ -56,7 +56,8 @@ class EffectiveProfileDtosTest {
                 reason,
                 satisfiedBy.stream().map(ProfileFixtures::urn).toList(),
                 List.of(),
-                suggestion);
+                suggestion,
+                Optional.empty());
     }
 
     @Test

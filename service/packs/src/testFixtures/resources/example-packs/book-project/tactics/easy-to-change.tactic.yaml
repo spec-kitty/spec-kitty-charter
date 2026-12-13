@@ -1,0 +1,96 @@
+# LABELLED COPY of packs/foundation/tactics/easy-to-change.tactic.yaml from spec-kitty-open-packs main at 7bb23fb (pull request #394, merged), for charter's book-project example (I-1 §5).
+# Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
+# Verbatim: it states no condition, so no facet needs qualifying.
+id: easy-to-change
+schema_version: '1.0'
+name: Easy-to-Change Design Review
+purpose: |
+  Assess whether a proposed or existing design keeps the cost of future change proportional to the value gained. Identifies where assumptions are embedded in the wrong places, flags premature abstraction, and recommends minimal structural investments that preserve adaptability without over-engineering.
+steps:
+- title: Surface the volatility zones
+  description: |
+    Identify which business concepts or technical concerns are most likely to change. Ask: "If requirements shift in the next two quarters, what parts of this design would need to change?" Locate the cross-cutting edits — places where a single logical change touches multiple modules or layers.
+  examples:
+  - Country-specific tax rules change frequently → isolate in a strategy module, not hardcoded in the core engine.
+  - Feature-toggle logic scattered across five files → consolidate behind a single toggle service.
+- title: Check dependency direction
+  description: |
+    Verify that dependencies point from volatile modules toward stable ones, not the reverse. Unstable code depending on stable abstractions is healthy; stable core code depending on volatile plugins is fragile.
+- title: Assess abstraction debt
+  description: |
+    Ask: "Is this abstraction solving a problem that exists now, or one that might never happen?" Flag abstractions that increase indirection without reducing a real, observed change cost. Over-engineering in the name of flexibility is as harmful as hardcoding. For an architectural abstraction, reflect with avoid-gold-plating's evidence checklist rather than restating a second checklist here.
+- title: Verify safety net coverage
+  description: |
+    Confirm that characterising tests exist around the seams most likely to be touched by future changes. Without fast-feedback tests, even modular code silently breaks when extended.
+- title: Recommend targeted interventions
+  description: |
+    Propose the smallest structural change that improves adaptability at the identified hot spots. Prefer composition over inheritance, seams over rewrites, and documented extension points over speculative frameworks. Record recommended changes in the ADR or design review note.
+  examples:
+  - Extract payment-provider integration behind a port/adapter interface to isolate future provider changes.
+  - Add an architecture test that fails if the domain layer imports infrastructure packages.
+notes: |
+  Provenance: imported into Spec Kitty core from the Penguin Pragmatic Patterns article "Easy to Change". The import ledger, spec-kitty/spec-kitty@623057f97 src/doctrine/_reference/penguin-pragmatic-patterns/candidates/easy-to-change.import.yaml, records only a local path (content/practices/easy_to_change.md) and the adaptation intent at import as "Extract the solution steps (surface volatility, prefer composition, automate safety nets, continuously refactor, document decisions) into a design-review tactic focused on evaluating change-cost proportionality." The public repository sddevelopment-be/penguin-pragmatic-patterns holds an article at that path on its default branch, develop, at commit fbffe04ace4a6acb9187f2c4949711cd8fdefcd4 (2026-02-08), which predates the import, so whether that is the imported revision is not established.
+considerations:
+  enabling_forces:
+  - text: A culture that budgets for refactoring and treats it as feature work
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Enablers
+  - text: Modular deployment or service boundaries that can be iterated independently
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Enablers
+  - text: Strong automated test suites that protect critical behaviour
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Enablers
+  - text: Product partners who articulate variability and evolution of business rules
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Enablers
+  - text: 'Operational excellence: observability and deployment discipline'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Criticism
+  resisting_forces:
+  - id: rf-legacy
+    text: Legacy monoliths with deep coupling between UI, logic and persistence
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Deterrents
+  - text: Teams measured purely on feature output rather than sustainable pace
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Deterrents
+  - text: High regulatory friction that slows schema or API changes
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Deterrents
+  - text: Tooling that makes dependency management painful
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Deterrents
+  contraindications:
+  - id: ci-legacy
+    text: 'Some legacy systems cannot be made nimble overnight: use strangler or facade patterns to carve out change-friendly fronts incrementally while the core stabilises'
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Criticism
+  benefits:
+  - text: Maintenance becomes more predictable as change sets shrink
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Consequences
+  - text: Time to first value drops because teams extend existing seams
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Consequences
+  disadvantages:
+  - text: Investment in clean contracts can slow teams that only need throwaway prototypes
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Consequences
+  - id: dis-drift
+    text: Inconsistent discipline across teams may reintroduce coupling
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Consequences
+  mitigations:
+  - text: Architecture tests or fitness functions that detect forbidden dependencies; regular architecture syncs
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Mitigation
+    addresses:
+    - dis-drift
+  qualifications:
+  - text: Validate that potential variability is real before introducing abstractions
+    basis: source-stated
+    ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Criticism
+  - text: 'Typically applied wherever a design is made, revised or assessed: design, design review, implementation (where design decisions are made or revised), review, and the analysis of an existing design. These are typical applications, not a boundary.'
+    basis: derived
+    ref: purpose

@@ -21,6 +21,7 @@ value:
       required: false
       policy: open
       reason: selected
+      enforcement: required
       _links:
         effective-artifact:
           href: /api/v1/activations/a-1/artifacts/directive/DIRECTIVE_010

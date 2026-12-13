@@ -1,4 +1,10 @@
 {
+  "example-packs/book-facets" : {
+    "findings" : [ ]
+  },
+  "example-packs/book-project" : {
+    "findings" : [ ]
+  },
   "example-packs/built-in" : {
     "findings" : [ {
       "code" : "file_not_held",

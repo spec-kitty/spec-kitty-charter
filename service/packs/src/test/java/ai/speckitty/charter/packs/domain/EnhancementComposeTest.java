@@ -278,6 +278,7 @@ class EnhancementComposeTest {
                     List.of(),
                     List.of(),
                     FacetsDocument.EMPTY,
+                    Map.of(),
                     Map.of());
 
             List<ClosureFault> faults = EnhancementCompose.targetFaultsOf(List.of(base, enhancer), enhancer, facts);

@@ -50,6 +50,8 @@ import java.util.Set;
  *     holds no such file
  * @param conditions the applicability conditions each artifact it holds writes, by bare URN, in authored order (I-1);
  *     an artifact that writes none has no entry
+ * @param enforcement the enforcement token each directive it holds declares, by bare URN, as authored (I-1, D1): an
+ *     inapplicable obligation is served as one, so the effective reads carry it; every other kind has no entry
  */
 public record PackCompositionFacts(
         List<String> changed,
@@ -63,7 +65,8 @@ public record PackCompositionFacts(
         List<String> terms,
         List<SubstepDelegationRule.QualifiedCandidate> delegations,
         FacetsDocument facets,
-        Map<String, List<ApplicabilityCondition>> conditions) {
+        Map<String, List<ApplicabilityCondition>> conditions,
+        Map<String, String> enforcement) {
 
     /** A pack that changes, holds and writes nothing, declares no policy and holds no preset, prompt or enhancement. */
     public static final PackCompositionFacts NONE = new PackCompositionFacts(
@@ -78,6 +81,7 @@ public record PackCompositionFacts(
             List.of(),
             List.of(),
             FacetsDocument.EMPTY,
+            Map.of(),
             Map.of());
 
     /**
@@ -95,10 +99,12 @@ public record PackCompositionFacts(
      * @param delegations the qualified substep delegation candidates it writes
      * @param facets the facets it declares and extends
      * @param conditions the applicability conditions each held artifact writes, by bare URN text (I-1)
+     * @param enforcement the enforcement token each held directive declares, by bare URN text (I-1, D1)
      */
     public PackCompositionFacts {
         Objects.requireNonNull(facets, "facets");
         Objects.requireNonNull(conditions, "conditions");
+        Objects.requireNonNull(enforcement, "enforcement");
         Objects.requireNonNull(changed, "changed");
         Objects.requireNonNull(held, "held");
         Objects.requireNonNull(declared, "declared");
@@ -122,6 +128,19 @@ public record PackCompositionFacts(
         Map<String, List<ApplicabilityCondition>> written = new LinkedHashMap<>();
         conditions.forEach((urn, list) -> written.put(urn, List.copyOf(list)));
         conditions = Collections.unmodifiableMap(written);
+        enforcement = Collections.unmodifiableMap(new LinkedHashMap<>(enforcement));
+    }
+
+    /**
+     * The enforcement a directive declares, as its authored token (I-1, D1).
+     *
+     * @param artifact the artifact
+     * @return its token for a directive; empty for any other kind
+     */
+    public static Optional<String> enforcementOf(CharterArtifact artifact) {
+        return artifact instanceof Directive directive
+                ? Optional.of(directive.enforcement().token())
+                : Optional.empty();
     }
 
     /**

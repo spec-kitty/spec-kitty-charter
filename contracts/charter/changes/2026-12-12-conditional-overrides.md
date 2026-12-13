@@ -18,9 +18,9 @@
     conditions is now listed in `SkippedReport.denyNotApplied` (reason `required`) and the item stays in force, and a
     write that adds such a deny entry is refused `409 artifact_required`.
   - **Chains:** an overrider replaces its target by its own conditions, not by its final mark: in `T ← O ← P`, all
-    conditional, `T` is `replacedBy` `O` wherever `O`'s own conditions hold, so the chain leaves only `P` applicable (a
-    provisional resolution that conforms to the I-1 rulings; replacement versus conditional specialisation stays open
-    for the Architect's relationship-semantics discussion, E8 R1). A replacement of an overrider takes over its edges
+    conditional, `T` is `replacedBy` `O` wherever `O`'s own conditions hold, so the chain leaves only `P` applicable
+    (confirmed by the Architect, 2026-12-13; the relationship-semantics discussion, E8 R1, may still revisit
+    replacement versus conditional specialisation). A replacement of an overrider takes over its edges
     with its own conditionality: in `T ← O ← R`, with `O` conditional and `R` a replacement, `R` hides `O` and `T` at
     adoption, as before L22.
   - **Marks:** `EffectiveApplicability` gains the optional `replacedBy` `{kind, artifactId}` (an applicable overrider

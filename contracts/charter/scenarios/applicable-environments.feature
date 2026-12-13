@@ -160,3 +160,28 @@ Feature: An effective read marks what applies in the environment it is asked in,
     When I GET "/activations/a-1/artifacts?env=Language:Java"
     Then the response status is 400
     And the problem has no code
+
+  Scenario: adoption, force and applicability are three facts: a required directive in force and inapplicable here
+    D1 (#752), the Architect's direction of 2026-12-13: org-base's ORG_RELEASE_GATE is required and pertains to
+    implementation and review. During analysis the item reads state active (adopted), enforcement required (its force)
+    and applicability inapplicable: in force, with no obligation to fulfil it in these circumstances. Inapplicability
+    changes neither the adoption nor the force, and is no exemption. A styleguide carries no enforcement.
+    Given the example pack "org-base" of the charter
+    And the activation "a-4" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "built-in"}, {"packId": "org-base"}], "selected": {"directive": ["ORG_RELEASE_GATE", "DIRECTIVE_024"], "styleguide": ["java-conventions"]}}
+      """
+    When I GET "/activations/a-4/artifacts/directive/ORG_RELEASE_GATE?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/state" is "active"
+    And the field at "/enforcement" is "required"
+    And the field at "/applicability/outcome" is "inapplicable"
+    When I GET "/activations/a-4/artifacts/directive/DIRECTIVE_024?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/enforcement" is "lenient-adherence"
+    When I GET "/activations/a-4/artifacts/styleguide/java-conventions?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/enforcement" is absent
+    When I GET "/activations/a-4/artifacts?kind=directive&env=activity:analysis"
+    Then the response status is 200
+    And the field at "/inapplicable/0/artifactId" is "ORG_RELEASE_GATE"

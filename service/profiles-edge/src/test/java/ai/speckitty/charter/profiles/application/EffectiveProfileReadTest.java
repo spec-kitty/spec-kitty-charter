@@ -43,6 +43,7 @@ class EffectiveProfileReadTest {
                 "not_selected",
                 List.of(),
                 List.of(),
+                Optional.empty(),
                 Optional.empty());
 
         assertThat(effectiveRead()
@@ -171,6 +172,7 @@ class EffectiveProfileReadTest {
                 absent == 6 ? null : "selected",
                 absent == 7 ? null : List.of(),
                 absent == 8 ? null : List.of(),
-                absent == 9 ? null : Optional.empty());
+                absent == 9 ? null : Optional.empty(),
+                Optional.empty());
     }
 }

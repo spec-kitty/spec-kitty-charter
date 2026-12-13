@@ -7,7 +7,8 @@
 # Provenance of every item:
 #   - real      : the artefact, its enforcement and its considerations are real
 #                 (spec-kitty-open-packs @ 8cdc2ea; E3's staged I-1 copies on claude/e3-intellectual-recovery
-#                 @ 2ac521f).
+#                 @ 2ac521f). Dated: as merged on open-packs main @ 7bb23fb, DIRECTIVE_050 writes no
+#                 explicit_allowances (unspecified), so its "none-declared" here holds only at that pinned source.
 #   - illustrative : written by E4 for this example. No open-packs artefact carries value data (0 of 729, counted by First Light A3 at 88c38e6b).
 #                 Every illustrative impact cites the artefact's own text (a consideration id or its intent) as its
 #                 rationale, so the claim can be traced to the author's words even though the number is E4's.

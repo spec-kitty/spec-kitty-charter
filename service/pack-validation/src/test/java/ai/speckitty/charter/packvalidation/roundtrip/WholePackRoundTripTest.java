@@ -142,6 +142,8 @@ class WholePackRoundTripTest {
 
         assertThat(censusByPack.keySet())
                 .containsExactly(
+                        ExamplePacks.BOOK_FACETS,
+                        ExamplePacks.BOOK_PROJECT,
                         BUILT_IN,
                         ExamplePacks.ORG_ALT,
                         ExamplePacks.ORG,
