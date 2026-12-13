@@ -1,0 +1,9 @@
+# TEST FIXTURE for Open Book Workstream C, scenario 5: not Open-Packs content. A second, independently published
+# offering whose directive points at alpha's.
+schema_version: "1.0"
+pack_id: 01M9C0BC00000000000000BBB1
+pack_version: 1.0.0
+parent_pack: null
+name: obc-beta
+pack_level: org
+pack_drg: drg/fragment.yaml

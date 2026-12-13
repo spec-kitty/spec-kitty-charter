@@ -1,0 +1,9 @@
+profile-id: jenny-reviewing
+name: Jenny Reviewing (test fixture)
+role: implementer
+purpose: A test fixture, not Open-Packs content - a conditional overrider of java-jenny that applies only to review.
+specialization:
+  primary-focus: Review responses
+applicability:
+  - facet: foundation::activity
+    any_of: [review]

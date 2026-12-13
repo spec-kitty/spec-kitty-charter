@@ -1,0 +1,6 @@
+nodes: []
+edges:
+- source: directive:BETA_CHANGELOG
+  target: obc-alpha::directive:ALPHA_RELEASE_NOTES
+  relation: suggests
+  reason: Release notes and the changelog describe the same changes.

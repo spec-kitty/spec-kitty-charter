@@ -1,0 +1,4 @@
+schema_version: 1
+role_pins:
+  implementer: java-jenny
+  reviewer: human-java-reviewer
