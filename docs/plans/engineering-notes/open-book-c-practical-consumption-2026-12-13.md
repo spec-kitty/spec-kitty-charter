@@ -273,7 +273,7 @@ was made; the script run against its head (`e9b643d0`) passed every check, and t
   scenario 1's test-first limit reaches an actor who loads the profile, not only one who reads the directive. An entry
   out of force carries no mark.
 
-#760 landed on main as `0bda577e`; the script checks both marks there.
+PR #760 landed on main as `0bda577e`; the script checks both marks there.
 
 ## Summary
 
