@@ -161,6 +161,13 @@ record is their home.
    A deployer who serves several projects from one service (ADR-0086) and hands a token to a client of one project
    gives it every project's activations within its scopes. A deployer who needs isolation runs one service per project
    until entitlement is built. The contract's security scheme says so.
+
+   A read of the governance in force that asks for an item's **pack content** inline (the effective reads'
+   `include=body`, I-1 J5) also requires `offering:read`, and is refused `403 scope_missing` naming it otherwise
+   (dispatcher ruling, 2026-12-13, within delegated authority). The same content under `GET
+   /packs/{packId}/artifacts/{kind}/{artifactId}` needs `offering:read`, so `activation:read` alone never reaches it.
+   `include=considerations` stays under `activation:read`: it is guidance of the governance in force. Whichever of
+   this change and J5 lands second implements the check.
 8. **Audit by name** (scenario 12). A registration or removal attempt's audit entry names the credential's kind, the
    token's configured name and its scopes, never its value or digest. A scope refusal of such an attempt is entered as
    `refused:403`.
@@ -226,6 +233,9 @@ A legacy reader beside the new one, which the model rules forbid (AGENTS.md, "Mo
 ## Not decided here
 
 - Per-activation entitlement (decision 7).
+- Whether an in-force item's body belongs to consulting the activation (`activation:read` alone). It is
+  deliberately left open: decision 7 requires `offering:read` for `include=body` as well, since relaxing a
+  requirement later is easier than tightening it.
 - An issuer-backed bearer and the login flow (ADR-0034 decision 5).
 - `Charter-Worktree` to `Charter-Instance`, `ServiceInfo.worktree` to `instance`, and a pack-only
   `Charter-Source-Fingerprint` (ADR-0020 D12's remaining bullets; issue #127's other parts).
