@@ -52,8 +52,7 @@ import tools.jackson.databind.ObjectMapper;
 class ProfileCorpusTest {
 
     static final String TOKEN = "0123456789abcdef0123456789abcdef0123";
-    /** The charter's installation: one config root holds these packs together (the book project is its own). */
-    private static final List<String> PACKS = ExamplePacks.charterInstallation();
+    private static final List<String> PACKS = ExamplePacks.names();
 
     private static @Nullable Path configRoot;
     private static final Path CORPUS = ExamplePacks.packsDirectory();
@@ -339,10 +338,12 @@ class ProfileCorpusTest {
     void everyProfileFileOfEachExamplePackIsServedAndNothingElse() throws Exception {
         for (String pack : PACKS) {
             Set<String> onDisk = profilesOf(pack).keySet();
-            // Every pack holds profiles but org-alt, org-mandate and tensions, which hold none and are served none.
+            // Every pack holds profiles but org-alt, org-mandate, tensions and book-facets, which hold none and are
+            // served none.
             if (ExamplePacks.ORG_ALT.equals(pack)
                     || ExamplePacks.ORG_MANDATE.equals(pack)
-                    || ExamplePacks.TENSIONS.equals(pack)) {
+                    || ExamplePacks.TENSIONS.equals(pack)
+                    || ExamplePacks.BOOK_FACETS.equals(pack)) {
                 assertThat(onDisk).as("%s profile files", pack).isEmpty();
             } else {
                 assertThat(onDisk).as("%s profile files", pack).isNotEmpty();

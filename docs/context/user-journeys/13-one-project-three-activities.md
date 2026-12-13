@@ -76,16 +76,16 @@ information and legitimate discretion, not about storage and retrieval.
 sequenceDiagram
     participant A as Actor (specialist or Architect)
     participant S as Charter service
-    Note over S: one activation: packs book-facets, book-project;<br/>medium [human-facing-text, source-code], language [cobol, java]
+    Note over S: one activation over book-facets and book-project, establishing<br/>medium [human-facing-text, source-code], language [cobol, java]
     A->>S: effective list, env=activity:analysis&env=language:cobol
-    S-->>A: 11 in force; COBOL tactic applies; Java styleguide inapplicable (language is cobol)
+    S-->>A: 11 in force, COBOL tactic applies, Java styleguide inapplicable (language is cobol)
     A->>S: profile selection for implementer, same env
-    S-->>A: cobol-colette; java-jules considered, inapplicable
+    S-->>A: cobol-colette, java-jules considered, inapplicable
     A->>S: effective list, env=activity:review
     A->>S: easy-to-change, include=considerations
-    S-->>A: applicable; contraindication ci-legacy (strangler, facade)
+    S-->>A: applicable, contraindication ci-legacy (strangler, facade)
     A->>S: DIRECTIVE_047, env=activity:drafting, include=considerations
-    S-->>A: applicable; forces, disadvantages, mitigations, qualifications
+    S-->>A: applicable, forces, disadvantages, mitigations, qualifications
     A->>S: activation
     S-->>A: same revision
 ```

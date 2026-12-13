@@ -105,43 +105,22 @@ class ExamplePacksComposeTest {
     }
 
     @Test
-    @DisplayName("the charter's installation serves exactly its six examples, each serving its dependencies")
-    void everyExamplePackOfTheCharterInstallationTogether() {
-        List<OfferingEntry> served = offering(ExamplePacks.charterInstallation().stream()
-                .map(ExamplePacksComposeTest::real)
-                .toArray(PackLocation[]::new));
+    @DisplayName("the served packs are exactly the eight examples, each serving its dependencies")
+    void everyExamplePackTogether() {
+        List<OfferingEntry> served = offering(
+                ExamplePacks.names().stream().map(ExamplePacksComposeTest::real).toArray(PackLocation[]::new));
 
-        assertThat(served)
-                .extracting(OfferingEntry::name)
-                .containsExactlyElementsOf(ExamplePacks.charterInstallation());
+        assertThat(served).extracting(OfferingEntry::name).containsExactlyElementsOf(ExamplePacks.names());
         assertThat(served.get(0).dependencies()).isEmpty();
-        assertServesItsDependency(served.get(1), BUILT_IN_PACK_ID);
+        assertThat(served.get(1).dependencies()).isEmpty();
         assertServesItsDependency(served.get(2), BUILT_IN_PACK_ID);
         assertServesItsDependency(served.get(3), BUILT_IN_PACK_ID);
         assertServesItsDependency(served.get(4), BUILT_IN_PACK_ID);
-        assertThat(served.get(5).dependencies())
+        assertServesItsDependency(served.get(5), BUILT_IN_PACK_ID);
+        assertServesItsDependency(served.get(6), BOOK_FACETS_PACK_ID);
+        assertThat(served.get(7).dependencies())
                 .extracting(ResolvedEdge::to, ResolvedEdge::range)
                 .containsExactly(tuple(ORG_PACK_ID, RANGE), tuple(ORG_ALT_PACK_ID, RANGE));
-    }
-
-    @Test
-    @DisplayName("the book project's installation serves its two packs, book-project on book-facets (I-1 §5)")
-    void theBookInstallationTogether() {
-        List<OfferingEntry> served = offering(real(ExamplePacks.BOOK_FACETS), real(ExamplePacks.BOOK_PROJECT));
-
-        assertThat(served).extracting(OfferingEntry::name).containsExactlyElementsOf(ExamplePacks.bookInstallation());
-        assertThat(served.get(0).dependencies()).isEmpty();
-        assertServesItsDependency(served.get(1), BOOK_FACETS_PACK_ID);
-    }
-
-    @Test
-    @DisplayName(
-            "the two installations in one offering are refused: built-in names DIRECTIVE_034 bare, book-project holds it")
-    void theTwoInstallationsTogetherAreRefused() {
-        assertRefused(
-                RefusalCode.PACK_REFERENCE_UNQUALIFIED,
-                "built-in",
-                ExamplePacks.names().stream().map(ExamplePacksComposeTest::real).toArray(PackLocation[]::new));
     }
 
     @Test
