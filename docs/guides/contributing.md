@@ -2,7 +2,7 @@
 title: Contributing to spec-kitty-charter
 description: How work lands in spec-kitty-charter during the bootstrap — branches and pull requests, documentation rules, the contract-first order, and where decisions go.
 doc_status: draft
-updated: 2026-11-05T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Guide
 kind: How-To
 audience:
@@ -15,7 +15,8 @@ audience:
 ## Branches and pull requests
 
 - Work on a topic branch and open a pull request against `main`. Never push to `main`.
-- Open pull requests as drafts; the operator (the repository owner, Stijn Dejongh) merges.
+- Open pull requests as drafts. The operator (the repository owner, Stijn Dejongh) merges, or a landing
+  session the operator commissioned does ([Landing a pull request](#landing-a-pull-request)).
 - Review is advisory today (see `.github/CODEOWNERS`); nothing on GitHub enforces it.
 
 ## Contract first
@@ -76,16 +77,17 @@ The conformance corpus joins these checks with roadmap step 3.
   round trip and the docs checks for the parts of the repository the pull request changes. The native
   executables are not part of it: they are built nightly on `main` and for each service release
   ([ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/)).
-- `main` lands pull requests through a merge queue
-  ([ADR-0047](/adr/0047-generated-indexes-and-merge-queue/)). The gate runs again on each queue entry,
-  against the `main` the pull request will land on. A pull request that fails in the queue is
-  taken out of it, and the rest of the queue goes on.
+- A pull request lands on `main` by a direct squash merge, made by the maintainer or by a landing session
+  the operator commissioned, once the gate is green on its head. There is no merge queue: the ruleset on
+  `main` enforces none, although [ADR-0047](/adr/0047-generated-indexes-and-merge-queue/) decided one and
+  `ci.yml` still answers `merge_group`.
+- The gate does not run again against the `main` the pull request lands on, and the ruleset does not
+  require the branch to be up to date. When `main` has moved under a green pull request, whoever merges
+  checks that the two still fit: a conflict-free merge can still fail to compile.
 - During a pile-up, a maintainer can label a parked pull request `pr:pause-ci`:
   - Adding the label cancels its running checks.
   - While the label is on, every run skips the work and the gate fails, so a paused pull
     request never reads as green.
   - Removing the label runs CI again.
-- Pausing does not take a pull request out of the merge queue, where runs carry no labels; remove
-  it from the queue first.
 - A change to any other label neither runs the build nor cancels it. Its run waits for any running
   gate on the commit, then repeats the verdict of the last one.

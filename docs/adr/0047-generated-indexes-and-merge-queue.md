@@ -2,7 +2,7 @@
 title: "ADR-0047: No pull request edits a shared index; main lands through a merge queue"
 description: The changelog and ADR indexes are generated from frontmatter, contract changes add a changelog fragment, and main takes pull requests through a merge queue.
 doc_status: active
-updated: 2026-11-01T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-01'
 type: ADR
@@ -37,6 +37,9 @@ audience:
 - **The ADR keys.** The proposal named the two keys `status` and `date`. They were built as
   `decision_status` and `decision_date`, so they cannot collide with a `status` or `date` meaning in
   OKF or doc-kitty, and the operator accepted those names on 2026-11-01.
+- **Note of 2026-12-13.** Decision 3 is not in force today: the ruleset on `main` enforces no merge queue, and
+  pull requests land by a direct squash merge once `CI gate / gate` is green
+  ([Contributing](/guides/contributing/)). `ci.yml` still answers `merge_group`. Decisions 1 and 2 stand.
 
 ## Context
 
