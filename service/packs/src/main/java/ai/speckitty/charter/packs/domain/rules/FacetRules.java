@@ -225,7 +225,9 @@ public final class FacetRules {
     /**
      * Whether some statement of the facet satisfies every condition on it: for a {@code one} facet, a single value in
      * every {@code any_of} and in no {@code none_of}; for a {@code many} facet, each {@code any_of} keeps a value no
-     * {@code none_of} excludes. A condition with no values holds for no statement.
+     * {@code none_of} excludes. A condition with no values holds for no statement. A {@code none_of} that covers every
+     * value the facet declares is deliberately not refused: a larger closure can extend the facet with a value it
+     * leaves open.
      */
     static boolean satisfiable(FacetCatalog.Facet facet, List<ApplicabilityCondition> conditions) {
         Set<String> excluded = new HashSet<>();
