@@ -106,7 +106,7 @@ class DoctrineRoundTripTest {
                 Optional.empty(),
                 List.of(),
                 List.of(),
-                new Allowances.NoneDeclared(Optional.of("Nothing waivable"), Optional.empty()),
+                new Allowances.NoneDeclared(Optional.of("No case known that warrants one"), Optional.empty()),
                 fullGuidance());
 
         assertThat(read(yaml.read(DirectiveBinding.INSTANCE, yaml.write(DirectiveBinding.INSTANCE, dso), FILE)))
@@ -375,6 +375,27 @@ class DoctrineRoundTripTest {
     }
 
     @Test
+    void aBlankConsiderationTextIsUnreadableNotAnException() {
+        String head = """
+                id: D
+                schema_version: '1.0'
+                title: T
+                intent: I
+                enforcement: advisory
+                considerations:
+                  rationale:
+                """;
+
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: Because}\n", FILE))
+                .isInstanceOf(FileRead.Read.class);
+        // a blank text, and one of Unicode spaces that the schema's \S lets through and the model refuses
+        for (String text : List.of("'  '", "'\u2003'")) {
+            assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "    - {text: " + text + "}\n", FILE))
+                    .isInstanceOf(FileRead.Unreadable.class);
+        }
+    }
+
+    @Test
     void allowancesAreAListOrADeclarationOfNoneNeverBoth() {
         String head = """
                 id: D
@@ -387,6 +408,9 @@ class DoctrineRoundTripTest {
         assertThat(yaml.read(
                         DirectiveBinding.INSTANCE, head + "explicit_allowances: {none_declared: {note: n}}\n", FILE))
                 .isInstanceOf(FileRead.Read.class);
+        assertThat(yaml.read(DirectiveBinding.INSTANCE, head + "explicit_allowances: []\n", FILE))
+                .as("an empty list is no spelling of unspecified: leave the member out")
+                .isInstanceOf(FileRead.Unreadable.class);
         assertThat(yaml.read(
                         DirectiveBinding.INSTANCE,
                         head + "explicit_allowances: {none_declared: {}, extra: [waive]}\n",

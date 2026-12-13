@@ -19,7 +19,8 @@ class Directive <<directive.schema.yaml>> {
   - procedures : string[]
   - integrity_rules : string[]
   - validation_criteria : string[]
-  - explicit_allowances : string[1..] [required if lenient-adherence]
+  - explicit_allowances : string[1..] | {none_declared} [required if lenient-adherence]
+  - applicability : Applicability[..64]
   - references : Reference[]
   - rejects : RejectsRef[]
 }
@@ -41,6 +42,11 @@ enum RefKind {
   glossary, anti_pattern, skill
 }
 
+class Applicability <<applicability condition (I-1)>> {
+  + facet : string, bare or <pack>::<id>
+  + any_of | none_of : string[1..256]
+}
+
 class RejectsRef <<rejects entry (ADR-0052 d9)>> {
   + type : anti_pattern
   + id : string
@@ -54,7 +60,7 @@ class Tactic <<tactic.schema.yaml>> {
   + steps : TacticStep[1..]
   - purpose : string
   - failure_modes : string[]
-  - applies_to_languages : string[]
+  - applicability : Applicability[..64]
   - references : TacticReference[1..]
   - rejects : RejectsRef[]
   - notes : string
@@ -90,7 +96,7 @@ class Toolguide <<toolguide.schema.yaml>> {
   + guide_path : string ~ relative *.md
   + summary : string
   - commands : string[]
-  - applies_to_languages : string[]
+  - applicability : Applicability[..64]
   - last_updated : string
   - references : string[]
 }
@@ -103,7 +109,7 @@ class Procedure <<procedure.schema.yaml>> {
   + entry_condition : string
   + exit_condition : string
   + steps : ProcedureStep[1..]
-  - applies_to_languages : string[]
+  - applicability : Applicability[..64]
   - notes : string
   - references : Reference[]
   - rejects : RejectsRef[]
@@ -131,7 +137,7 @@ class Styleguide <<styleguide.schema.yaml>> {
   - patterns : Pattern[1..]
   - tooling : map<string,string>
   - quality_test : string
-  - applies_to_languages : string[]
+  - applicability : Applicability[..64]
   - references : string[]
   - rejects : RejectsRef[]
   - structural_lint_config : StructuralLintConfig

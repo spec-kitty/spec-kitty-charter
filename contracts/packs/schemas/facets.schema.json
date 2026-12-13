@@ -19,6 +19,7 @@
         "title": {
           "description": "The value's short meaning.",
           "minLength": 1,
+          "pattern": "\\S",
           "title": "Title",
           "type": "string"
         },
@@ -66,6 +67,7 @@
           "title": {
             "description": "The facet's short meaning.",
             "minLength": 1,
+            "pattern": "\\S",
             "title": "Title",
             "type": "string"
           },
@@ -120,7 +122,7 @@
           "facet": {
             "description": "The extended facet, written <pack>::<id>; the pack must be in the writer's depends_on closure.",
             "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)[a-z0-9]+(-[a-z0-9]+)*$",
-            "maxLength": 194,
+            "maxLength": 129,
             "title": "Facet",
             "type": "string"
           },

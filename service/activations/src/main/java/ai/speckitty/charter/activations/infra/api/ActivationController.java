@@ -320,10 +320,23 @@ public class ActivationController implements ActivationApi {
         }
     }
 
-    /** The lens of a read's {@code env} and {@code include}, which the contract's patterns have checked. */
+    /**
+     * The lens of a read's {@code env}, which the contract's pattern has checked, and {@code include}, which is
+     * {@code considerations} or a {@code 400} problem without a code.
+     */
     private static EnvironmentLens lens(@Nullable List<String> env, @Nullable String include) {
-        return EnvironmentLens.of(env == null ? List.of() : env, "considerations".equals(include));
+        if (include != null && !INCLUDE_CONSIDERATIONS.equals(include)) {
+            throw new InvalidParameter(
+                    InvalidParameter.In.QUERY,
+                    "include",
+                    include,
+                    InvalidParameter.oneOf(List.of(INCLUDE_CONSIDERATIONS)));
+        }
+        return EnvironmentLens.of(env == null ? List.of() : env, include != null);
     }
+
+    /** The one value of {@code include} (the contract's enum). */
+    private static final String INCLUDE_CONSIDERATIONS = "considerations";
 
     @Override
     public ResponseEntity<ActivationChange> reactivateActivationArtifact(

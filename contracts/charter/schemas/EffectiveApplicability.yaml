@@ -5,7 +5,7 @@ description: >-
   undetermined when one is open, else applicable. An item without conditions carries no mark and is applicable.
   Applicable means only that the material pertains to the stated circumstances: it is no statement of suitability,
   permissibility or competence, and no licence to act; Charter emits no permission. An inapplicable obligation is
-  inapplicable, never exempt: its enforcement and allowances are served as they are.
+  inapplicable, never exempt: its enforcement and allowances are served as they are on the artifact read.
 type: object
 additionalProperties: false
 required: [outcome, failed, open]

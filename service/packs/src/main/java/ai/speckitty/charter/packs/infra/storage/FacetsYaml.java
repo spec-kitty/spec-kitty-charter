@@ -95,21 +95,26 @@ final class FacetsYaml {
         if (!(document instanceof Map<?, ?> root)) {
             throw new IllegalStateException("a facets file passed the schema but is no mapping");
         }
-        List<FacetDeclaration> facets = new ArrayList<>();
-        for (Map<?, ?> facet : maps(root.get("facets"))) {
-            facets.add(new FacetDeclaration(
-                    string(facet, "id"),
-                    string(facet, "title"),
-                    string(facet, "description"),
-                    FacetUse.fromToken(string(facet, "use")).orElseThrow(),
-                    FacetCardinality.fromToken(string(facet, "cardinality")).orElseThrow(),
-                    values(facet)));
+        try {
+            List<FacetDeclaration> facets = new ArrayList<>();
+            for (Map<?, ?> facet : maps(root.get("facets"))) {
+                facets.add(new FacetDeclaration(
+                        string(facet, "id"),
+                        string(facet, "title"),
+                        string(facet, "description"),
+                        FacetUse.fromToken(string(facet, "use")).orElseThrow(),
+                        FacetCardinality.fromToken(string(facet, "cardinality")).orElseThrow(),
+                        values(facet)));
+            }
+            List<FacetExtension> extensions = new ArrayList<>();
+            for (Map<?, ?> extension : maps(root.get("extends"))) {
+                extensions.add(new FacetExtension(FacetReference.parse(string(extension, "facet")), values(extension)));
+            }
+            return new FacetsDocument(facets, extensions);
+        } catch (IllegalArgumentException breaksTheModel) {
+            // What the schema states in a looser alphabet (a blank title of Unicode spaces), the model refuses.
+            throw new Unreadable(String.valueOf(breaksTheModel.getMessage()));
         }
-        List<FacetExtension> extensions = new ArrayList<>();
-        for (Map<?, ?> extension : maps(root.get("extends"))) {
-            extensions.add(new FacetExtension(FacetReference.parse(string(extension, "facet")), values(extension)));
-        }
-        return new FacetsDocument(facets, extensions);
     }
 
     /**
