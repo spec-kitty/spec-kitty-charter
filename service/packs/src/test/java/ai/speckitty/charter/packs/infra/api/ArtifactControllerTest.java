@@ -164,7 +164,7 @@ class ArtifactControllerTest {
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
                 pack -> List.of(),
-                pack -> java.util.Map.of());
+                (node, shards) -> Map.of());
         return new ArtifactController(reads, new Hypermedia("/api/v1"), new MarkdownGuideFormat());
     }
 

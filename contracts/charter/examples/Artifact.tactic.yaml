@@ -1,4 +1,6 @@
-summary: A tactic in the envelope; the other four kind members are absent.
+summary: >-
+  A tactic in the envelope, with the provenance and tags its pack's graph shard declares for its node; the other
+  kind members are absent.
 value:
   kind: tactic
   id: rehearse
@@ -26,6 +28,9 @@ value:
       rationale: null
       qualifications: null
       alternatives: null
+  node:
+    provenance: interview/2026-12-12#statement-3
+    tags: [interviewee, confirmed]
   _links:
     self:
       href: /api/v1/packs/qa/artifacts/tactic/rehearse

@@ -8,8 +8,8 @@ description: >-
 
   _links holds self (this request), artifact (the pack-scoped read of the catalog in the pack that holds the version in
   force, whose member routingCatalog is the same catalog), collection (the activation's catalogs) and up (the
-  activation). The schema is closed; it carries the members of EffectiveArtifactRead but node (a routing catalog is not a graph node) and adds
-  routingCatalog.
+  activation). The schema is closed; it carries the members of EffectiveArtifactRead but node (a routing catalog is
+  not a graph node) and adds routingCatalog.
 type: object
 additionalProperties: false
 required:

@@ -8,6 +8,7 @@ import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.artifacts.application.ActivationArtifacts;
 import ai.speckitty.charter.artifacts.application.EffectiveGlossaryReads;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.web.ArtifactNodes;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -129,7 +130,7 @@ public class EffectiveGlossaryBodies {
                     .toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
-        wire.setNode(EffectiveBodies.node(facts.provenance(), facts.tags()));
+        wire.setNode(ArtifactNodes.wire(facts.provenance(), facts.tags()));
         return wire;
     }
 
@@ -173,7 +174,7 @@ public class EffectiveGlossaryBodies {
                     .toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
-        wire.setNode(EffectiveBodies.node(facts.provenance(), facts.tags()));
+        wire.setNode(ArtifactNodes.wire(facts.provenance(), facts.tags()));
         return wire;
     }
 

@@ -21,11 +21,13 @@ import ai.speckitty.charter.packs.domain.ConfiguredPack;
 import ai.speckitty.charter.packs.domain.InForceRequest;
 import ai.speckitty.charter.packs.domain.InForceStates;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Payload;
@@ -65,6 +67,8 @@ class ClosureViewGovernanceTest {
     private final AtomicInteger whole = new AtomicInteger();
     private final AtomicInteger perPack = new AtomicInteger();
     private final AtomicInteger loads = new AtomicInteger();
+    private final AtomicInteger nodeReads = new AtomicInteger();
+    private final Map<String, Map<Urn, NodeAttribution>> declaredNodes = new HashMap<>();
     private final Map<String, Map<String, PackCompanionFiles.StepFiles>> stepFiles = new HashMap<>();
     private String digest = "1";
 
@@ -232,7 +236,13 @@ class ClosureViewGovernanceTest {
                 ? stepFiles.getOrDefault(pack.value() + " " + type.localId(), Map.of())
                 : Map.of();
         return withPackStore
-                ? new ClosureQueries(offering, catalog, read, packs, companions)
+                ? new ClosureQueries(offering, catalog, read, packs, companions, (pack, unreadable) -> {
+                    assertThat(unreadable)
+                            .as("a composed read judges every graph document")
+                            .isEqualTo(PackNodeRepository.Unreadable.REFUSES);
+                    nodeReads.incrementAndGet();
+                    return declaredNodes.getOrDefault(pack.value(), Map.of());
+                })
                 : new ClosureQueries(offering, catalog, read);
     }
 
@@ -371,6 +381,12 @@ class ClosureViewGovernanceTest {
         ClosureView view = queries().snapshot(everyPack());
         Urn q = urn("agent_profile:Q");
         Urn r = urn("agent_profile:R");
+        declaredNodes.put(
+                "builtin",
+                Map.of(
+                        q, new NodeAttribution(Optional.of("builtin-origin"), List.of("q")),
+                        r, new NodeAttribution(Optional.of("not the holder's, never served"), List.of())));
+        declaredNodes.put("project", Map.of(r, new NodeAttribution(Optional.of("project-origin"), List.of())));
         Urn missing = urn("agent_profile:Missing");
         view.merged();
         int loadsBefore = loads.get();
@@ -381,10 +397,19 @@ class ClosureViewGovernanceTest {
 
         loadsBefore = loads.get();
         checksBefore = perPack.get();
-        Map<Urn, CharterArtifact> found = view.winningEntities(List.of(P, q, r, missing));
+        int nodeReadsBefore = nodeReads.get();
+        Map<Urn, ClosureView.WinningEntity> found = view.winningEntities(List.of(P, q, r, missing), true);
 
         assertThat(found).containsOnlyKeys(P, q, r);
-        assertThat(found.get(r).label()).isEqualTo("Copy of R in project");
+        assertThat(found.get(r).artifact().label()).isEqualTo("Copy of R in project");
+        assertThat(found.get(r).node())
+                .as("the node the holding pack declares")
+                .isEqualTo(new NodeAttribution(Optional.of("project-origin"), List.of()));
+        assertThat(found.get(q).node()).isEqualTo(new NodeAttribution(Optional.of("builtin-origin"), List.of("q")));
+        assertThat(found.get(P).node()).isEqualTo(NodeAttribution.NONE);
+        assertThat(nodeReads.get() - nodeReadsBefore)
+                .as("one read of the graph documents per holding pack, not one per artifact")
+                .isEqualTo(2);
         assertThat(loads.get() - loadsBefore)
                 .as("one load per holding pack, not one per artifact")
                 .isEqualTo(2)
@@ -395,11 +420,35 @@ class ClosureViewGovernanceTest {
     }
 
     @Test
+    void theWinningEntitiesReadNoGraphDocumentWhenTheNodesAreNotAsked() {
+        pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P", "Q"), List.of());
+        ClosureView view = queries().snapshot(everyPack());
+        Urn q = urn("agent_profile:Q");
+        declaredNodes.put("builtin", Map.of(q, new NodeAttribution(Optional.of("builtin-origin"), List.of("q"))));
+        view.merged();
+        int nodeReadsBefore = nodeReads.get();
+
+        Map<Urn, ClosureView.WinningEntity> found = view.winningEntities(List.of(P, q), false);
+
+        assertThat(found).containsOnlyKeys(P, q);
+        assertThat(found.get(q).node())
+                .as("a declared node is not carried when the nodes are not asked")
+                .isEqualTo(NodeAttribution.NONE);
+        assertThat(nodeReads.get() - nodeReadsBefore)
+                .as("a read that serves no node reads no graph document for it")
+                .isZero();
+        assertThat(view.winningEntities(List.of(q), true).get(q).node())
+                .as("the same batch with the nodes asked carries the node")
+                .isEqualTo(new NodeAttribution(Optional.of("builtin-origin"), List.of("q")));
+        assertThat(nodeReads.get() - nodeReadsBefore).isEqualTo(1);
+    }
+
+    @Test
     void aWinningEntityThePackCannotReadIsRefusedAsTheWinnerReadRefusesIt() {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P"), List.of("directive:D"));
         ClosureView view = queries().snapshot(everyPack());
 
-        assertThatThrownBy(() -> view.winningEntities(List.of(P, D)))
+        assertThatThrownBy(() -> view.winningEntities(List.of(P, D), true))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_UNREADABLE));

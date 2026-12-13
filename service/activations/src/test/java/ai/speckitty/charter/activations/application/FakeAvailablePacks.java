@@ -2,6 +2,7 @@ package ai.speckitty.charter.activations.application;
 
 import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -15,8 +16,8 @@ import ai.speckitty.charter.activations.domain.ProfileResolution;
 import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
+import ai.speckitty.charter.activations.domain.WinningEntity;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
-import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public final class FakeAvailablePacks implements AvailablePacks {
     private Function<EffectiveAsk, Optional<EffectiveArtifactRead>> winnerAnswer = ask -> Optional.empty();
     private final List<EffectiveAsk> effectiveAsks = new ArrayList<>();
     private final List<List<ArtifactRef>> entityBatches = new ArrayList<>();
+    private final List<Boolean> entityBatchNodes = new ArrayList<>();
     /** By default the effective profile is the stored winner with no ancestor and no enhanced profile. */
     private BiFunction<String, InForceQuery, Optional<ProfileResolution>> resolutionAnswer = (id, query) -> winnerAnswer
             .apply(new EffectiveAsk(ArtifactKind.AGENT_PROFILE, id, 0, query))
@@ -246,6 +248,15 @@ public final class FakeAvailablePacks implements AvailablePacks {
      */
     public List<List<ArtifactRef>> entityBatches() {
         return List.copyOf(entityBatches);
+    }
+
+    /**
+     * Whether each batch of {@link #entityBatches} asked for the nodes, in the same order.
+     *
+     * @return whether each batch read the nodes
+     */
+    public List<Boolean> entityBatchNodes() {
+        return List.copyOf(entityBatchNodes);
     }
 
     /**
@@ -547,14 +558,17 @@ public final class FakeAvailablePacks implements AvailablePacks {
         }
 
         @Override
-        public Map<ArtifactRef, CharterArtifact> winningEntities(List<ArtifactRef> artifacts) {
+        public Map<ArtifactRef, WinningEntity> winningEntities(List<ArtifactRef> artifacts, boolean withNodes) {
             entityBatches.add(List.copyOf(artifacts));
-            Map<ArtifactRef, CharterArtifact> entities = new LinkedHashMap<>();
+            entityBatchNodes.add(withNodes);
+            Map<ArtifactRef, WinningEntity> entities = new LinkedHashMap<>();
             for (ArtifactRef ref : artifacts) {
                 winnerAnswer
                         .apply(new EffectiveAsk(
                                 ref.kind(), ref.id(), 0, new InForceQuery(Set.of(), Set.of(), Map.of())))
-                        .ifPresent(read -> entities.put(ref, read.artifact()));
+                        .ifPresent(read -> entities.put(
+                                ref,
+                                new WinningEntity(read.artifact(), withNodes ? read.node() : ArtifactNodeFacts.NONE)));
             }
             return entities;
         }

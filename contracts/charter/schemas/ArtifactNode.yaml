@@ -3,17 +3,28 @@ description: >-
   What the graph documents of the pack that holds an artifact declare about its node besides its identity (ADR-0045
   decision 3): where it came from (provenance) and its tags. On an item read it is the node of the pack the read is
   of, or under an activation of the winning pack; on a references read it is the node of the holding pack, the pack
-  holdingPack names, which under an activation may differ from the winner its effective-artifact link reads. A client attributes the artifact from these without
-  reading the pack's files. The member is absent when the node declares neither field, or no graph document of the
-  pack declares the node; an absent tags and an empty one mean the same, so tags is never sent empty. Not the
-  provenance of an effective read, which names the pack and level the artifact won from.
+  holdingPack names, which under an activation may differ from the winner its effective-artifact link reads. A client
+  attributes the artifact from these without reading the pack's files.
+
+  The first declaration of the artifact's URN in the pack's root graph shards, in file-name order, is the only one
+  that counts, also when it declares neither field: a later shard's provenance or tags for the same URN are never
+  served. A blank provenance or tag counts as none. The member is absent when that declaration declares neither
+  field, or no graph shard of the pack declares the node; an absent tags and an empty one mean the same, so tags is
+  never sent empty.
+
+  getPackArtifact judges only the artifact it names: a graph document of the pack that cannot be read does not
+  refuse it, and the member is then absent, whatever the shards that can be read declare, because the document that
+  cannot be read may hold the first declaration. The node is served only when every graph document of the pack reads.
+  The references reads and the effective reads compose the pack whole and refuse such a pack.
+
+  Not the provenance of an effective read, which names the pack and level the artifact won from.
 type: object
 additionalProperties: false
 properties:
   provenance:
     type: string
     minLength: 1
-    description: The node's provenance, as its graph document writes it.
+    description: The node's provenance, as its graph document writes it; never blank.
     x-derived:
       rule: The provenance of the first declaration of the artifact's URN in its pack's graph shards.
       inputs:
@@ -23,14 +34,16 @@ properties:
     minItems: 1
     items:
       type: string
-    description: The node's tags, in written order, duplicates kept.
+      minLength: 1
+    description: The node's tags that are not blank, in written order, duplicates kept.
     x-derived:
-      rule: The tags of the first declaration of the artifact's URN in its pack's graph shards.
+      rule: The tags of the first declaration of the artifact's URN in its pack's graph shards, the blank ones left out.
       inputs:
         - the pack's *.graph.yaml shards
 x-derived:
   rule: >-
-    The first declaration of the artifact's URN in its pack's root graph shards, in file-name order; a fragment node
-    declares neither field.
+    The first declaration of the artifact's URN in its pack's root graph shards, in file-name order, whatever it
+    declares; a fragment node declares neither field. For getPackArtifact, none when a graph document of the pack
+    cannot be read.
   inputs:
     - the pack's *.graph.yaml shards

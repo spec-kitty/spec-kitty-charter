@@ -154,7 +154,7 @@ class ResolvedProfileCorpusTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> packs, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> DIGEST);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        ClosureView view = new ClosureQueries(offering, store, read, store, store)
+        ClosureView view = new ClosureQueries(offering, store, read, store, store, store)
                 .snapshot(List.of(new PackIdentifier(ExamplePacks.BUILT_IN)));
 
         assertThatThrownBy(() -> view.resolvedProfile("java-jenny", selecting(view, "java-jenny")))

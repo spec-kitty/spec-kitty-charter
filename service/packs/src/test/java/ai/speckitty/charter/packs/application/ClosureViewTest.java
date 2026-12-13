@@ -723,7 +723,7 @@ class ClosureViewTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> "sha256:" + "a".repeat(64));
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        return new ClosureQueries(offering, store, read, store, store)
+        return new ClosureQueries(offering, store, read, store, store, store)
                 .snapshot(store.configured().stream().map(ConfiguredPack::id).toList());
     }
 
@@ -841,7 +841,13 @@ class ClosureViewTest {
                         new PackCompanionFiles.StepFiles(
                                 Optional.of(Payload.of(text.getBytes(StandardCharsets.UTF_8))), Optional.empty())))
                 .orElse(Map.of());
-        return new ClosureQueries(offering, catalog, read, pack -> stored.get(pack.value()), companions)
+        return new ClosureQueries(
+                        offering,
+                        catalog,
+                        read,
+                        pack -> stored.get(pack.value()),
+                        companions,
+                        (node, shards) -> Map.of())
                 .snapshot(everyPack());
     }
 

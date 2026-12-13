@@ -603,8 +603,26 @@ class EffectiveReadServiceTest {
         assertThat(packs.entityBatches())
                 .as("one batch that names each listed item once, whatever it is asked for")
                 .containsExactly(listed);
+        assertThat(packs.entityBatchNodes())
+                .as("the body serves the node, so the batch reads the nodes")
+                .containsExactly(true);
         assertThat(packs.effectiveAsks()).as("no read per item").isEmpty();
         assertThat(packs.calls() - sessions).as("one verified read").isEqualTo(1);
+    }
+
+    @Test
+    void aContextThatAsksConsiderationsAloneReadsNoNode() {
+        packs.contexts(ask -> walked());
+        packs.winners(EffectiveReadServiceTest::winnerOf);
+
+        ContextRead read = found(service.actionContext(
+                        ID, IMPLEMENT, new EnvironmentLens(Map.of(), Set.of(Include.CONSIDERATIONS)), null))
+                .value();
+
+        assertThat(read.entities()).isNotEmpty();
+        assertThat(packs.entityBatchNodes())
+                .as("only the body serves a node, so no graph document is read for the considerations")
+                .containsExactly(false);
     }
 
     @Test

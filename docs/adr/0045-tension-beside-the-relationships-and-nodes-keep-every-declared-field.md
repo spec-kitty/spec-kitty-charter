@@ -2,7 +2,7 @@
 title: "ADR-0045: A tension is a relationship of its own pair class, served under an activation, and a graph node keeps every declared field"
 description: Decides how the model, packs and contract hold a tension, how the effective reads serve it with its reconcilers, and which fields a graph node keeps.
 doc_status: active
-updated: 2026-11-19T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 decision_status: "Accepted 2026-11-18 (operator rulings on #602; G1 to G3 on 2026-11-19); decisions 1, 2, 5 and 6 of the 2026-10-31 proposal replaced"
 decision_date: '2026-11-18'
 type: ADR
@@ -124,8 +124,11 @@ bumps its pin).
 - **Absent fields.** An absent field is not written. An absent and an empty `tags` mean the same.
 
 *Note 2026-12-12: the reads now serve a shard node's `provenance` and `tags` as an artifact's optional `node`: the
-item reads, in a pack and under an activation, and the references reads. The first declaration of a URN in a pack's
-shards, by file name, is the one served, as decision 7 keeps the first. This text is unchanged.*
+templated pack item read, the effective item reads and the references reads. The first declaration of a URN in a
+pack's shards, by file name, is the only one that counts, also when it declares neither field, as decision 7 keeps
+the first node whole; a blank provenance or tag counts as none. When a graph document of the pack cannot be read, the pack
+item read still answers and serves no `node` (so a later shard's declaration never stands in for the first), and the
+composed reads refuse the pack. This text is unchanged.*
 
 ### 4. A fragment is written from the domain
 
