@@ -65,7 +65,10 @@ public record EffectiveTag(String token) {
      *   <li>I-1: the effective list, the effective item and the action context answer each conditioned item's
      *       {@code applicability}, the read's {@code environment} and the {@code inapplicable} index, and their tags
      *       digest the read's lens, the resolved {@code env} and the {@code include}
-     *       ({@link EnvironmentLens#normalized}), the empty lens when the read states nothing.
+     *       ({@link EnvironmentLens#normalized}), the empty lens when the read states nothing; with L22 (I-1 spec
+     *       §3.2), riding the same unreleased {@code v5}, the target of an overrider with conditions stays in force as
+     *       {@code conditionally_overridden}, and its mark may carry {@code replacedBy} or
+     *       {@code replacementUndetermined}.
      * </ul>
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";

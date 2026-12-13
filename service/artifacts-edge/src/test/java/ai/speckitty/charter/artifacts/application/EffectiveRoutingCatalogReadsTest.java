@@ -114,7 +114,8 @@ class EffectiveRoutingCatalogReadsTest {
     }
 
     private static ActivationArtifacts.Facts defaultFacts() {
-        return new ActivationArtifacts.Facts(DEFAULT, "active", false, "selected", List.of(), Optional.empty());
+        return new ActivationArtifacts.Facts(
+                DEFAULT, "active", false, "selected", List.of(), List.of(), Optional.empty());
     }
 
     /** The activations port: it names the given winners of the kind, or answers that the client holds them. */

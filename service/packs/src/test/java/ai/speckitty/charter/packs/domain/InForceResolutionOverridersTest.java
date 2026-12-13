@@ -87,7 +87,7 @@ class InForceResolutionOverridersTest {
             MergedClosure merged =
                     new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, Map.of()));
             return InForceResolution.resolve(
-                    merged, new Edges(overrides, Map.of(), Map.of()), InForceRequest.selecting(selected));
+                    merged, new Edges(overrides, Map.of(), Map.of(), Map.of()), InForceRequest.selecting(selected));
         }
     }
 

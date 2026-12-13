@@ -29,16 +29,18 @@
     enhances another and states `applicability` is always in force. Before, an overrider limited to one language was
     not a candidate in another language's activation, so the item it overrides stayed in force. Now the overrider is
     in force and marked inapplicable there, and the item it overrides is still hidden; an enhancer adds its fragments
-    in every environment. The conditional-override change (L22, PR #748) answers this and lands directly after this
-    one, with no release between them.
+    in every environment. L22's conditional overrides (`2026-12-12-conditional-overrides.md`) answer this for
+    overrides: an overrider with conditions no longer hides its target, and the read decides where it replaces it. An
+    enhancer with conditions still adds its fragments in every environment.
   - **Value constraints on the wire:** a consideration's `id` and `addresses`, and `explicitAllowances` `note` and
     `ref`, carry the same patterns and lengths as the pack schemas; a facet name is at most 129 characters
     (`<pack>::<facet>`); `include` takes only the listed values, so `include=` with any other value is 400; a
     consideration whose `addresses` names no consideration of the item is 422 `validation_failed` at that field.
   - **Tags:** the effective-read tag domain is v5, shared with the human-pin change
-    (`2026-12-12-human-pin-stays-human.md`): both move every tag once, together. The list, item and context tags also
-    digest the `env` and `include` lens, so one tag never serves two environments. Later changes in this cycle (L22,
-    `include=body`, the directive's enforcement) change the same bodies under v5, so no service release is cut until
+    (`2026-12-12-human-pin-stays-human.md`) and with L22's conditional overrides
+    (`2026-12-12-conditional-overrides.md`): all three move every tag once, together. The list, item and context tags
+    also digest the `env` and `include` lens, so one tag never serves two environments. Later changes in this cycle
+    (`include=body`, the directive's enforcement) change the same bodies under v5, so no service release is cut until
     they have landed; otherwise one v5 tag would name two different bodies.
   - **Core's seam:** core regenerates its client; stops sending `languages` and sends `environment.facts`; reads
     `applicability` in place of `appliesToLanguages`; drops `languageFiltered`; and treats every v4 tag as stale
