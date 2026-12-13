@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test;
  * force hides every {@code open} target of its edges, and the edges of the overriders with conditions never change the
  * in-force set: the states are those of the same closure without those edges, and each {@code open} target in force of
  * such an overrider in force is {@code conditionally_overridden}, naming it. Adoption takes no environment at all (D4),
- * so the in-force set is the same for every environment; {@code EnvironmentMarkingPropertyTest} proves the read half.
+ * so the in-force set is the same for every environment, except that a replacement that hides a conditional overrider
+ * takes over its edges (the oracle adds them as replacing edges); {@code EnvironmentMarkingPropertyTest} proves the read half.
  * A plain seeded {@link Random} (C-008); the counters prove each shape was reached.
  */
 class ConditionalOverridesPropertyTest {
@@ -63,13 +64,40 @@ class ConditionalOverridesPropertyTest {
 
         InForceStates with =
                 InForceResolution.resolve(closure, new Edges(replacing, conditional, Map.of(), Map.of()), request);
-        InForceStates without =
-                InForceResolution.resolve(closure, new Edges(replacing, Map.of(), Map.of(), Map.of()), request);
+        InForceStates without = InForceResolution.resolve(
+                closure, new Edges(takenOver(closure, replacing, conditional), Map.of(), Map.of(), Map.of()), request);
 
         with.states()
                 .forEach((urn, state) -> unchanged(urn, state, without.states().get(urn), what));
         replacing.forEach((overrider, targets) -> replaced(closure, with, overrider, targets, what));
         conditional.forEach((overrider, targets) -> specialised(closure, with, overrider, targets, what));
+    }
+
+    /**
+     * The replacing edges, plus those a replacement takes over: whatever an {@code open} conditional overrider overrides, an
+     * {@code open} target, is overridden by every artifact whose replacing edges reach that overrider, to a fixed point.
+     */
+    private static Map<Urn, Set<Urn>> takenOver(
+            MergedClosure closure, Map<Urn, Set<Urn>> replacing, Map<Urn, Set<Urn>> conditional) {
+        Map<Urn, Set<Urn>> edges = new LinkedHashMap<>();
+        replacing.forEach((source, targets) -> edges.put(source, new LinkedHashSet<>(targets)));
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (Map.Entry<Urn, Set<Urn>> entry : conditional.entrySet()) {
+                if (!open(closure, entry.getKey())) {
+                    continue;
+                }
+                Set<Urn> taken = new LinkedHashSet<>(entry.getValue());
+                taken.removeIf(target -> !open(closure, target));
+                for (Map.Entry<Urn, Set<Urn>> replacer : edges.entrySet()) {
+                    if (replacer.getValue().contains(entry.getKey())) {
+                        grew |= replacer.getValue().addAll(taken);
+                    }
+                }
+            }
+        }
+        return edges;
     }
 
     /**
