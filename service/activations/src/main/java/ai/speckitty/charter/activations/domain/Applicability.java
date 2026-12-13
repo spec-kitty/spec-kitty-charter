@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -14,26 +15,109 @@ import java.util.TreeSet;
  * Kleene conjunction: inapplicable when a condition fails, else undetermined when one is open, else applicable. An
  * item without conditions carries no mark and is applicable.
  *
+ * <p>An item in force that an overrider with conditions names (a conditional specialisation, I-1 spec §3.2, L22) is
+ * judged with its overriders by {@link EnvironmentMarking}: an applicable overrider replaces it ({@code replacedBy}),
+ * an undetermined one leaves it undetermined ({@code replacementUndetermined}) unless its own conditions make it
+ * inapplicable. {@code failed} and {@code open} always describe the item's own conditions.
+ *
  * @param outcome the outcome
- * @param failed the conditions the stated environment fails, by facet
- * @param open the conditions nothing determines, by facet
+ * @param failed the item's own conditions the stated environment fails, by facet
+ * @param open the item's own conditions nothing determines, by facet
+ * @param replacedBy the overrider with conditions that applies, and so replaces the item here; the outcome is then
+ *     inapplicable
+ * @param replacementUndetermined the overrider with conditions that may replace the item, with its open conditions;
+ *     the outcome is then undetermined
  */
-public record Applicability(Outcome outcome, List<Failed> failed, List<Open> open) {
+public record Applicability(
+        Outcome outcome,
+        List<Failed> failed,
+        List<Open> open,
+        Optional<ArtifactRef> replacedBy,
+        Optional<PendingReplacement> replacementUndetermined) {
 
     /** The mark of an item that pertains everywhere: it carries none on the wire. */
     public static final Applicability UNCONDITIONED = new Applicability(Outcome.APPLICABLE, List.of(), List.of());
 
     /**
-     * Copies the lists.
+     * Copies the lists, and checks that a replacement agrees with the outcome.
      *
      * @param outcome the outcome
      * @param failed the failed conditions
      * @param open the open conditions
+     * @param replacedBy the overrider that replaces the item
+     * @param replacementUndetermined the overrider that may replace it
+     * @throws IllegalArgumentException when a replacement disagrees with the outcome, or both are given
      */
     public Applicability {
         Objects.requireNonNull(outcome, "outcome");
         failed = List.copyOf(failed);
         open = List.copyOf(open);
+        Objects.requireNonNull(replacedBy, "replacedBy");
+        Objects.requireNonNull(replacementUndetermined, "replacementUndetermined");
+        if (replacedBy.isPresent() && outcome != Outcome.INAPPLICABLE) {
+            throw new IllegalArgumentException("an item an overrider replaces is inapplicable");
+        }
+        if (replacementUndetermined.isPresent() && outcome != Outcome.UNDETERMINED) {
+            throw new IllegalArgumentException("an item whose replacement is undetermined is undetermined");
+        }
+    }
+
+    /**
+     * The mark of an item's own conditions, with no overrider in it.
+     *
+     * @param outcome the outcome
+     * @param failed the failed conditions
+     * @param open the open conditions
+     */
+    public Applicability(Outcome outcome, List<Failed> failed, List<Open> open) {
+        this(outcome, failed, open, Optional.empty(), Optional.empty());
+    }
+
+    /**
+     * An overrider with conditions that may replace an item, and why it is undetermined.
+     *
+     * @param overrider the overrider
+     * @param open the overrider's own open conditions, by facet
+     */
+    public record PendingReplacement(ArtifactRef overrider, List<Open> open) {
+
+        /**
+         * Copies the list.
+         *
+         * @param overrider the overrider
+         * @param open its open conditions
+         */
+        public PendingReplacement {
+            Objects.requireNonNull(overrider, "overrider");
+            open = List.copyOf(open);
+        }
+    }
+
+    /**
+     * This mark, replaced by an overrider that applies: inapplicable, its own conditions kept as they are.
+     *
+     * @param overrider the overrider that applies
+     * @return the mark
+     */
+    public Applicability replacedBy(ArtifactRef overrider) {
+        return new Applicability(Outcome.INAPPLICABLE, failed, open, Optional.of(overrider), Optional.empty());
+    }
+
+    /**
+     * This mark, with an overrider that is undetermined: undetermined, its own conditions kept as they are. Only for a
+     * mark that is not inapplicable.
+     *
+     * @param overrider the overrider
+     * @param overriderOpen the overrider's own open conditions
+     * @return the mark
+     */
+    public Applicability replacementUndetermined(ArtifactRef overrider, List<Open> overriderOpen) {
+        return new Applicability(
+                Outcome.UNDETERMINED,
+                failed,
+                open,
+                Optional.empty(),
+                Optional.of(new PendingReplacement(overrider, overriderOpen)));
     }
 
     /** The outcome of an item's conditions. */

@@ -1,0 +1,20 @@
+title: ApplicabilityReplacement
+description: >-
+  The overrider that replaces an item in the environment of the read (L22): an artifact in force that writes
+  conditions, overrides the item and is applicable there. The first such overrider, by the level of its winning pack and
+  then by URN (#439).
+type: object
+additionalProperties: false
+required: [kind, artifactId]
+properties:
+  kind:
+    $ref: ActivatableKind.yaml
+  artifactId:
+    type: string
+    description: The overrider's declared id.
+    x-source:
+      path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/ArtifactRef.java
+      symbol: ArtifactRef.id
+x-source:
+  path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/Applicability.java
+  symbol: Applicability.replacedBy

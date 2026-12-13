@@ -41,6 +41,11 @@ import org.junit.jupiter.api.Test;
  * same order, with the same states, summary, paging and set tag (the cursor's binding) as a read with no environment
  * and no condition; and the conditions never enter a tag. Seeded {@link Random}, not jqwik (C-008); counters prove
  * that the rounds reached every outcome, classification and an empty-marking control, so the property is not vacuous.
+ *
+ * <p>The rounds also hold conditional specialisations (I1-7, L22): items in force that overriders with conditions name.
+ * Across every environment the in-force set is the same, and each such item's mark follows the rule: replaced exactly
+ * when an overrider applies, naming an applicable one; else undetermined through an overrider only when none applies
+ * and the one named is undetermined.
  */
 class EnvironmentMarkingPropertyTest {
 
@@ -69,12 +74,13 @@ class EnvironmentMarkingPropertyTest {
         for (int round = 0; round < ROUNDS; round++) {
             Map<ArtifactRef, State> states = states(random);
             Map<ArtifactRef, List<Applicability.Condition>> conditions = conditions(random);
+            Map<ArtifactRef, List<ArtifactRef>> overriders = overriders(random, states, conditions);
             Map<String, List<String>> established = facts(random);
             List<String> env = env(random);
             int pageSize = 1 + random.nextInt(ITEMS.size() + 1);
 
-            Fixture plain = new Fixture(states, Map.of(), Map.of());
-            Fixture marked = new Fixture(states, conditions, established);
+            Fixture plain = new Fixture(states, overriders, Map.of(), Map.of());
+            Fixture marked = new Fixture(states, overriders, conditions, established);
 
             PageQuery bare = query(pageSize, EnvironmentLens.NONE);
             PageQuery lensed = query(pageSize, EnvironmentLens.of(env, false));
@@ -95,15 +101,20 @@ class EnvironmentMarkingPropertyTest {
                     .isEqualTo(marked.list(bare).value().next().map(EffectiveReadService.After::setTag));
             assertThat(marked.list(bare).etag())
                     .as("round %d: the conditions never enter a tag", round)
-                    .isEqualTo(new Fixture(states, Map.of(), established)
+                    .isEqualTo(new Fixture(states, overriders, Map.of(), established)
                             .list(bare)
                             .etag());
             assertThat(with.value().marking().marks().keySet())
-                    .as("round %d: only in-force items that write conditions are marked", round)
+                    .as(
+                            "round %d: only in-force items that write conditions or are conditionally overridden are marked",
+                            round)
                     .allSatisfy(ref -> {
                         assertThat(states.get(ref)).isEqualTo(State.ACTIVE);
-                        assertThat(conditions.get(ref)).isNotEmpty();
+                        assertThat(!conditions.get(ref).isEmpty() || overriders.containsKey(ref))
+                                .isTrue();
                     });
+            int judgedRound = round;
+            overriders.forEach((target, by) -> judged(judgedRound, with.value(), target, by));
             count(with.value());
         }
         assertThat(reached)
@@ -116,7 +127,60 @@ class EnvironmentMarkingPropertyTest {
                         "refinement",
                         "contradiction",
                         "established",
-                        "unmarked");
+                        "unmarked",
+                        "replaced",
+                        "replacementUndetermined",
+                        "overriddenJudgedOnItsOwn");
+    }
+
+    /** The rule of a conditionally overridden item (L22), checked on its overriders' marks. */
+    private void judged(int round, Page page, ArtifactRef target, List<ArtifactRef> by) {
+        Optional<Applicability> mark = page.marking().markOf(target);
+        List<Applicability.Outcome> outcomes = by.stream()
+                .map(overrider -> page.marking().markOf(overrider).orElseThrow().outcome())
+                .toList();
+        boolean applies = outcomes.contains(Applicability.Outcome.APPLICABLE);
+        assertThat(mark.flatMap(Applicability::replacedBy).isPresent())
+                .as("round %d: %s is replaced exactly when an overrider applies", round, target)
+                .isEqualTo(applies);
+        mark.flatMap(Applicability::replacedBy).ifPresent(overrider -> {
+            assertThat(overrider).isEqualTo(by.get(outcomes.indexOf(Applicability.Outcome.APPLICABLE)));
+            reached.merge("replaced", 1, Integer::sum);
+        });
+        mark.flatMap(Applicability::replacementUndetermined).ifPresent(pending -> {
+            assertThat(applies)
+                    .as("round %d: no overrider of %s applies", round, target)
+                    .isFalse();
+            assertThat(pending.overrider()).isEqualTo(by.get(outcomes.indexOf(Applicability.Outcome.UNDETERMINED)));
+            reached.merge("replacementUndetermined", 1, Integer::sum);
+        });
+        if (!outcomes.isEmpty() && outcomes.stream().allMatch(Applicability.Outcome.INAPPLICABLE::equals)) {
+            reached.merge("overriddenJudgedOnItsOwn", 1, Integer::sum);
+        }
+    }
+
+    /**
+     * Some in-force items conditionally overridden by in-force items after them that write conditions, so the overrides
+     * never form a cycle.
+     */
+    private static Map<ArtifactRef, List<ArtifactRef>> overriders(
+            Random random, Map<ArtifactRef, State> states, Map<ArtifactRef, List<Applicability.Condition>> conditions) {
+        Map<ArtifactRef, List<ArtifactRef>> overriders = new LinkedHashMap<>();
+        for (int i = 0; i < ITEMS.size(); i++) {
+            ArtifactRef target = ITEMS.get(i);
+            if (states.get(target) != State.ACTIVE) {
+                continue;
+            }
+            for (int j = i + 1; j < ITEMS.size(); j++) {
+                ArtifactRef overrider = ITEMS.get(j);
+                if (states.get(overrider) == State.ACTIVE
+                        && !conditions.get(overrider).isEmpty()
+                        && random.nextInt(3) == 0) {
+                    overriders.computeIfAbsent(target, k -> new ArrayList<>()).add(overrider);
+                }
+            }
+        }
+        return overriders;
     }
 
     private void count(Page page) {
@@ -207,6 +271,7 @@ class EnvironmentMarkingPropertyTest {
 
         Fixture(
                 Map<ArtifactRef, State> states,
+                Map<ArtifactRef, List<ArtifactRef>> overriders,
                 Map<ArtifactRef, List<Applicability.Condition>> conditions,
                 Map<String, List<String>> established) {
             ClosureSnapshots snapshot = ClosureSnapshots.snapshot().pack("main", "1.0.0");
@@ -228,10 +293,10 @@ class EnvironmentMarkingPropertyTest {
                     new ArtifactState(
                             ref,
                             state,
-                            state == State.ACTIVE ? Reason.SELECTED : Reason.NOT_SELECTED,
+                            reasonOf(state, overriders.containsKey(ref)),
                             false,
                             List.of(),
-                            List.of(),
+                            overriders.getOrDefault(ref, List.of()),
                             Optional.empty())));
             packs.resolves(query ->
                     new InForceAnswer(answered, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of()));
@@ -242,6 +307,13 @@ class EnvironmentMarkingPropertyTest {
             established.forEach(document::fact);
             assertThat(repository.create(ID, document.build().document())).isPresent();
             service = new EffectiveReadService(repository, packs);
+        }
+
+        private static Reason reasonOf(State state, boolean overridden) {
+            if (state != State.ACTIVE) {
+                return Reason.NOT_SELECTED;
+            }
+            return overridden ? Reason.CONDITIONALLY_OVERRIDDEN : Reason.SELECTED;
         }
 
         Read.Found<Page> list(PageQuery query) {

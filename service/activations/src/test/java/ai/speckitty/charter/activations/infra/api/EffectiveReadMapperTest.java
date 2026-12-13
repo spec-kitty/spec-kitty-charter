@@ -98,6 +98,7 @@ class EffectiveReadMapperTest {
                 State.INACTIVE,
                 true,
                 satisfiedBy,
+                List.of(),
                 Policy.LOCKED,
                 Reason.NOT_SELECTED,
                 suggestion);
@@ -1005,6 +1006,7 @@ class EffectiveReadMapperTest {
                                         PackLevel.ORG,
                                         State.ACTIVE,
                                         false,
+                                        List.of(),
                                         List.of(),
                                         Policy.OPEN,
                                         Reason.SELECTED,

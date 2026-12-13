@@ -58,7 +58,7 @@ class ActivationsEffectiveProfilesTest {
     private static EffectiveArtifact fact(
             ArtifactRef ref, State state, Reason reason, Optional<Suggestion> suggestion) {
         return new EffectiveArtifact(
-                ref, "main", PackLevel.ORG, state, false, List.of(), Policy.OPEN, reason, suggestion);
+                ref, "main", PackLevel.ORG, state, false, List.of(), List.of(), Policy.OPEN, reason, suggestion);
     }
 
     private static EffectiveArtifact active(ArtifactRef ref) {
@@ -242,6 +242,7 @@ class ActivationsEffectiveProfilesTest {
                 State.INACTIVE,
                 true,
                 List.of(D2, S),
+                List.of(),
                 Policy.LOCKED,
                 Reason.OVERRIDDEN,
                 Optional.empty());
