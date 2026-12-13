@@ -1,6 +1,6 @@
-# LABELLED COPY of packs/foundation/tactics/avoid-gold-plating.tactic.yaml from spec-kitty-open-packs pull request #394 at 68ff731, for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/tactics/avoid-gold-plating.tactic.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its bare facet activity is qualified as book-facets::activity, the copy's own facet pack.
+# Verbatim: it states no condition, so no facet needs qualifying.
 id: avoid-gold-plating
 schema_version: '1.0'
 name: Avoid Gold Plating
@@ -33,12 +33,6 @@ steps:
   - 'A proposed retry abstraction: 12 failures in the last 30 deployments, impact measured, simpler options tried -- proceed, and record the decision per DIRECTIVE_003.'
 failure_modes:
 - Complexity creep — each small addition looks reasonable in isolation, but the cumulative effect degrades simplicity and the system becomes harder to understand and maintain.
-applicability:
-- facet: book-facets::activity
-  any_of:
-  - design
-  - implementation
-  - review
 considerations:
   enabling_forces:
   - text: 'Clear immediate requirements: the problem is well-defined and unlikely to change drastically in the short term'
@@ -115,3 +109,6 @@ considerations:
   - text: Avoiding gold plating is not a licence to ignore architecture; the goal is sequencing improvements, not abandoning quality
     basis: source-stated
     ref: penguin-pragmatic-patterns@fbffe04 content/practices/avoid_gold_plating.md#Criticism
+  - text: Typically applied when designing, implementing or reviewing a design or an implementation, design review included, because that is where proposed abstractions surface. These are typical applications, not a boundary on when the challenge applies.
+    basis: current
+    ref: purpose

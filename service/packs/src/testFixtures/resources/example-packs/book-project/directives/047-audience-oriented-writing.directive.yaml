@@ -1,6 +1,6 @@
-# LABELLED COPY of packs/writing/directives/047-audience-oriented-writing.directive.yaml from spec-kitty-open-packs pull request #394 at 68ff731, for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/writing/directives/047-audience-oriented-writing.directive.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its facets foundation::medium and foundation::activity are qualified as book-facets::medium and book-facets::activity.
+# The one change: its facet foundation::medium is qualified as book-facets::medium.
 id: DIRECTIVE_047
 schema_version: '1.0'
 title: Audience-Oriented Writing
@@ -20,10 +20,6 @@ applicability:
 - facet: book-facets::medium
   any_of:
   - human-facing-text
-- facet: book-facets::activity
-  any_of:
-  - drafting
-  - revision
 considerations:
   enabling_forces:
   - text: 'A diverse audience: one piece of content serves several roles'

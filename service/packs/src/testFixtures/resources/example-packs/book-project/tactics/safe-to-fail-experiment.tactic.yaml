@@ -1,6 +1,6 @@
-# LABELLED COPY of packs/foundation/tactics/analysis/safe-to-fail-experiment.tactic.yaml from spec-kitty-open-packs pull request #394 at 68ff731, for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/tactics/analysis/safe-to-fail-experiment.tactic.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its bare facet activity is qualified as book-facets::activity, the copy's own facet pack.
+# Verbatim: it states no condition, so no facet needs qualifying.
 id: safe-to-fail-experiment
 schema_version: '1.0'
 name: Safe-to-Fail Experiment
@@ -30,10 +30,6 @@ steps:
 failure_modes:
 - Running experiments on production data or critical paths.
 - Not archiving negative results, so future teams repeat the experiment blindly.
-applicability:
-- facet: book-facets::activity
-  any_of:
-  - exploration
 considerations:
   enabling_forces:
   - text: Learning goals are clear and motivating
@@ -120,6 +116,9 @@ considerations:
   - text: 'Safe-to-fail does not mean low accountability: define guardrails, budgets and review points before starting'
     basis: source-stated
     ref: penguin-pragmatic-patterns@fbffe04 content/practices/safe_to_fail.md#Criticism
+  - text: Typically applied to exploration and learning. Experimentation is a technique available in any activity, so exploration is a typical application, not a boundary.
+    basis: current
+    ref: purpose
   alternatives:
   - text: Balance experimentation with proven, tried-and-tested approaches
     basis: source-stated

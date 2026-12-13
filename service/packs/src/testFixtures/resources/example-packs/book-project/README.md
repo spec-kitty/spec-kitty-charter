@@ -13,13 +13,13 @@ example pack, which declares the facets `activity`, `medium` and `language`, and
 
 | Artifact | Conditioned on | Origin |
 | --- | --- | --- |
-| directive `DIRECTIVE_047` Audience-Oriented Writing | `medium` human-facing-text, `activity` drafting or revision | copy |
+| directive `DIRECTIVE_047` Audience-Oriented Writing | `medium` human-facing-text | copy |
 | directive `BOOK_LISTINGS` Chapter Listings Come From The Repository, two allowances specified | `activity` drafting or revision | charter |
-| directive `DIRECTIVE_034` Test-First Development, required | `activity` implementation or review | copy |
+| directive `DIRECTIVE_034` Test-First Development, required | `medium` source-code or machine-output; a qualification on its reading in review | copy |
 | directive `DIRECTIVE_050` Credential Handling Discipline | nothing; its allowances are none declared | copy |
-| tactic `avoid-gold-plating` | `activity` design, implementation or review | copy |
-| tactic `easy-to-change` | `activity` design, design-review or review | copy |
-| tactic `safe-to-fail-experiment` | `activity` exploration | copy |
+| tactic `avoid-gold-plating` | nothing; its typical activities are a qualification | copy |
+| tactic `easy-to-change` | nothing; its typical activities are a qualification | copy |
+| tactic `safe-to-fail-experiment` | nothing; its typical activity is a qualification | copy |
 | tactic `cobol-characterisation` | `language` cobol; `medium` source-code | charter |
 | styleguide `java-migration-style` | `language` java; `medium` source-code | charter |
 | agent profile `cobol-colette`, role implementer | `language` cobol | charter |
@@ -28,13 +28,13 @@ example pack, which declares the facets `activity`, `medium` and `language`, and
 ## Provenance
 
 The six artefacts marked "copy", and `book-facets/facets.yaml` (a copy of Open-Packs' `packs/foundation/facets.yaml`),
-are **labelled copies** of Open-Packs artefacts from spec-kitty-open-packs pull request #394 at `68ff731`. Each file
+are **labelled copies** of Open-Packs artefacts from spec-kitty-open-packs pull request #394 at `95ea90c`. Each file
 says so in its header. They are not authoritative and are not kept in sync: the Open-Packs artefacts are. Example
-packs cannot depend on Open-Packs (ADR-0070), so the example carries copies. The only change to a copy is the
-qualifier of its facets: `book-facets::activity` and `book-facets::medium`, the copies' own facet pack, in place of a
-bare `activity` or of `foundation::`. The facet pack has a name of its own so that it never stands in for the real
-`foundation` pack. The applicability conditions are E3's derivations, awaiting the author's confirmation in
-Open-Packs.
+packs cannot depend on Open-Packs (ADR-0070), so the example carries copies. Where a copy states a condition, the only
+change is the qualifier of its facet: `book-facets::medium`, the copies' own facet pack, in place of a bare `medium` or of
+`foundation::medium`. The facet pack has a name of its own so that it never stands in for the real `foundation` pack.
+The conditions follow the Architect's ruling on #394 (`a0b47b0`): a condition marks an actual boundary, and an
+artefact's typical activities are a qualification, not a condition.
 
 One facet pack holds the three facets, where the specification sketches two, because the Open-Packs file it copies
 declares all three. The specification's conditional overrider (L22) is not in the example yet; it joins once

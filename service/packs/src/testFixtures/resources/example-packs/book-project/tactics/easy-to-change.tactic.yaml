@@ -1,6 +1,6 @@
-# LABELLED COPY of packs/foundation/tactics/easy-to-change.tactic.yaml from spec-kitty-open-packs pull request #394 at 68ff731, for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/tactics/easy-to-change.tactic.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its bare facet activity is qualified as book-facets::activity, the copy's own facet pack.
+# Verbatim: it states no condition, so no facet needs qualifying.
 id: easy-to-change
 schema_version: '1.0'
 name: Easy-to-Change Design Review
@@ -28,12 +28,6 @@ steps:
   examples:
   - Extract payment-provider integration behind a port/adapter interface to isolate future provider changes.
   - Add an architecture test that fails if the domain layer imports infrastructure packages.
-applicability:
-- facet: book-facets::activity
-  any_of:
-  - design
-  - design-review
-  - review
 considerations:
   enabling_forces:
   - text: A culture that budgets for refactoring and treats it as feature work
@@ -95,3 +89,6 @@ considerations:
   - text: Validate that potential variability is real before introducing abstractions
     basis: source-stated
     ref: penguin-pragmatic-patterns@fbffe04 content/practices/easy_to_change.md#Criticism
+  - text: 'Typically applied wherever a design is made, revised or assessed: design, design review, implementation (where design decisions are made or revised), review, and the analysis of an existing design. These are typical applications, not a boundary.'
+    basis: current
+    ref: purpose

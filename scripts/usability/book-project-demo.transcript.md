@@ -7,50 +7,50 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
 ```text
 == start the service (service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar)
 == adopt the guidance once (packs: book-project)
-   activation 01M9PTZVNNMD9FP70JMDGW0WKW, revision sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470
+   activation 01M9QFV54N80TCG5BWKWC0BQNK, revision sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470
    established: book-facets::language = cobol, java
    established: book-facets::medium = human-facing-text, source-code
 
-== read 1, the COBOL specialist analyses: env=activity:analysis&env=language:cobol
+== read 1, the COBOL specialist analyses: env=activity:analysis&env=language:cobol&env=medium:source-code
    applies       agent_profile:cobol-colette
+   applies       directive:DIRECTIVE_034
    applies       tactic:cobol-characterisation
    inapplicable  agent_profile:java-jules  (book-facets::language is cobol (request))
    inapplicable  directive:BOOK_LISTINGS  (book-facets::activity is analysis (request))
-   inapplicable  directive:DIRECTIVE_034  (book-facets::activity is analysis (request))
-   inapplicable  directive:DIRECTIVE_047  (book-facets::activity is analysis (request))
+   inapplicable  directive:DIRECTIVE_047  (book-facets::medium is source-code (request))
    inapplicable  styleguide:java-migration-style  (book-facets::language is cobol (request))
-   inapplicable  tactic:avoid-gold-plating  (book-facets::activity is analysis (request))
-   inapplicable  tactic:easy-to-change  (book-facets::activity is analysis (request))
-   inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is analysis (request))
    unconditioned directive:DIRECTIVE_050
+   unconditioned tactic:avoid-gold-plating
+   unconditioned tactic:easy-to-change
+   unconditioned tactic:safe-to-fail-experiment
    implementer:  proposes cobol-colette; considered cobol-colette:applicable/picked java-jules:inapplicable/inapplicable
 
-== read 2, the Java specialist implements: env=activity:implementation&env=language:java
+== read 2, the Java specialist implements: env=activity:implementation&env=language:java&env=medium:source-code
    applies       agent_profile:java-jules
    applies       directive:DIRECTIVE_034
    applies       styleguide:java-migration-style
-   applies       tactic:avoid-gold-plating
    inapplicable  agent_profile:cobol-colette  (book-facets::language is java (request))
    inapplicable  directive:BOOK_LISTINGS  (book-facets::activity is implementation (request))
-   inapplicable  directive:DIRECTIVE_047  (book-facets::activity is implementation (request))
+   inapplicable  directive:DIRECTIVE_047  (book-facets::medium is source-code (request))
    inapplicable  tactic:cobol-characterisation  (book-facets::language is java (request))
-   inapplicable  tactic:easy-to-change  (book-facets::activity is implementation (request))
-   inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is implementation (request))
    unconditioned directive:DIRECTIVE_050
+   unconditioned tactic:avoid-gold-plating
+   unconditioned tactic:easy-to-change
+   unconditioned tactic:safe-to-fail-experiment
    implementer:  proposes java-jules; considered cobol-colette:inapplicable/inapplicable java-jules:applicable/picked
 
 == read 3, the Architect reviews: env=activity:review
    applies       agent_profile:cobol-colette
    applies       agent_profile:java-jules
    applies       directive:DIRECTIVE_034
+   applies       directive:DIRECTIVE_047
    applies       styleguide:java-migration-style
-   applies       tactic:avoid-gold-plating
    applies       tactic:cobol-characterisation
-   applies       tactic:easy-to-change
    inapplicable  directive:BOOK_LISTINGS  (book-facets::activity is review (request))
-   inapplicable  directive:DIRECTIVE_047  (book-facets::activity is review (request))
-   inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is review (request))
    unconditioned directive:DIRECTIVE_050
+   unconditioned tactic:avoid-gold-plating
+   unconditioned tactic:easy-to-change
+   unconditioned tactic:safe-to-fail-experiment
    easy-to-change, what the reviewer can weigh:
      contraindication ci-legacy: Some legacy systems cannot be made nimble overnight: use strangler or facade patterns to carve out change-friendly fronts incrementally while the core stabilises
      resisting force rf-legacy: Legacy monoliths with deep coupling between UI, logic and persistence
@@ -60,13 +60,13 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    applies       agent_profile:java-jules
    applies       directive:BOOK_LISTINGS
    applies       directive:DIRECTIVE_047
-   inapplicable  directive:DIRECTIVE_034  (book-facets::activity is drafting (request))
+   inapplicable  directive:DIRECTIVE_034  (book-facets::medium is human-facing-text (request))
    inapplicable  styleguide:java-migration-style  (book-facets::medium is human-facing-text (request))
-   inapplicable  tactic:avoid-gold-plating  (book-facets::activity is drafting (request))
    inapplicable  tactic:cobol-characterisation  (book-facets::medium is human-facing-text (request))
-   inapplicable  tactic:easy-to-change  (book-facets::activity is drafting (request))
-   inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is drafting (request))
    unconditioned directive:DIRECTIVE_050
+   unconditioned tactic:avoid-gold-plating
+   unconditioned tactic:easy-to-change
+   unconditioned tactic:safe-to-fail-experiment
    DIRECTIVE_047, what the writer can weigh (served, not evaluated):
      benefits: 2
      disadvantages: 4
@@ -88,15 +88,15 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    applies       agent_profile:java-jules
    applies       directive:BOOK_LISTINGS
    applies       directive:DIRECTIVE_047
-   inapplicable  directive:DIRECTIVE_034  (book-facets::activity is revision (request))
+   inapplicable  directive:DIRECTIVE_034  (book-facets::medium is human-facing-text (request))
    inapplicable  styleguide:java-migration-style  (book-facets::medium is human-facing-text (request))
-   inapplicable  tactic:avoid-gold-plating  (book-facets::activity is revision (request))
    inapplicable  tactic:cobol-characterisation  (book-facets::medium is human-facing-text (request))
-   inapplicable  tactic:easy-to-change  (book-facets::activity is revision (request))
-   inapplicable  tactic:safe-to-fail-experiment  (book-facets::activity is revision (request))
    unconditioned directive:DIRECTIVE_050
+   unconditioned tactic:avoid-gold-plating
+   unconditioned tactic:easy-to-change
+   unconditioned tactic:safe-to-fail-experiment
 
-== a required directive outside its activity (DIRECTIVE_034, env=activity:drafting)
+== a required directive outside its medium (DIRECTIVE_034, env=activity:drafting&env=medium:human-facing-text)
    state active, applicability inapplicable
    enforcement required, as authored, from the pack-scoped read
 
@@ -104,22 +104,22 @@ check that runs per pull request. Ids, revisions and the jar path differ from ru
    applicability unconditioned; allowances none_declared
    note: The author's integrity rule names one practice it excludes: "Never write a working credential into a durable artifact (file, commit, log) even temporarily 'to debug and remove later.'"
 
-== alternatives are served too (safe-to-fail-experiment, env=activity:exploration)
-   applicability applicable
+== alternatives are served too (safe-to-fail-experiment)
+   applicability unconditioned
    alternative: Balance experimentation with proven, tried-and-tested approaches
 
 == checks
    ok   the in-force set is identical across the five reads
    ok   the activation's revision is unchanged (sha256:286452e3559eacf054d2b54dfc92ff883091b8b080d0dbb39172d75a49633470)
-   ok   DIRECTIVE_047 applies to drafting and revision only
+   ok   DIRECTIVE_047 follows the medium: inapplicable to the code work, applicable to the review and the chapter
    ok   drafting: DIRECTIVE_047 serves forces, disadvantages, mitigations and qualifications
-   ok   review: easy-to-change applies, with its contraindication ci-legacy
-   ok   drafting: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)
+   ok   review: easy-to-change, which states no condition, serves its contraindication ci-legacy
+   ok   drafting the chapter's text: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)
    ok   DIRECTIVE_050 shows allowances none declared, with no allowance and no prohibition member
    ok   drafting: BOOK_LISTINGS applies and shows its two specified allowances
-   ok   safe-to-fail-experiment serves an alternative, and is inapplicable while drafting
+   ok   safe-to-fail-experiment serves an alternative, and states no condition: its typical activity is a qualification
    ok   analysis in COBOL: the COBOL tactic applies, the Java styleguide does not
-   ok   implementation in Java: the reverse, and avoid-gold-plating applies
+   ok   implementation in Java: the reverse, and avoid-gold-plating, which states no condition, is in force
    ok   drafting the chapter's text: the code guidance (COBOL tactic, Java styleguide) is inapplicable
    ok   analysis in COBOL proposes cobol-colette; java-jules considered, inapplicable
    ok   implementation in Java proposes java-jules; cobol-colette considered, inapplicable

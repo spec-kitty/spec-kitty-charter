@@ -1,6 +1,6 @@
-# LABELLED COPY of packs/foundation/directives/034-test-first-development.directive.yaml from spec-kitty-open-packs pull request #394 at 68ff731, for charter's book-project example (I-1 §5).
+# LABELLED COPY of packs/foundation/directives/034-test-first-development.directive.yaml from spec-kitty-open-packs pull request #394 at 95ea90c (the Architect's ruling on conditions, a0b47b0), for charter's book-project example (I-1 §5).
 # Not authoritative and not kept in sync: the Open-Packs artefact is. Example packs cannot depend on Open-Packs (ADR-0070).
-# The one change: its bare facet activity is qualified as book-facets::activity, the copy's own facet pack.
+# The one change: its bare facet medium is qualified as book-facets::medium, the copy's own facet pack.
 id: DIRECTIVE_034
 schema_version: '1.0'
 title: Test-First Development
@@ -22,7 +22,12 @@ validation_criteria:
 - Each new behavior with a lasting regression risk has a test shown to fail when the behavior is broken (or a policy check with a recorded red for security or permission configuration, or a recorded justification), the reported development sequence matches what happened, and each `[evidenced-by-run]` item cites a run or gate that exists, runs the changed configuration itself and would fail, or not run the changed part at all, without the change (a run of other jobs on the same change does not count).
 - Bug fixes include a regression test that fails without the fix — and that failure is the bug's observable symptom (verified by running against the unfixed code), not a missing-new-symbol collection error.
 applicability:
-- facet: book-facets::activity
+- facet: book-facets::medium
   any_of:
-  - implementation
-  - review
+  - source-code
+  - machine-output
+considerations:
+  qualifications:
+  - text: 'In review, this directive is the standard a change is checked against: the reported development sequence, and a test that detects a break where the behaviour has a lasting regression risk. It does not oblige the reviewer to work test-first.'
+    basis: derived
+    ref: scope

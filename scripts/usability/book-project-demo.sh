@@ -132,12 +132,12 @@ propose() { # env-query -> prints the proposal; sets PICK and CONSIDERED
     echo "   implementer:  proposes $PICK; considered $CONSIDERED"
 }
 
-read_list "read 1, the COBOL specialist analyses" "env=activity:analysis&env=language:cobol"
+read_list "read 1, the COBOL specialist analyses" "env=activity:analysis&env=language:cobol&env=medium:source-code"
 SET1=$SET; O1_COBOL=$(outcome cobol-characterisation); O1_JAVA=$(outcome java-migration-style)
 O1_047=$(outcome DIRECTIVE_047)
 propose "env=activity:analysis&env=language:cobol"; P1=$PICK C1=$CONSIDERED
 
-read_list "read 2, the Java specialist implements" "env=activity:implementation&env=language:java"
+read_list "read 2, the Java specialist implements" "env=activity:implementation&env=language:java&env=medium:source-code"
 SET2=$SET; O2_COBOL=$(outcome cobol-characterisation); O2_JAVA=$(outcome java-migration-style)
 O2_047=$(outcome DIRECTIVE_047); O2_AGP=$(outcome avoid-gold-plating)
 propose "env=activity:implementation&env=language:java"; P2=$PICK C2=$CONSIDERED
@@ -172,9 +172,10 @@ SPECIFIED=$(jq -r '[.applicability.outcome, .explicitAllowances.state, (.explici
 read_list "read 5, the editorial specialist revises the chapter" "env=activity:revision&env=medium:human-facing-text"
 SET5=$SET; O5_047=$(outcome DIRECTIVE_047)
 
+
 echo
-echo "== a required directive outside its activity (DIRECTIVE_034, env=activity:drafting)"
-D034=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_034?env=activity:drafting")
+echo "== a required directive outside its medium (DIRECTIVE_034, env=activity:drafting&env=medium:human-facing-text)"
+D034=$(get "/activations/$AID/artifacts/directive/DIRECTIVE_034?env=activity:drafting&env=medium:human-facing-text")
 D034_BODY=$(get "$(jq -r '._links.artifact.href | sub("^/api/v1"; "")' <<<"$D034")")
 jq -r '"   state \(.state), applicability \(.applicability.outcome)"' <<<"$D034"
 jq -r '"   enforcement \(.directive.enforcement), as authored, from the pack-scoped read"' <<<"$D034_BODY"
@@ -190,9 +191,9 @@ NOT_A_BAN=$(jq -r '(.explicitAllowances.allowances | length) == 0
     and ([.explicitAllowances | keys[]] - ["allowances", "note", "ref", "state"] | length) == 0' <<<"$D050")
 
 echo
-echo "== alternatives are served too (safe-to-fail-experiment, env=activity:exploration)"
-STF=$(get "/activations/$AID/artifacts/tactic/safe-to-fail-experiment?include=considerations&env=activity:exploration")
-jq -r '"   applicability \(.applicability.outcome)"' <<<"$STF"
+echo "== alternatives are served too (safe-to-fail-experiment)"
+STF=$(get "/activations/$AID/artifacts/tactic/safe-to-fail-experiment?include=considerations")
+jq -r '"   applicability \(.applicability.outcome // "unconditioned")"' <<<"$STF"
 jq -r '.considerations.alternatives[]? | "   alternative: \(.text)"' <<<"$STF"
 ALTERNATIVES=$(jq -r '[.considerations.alternatives[]?] | length' <<<"$STF")
 
@@ -203,24 +204,24 @@ echo "== checks"
 check "the in-force set is identical across the five reads" \
     "$([[ -n $SET1 && $SET1 == "$SET2" && $SET2 == "$SET3" && $SET3 == "$SET4" && $SET4 == "$SET5" ]] && echo true || echo false)"
 check "the activation's revision is unchanged ($REV_BEFORE)" "$(holds "$REV_AFTER" "$REV_BEFORE")"
-check "DIRECTIVE_047 applies to drafting and revision only" \
-    "$([[ $O4_047 == applicable && $O5_047 == applicable && $O1_047 == inapplicable && $O2_047 == inapplicable && $O3_047 == inapplicable ]] && echo true || echo false)"
+check "DIRECTIVE_047 follows the medium: inapplicable to the code work, applicable to the review and the chapter" \
+    "$([[ $O1_047 == inapplicable && $O2_047 == inapplicable && $O3_047 == applicable && $O4_047 == applicable && $O5_047 == applicable ]] && echo true || echo false)"
 check "drafting: DIRECTIVE_047 serves forces, disadvantages, mitigations and qualifications" \
     "$(holds "$SECTIONS_047" "4,3,4,3,2")"
-check "review: easy-to-change applies, with its contraindication ci-legacy" \
-    "$([[ $O3_ETC == applicable && $CI_LEGACY == 1 ]] && echo true || echo false)"
-check "drafting: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)" \
+check "review: easy-to-change, which states no condition, serves its contraindication ci-legacy" \
+    "$([[ $O3_ETC == none && $CI_LEGACY == 1 ]] && echo true || echo false)"
+check "drafting the chapter's text: the required DIRECTIVE_034 is reported inapplicable, and stays in force (not exempt)" \
     "$(holds "$D034_MARK" "active inapplicable required")"
 check "DIRECTIVE_050 shows allowances none declared, with no allowance and no prohibition member" \
     "$([[ $NONE_DECLARED == none_declared && $NOT_A_BAN == true ]] && echo true || echo false)"
 check "drafting: BOOK_LISTINGS applies and shows its two specified allowances" \
     "$(holds "$SPECIFIED" "applicable specified 2")"
-check "safe-to-fail-experiment serves an alternative, and is inapplicable while drafting" \
-    "$([[ $ALTERNATIVES -ge 1 && $O4_SAFE == inapplicable ]] && echo true || echo false)"
+check "safe-to-fail-experiment serves an alternative, and states no condition: its typical activity is a qualification" \
+    "$([[ $ALTERNATIVES -ge 1 && $O4_SAFE == none ]] && echo true || echo false)"
 check "analysis in COBOL: the COBOL tactic applies, the Java styleguide does not" \
     "$([[ $O1_COBOL == applicable && $O1_JAVA == inapplicable ]] && echo true || echo false)"
-check "implementation in Java: the reverse, and avoid-gold-plating applies" \
-    "$([[ $O2_COBOL == inapplicable && $O2_JAVA == applicable && $O2_AGP == applicable ]] && echo true || echo false)"
+check "implementation in Java: the reverse, and avoid-gold-plating, which states no condition, is in force" \
+    "$([[ $O2_COBOL == inapplicable && $O2_JAVA == applicable && $O2_AGP == none ]] && echo true || echo false)"
 check "drafting the chapter's text: the code guidance (COBOL tactic, Java styleguide) is inapplicable" \
     "$(holds "$O4_CODE" "inapplicable inapplicable")"
 check "analysis in COBOL proposes cobol-colette; java-jules considered, inapplicable" \

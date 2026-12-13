@@ -18,7 +18,7 @@
 Feature: Journey 13 — one project, three activities, one unchanged activation
   A COBOL specialist analyses the existing system, a Java specialist implements its replacement, the Architect reviews,
   and an editorial specialist drafts and revises the chapter. Each asks the same activation for guidance, stating the
-  activity it is doing and, where it matters, the language. The activation establishes the media and the languages of
+  activity it is doing and, where it matters, the language and the medium it works in. The activation establishes the media and the languages of
   the project once.
 
   Background:
@@ -42,7 +42,7 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
     Then the response status is 200
     And I remember the field "revision" of the response body
     # 1. The COBOL specialist analyses.
-    When I GET "/activations/book/artifacts?env=activity:analysis&env=language:cobol&pageSize=200"
+    When I GET "/activations/book/artifacts?env=activity:analysis&env=language:cobol&env=medium:source-code&pageSize=200"
     Then the response status is 200
     And the field at "/items" holds exactly 11 items
     And I remember the fields "kind,artifactId,state,reason" of the elements of "items"
@@ -50,12 +50,8 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
       """
       java-jules
       BOOK_LISTINGS
-      DIRECTIVE_034
       DIRECTIVE_047
       java-migration-style
-      avoid-gold-plating
-      easy-to-change
-      safe-to-fail-experiment
       """
     When I GET "/activations/book/artifacts/tactic/cobol-characterisation?env=activity:analysis&env=language:cobol"
     Then the field at "/applicability/outcome" is "applicable"
@@ -66,7 +62,7 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
     And the field at "/applicability/failed/0/stated/0" is "cobol"
     And the field at "/applicability/failed/0/origin" is "request"
     # 2. The Java specialist implements: the language marks reverse, the activation is not changed.
-    When I GET "/activations/book/artifacts?env=activity:implementation&env=language:java&pageSize=200"
+    When I GET "/activations/book/artifacts?env=activity:implementation&env=language:java&env=medium:source-code&pageSize=200"
     Then the response status is 200
     And the fields "kind,artifactId,state,reason" of the elements of "items" are the remembered ones
     And the field "artifactId" of the elements of "inapplicable" is, in order:
@@ -75,22 +71,21 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
       BOOK_LISTINGS
       DIRECTIVE_047
       cobol-characterisation
-      easy-to-change
-      safe-to-fail-experiment
       """
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_047?env=activity:implementation&env=medium:source-code"
+    Then the field at "/applicability/outcome" is "inapplicable"
+    And the field at "/applicability/failed/0/facet" is "book-facets::medium"
+    And the field at "/applicability/failed/0/stated/0" is "source-code"
     When I GET "/activations/book/artifacts/styleguide/java-migration-style?env=activity:implementation&env=language:java"
     Then the field at "/applicability/outcome" is "applicable"
-    When I GET "/activations/book/artifacts/tactic/avoid-gold-plating?env=activity:implementation&env=language:java"
-    Then the field at "/applicability/outcome" is "applicable"
-    # 3. The Architect reviews; both languages are established, so both language-bound items apply.
+    # 3. The Architect reviews, stating no language or medium: both languages and both media are established, so the
+    # language-bound items and the writing guidance apply too.
     When I GET "/activations/book/artifacts?env=activity:review&pageSize=200"
     Then the response status is 200
     And the fields "kind,artifactId,state,reason" of the elements of "items" are the remembered ones
     And the field "artifactId" of the elements of "inapplicable" is, in order:
       """
       BOOK_LISTINGS
-      DIRECTIVE_047
-      safe-to-fail-experiment
       """
     # 4. and 5. The editorial specialist drafts and revises the chapter, stating its medium: the code guidance, written
     # for source code, does not apply to the chapter's text.
@@ -101,10 +96,7 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
       """
       DIRECTIVE_034
       java-migration-style
-      avoid-gold-plating
       cobol-characterisation
-      easy-to-change
-      safe-to-fail-experiment
       """
     When I GET "/activations/book/artifacts?env=activity:revision&env=medium:human-facing-text&pageSize=200"
     Then the fields "kind,artifactId,state,reason" of the elements of "items" are the remembered ones
@@ -114,23 +106,27 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
     When I GET "/activations/book"
     Then the field "revision" of the response body is the remembered one
 
-  Scenario: A required directive is reported inapplicable while drafting, and stays in force: inapplicable is not exempt
-    When I GET "/activations/book/artifacts/directive/DIRECTIVE_034?env=activity:drafting"
+  Scenario: A required directive is reported inapplicable to the chapter's text, and stays in force: inapplicable is not exempt
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_034?env=activity:drafting&env=medium:human-facing-text"
     Then the response status is 200
     And the field at "/state" is "active"
     And the field at "/applicability/outcome" is "inapplicable"
-    And the field at "/applicability/failed/0/facet" is "book-facets::activity"
-    And the field at "/applicability/failed/0/stated/0" is "drafting"
+    And the field at "/applicability/failed/0/facet" is "book-facets::medium"
+    And the field at "/applicability/failed/0/stated/0" is "human-facing-text"
     When I follow the link "artifact"
     Then the response status is 200
     And the field at "/directive/enforcement" is "required"
-    When I GET "/activations/book/artifacts/directive/DIRECTIVE_034?env=activity:implementation"
+    When I GET "/activations/book/artifacts/directive/DIRECTIVE_034?env=activity:review&include=considerations"
     Then the field at "/applicability/outcome" is "applicable"
+    And the field at "/considerations/qualifications" holds exactly 1 item
+    And the field at "/considerations/qualifications/0/text" starts with "In review, this directive is the standard a change is checked against"
 
   Scenario: The reviewer is served the practice's contraindication, which names other approaches for a legacy system
+    The practice states no condition: its typical activities are a qualification, not a boundary.
     When I GET "/activations/book/artifacts/tactic/easy-to-change?env=activity:review&include=considerations"
     Then the response status is 200
-    And the field at "/applicability/outcome" is "applicable"
+    And the field at "/applicability" is absent
+    And the field at "/considerations/qualifications/1/text" starts with "Typically applied wherever a design is made"
     And the field at "/considerations/contraindications" holds exactly 1 item
     And the field at "/considerations/contraindications/0/id" is "ci-legacy"
     And the field at "/considerations/contraindications/0/basis" is "source_stated"
@@ -149,9 +145,9 @@ Feature: Journey 13 — one project, three activities, one unchanged activation
     And the field at "/considerations/qualifications/1/basis" is "derived"
 
   Scenario: An alternative is served with the practice, for the actor to weigh
-    When I GET "/activations/book/artifacts/tactic/safe-to-fail-experiment?env=activity:exploration&include=considerations"
+    When I GET "/activations/book/artifacts/tactic/safe-to-fail-experiment?include=considerations"
     Then the response status is 200
-    And the field at "/applicability/outcome" is "applicable"
+    And the field at "/applicability" is absent
     And the field at "/considerations/alternatives" holds exactly 1 item
 
   Scenario: A directive that declares no allowance says so, and says nothing of what may be authorised
