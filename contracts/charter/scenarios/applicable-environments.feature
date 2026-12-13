@@ -156,10 +156,11 @@ Feature: An effective read marks what applies in the environment it is asked in,
     And the problem code is "validation_failed"
     And the field at "/violations/0/code" is "environment_facet_unknown"
 
-  Scenario: an inapplicable obligation is served as one: a directive's enforcement on the item and the list
-    D1 (#752): org-base's ORG_RELEASE_GATE is required and pertains to implementation and review. During analysis it is
-    inapplicable and stays in force, and every read serves its enforcement as authored, so a client sees an obligation
-    that does not apply here, never an exemption. A styleguide carries no enforcement.
+  Scenario: adoption, force and applicability are three facts: a required directive in force and inapplicable here
+    D1 (#752), the Architect's direction of 2026-12-13: org-base's ORG_RELEASE_GATE is required and pertains to
+    implementation and review. During analysis the item reads state active (adopted), enforcement required (its force)
+    and applicability inapplicable: in force, with no obligation to fulfil it in these circumstances. Inapplicability
+    changes neither the adoption nor the force, and is no exemption. A styleguide carries no enforcement.
     Given the example pack "org-base" of the charter
     And the activation "a-4" holds:
       """

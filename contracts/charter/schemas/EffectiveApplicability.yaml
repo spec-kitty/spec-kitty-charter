@@ -4,8 +4,9 @@ description: >-
   a change of what is in force (D4). Every condition is evaluated, by facet: inapplicable when one fails, else
   undetermined when one is open, else applicable. An item without conditions carries no mark and is applicable.
   Applicable means only that the material pertains to the stated circumstances: it is no statement of suitability,
-  permissibility or competence, and no licence to act; Charter emits no permission. An inapplicable obligation is
-  inapplicable, never exempt: its enforcement and allowances are served as they are. An item in force with the reason
+  permissibility or competence, and no licence to act; Charter emits no permission. An inapplicable obligation stays
+  in force, its enforcement and allowances served as they are, and creates no obligation to fulfil it in the stated
+  circumstances: inapplicability changes neither the adoption nor the force, and is no exemption. An item in force with the reason
   conditionally_overridden (L22) is judged with its overriders, each by its own mark: an applicable overrider replaces
   it (inapplicable, replacedBy); else its own conditions decide when they make it inapplicable; else an undetermined
   overrider leaves it undetermined (replacementUndetermined); else its own conditions decide. Such an item is marked
