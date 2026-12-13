@@ -36,9 +36,10 @@ class OperationScopesTest {
         "PUT, /api/v1/activations/a1, activation:compose",
         "DELETE, /api/v1/activations/a1, activation:compose",
         "PUT, /api/v1/activations/a1/selections/directive/D1, activation:modify",
-        "DELETE, /api/v1/activations/a1/selections/directive/D1, activation:modify",
-        "PUT, /api/v1/activations/a1/exclusions/directive/D1, activation:modify",
-        "DELETE, /api/v1/activations/a1/exclusions/directive/D1, activation:modify",
+        "DELETE, /api/v1/activations/a1/selections/directive/D1, activation:compose",
+        "PUT, /api/v1/activations/a1/exclusions/directive/D1, activation:compose",
+        "DELETE, /api/v1/activations/a1/exclusions/directive/D1, activation:compose",
+        "POST, /api/v1/activations/a1/selections/directive/D1, activation:compose",
         "PUT, /api/v1/activations/a1/presets/strict, activation:modify",
         "PATCH, /api/v1/activations/a1/packs, activation:compose"
     })
@@ -52,6 +53,7 @@ class OperationScopesTest {
         "PUT, /api/v1/%70acks/qa, offering:publish",
         "PUT, /api/v1/packs;x=1/qa, offering:publish",
         "PUT, /api/v1/activations/a1/%73elections/directive/D1, activation:modify",
+        "DELETE, /api/v1/activations/a1/%73elections/directive/D1, activation:compose",
         "PUT, /api/v1/activations/a1/presets;v=1/strict, activation:modify",
         "GET, /api/v1/%61ctivations/a1, activation:read"
     })

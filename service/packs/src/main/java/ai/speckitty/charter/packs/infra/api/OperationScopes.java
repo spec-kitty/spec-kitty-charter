@@ -18,9 +18,10 @@ import java.util.Set;
  *   <li>{@code /}, {@code /info} and {@code /openapi.yaml}: no scope, any valid token;
  *   <li>a read of {@code /offering} or of {@code /packs}: {@code offering:read}; any other method there, and every
  *       method of {@code /pack-registrations}: {@code offering:publish};
- *   <li>a read under {@code /activations}: {@code activation:read}; a write of a selection, an exclusion or a preset
- *       of an activation: {@code activation:modify}; any other write under {@code /activations}, the create, the
- *       replace and the delete of an activation among them: {@code activation:compose}.
+ *   <li>a read under {@code /activations}: {@code activation:read}; the {@code PUT} of a selection or of a preset of an
+ *       activation, which adds: {@code activation:modify}; any other write under {@code /activations}, the create, the
+ *       replace and the delete of an activation, an unselect, a deactivate and a re-activate among them:
+ *       {@code activation:compose} (B2-3: undoing an established selection or exclusion is composing).
  * </ul>
  *
  * A read is a {@code GET}, a {@code HEAD} or an {@code OPTIONS}. The path is judged as the router matches it: each
@@ -33,7 +34,7 @@ public final class OperationScopes {
 
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
     private static final Set<String> UNSCOPED = Set.of("", "info", "openapi.yaml");
-    private static final Set<String> MODIFY_RESOURCES = Set.of("selections", "exclusions", "presets");
+    private static final Set<String> MODIFY_RESOURCES = Set.of("selections", "presets");
 
     private final String basePath;
 
@@ -74,16 +75,16 @@ public final class OperationScopes {
         return switch (first) {
             case "offering", "packs" -> EnumSet.of(read ? AccessScope.OFFERING_READ : AccessScope.OFFERING_PUBLISH);
             case "pack-registrations" -> EnumSet.of(AccessScope.OFFERING_PUBLISH);
-            case "activations" -> EnumSet.of(activationScope(read, path));
+            case "activations" -> EnumSet.of(activationScope(method, read, path));
             default -> EnumSet.allOf(AccessScope.class);
         };
     }
 
-    private static AccessScope activationScope(boolean read, List<String> path) {
+    private static AccessScope activationScope(String method, boolean read, List<String> path) {
         if (read) {
             return AccessScope.ACTIVATION_READ;
         }
-        return path.size() >= 3 && MODIFY_RESOURCES.contains(path.get(2))
+        return "PUT".equals(method) && path.size() >= 3 && MODIFY_RESOURCES.contains(path.get(2))
                 ? AccessScope.ACTIVATION_MODIFY
                 : AccessScope.ACTIVATION_COMPOSE;
     }

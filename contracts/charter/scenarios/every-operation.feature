@@ -240,9 +240,9 @@ Feature: The guard answers in front of every operation
       | deleteActivation                  | DELETE | /activations/01ARWG13C000000000000000AC                                                                | modifier  | activation:compose |
       | listActivationPacks               | GET    | /activations/01ARWG13C000000000000000AC/packs                                                          | publisher | activation:read    |
       | selectActivationArtifact          | PUT    | /activations/01ARWG13C000000000000000AC/selections/directive/rehearse                                  | composer  | activation:modify  |
-      | unselectActivationArtifact        | DELETE | /activations/01ARWG13C000000000000000AC/selections/directive/rehearse                                  | composer  | activation:modify  |
-      | deactivateActivationArtifact      | PUT    | /activations/01ARWG13C000000000000000AC/exclusions/directive/rehearse                                  | composer  | activation:modify  |
-      | reactivateActivationArtifact      | DELETE | /activations/01ARWG13C000000000000000AC/exclusions/directive/rehearse                                  | composer  | activation:modify  |
+      | unselectActivationArtifact        | DELETE | /activations/01ARWG13C000000000000000AC/selections/directive/rehearse                                  | modifier  | activation:compose |
+      | deactivateActivationArtifact      | PUT    | /activations/01ARWG13C000000000000000AC/exclusions/directive/rehearse                                  | modifier  | activation:compose |
+      | reactivateActivationArtifact      | DELETE | /activations/01ARWG13C000000000000000AC/exclusions/directive/rehearse                                  | modifier  | activation:compose |
       | applyActivationPreset             | PUT    | /activations/01ARWG13C000000000000000AC/presets/strict                                                 | composer  | activation:modify  |
       | listEffectiveArtifacts            | GET    | /activations/01ARWG13C000000000000000AC/artifacts                                                      | publisher | activation:read    |
       | getEffectiveAgentProfile          | GET    | /activations/01ARWG13C000000000000000AC/artifacts/agent_profile/rehearse                               | publisher | activation:read    |

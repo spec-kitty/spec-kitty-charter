@@ -78,7 +78,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  *
  * <p>{@code applyActivationPreset} with {@code replace: true} also needs {@code activation:compose}, which the guard
  * cannot judge from the method and path: it is judged here, once the body is read and before anything is looked up, and
- * refused {@code 403 scope_missing} as the guard refuses ({@link ScopeRefusals}).
+ * refused {@code 403 scope_missing} as the guard refuses ({@link ScopeRefusals}). The other writes under
+ * {@code activation:modify} (a select, an additive preset) are judged by their effect once the activation is loaded,
+ * by {@link ActivationWrites} through {@link RequestWriteAuthority} (B2-3, the compose guarantee).
  */
 @RestController
 @RequestMapping("${charter.api.base-path:/api/v1}")
@@ -87,10 +89,9 @@ public class ActivationController implements ActivationApi {
     /**
      * The scope a replacing preset needs beside its operation's {@code activation:modify} (ADR-0087 amendment of
      * 2026-12-13): replacing a kind's selections in one write is a composing act, the authority of
-     * {@code replaceActivation}. A modifier keeps its item-by-item unselect and deactivate, each of which reports what it
-     * removed.
+     * {@code replaceActivation}, as unselecting and excluding are (B2-3).
      */
-    private static final String REPLACING_SCOPE = "activation:compose";
+    private static final String REPLACING_SCOPE = RequestWriteAuthority.COMPOSE_SCOPE;
 
     private final ActivationService activations;
     private final ActivationSelectionService selections;

@@ -10,9 +10,13 @@ description: >-
   naming the scope, and WWW-Authenticate is Bearer error="insufficient_scope", scope="<the scope>" (RFC 6750, section
   3.1). The scope is judged from the method and the path, after the token and before anything is looked up, so a
   scope refusal says nothing about whether a pack or an activation exists, and it comes before the 503 of
-  switched-off registration. One operation adds a scope its body asks for: applyActivationPreset with replace true
-  also needs activation:compose (ADR-0087 amendment of 2026-12-13), judged with the same answer once the body is read,
-  still before anything is looked up. Either answer carries the contract version and the worktree and never carries the source
+  switched-off registration. Two writes under activation:modify can also need activation:compose (ADR-0087
+  amendment of 2026-12-13), answered the same way: applyActivationPreset with replace true, judged once the body is
+  read and still before anything is looked up; and a selectActivationArtifact or applyActivationPreset whose effect
+  would undo or undermine a choice the activation has established (B2-3, the compose guarantee: it would clear an
+  exclusion, leave an artifact in force overridden or out of force, or bring one into an unreconciled tension with
+  it), judged once the activation is loaded and the change computed, with a detail naming each such choice; nothing
+  is stored. Either answer carries the contract version and the worktree and never carries the source
   fingerprint header: it reads no pack file.
 headers:
   Charter-Contract-Version:

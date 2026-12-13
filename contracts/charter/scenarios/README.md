@@ -39,7 +39,8 @@ Keep it small; add a step only when a scenario cannot be written without it.
   - `When I <method> "<path>" with the headers "<name>": "<value>" and "<name>": "<value>"`.
 - The suite also configures scoped tokens (`charter.scoped-tokens`, ADR-0087), named `reader`
   (`offering:read activation:read`), `publisher` (`offering:read offering:publish`), `modifier`
-  (`activation:read activation:modify`) and `composer` (`offering:read activation:read activation:compose`):
+  (`activation:read activation:modify`), `composer` (`offering:read activation:read activation:compose`) and
+  `curator` (`activation:read activation:compose activation:modify`):
   - `Given I use the token "<name>"` — every later request of the scenario sends that token;
   - `When I <method> "<path>" with the token "<name>"` — one request with that token;
   - `When I <method> "<path>" with the token "<name>" and the header "<name>": "<value>"`;

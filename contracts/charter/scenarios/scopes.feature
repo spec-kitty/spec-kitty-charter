@@ -2,17 +2,23 @@
 Feature: Scoped tokens: each token calls the operations its scopes cover
   Every operation declares one security requirement (ADR-0087): no scope (getApiRoot, getServiceInfo and
   getOpenApiDocument, any valid token) or one of offering:read, offering:publish (A1, publication), activation:read,
-  activation:compose (A2, establishing an activation's packs) and activation:modify (A3, changing what is selected or
-  excluded within them). The guard checks, in this order, the browser and the host, the token (401) and the scope
-  (403 scope_missing, with WWW-Authenticate Bearer error="insufficient_scope" naming the scope), before anything is
-  looked up. The suite's own token (charter.token) holds every scope, so every other scenario of the suite runs with
-  all of them; this file runs with the suite's scoped tokens (ScenarioTokens): reader (offering:read activation:read),
-  publisher (offering:read offering:publish), modifier (activation:read activation:modify), composer
-  (offering:read activation:read activation:compose) and curator (activation:read activation:compose
-  activation:modify). One operation adds a scope its body asks for: applyActivationPreset with replace true also needs
-  activation:compose (ADR-0087 amendment of 2026-12-13), since a replacing preset removes selections. The scenario numbers are those of the token reshape's
-  decision pack (section 3.3); 10 (the container health check), 11 (the start-up refusals) and 12 (the audit entry)
-  are judged by the service's own tests, which configure what a contract scenario cannot.
+  activation:compose (A2, establishing an activation's packs and undoing what it has established) and
+  activation:modify (A3, adding to what is selected within them). The guard checks, in this order, the browser and the
+  host, the token (401) and the scope (403 scope_missing, with WWW-Authenticate Bearer error="insufficient_scope" naming
+  the scope), before anything is looked up. The suite's own token (charter.token) holds every scope, so every other
+  scenario of the suite runs with all of them; this file runs with the suite's scoped tokens (ScenarioTokens): reader
+  (offering:read activation:read), publisher (offering:read offering:publish), modifier (activation:read
+  activation:modify), composer (offering:read activation:read activation:compose) and curator (activation:read
+  activation:compose activation:modify). The compose guarantee (B2-3, ADR-0087 amendment of 2026-12-13, approved by
+  the Architect): unselecting, excluding, re-activating and replacing need activation:compose, and a write under
+  activation:modify (a select, a preset) whose effect would undo or undermine an established choice is refused 403
+  scope_missing naming activation:compose, so modify gives no second route around it. The scenario numbers are those
+  of the token reshape's decision pack (section 3.3); 10 (the container health check), 11 (the start-up refusals) and
+  12 (the audit entry) are judged by the service's own tests, which configure what a contract scenario cannot.
+
+  The pack alpha holds DIRECTIVE_001 to DIRECTIVE_004: DIRECTIVE_003 overrides DIRECTIVE_001 (another revision of
+  it), and DIRECTIVE_004 is in a tension with DIRECTIVE_001 that nothing reconciles. Its preset second names
+  DIRECTIVE_002 and its preset revised names DIRECTIVE_003. The activation a-1 selects DIRECTIVE_001.
 
   Background:
     Given the org pack "alpha" with the file "pack.yaml":
@@ -46,6 +52,44 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       description: The second directive.
       activated_directives:
         - id: DIRECTIVE_002
+      """
+    And the org pack "alpha" with the file "directives/DIRECTIVE_003.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: DIRECTIVE_003
+      title: Third directive
+      intent: Do the first thing another way
+      enforcement: required
+      """
+    And the org pack "alpha" with the file "directives/DIRECTIVE_004.directive.yaml":
+      """
+      schema_version: '1.0'
+      id: DIRECTIVE_004
+      title: Fourth directive
+      intent: Do the opposite of the first thing
+      enforcement: required
+      """
+    And the org pack "alpha" with the file "presets/revised.yaml":
+      """
+      schema_version: '1.0'
+      id: revised
+      description: The revision of the first directive.
+      activated_directives:
+        - id: DIRECTIVE_003
+      """
+    And the org pack "alpha" with the file "relations.graph.yaml":
+      """
+      schema_version: '1.0'
+      generated_at: STATIC
+      nodes: []
+      edges:
+      - source: directive:DIRECTIVE_003
+        target: directive:DIRECTIVE_001
+        relation: overrides
+      - source: directive:DIRECTIVE_001
+        target: directive:DIRECTIVE_004
+        relation: tension
+        reason: the first and the fourth pull apart
       """
     And the activation "a-1" holds:
       """
@@ -127,9 +171,10 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
     Then the response status is 403
     And the response asks for the scope "activation:modify"
 
-  Scenario: A modify-only token changes selections but cannot re-point, create or delete an activation
+  Scenario: A modify-only token adds a selection but cannot re-point, create or delete an activation
     Modify must not circumvent establishment (ADR-0087): the packs of an activation are chosen by activation:compose,
-    and a full-document replace always needs it, since its body carries packs.
+    and a full-document replace always needs it, since its body carries packs. A select that disturbs no established
+    choice stays allowed.
     Given I use the token "modifier"
     When I PUT "/activations/a-1" with the stored ETag and the body:
       """
@@ -160,7 +205,8 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
 
   Scenario: A modify-only token applies a preset additively but is refused a replacing one
     ADR-0087 amendment of 2026-12-13 (B2-3: modification cannot circumvent establishment): the additive default
-    keeps DIRECTIVE_001, which the composer adopted, and adds DIRECTIVE_002 under activation:modify. replace true would
+    keeps DIRECTIVE_001, which the composer adopted, and adds DIRECTIVE_002 under activation:modify, which neither
+    overrides nor conflicts with it. replace true would
     remove what the preset does not name, so it also needs activation:compose: the modifier is refused 403
     scope_missing naming activation:compose, once the body is read and before anything is looked up (no If-Match is
     asked for first), and nothing is stored.
@@ -237,20 +283,235 @@ Feature: Scoped tokens: each token calls the operations its scopes cover
       """
     And the field at "/config/packs" holds exactly 1 item
 
-  Scenario: A compose token establishes an activation but cannot change what it selects or excludes
+  Scenario: A compose token establishes an activation and undoes what it established, but cannot add to it
+    Undoing an established choice is composing (B2-3), so the composer may exclude; selecting and applying a preset
+    add, which is activation:modify.
     Given I use the token "composer"
     When I PUT "/activations/a-2" with the body:
       """
       {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     Then the response status is 201
-    When I PUT "/activations/a-1/exclusions/directive/DIRECTIVE_001" with the stored ETag and the body:
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_002" with the stored ETag and the body:
       """
       {}
       """
     Then the response status is 403
     And the problem code is "scope_missing"
     And the response asks for the scope "activation:modify"
+    When I PUT "/activations/a-1/exclusions/directive/DIRECTIVE_001" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      removed directive:DIRECTIVE_001
+      """
+
+  Scenario: A modify-only token is refused each direct route that undoes an established choice, before any lookup
+    B2-3, the compose guarantee: unselect, deactivate and re-activate declare activation:compose, so the guard refuses
+    a modifier from the method and the path, before the 428 of a missing If-Match, the 404 of an unknown activation
+    and the 412 of a stale If-Match, and nothing is stored.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}, "deactivated": {"directive": ["DIRECTIVE_002"]}}
+      """
+    And I use the token "modifier"
+    When I DELETE "/activations/a-x/selections/directive/DIRECTIVE_001" with the stored ETag
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I PUT "/activations/a-x/exclusions/directive/DIRECTIVE_001" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I DELETE "/activations/a-x/exclusions/directive/DIRECTIVE_002" with the stored ETag
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    When I DELETE "/activations/a-x/selections/directive/DIRECTIVE_001" without If-Match
+    Then the response status is 403
+    And the response asks for the scope "activation:compose"
+    When I DELETE "/activations/no-such-activation/exclusions/directive/DIRECTIVE_002" without If-Match
+    Then the response status is 403
+    And the response asks for the scope "activation:compose"
+    When I PUT "/activations/a-x/exclusions/directive/DIRECTIVE_001" with If-Match "\"sha256:1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f\"" and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the response asks for the scope "activation:compose"
+    When I GET "/activations/a-x"
+    Then the field at "/revision" is the stored revision
+    And the field at "/config/selected/directive" holds exactly the ids:
+      """
+      DIRECTIVE_001
+      """
+    And the field at "/config/deactivated/directive" holds exactly the ids:
+      """
+      DIRECTIVE_002
+      """
+
+  Scenario Outline: A token holding activation:compose takes the direct route <operation>
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}, "deactivated": {"directive": ["DIRECTIVE_002"]}}
+      """
+    And I use the token "curator"
+    When I DELETE "<path>" with the stored ETag
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      <change>
+      """
+
+    Examples:
+      | operation                    | path                                                | change                          |
+      | unselectActivationArtifact   | /activations/a-x/selections/directive/DIRECTIVE_001 | removed directive:DIRECTIVE_001 |
+      | reactivateActivationArtifact | /activations/a-x/exclusions/directive/DIRECTIVE_002 | added directive:DIRECTIVE_002   |
+
+  Scenario: A token holding activation:compose deactivates an established selection
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/exclusions/directive/DIRECTIVE_001" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      removed directive:DIRECTIVE_001
+      """
+
+  Scenario: A modifier's select that brings an overrider of an established choice is refused; a curator's is applied
+    B2-3, judged by effect: DIRECTIVE_003 overrides DIRECTIVE_001, which the activation selects, so selecting it would
+    put DIRECTIVE_001 out of force. Under activation:modify alone that is 403 scope_missing naming activation:compose,
+    with a detail naming the choice, and nothing is stored; with activation:compose the same write applies.
+    Given I use the token "modifier"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_003" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "directive:DIRECTIVE_001 would be overridden by directive:DIRECTIVE_003"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_003" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_003
+      """
+
+  Scenario: A modifier's select that conflicts with an established choice is refused; a curator's is applied
+    DIRECTIVE_004 is in a tension with DIRECTIVE_001 that nothing in force reconciles, so selecting it would set an
+    unreconciled conflict against an established choice.
+    Given I use the token "modifier"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_004" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "directive:DIRECTIVE_001 would be in an unreconciled tension with directive:DIRECTIVE_004"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/selections/directive/DIRECTIVE_004" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_004
+      """
+
+  Scenario: A modifier's additive preset that substitutes a revision of an established choice is refused
+    The preset revised names DIRECTIVE_003, the revision of DIRECTIVE_001 that overrides it: additive by name, it would
+    substitute DIRECTIVE_003 for the established DIRECTIVE_001 in force. A curator applies it.
+    Given I use the token "modifier"
+    When I PUT "/activations/a-1/presets/revised" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "directive:DIRECTIVE_001 would be overridden by directive:DIRECTIVE_003"
+    When I GET "/activations/a-1"
+    Then the field at "/revision" is the stored revision
+    Given I use the token "curator"
+    When I PUT "/activations/a-1/presets/revised" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_003
+      """
+
+  Scenario: A modifier's select that would clear an established exclusion is refused; a curator's is applied
+    A select clears its target's own exclusion (rule W13): an exclusion is an established choice, so under
+    activation:modify alone it is refused.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}, "deactivated": {"directive": ["DIRECTIVE_002"]}}
+      """
+    And I use the token "modifier"
+    When I PUT "/activations/a-x/selections/directive/DIRECTIVE_002" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 403
+    And the problem code is "scope_missing"
+    And the response asks for the scope "activation:compose"
+    And the field at "/detail" contains "the exclusion of directive:DIRECTIVE_002 would be cleared"
+    Given I use the token "curator"
+    When I PUT "/activations/a-x/selections/directive/DIRECTIVE_002" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/cleared" holds exactly 1 item
+
+  Scenario: A modifier's write that drops a pin no pack holds is allowed, since nothing in force changes
+    alpha was upgraded to 1.1.0 after a-1 pinned 1.0.0: the pin constrains nothing, and dropping it (B1) changes no
+    version in force, so a select that adds DIRECTIVE_002 stays allowed under activation:modify.
+    Given the activation "a-x" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "alpha", "version": "1.0.0"}], "selected": {"directive": ["DIRECTIVE_001"]}}
+      """
+    And I use the token "modifier"
+    And the org pack "alpha" with the file "pack.yaml":
+      """
+      pack_id: 01M4P01D5TWB5FKZGNNQG3943R
+      pack_version: 1.1.0
+      parent_pack: null
+      name: alpha-pack
+      pack_level: org
+      """
+    When I PUT "/activations/a-x/selections/directive/DIRECTIVE_002" with the stored ETag and the body:
+      """
+      {}
+      """
+    Then the response status is 200
+    And the field at "/droppedPins/0/version" is "1.0.0"
+    And the field at "/applied" holds exactly the changes:
+      """
+      added directive:DIRECTIVE_002
+      """
 
   Scenario: The scope is judged before anything is looked up (scenario 5)
     A refused token learns nothing about whether a pack, a registration or an activation exists.

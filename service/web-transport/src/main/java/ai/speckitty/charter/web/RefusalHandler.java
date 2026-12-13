@@ -9,6 +9,7 @@ import ai.speckitty.charter.api.model.RequiringPack;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import ai.speckitty.charter.kernel.transport.RetryLaterException;
+import ai.speckitty.charter.kernel.transport.ScopeMissingException;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -305,7 +306,7 @@ public class RefusalHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .header(HttpHeaders.WWW_AUTHENTICATE, ScopeRefusals.challenge(missing.scopes()))
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(ScopeRefusals.problem(missing.scopes()));
+                .body(ScopeRefusals.problem(missing.scopes(), missing.reason()));
     }
 
     /**

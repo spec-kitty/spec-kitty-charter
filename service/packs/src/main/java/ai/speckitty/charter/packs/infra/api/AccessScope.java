@@ -12,9 +12,11 @@ import java.util.Optional;
  *   <li>{@link #OFFERING_READ}: read the offering and any pack's content (authority A4, consultation);
  *   <li>{@link #OFFERING_PUBLISH}: put pack content into the offering, change it or remove it (A1, publication);
  *   <li>{@link #ACTIVATION_READ}: read activations and the governance in force (A4);
- *   <li>{@link #ACTIVATION_COMPOSE}: create, replace or delete an activation, which chooses its packs (A2,
- *       establishment);
- *   <li>{@link #ACTIVATION_MODIFY}: change what is selected or excluded within an established closure (A3).
+ *   <li>{@link #ACTIVATION_COMPOSE}: create, replace or delete an activation, which chooses its packs, and undo or
+ *       undermine a choice it has established: unselect, exclude, re-activate, replace a kind's selections (A2,
+ *       composition and establishment; B2-3);
+ *   <li>{@link #ACTIVATION_MODIFY}: add to what is selected within an established closure, without undoing or
+ *       undermining an established choice (A3).
  * </ul>
  */
 public enum AccessScope {
@@ -24,9 +26,12 @@ public enum AccessScope {
     OFFERING_PUBLISH("offering:publish"),
     /** Read activations and the governance in force under them. */
     ACTIVATION_READ("activation:read"),
-    /** Create, replace and delete an activation: choose the packs it is built on. */
+    /**
+     * Create, replace and delete an activation (choose the packs it is built on), and unselect, deactivate and
+     * reactivate an artifact of it.
+     */
     ACTIVATION_COMPOSE("activation:compose"),
-    /** Select, unselect, deactivate and reactivate an artifact of an activation, and apply a preset to it. */
+    /** Select an artifact of an activation, and apply a preset to it, so long as no established choice is undermined. */
     ACTIVATION_MODIFY("activation:modify");
 
     private final String wire;
