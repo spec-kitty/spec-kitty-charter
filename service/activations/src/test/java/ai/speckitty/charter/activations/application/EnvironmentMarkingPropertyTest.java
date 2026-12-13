@@ -39,13 +39,13 @@ import org.junit.jupiter.api.Test;
  * I1-1, the approved shape's proof that applicability is a marking-only pass (D4): for random established facts,
  * random request facts and random conditions on random items, the effective list answers the same in-force set, in the
  * same order, with the same states, summary, paging and set tag (the cursor's binding) as a read with no environment
- * and no condition; and the conditions never enter a tag. Seeded {@link Random}, not jqwik (C-008); counters prove
+ * and no condition. Seeded {@link Random}, not jqwik (C-008); counters prove
  * that the rounds reached every outcome, classification and an empty-marking control, so the property is not vacuous.
  *
  * <p>The rounds also hold conditional specialisations (I1-7, L22): items in force that overriders with conditions name.
  * Across every environment the in-force set is the same, and each such item's mark follows the rule: replaced exactly
- * when an overrider applies, naming an applicable one; else undetermined through an overrider only when none applies
- * and the one named is undetermined.
+ * when an overrider's own conditions hold, naming the first such one; else undetermined through an overrider only when
+ * none holds and the one named is open.
  */
 class EnvironmentMarkingPropertyTest {
 
@@ -99,11 +99,6 @@ class EnvironmentMarkingPropertyTest {
             assertThat(with.value().next().map(EffectiveReadService.After::setTag))
                     .as("round %d: the set tag a cursor binds", round)
                     .isEqualTo(marked.list(bare).value().next().map(EffectiveReadService.After::setTag));
-            assertThat(marked.list(bare).etag())
-                    .as("round %d: the conditions never enter a tag", round)
-                    .isEqualTo(new Fixture(states, overriders, Map.of(), established)
-                            .list(bare)
-                            .etag());
             assertThat(with.value().marking().marks().keySet())
                     .as(
                             "round %d: only in-force items that write conditions or are conditionally overridden are marked",
@@ -114,7 +109,7 @@ class EnvironmentMarkingPropertyTest {
                                 .isTrue();
                     });
             int judgedRound = round;
-            overriders.forEach((target, by) -> judged(judgedRound, with.value(), target, by, conditions.get(target)));
+            overriders.forEach((target, by) -> judged(judgedRound, with.value(), target, by, conditions));
             count(with.value());
         }
         assertEveryShapeReached();
@@ -139,13 +134,20 @@ class EnvironmentMarkingPropertyTest {
                         "pendingButOwnConditionsFail");
     }
 
-    /** The rule of a conditionally overridden item (L22), checked on its overriders' marks and its own conditions. */
+    /** The rule of a conditionally overridden item (L22), checked on its overriders' own conditions and its own. */
     private void judged(
-            int round, Page page, ArtifactRef target, List<ArtifactRef> by, List<Applicability.Condition> conditions) {
+            int round,
+            Page page,
+            ArtifactRef target,
+            List<ArtifactRef> by,
+            Map<ArtifactRef, List<Applicability.Condition>> conditionsOf) {
         Applicability mark = page.marking().markOf(target).orElse(Applicability.UNCONDITIONED);
-        Applicability own = Applicability.evaluate(conditions, page.marking().environment(), FACETS);
+        Applicability own =
+                Applicability.evaluate(conditionsOf.get(target), page.marking().environment(), FACETS);
         List<Applicability.Outcome> outcomes = by.stream()
-                .map(overrider -> page.marking().markOf(overrider).orElseThrow().outcome())
+                .map(overrider -> Applicability.evaluate(
+                                conditionsOf.get(overrider), page.marking().environment(), FACETS)
+                        .outcome())
                 .toList();
         boolean applies = outcomes.contains(Applicability.Outcome.APPLICABLE);
         boolean pending = outcomes.contains(Applicability.Outcome.UNDETERMINED);

@@ -271,6 +271,7 @@ class InForceResolutionPropertyTest {
      */
     private static Set<Urn> hiddenBy(Case generated, Map<Urn, Set<Urn>> direct, Urn overrider) {
         Set<Urn> hidden = new HashSet<>();
+        Map<Urn, Set<Urn>> takenOver = conditionalOverrides(generated);
         List<Urn> todo = new ArrayList<>(direct.getOrDefault(overrider, Set.of()));
         while (!todo.isEmpty()) {
             Urn next = todo.removeLast();
@@ -278,6 +279,7 @@ class InForceResolutionPropertyTest {
                     && bindingOf(generated.edges(), next).isEmpty();
             if (hidden.add(next) && unprunable) {
                 todo.addAll(direct.getOrDefault(next, Set.of()));
+                todo.addAll(takenOver.getOrDefault(next, Set.of()));
             }
         }
         return hidden;
@@ -325,6 +327,11 @@ class InForceResolutionPropertyTest {
         return applying(generated, generated.edges().overrides());
     }
 
+    /** The open targets each conditional overrider names: what a replacement that hides it takes over (L22). */
+    private static Map<Urn, Set<Urn>> conditionalOverrides(Case generated) {
+        return applying(generated, generated.edges().conditionalOverrides());
+    }
+
     /** Every edge onto an open target, the conditional specialisations' included: what the cycle refusal walks. */
     private static Map<Urn, Set<Urn>> everyOverride(Case generated) {
         Map<Urn, Set<Urn>> every = applying(generated, generated.edges().overrides());
@@ -346,20 +353,30 @@ class InForceResolutionPropertyTest {
     /** The chains of overrides over every edge of the case: an upper bound of what any overrider in force hides. */
     private static Map<Urn, Set<Urn>> reachOf(Case generated) {
         Map<Urn, Set<Urn>> direct = directOverrides(generated);
+        Map<Urn, Set<Urn>> takenOver = conditionalOverrides(generated);
         Map<Urn, Set<Urn>> reach = new HashMap<>();
         for (Urn source : generated.closure().winners().keySet()) {
-            reach.put(source, descendants(direct, source));
+            reach.put(source, descendants(direct, takenOver, source));
         }
         return reach;
     }
 
     private static Set<Urn> descendants(Map<Urn, Set<Urn>> direct, Urn source) {
+        return descendants(direct, Map.of(), source);
+    }
+
+    /**
+     * What a source reaches: its edges, those of every artifact it reaches, and the conditional edges of every
+     * artifact it reaches, which a replacement that hides a conditional overrider takes over (L22).
+     */
+    private static Set<Urn> descendants(Map<Urn, Set<Urn>> direct, Map<Urn, Set<Urn>> takenOver, Urn source) {
         Set<Urn> seen = new HashSet<>();
         List<Urn> todo = new ArrayList<>(direct.getOrDefault(source, Set.of()));
         while (!todo.isEmpty()) {
             Urn next = todo.removeLast();
             if (seen.add(next)) {
                 todo.addAll(direct.getOrDefault(next, Set.of()));
+                todo.addAll(takenOver.getOrDefault(next, Set.of()));
             }
         }
         return seen;

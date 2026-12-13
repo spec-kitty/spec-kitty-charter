@@ -343,7 +343,7 @@
         "facet": {
           "type": "string",
           "pattern": "^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$",
-          "maxLength": 194
+          "maxLength": 129
         },
         "values": {
           "type": "array",

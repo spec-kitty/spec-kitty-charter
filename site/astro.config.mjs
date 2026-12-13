@@ -37,7 +37,7 @@ export default defineConfig({
     // Brain Kitty brand mark (olive bow tie) over the Spec Kitty theme.
     theme: { extends: specKittyTheme, assets: { logo: './src/assets/brain-kitty.png' } },
     markua: true,
-    // Diagrams render at build time (DocKitty 0.7.0, DK_DIAGRAM_BUILD_RENDER=build in CI): Mermaid
+    // Diagrams render at build time (since DocKitty 0.7.0, DK_DIAGRAM_BUILD_RENDER=build in CI): Mermaid
     // through Playwright's Chromium, PlantUML through the render service (DK_PLANTUML_SERVER_URL).
     diagrams: true,
     // Render ```gherkin fences as structured scenarios and warn on imperative steps
@@ -45,8 +45,12 @@ export default defineConfig({
     // pages — the contracts/charter/scenarios/*.feature pipeline is a separate choice.
     gherkin: { fences: true, lint: { imperativeSteps: true } },
     // Link each generated group's title to its index page (since 0.7.0); groups
-    // and metadata blocks keep their default collapsed behaviour.
+    // and metadata blocks keep their default collapsed behaviour. The default child cap
+    // (0.8.0, 50 pages) folds the changelog and ADR hubs into one "N pages" entry each:
+    // their hub pages list every entry, so the sidebar need not repeat them on every page.
     sidebar: { titleIsIndex: true },
+    // Print layer (0.8.0): a printed page drops the screen chrome and prints light in dark mode.
+    print: true,
     // Starlight escape hatch: show a clickable anchor on every heading (since 0.4.0).
     starlight: { markdown: { headingLinks: true } },
     // The charter contract as API reference pages at <base>/reference/api/main/, with the raw file and its

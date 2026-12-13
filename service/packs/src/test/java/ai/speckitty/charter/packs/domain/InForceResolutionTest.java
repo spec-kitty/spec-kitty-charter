@@ -981,13 +981,31 @@ class InForceResolutionTest {
                 .open("directive:floor", "directive:special")
                 .requires("directive:floor")
                 .overridesConditionally("directive:special", "directive:floor")
-                .select("directive:special");
+                .resolve(urns("directive:special"), urns("directive:floor"));
 
         expect(states, "directive:floor", State.ACTIVE, Reason.CONDITIONALLY_OVERRIDDEN);
+        assertThat(states.denyNotApplied())
+                .as("a deny on it is refused: the conditional overrider does not satisfy the floor")
+                .containsExactly(new DenyNotApplied(u("directive:floor"), DenyReason.REQUIRED));
         assertThat(states.stateOf(u("directive:floor")).orElseThrow().required())
                 .isTrue();
         assertThat(states.stateOf(u("directive:floor")).orElseThrow().satisfiedBy())
                 .isEmpty();
+    }
+
+    @Test
+    void aReplacementOfAConditionalOverriderTakesOverItsEdgesAndHidesItsTarget() {
+        // L22, T <- O (conditional) <- R (replacement): R hides O at adoption, and with it what O overrides.
+        InForceStates states = new Closure()
+                .open("styleguide:t", "styleguide:o", "styleguide:r")
+                .overridesConditionally("styleguide:o", "styleguide:t")
+                .overrides("styleguide:r", "styleguide:o")
+                .select("styleguide:t", "styleguide:o", "styleguide:r");
+
+        expect(states, "styleguide:o", State.INACTIVE, Reason.OVERRIDDEN);
+        expect(states, "styleguide:t", State.INACTIVE, Reason.OVERRIDDEN);
+        assertThat(states.stateOf(u("styleguide:t")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:r"));
     }
 
     @Test

@@ -7,8 +7,8 @@ properties:
   facet:
     type: string
     description: The facet, <id> or <pack>::<id>; stored as <pack>::<id>.
-    pattern: ^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$
-    maxLength: 194
+    pattern: '^([a-z0-9]+(-[a-z0-9]+)*::)?[a-z0-9]+(-[a-z0-9]+)*$'
+    maxLength: 129
     x-source:
       path: contracts/offering/schemas/ActivationConfig.schema.json
       symbol: '#/$defs/EnvironmentStatement/properties/facet'
