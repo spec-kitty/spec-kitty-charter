@@ -107,3 +107,6 @@ properties:
       rule: The pack-scoped governance walk of the profile over the pack's composed depends_on closure.
       inputs:
         - schemas/PackGovernanceEntry.yaml
+x-source:
+  path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ArtifactDtos.java
+  symbol: ArtifactDtos.artifact
