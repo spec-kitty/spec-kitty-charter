@@ -581,9 +581,11 @@ class PacksAvailabilityTest {
                 .containsExactlyInAnyOrder(
                         ref("directive:D1"), ref("tactic:T"), ref("tactic:L"), ref("mission_type:M"));
         assertThat(merged.winners().get(ref("directive:D1")))
-                .isEqualTo(new MergedSnapshot.Winner("alpha", PackLevel.ORG, EffectiveSet.Policy.OPEN));
+                .isEqualTo(
+                        new MergedSnapshot.Winner("alpha", PackLevel.ORG, EffectiveSet.Policy.OPEN, Optional.empty()));
         assertThat(merged.winners().get(ref("tactic:T")))
-                .isEqualTo(new MergedSnapshot.Winner("beta", PackLevel.BUILT_IN, EffectiveSet.Policy.OPEN));
+                .isEqualTo(new MergedSnapshot.Winner(
+                        "beta", PackLevel.BUILT_IN, EffectiveSet.Policy.OPEN, Optional.empty()));
         assertThat(merged.winners().get(ref("tactic:L")).policy()).isEqualTo(EffectiveSet.Policy.LOCKED);
         assertThat(merged.layerOverrides())
                 .containsExactly(new MergedSnapshot.LayerOverride(

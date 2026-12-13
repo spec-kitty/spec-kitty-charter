@@ -73,9 +73,9 @@ class EffectiveReadServiceGlossaryTest {
         packs.listedKinds(List.of(ArtifactKind.DIRECTIVE, ArtifactKind.SKILL, ArtifactKind.GLOSSARY));
         packs.heldWinners(kind -> kind == ArtifactKind.GLOSSARY ? List.of(QA_WINNER, CORE_WINNER) : List.of());
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
-        winners.put(CORE, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN));
-        winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
+        winners.put(CORE, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN, Optional.empty()));
+        winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN, Optional.empty()));
+        winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN, Optional.empty()));
         packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.resolves(query -> new InForceAnswer(
                 Map.of(

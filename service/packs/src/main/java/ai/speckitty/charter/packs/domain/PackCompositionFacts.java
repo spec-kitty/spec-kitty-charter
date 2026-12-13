@@ -132,52 +132,6 @@ public record PackCompositionFacts(
     }
 
     /**
-     * Facts that record no directive's enforcement: those of a pack that holds no directive, or of a test that does not
-     * read it.
-     *
-     * @param changed the artifacts it changes
-     * @param held the artifacts it holds as artifact files
-     * @param declared the graph-node URNs it declares
-     * @param references the references it writes
-     * @param policy the mutability policy it declares
-     * @param presets the presets it holds
-     * @param edges the typed edges it writes
-     * @param prompts the slots its step prompts declare and its step enhancements fill
-     * @param terms the terms its glossary contexts hold
-     * @param delegations the qualified substep delegation candidates it writes
-     * @param facets the facets it declares and extends
-     * @param conditions the applicability conditions each held artifact writes
-     */
-    public PackCompositionFacts(
-            List<String> changed,
-            List<String> held,
-            List<String> declared,
-            List<String> references,
-            MutabilityPolicySource policy,
-            List<Preset> presets,
-            List<Relationship> edges,
-            PromptFacts prompts,
-            List<String> terms,
-            List<SubstepDelegationRule.QualifiedCandidate> delegations,
-            FacetsDocument facets,
-            Map<String, List<ApplicabilityCondition>> conditions) {
-        this(
-                changed,
-                held,
-                declared,
-                references,
-                policy,
-                presets,
-                edges,
-                prompts,
-                terms,
-                delegations,
-                facets,
-                conditions,
-                Map.of());
-    }
-
-    /**
      * The enforcement a directive declares, as its authored token (I-1, D1).
      *
      * @param artifact the artifact

@@ -221,6 +221,7 @@ class ReferencesWalkTest {
                 List.of(),
                 delegations,
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 

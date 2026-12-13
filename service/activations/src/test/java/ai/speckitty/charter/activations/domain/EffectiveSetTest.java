@@ -83,7 +83,7 @@ class EffectiveSetTest {
         /** An artifact of the pack {@code alpha} at {@code org}, open, in the given state and for the given reason. */
         Scene artifact(String urn, State state, Reason reason) {
             ArtifactRef ref = ref(urn);
-            winners.put(ref, new Winner("alpha", PackLevel.ORG, Policy.OPEN));
+            winners.put(ref, new Winner("alpha", PackLevel.ORG, Policy.OPEN, Optional.empty()));
             states.put(ref, new ArtifactState(ref, state, reason, false, List.of(), List.of(), Optional.empty()));
             return this;
         }
@@ -127,7 +127,7 @@ class EffectiveSetTest {
         }
 
         Scene held(String urn, String packId, PackLevel level, Policy policy) {
-            winners.put(ref(urn), new Winner(packId, level, policy));
+            winners.put(ref(urn), new Winner(packId, level, policy, Optional.empty()));
             return this;
         }
 
@@ -195,6 +195,7 @@ class EffectiveSetTest {
                         List.of(),
                         Policy.LOCKED,
                         Reason.LOCKED,
+                        Optional.empty(),
                         Optional.empty()));
         assertThat(only(set, "directive:L").kind()).isEqualTo(ArtifactKind.DIRECTIVE);
         assertThat(only(set, "directive:L").artifactId()).isEqualTo("L");

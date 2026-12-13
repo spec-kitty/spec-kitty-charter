@@ -35,23 +35,9 @@ public final class WriteFacts {
 
     /**
      * The facts with an artifact held: the artifact file is held and so declared, and the graph-only nodes the pack
-     * declares stay; the applicability conditions it writes replace those it wrote before (I-1). A write of an artifact
-     * the pack holds already changes no holding. The prompt facts are kept: no per-artifact write writes a mission
-     * type's step prompts or a step enhancement's entries.
-     *
-     * @param facts the facts of the stored pack
-     * @param artifact the artifact the write adds or replaces
-     * @param conditions the applicability conditions the written artifact carries
-     * @return the facts after the write
-     */
-    public static PackCompositionFacts withArtifact(
-            PackCompositionFacts facts, Urn artifact, List<ApplicabilityCondition> conditions) {
-        return withArtifact(facts, artifact, conditions, Optional.empty());
-    }
-
-    /**
-     * The facts with an artifact held, as {@link #withArtifact(PackCompositionFacts, Urn, List)} has them, and the
-     * enforcement a written directive declares replacing what it declared before (I-1, D1).
+     * declares stay; the applicability conditions it writes replace those it wrote before, and so does the enforcement
+     * a written directive declares (I-1, D1). A write of an artifact the pack holds already changes no holding. The
+     * prompt facts are kept: no per-artifact write writes a mission type's step prompts or a step enhancement's entries.
      *
      * @param facts the facts of the stored pack
      * @param artifact the artifact the write adds or replaces

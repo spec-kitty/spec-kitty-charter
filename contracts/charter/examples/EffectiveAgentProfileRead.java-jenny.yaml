@@ -211,6 +211,7 @@ value:
     required: true
     policy: locked
     reason: locked
+    enforcement: required
     step: requires
     relation: requires
     via: directive:DIRECTIVE_010
@@ -229,6 +230,7 @@ value:
     required: false
     policy: open
     reason: selected
+    enforcement: required
     step: requires
     relation: requires
     via: agent_profile:java-jenny
@@ -249,6 +251,7 @@ value:
     required: false
     policy: open
     reason: selected
+    enforcement: required
     step: requires
     relation: requires
     via: agent_profile:java-jenny

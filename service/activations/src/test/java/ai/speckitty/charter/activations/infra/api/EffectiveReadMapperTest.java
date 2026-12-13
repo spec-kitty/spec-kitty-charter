@@ -112,7 +112,8 @@ class EffectiveReadMapperTest {
                 List.of(),
                 Policy.LOCKED,
                 Reason.NOT_SELECTED,
-                suggestion);
+                suggestion,
+                Optional.empty());
     }
 
     private Page page(PageQuery query, Optional<After> next, List<EffectiveArtifact> items) {
@@ -188,6 +189,7 @@ class EffectiveReadMapperTest {
                 List.of(B, A),
                 Policy.OPEN,
                 Reason.CONDITIONALLY_OVERRIDDEN,
+                Optional.empty(),
                 Optional.empty());
         Page page = page(
                 new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
@@ -1178,6 +1180,7 @@ class EffectiveReadMapperTest {
                                         List.of(),
                                         Policy.OPEN,
                                         Reason.SELECTED,
+                                        Optional.empty(),
                                         Optional.empty()),
                                 AppliesThrough.MISSION_TYPE),
                         new EffectiveContext.Item(

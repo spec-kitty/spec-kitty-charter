@@ -59,17 +59,6 @@ public record MergedSnapshot(Map<ArtifactRef, Winner> winners, List<Edge> edges,
             Objects.requireNonNull(policy, "policy");
             Objects.requireNonNull(enforcement, "enforcement");
         }
-
-        /**
-         * A winner that carries no enforcement: of a kind other than directive, or read without it.
-         *
-         * @param packId the holding pack
-         * @param level its level
-         * @param policy the mutability level
-         */
-        public Winner(String packId, PackLevel level, Policy policy) {
-            this(packId, level, policy, Optional.empty());
-        }
     }
 
     /**

@@ -66,8 +66,8 @@ class EffectiveArtifactHttpTest {
                 .closureFingerprint("sha256:closure")
                 .build());
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
-        winners.put(D, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN));
-        winners.put(P, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN));
+        winners.put(D, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN, Optional.empty()));
+        winners.put(P, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN, Optional.empty()));
         packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>();
         for (ArtifactRef ref : List.of(D, P)) {

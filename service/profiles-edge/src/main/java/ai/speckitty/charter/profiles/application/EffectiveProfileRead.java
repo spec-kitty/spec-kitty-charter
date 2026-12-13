@@ -117,6 +117,7 @@ public record EffectiveProfileRead(
      * @param suggestion the winner's own effective suggestion, as the effective list gives it: present only for an
      *     artifact out of force that is reached only through a {@code suggests} edge of an artifact in force. The facts
      *     of a governance entry leave it empty: an entry says the words of its edge in {@link Entry#edge()}
+     * @param enforcement a directive's enforcement as its holder authored it (I-1, D1); empty for any other kind
      */
     public record Facts(
             Urn urn,
@@ -158,45 +159,6 @@ public record EffectiveProfileRead(
                     List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
             Objects.requireNonNull(enforcement, "enforcement");
-        }
-
-        /**
-         * Facts that carry no enforcement: of a kind other than directive.
-         *
-         * @param urn the artifact
-         * @param pack the holding pack
-         * @param level its level
-         * @param state the state
-         * @param required whether it is required or locked
-         * @param policy the mutability level
-         * @param reason the rule that decided
-         * @param satisfiedBy what satisfies its requirement
-         * @param conditionallyOverriddenBy its overriders with conditions in force
-         * @param suggestion the suggesting edge's words
-         */
-        public Facts(
-                Urn urn,
-                PackIdentifier pack,
-                PackLevel level,
-                String state,
-                boolean required,
-                String policy,
-                String reason,
-                List<Urn> satisfiedBy,
-                List<Urn> conditionallyOverriddenBy,
-                Optional<EdgeWords> suggestion) {
-            this(
-                    urn,
-                    pack,
-                    level,
-                    state,
-                    required,
-                    policy,
-                    reason,
-                    satisfiedBy,
-                    conditionallyOverriddenBy,
-                    suggestion,
-                    Optional.empty());
         }
 
         /**

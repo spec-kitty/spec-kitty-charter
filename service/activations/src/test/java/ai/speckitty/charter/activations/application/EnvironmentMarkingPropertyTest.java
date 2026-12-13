@@ -304,7 +304,8 @@ class EnvironmentMarkingPropertyTest {
                     .build();
             FakeAvailablePacks packs = new FakeAvailablePacks(closure);
             Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
-            ITEMS.forEach(item -> winners.put(item, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN)));
+            ITEMS.forEach(item ->
+                    winners.put(item, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty())));
             packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
             Map<ArtifactRef, ArtifactState> answered = new LinkedHashMap<>();
             states.forEach((ref, state) -> answered.put(

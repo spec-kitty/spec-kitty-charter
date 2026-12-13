@@ -920,6 +920,7 @@ class OfferingReadServiceTest {
                     List.of(),
                     delegations.getOrDefault(pack.value(), List.of()),
                     FacetsDocument.EMPTY,
+                    Map.of(),
                     Map.of());
         }
     }

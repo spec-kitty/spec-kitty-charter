@@ -92,7 +92,7 @@ class EffectiveReadHttpTest {
     private static MergedSnapshot merged() {
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
         for (ArtifactRef ref : List.of(A, B, C)) {
-            winners.put(ref, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN));
+            winners.put(ref, new MergedSnapshot.Winner("fixture", PackLevel.ORG, Policy.OPEN, Optional.empty()));
         }
         MergedSnapshot.Edge suggests =
                 new MergedSnapshot.Edge(A, B, RelationType.SUGGESTS, Optional.of("when"), Optional.of("why"));

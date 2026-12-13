@@ -235,6 +235,8 @@ Feature: An agent profile is read under an activation, with its governance and t
     And the field at "/governance/1/level" is "built-in"
     And the field at "/governance/1/policy" is "open"
     And the field at "/governance/1/relation" is "requires"
+    And the field at "/governance/1/enforcement" is "required"
+    And the field at "/governance/0/enforcement" is absent
     And the field at "/governance/1/_links/artifact/href" is "/api/v1/packs/built-in/artifacts/directive/DIRECTIVE_010"
     And the field at "/governance/1/_links/effective-artifact/href" is "/api/v1/activations/charter/artifacts/directive/DIRECTIVE_010"
     And the field at "/governance/0/_links/effective-artifact/href" is "/api/v1/activations/charter/artifacts/agent_profile/implementer-ivan"

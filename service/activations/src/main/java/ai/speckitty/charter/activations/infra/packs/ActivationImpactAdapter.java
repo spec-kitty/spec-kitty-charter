@@ -138,7 +138,9 @@ public class ActivationImpactAdapter implements ActivationImpact {
             ClosureView view, InForceRequest request) {
         try {
             Map<ArtifactRef, MergedSnapshot.Winner> winners =
-                    ClosureViewSession.winnersOf(view.merged().closure());
+                    // The notice compares a winner's pack, level and policy (activationsAffected): a directive's
+                    // enforcement is pack content, as a body is, and names no affected activation.
+                    ClosureViewSession.winnersOf(view.merged().closure(), (holder, urn) -> Optional.empty());
             Map<ArtifactRef, Optional<MergedSnapshot.Winner>> active = new TreeMap<>();
             ClosureViewSession.inForceOf(view.inForce(request)).states().forEach((ref, state) -> {
                 if (state.state() == EffectiveSet.State.ACTIVE) {

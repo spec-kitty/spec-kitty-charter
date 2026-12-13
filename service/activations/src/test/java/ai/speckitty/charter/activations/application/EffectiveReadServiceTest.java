@@ -113,7 +113,7 @@ class EffectiveReadServiceTest {
     private static MergedSnapshot merged() {
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
         for (ArtifactRef ref : List.of(T1, C, B, A)) {
-            winners.put(ref, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN));
+            winners.put(ref, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty()));
         }
         MergedSnapshot.Edge suggests =
                 new MergedSnapshot.Edge(A, B, RelationType.SUGGESTS, Optional.of("when"), Optional.of("why"));
@@ -710,7 +710,7 @@ class EffectiveReadServiceTest {
                 .build());
         MergedSnapshot base = merged();
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>(base.winners());
-        winners.put(type, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN));
+        winners.put(type, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.OPEN, Optional.empty()));
         packs.merged(new MergedSnapshot(winners, base.edges(), base.layerOverrides()));
         packs.resolves(query -> {
             InForceAnswer plain = answer();
@@ -954,7 +954,7 @@ class EffectiveReadServiceTest {
                 return new InForceAnswer(states, List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
             });
             Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>(merged().winners());
-            winners.put(SOFTWARE_DEV, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN));
+            winners.put(SOFTWARE_DEV, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty()));
             packs.merged(new MergedSnapshot(winners, merged().edges(), List.of()));
 
             assertThat(context(IMPLEMENT).missionTypeInForce())

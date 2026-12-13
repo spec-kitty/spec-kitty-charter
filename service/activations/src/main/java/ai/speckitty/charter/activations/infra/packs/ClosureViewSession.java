@@ -560,19 +560,9 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The activation domain's merged closure for the packs slice's merge: the winners of an activatable kind, the edges
-     * among them re-homed through the winners and the layer overrides.
-     *
-     * @param merged the merged view
-     * @return the snapshot, as values
-     */
-    static MergedSnapshot mergedOf(ClosureView.MergedView merged) {
-        return mergedOf(merged, (holder, urn) -> Optional.empty());
-    }
-
-    /**
-     * The activation domain's merged closure, as {@link #mergedOf(ClosureView.MergedView)} has it, each directive's
-     * winner carrying the enforcement its holder declares (I-1, D1).
+     * The activation domain's merged closure for the packs slice's merge: the winners of an activatable kind, each
+     * directive's carrying the enforcement its holder declares (I-1, D1), the edges among them re-homed through the
+     * winners and the layer overrides.
      *
      * @param merged the merged view
      * @param enforcementOf the enforcement a directive declares in the pack that holds it
@@ -587,18 +577,7 @@ final class ClosureViewSession implements PacksSession {
 
     /**
      * The version in force of each artifact of an activatable kind: the configured id and level of the pack that holds
-     * it, and its mutability level.
-     *
-     * @param closure the layer merge
-     * @return the winners, in the order the closure first holds the artifacts
-     */
-    static Map<ArtifactRef, MergedSnapshot.Winner> winnersOf(MergedClosure closure) {
-        return winnersOf(closure, (holder, urn) -> Optional.empty());
-    }
-
-    /**
-     * The version in force of each artifact of an activatable kind, as {@link #winnersOf(MergedClosure)} has it, a
-     * directive's carrying the enforcement its holder declares (I-1, D1).
+     * it, its mutability level and, for a directive, the enforcement its holder declares (I-1, D1).
      *
      * @param closure the layer merge
      * @param enforcementOf the enforcement a directive declares in the pack that holds it

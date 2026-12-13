@@ -210,45 +210,6 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
         }
 
         /**
-         * An artifact that carries no enforcement: of a kind other than directive, or read without it.
-         *
-         * @param ref the artifact
-         * @param packId the holding pack
-         * @param level its level
-         * @param state the state
-         * @param required whether it is required or locked
-         * @param satisfiedBy what satisfies its requirement
-         * @param conditionallyOverriddenBy its overriders with conditions in force
-         * @param policy the mutability level
-         * @param reason the rule that decided
-         * @param suggestion the edge that suggests it
-         */
-        public EffectiveArtifact(
-                ArtifactRef ref,
-                String packId,
-                PackLevel level,
-                State state,
-                boolean required,
-                List<ArtifactRef> satisfiedBy,
-                List<ArtifactRef> conditionallyOverriddenBy,
-                Policy policy,
-                Reason reason,
-                Optional<Suggestion> suggestion) {
-            this(
-                    ref,
-                    packId,
-                    level,
-                    state,
-                    required,
-                    satisfiedBy,
-                    conditionallyOverriddenBy,
-                    policy,
-                    reason,
-                    suggestion,
-                    Optional.empty());
-        }
-
-        /**
          * The artifact's kind.
          *
          * @return the kind
