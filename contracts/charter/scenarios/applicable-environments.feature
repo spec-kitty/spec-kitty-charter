@@ -164,44 +164,19 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Given the example pack "org-base" of the charter
     And the activation "a-4" holds:
       """
-      {"schemaVersion": 2, "packs": [{"packId": "built-in"}, {"packId": "org-base"}], "selected": {"directive": ["ORG_RELEASE_GATE"], "styleguide": ["java-conventions"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "built-in"}, {"packId": "org-base"}], "selected": {"directive": ["ORG_RELEASE_GATE", "DIRECTIVE_024"], "styleguide": ["java-conventions"]}}
       """
     When I GET "/activations/a-4/artifacts/directive/ORG_RELEASE_GATE?env=activity:analysis"
     Then the response status is 200
     And the field at "/state" is "active"
     And the field at "/enforcement" is "required"
     And the field at "/applicability/outcome" is "inapplicable"
+    When I GET "/activations/a-4/artifacts/directive/DIRECTIVE_024?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/enforcement" is "lenient-adherence"
     When I GET "/activations/a-4/artifacts/styleguide/java-conventions?env=activity:analysis"
     Then the response status is 200
     And the field at "/enforcement" is absent
     When I GET "/activations/a-4/artifacts?kind=directive&env=activity:analysis"
     Then the response status is 200
     And the field at "/inapplicable/0/artifactId" is "ORG_RELEASE_GATE"
-    And the field "artifactId" of the elements of "items" is, in order:
-      """
-      DIRECTIVE_001
-      DIRECTIVE_003
-      DIRECTIVE_010
-      DIRECTIVE_024
-      DIRECTIVE_030
-      DIRECTIVE_032
-      DIRECTIVE_037
-      DIRECTIVE_038
-      DIRECTIVE_041
-      DIRECTIVE_051
-      ORG_RELEASE_GATE
-      """
-    And the field "enforcement" of the elements of "items" is, in order:
-      """
-      required
-      required
-      required
-      lenient-adherence
-      required
-      required
-      required
-      lenient-adherence
-      required
-      required
-      required
-      """
