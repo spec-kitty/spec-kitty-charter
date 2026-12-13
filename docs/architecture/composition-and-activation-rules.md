@@ -1011,14 +1011,14 @@ Overrides compose transitively from the top: a chain `F → E → T` of candidat
 *Source:* decisions `DM-01M6R0TGX3DSR54EVS58Q1V8FV`, `DM-01M6R2X2SW8KVAJCDX23PGJBMT`; research R2 step 4, R11; A3,
 decision `DM-01M6RA7RPNZS810FTFC98Z13GH`. **Built (PR B)** (DIV-221).
 *Amended 2026-12-12 (I-1 spec §3.2, L22):* `ov` holds only for an overrider `E` whose winner writes no applicability
-condition, a **replacement**. An overrider that writes conditions is a **conditional specialisation**: it hides nothing
+condition, a **replacement**. An overrider that writes conditions is a **conditional specialization**: it hides nothing
 and satisfies no requirement (E5), so a floor item it overrides stays in force; an `open` target of it in force has the
 reason `conditionally_overridden` (E9), naming it. Adoption still never reads the environment (D4): the read's marking
-decides whether the specialisation replaces its target there (`EnvironmentMarking`). Its edges still count for C28,
+decides whether the specialization replaces its target there (`EnvironmentMarking`). Its edges still count for C28,
 and C27 holds for it as for a replacement. Two chains follow from judging each overrider by its own final mark: in
-`T ← R ← C`, with `R` a replacement of `T` and `C` a specialisation of `R`, `T` stays hidden by `R` at adoption, and
+`T ← R ← C`, with `R` a replacement of `T` and `C` a specialization of `R`, `T` stays hidden by `R` at adoption, and
 when `C` applies the read marks `R` replaced, so neither `T` nor `R` applies there; in `T ← O ← P`, both
-specialisations, when `P` replaces `O` the read judges `T` on its own conditions, so `T` applies alongside `P` when
+specializations, when `P` replaces `O` the read judges `T` on its own conditions, so `T` applies alongside `P` when
 they hold. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
 (I1-7) and the L22 scenario of `applicable-environments.feature`.
 
@@ -1113,7 +1113,7 @@ to a mission type not in `Eff` → `inactive, mission_type_not_in_force`; enhanc
 required or locked artifact they prune is out of force); language → `inactive, language_filtered`; denied →
 `excluded, deactivated`; selected, and hidden by E4 or E5 → `inactive, overridden`; otherwise `inactive, not_selected`.
 *Amended 2026-12-12 (L22):* the in-force rows are `active, locked`, then `active, conditionally_overridden` (an
-overrider with conditions in force names it, E4 as amended; its overriders are named, in the ruled order of #439, in
+overrider with conditions in force names it, E4 as amended; the artifacts that override it are named, in the ruled order of #439, in
 `conditionallyOverriddenBy`), then
 `active, required`, then `active, selected`.
 `excluded` belongs to the reason `deactivated` alone: a denied artifact that the enhancer or binding row prunes is
