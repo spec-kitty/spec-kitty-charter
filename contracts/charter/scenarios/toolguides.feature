@@ -128,7 +128,7 @@ Feature: Toolguides are read and registered functionally
       | a null beside URI | , "guide": null, "guideUri": "https://guides.example.org/git.guide.md"          |
       | a null beside it  | , "guide": "## Overview", "guideUri": null                                      |
 
-  Scenario: An empty guide breaks the schema's minLength and is refused 400 before the controller (ADR-0041 decision 2)
+  Scenario: An empty guide breaks the schema's minLength and is refused 400 before the controller, naming the member (ADR-0041 decision 2, J11)
     When I PUT "/packs/qa/artifacts/toolguide/git" with the body:
       """
       {"schemaVersion": "1.0", "tool": "git", "title": "How to use git", "guide": "", "summary": "Using git."}
@@ -136,7 +136,18 @@ Feature: Toolguides are read and registered functionally
     Then the response status is 400
     And the response body is:
       """
-      {"title": "Bad Request", "status": 400}
+      {
+        "title": "Bad Request",
+        "status": 400,
+        "detail": "The request body breaks its schema in 1 place(s).",
+        "violations": [
+          {
+            "pointer": "/guide",
+            "code": "length_out_of_range",
+            "detail": "The value at '/guide' is 0 characters long; it must be at least 1."
+          }
+        ]
+      }
       """
     When I GET "/packs/qa/artifacts/toolguide/git"
     Then the response status is 404
