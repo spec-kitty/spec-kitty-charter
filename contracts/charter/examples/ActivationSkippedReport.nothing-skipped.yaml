@@ -11,7 +11,6 @@ value:
     skippedShared: []
     staleIds: []
     denyNotApplied: []
-    languageFiltered: []
     overridden: []
     missionTypeNotInForce: []
     overrideNotApplied: []

@@ -128,7 +128,7 @@ class DomainRepositoryServiceTest {
         assertThat(reloaded.purpose()).isEqualTo(original.purpose());
         assertThat(reloaded.notes()).isEqualTo(original.notes());
         assertThat(reloaded.failureModes()).isEqualTo(original.failureModes());
-        assertThat(reloaded.appliesToLanguages()).isEqualTo(original.appliesToLanguages());
+        assertThat(reloaded.guidance()).isEqualTo(original.guidance());
     }
 
     /** Mutation control: a change written through the port is visible on reload, so the round-trip is not vacuous. */

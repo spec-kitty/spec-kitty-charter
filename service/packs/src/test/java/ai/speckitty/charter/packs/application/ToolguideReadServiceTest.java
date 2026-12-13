@@ -16,6 +16,7 @@ import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.ToolguideIdentifier;
 import ai.speckitty.charter.packs.domain.ToolguideRepository;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -78,7 +79,7 @@ class ToolguideReadServiceTest {
         assertThat(read.guide().sections()).containsExactly(new GuideSection("Signing", "Sign every git change."));
         assertThat(read.summary()).isEqualTo(git.summary());
         assertThat(read.commands()).isEqualTo(git.commands());
-        assertThat(read.appliesToLanguages()).isEqualTo(git.appliesToLanguages());
+        assertThat(read.guidance()).isEqualTo(git.guidance());
         assertThat(read.lastUpdated()).isEqualTo(git.lastUpdated()).contains("2026-01-01");
     }
 
@@ -183,7 +184,7 @@ class ToolguideReadServiceTest {
                         List.of(new GuideSection("Signing", "Sign every " + id + " change."))))
                 .summary("Using " + id + " under governance.")
                 .command(id + " status")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .lastUpdated(lastUpdated)
                 .build();
     }

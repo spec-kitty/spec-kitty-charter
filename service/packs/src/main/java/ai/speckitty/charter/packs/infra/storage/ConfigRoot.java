@@ -13,8 +13,9 @@ import java.util.Objects;
  *   activations/&lt;id&gt;/        the activation documents, keyed by their opaque activationId (ADR-0020)
  * </pre>
  *
- * <p>Nothing here creates a directory: a root or a domain directory that does not exist yet holds nothing. Packs are
- * provisioned by copying them into {@code packs/} until registration of new packs is served.
+ * <p>Nothing here creates a directory: a root or a domain directory that does not exist yet holds nothing. The writer
+ * lock creates the root itself at startup ({@link ConfigRootLock}, #729); the domain directories are created by the
+ * first write. Packs are provisioned by copying them into {@code packs/} until registration of new packs is served.
  *
  * @param root the configuration root, absolute and normalized
  */

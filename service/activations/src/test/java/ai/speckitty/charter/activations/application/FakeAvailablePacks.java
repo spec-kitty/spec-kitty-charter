@@ -1,6 +1,7 @@
 package ai.speckitty.charter.activations.application;
 
 import ai.speckitty.charter.activations.domain.ActionContext;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -70,6 +71,8 @@ public final class FakeAvailablePacks implements AvailablePacks {
     private Function<PromptAsk, EffectivePrompt> promptAnswer = ask -> EffectivePrompt.NONE;
     private final List<PromptAsk> promptAsks = new ArrayList<>();
     private BiFunction<String, String, Optional<String>> placeAnswer = (missionType, action) -> Optional.empty();
+    private BiFunction<ArtifactRef, String, List<Applicability.Condition>> conditionsAnswer =
+            (artifact, packId) -> List.of();
     private BiFunction<String, String, Optional<String>> roleAnswer = (missionType, action) -> Optional.empty();
     private Function<ArtifactKind, List<EffectiveHeldWinner>> heldAnswer = kind -> List.of();
     private final List<ArtifactKind> heldAsks = new ArrayList<>();
@@ -268,6 +271,15 @@ public final class FakeAvailablePacks implements AvailablePacks {
      */
     public void places(BiFunction<String, String, Optional<String>> next) {
         this.placeAnswer = next;
+    }
+
+    /**
+     * Answers every artifact's conditions with this function from now on, where by default no artifact writes any.
+     *
+     * @param next the answers of {@link PacksSession#conditions}, by artifact and holding pack
+     */
+    public void conditions(BiFunction<ArtifactRef, String, List<Applicability.Condition>> next) {
+        this.conditionsAnswer = next;
     }
 
     /**
@@ -510,8 +522,8 @@ public final class FakeAvailablePacks implements AvailablePacks {
         @Override
         public void requireAction(String missionType, String action) {
             nameChecks.add(missionType + "/" + action);
-            java.util.Objects.requireNonNull(contextAnswer.apply(new ContextAsk(
-                    missionType, action, 0, new InForceQuery(Set.of(), Set.of(), Optional.empty(), Map.of()))));
+            java.util.Objects.requireNonNull(contextAnswer.apply(
+                    new ContextAsk(missionType, action, 0, new InForceQuery(Set.of(), Set.of(), Map.of()))));
         }
 
         @Override
@@ -544,6 +556,11 @@ public final class FakeAvailablePacks implements AvailablePacks {
         @Override
         public Optional<String> stepPlace(String missionType, String action) {
             return placeAnswer.apply(missionType, action);
+        }
+
+        @Override
+        public List<Applicability.Condition> conditions(ArtifactRef artifact, String packId) {
+            return conditionsAnswer.apply(artifact, packId);
         }
 
         @Override

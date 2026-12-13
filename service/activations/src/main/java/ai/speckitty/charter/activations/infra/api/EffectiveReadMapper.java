@@ -14,6 +14,7 @@ import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
@@ -46,6 +47,7 @@ import ai.speckitty.charter.api.model.PageInfo;
 import ai.speckitty.charter.api.model.RequiredNotInForce;
 import ai.speckitty.charter.api.model.SkippedReport;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import java.util.LinkedHashMap;
@@ -54,6 +56,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -122,12 +125,21 @@ public class EffectiveReadMapper {
         Optional<String> next = page.next().map(after -> EffectiveCursor.encode(after.position(), after.setTag()));
         PageInfo info =
                 new PageInfo(next.isPresent(), next.orElse(null), page.query().pageSize());
+        List<ai.speckitty.charter.api.model.EffectiveArtifact> items = items(id, page.items());
+        for (int i = 0; i < items.size(); i++) {
+            page.marking()
+                    .markOf(page.items().get(i).ref())
+                    .map(EnvironmentDtos::applicability)
+                    .ifPresent(items.get(i)::setApplicability);
+        }
         return new EffectiveArtifactList(
                 id,
                 page.stored().revision().token(),
                 page.governanceFingerprint(),
                 summary(page.summary()),
-                items(id, page.items()),
+                items,
+                EnvironmentDtos.environment(page.marking().environment()),
+                EnvironmentDtos.inapplicable(page.marking().inapplicable()),
                 info,
                 pageLinks(id, page.query(), pageSizeGiven, next));
     }
@@ -180,11 +192,23 @@ public class EffectiveReadMapper {
      * @return its wire form
      */
     public EffectiveActionContext toContext(ContextRead read, boolean depthGiven) {
+        return toContext(read, depthGiven, EnvironmentLens.NONE);
+    }
+
+    /**
+     * The action context, its {@code self} link repeating the read's {@code env} and {@code include} (I-1).
+     *
+     * @param read the read
+     * @param depthGiven whether the request named a {@code depth}
+     * @param lens the read's lens
+     * @return the wire answer
+     */
+    public EffectiveActionContext toContext(ContextRead read, boolean depthGiven, EnvironmentLens lens) {
         String id = read.stored().id().value();
         EffectiveContext context = read.context();
         List<ArtifactKind> served = linkedKinds.get();
         Map<String, Link> links = new LinkedHashMap<>();
-        links.put("self", contextLink(id, read.query(), depthGiven));
+        links.put("self", contextLink(id, read.query(), depthGiven, lens));
         if (served.contains(ArtifactKind.MISSION_TYPE)) {
             String type = read.query().missionType();
             String step = read.query().action();
@@ -209,7 +233,7 @@ public class EffectiveReadMapper {
                 read.query().missionType(),
                 read.query().action(),
                 context.artifacts().stream()
-                        .map(item -> contextItem(id, item, served))
+                        .map(item -> guidedContextItem(id, item, served, read))
                         .toList(),
                 context.enhancements().stream()
                         .map(enhancement -> new ActionEnhancement(
@@ -220,6 +244,11 @@ public class EffectiveReadMapper {
                         .map(EffectiveReadMapper::contextTension)
                         .toList(),
                 skipped(context.skipped()),
+                EnvironmentDtos.environment(read.marking().environment()),
+                EnvironmentDtos.inapplicable(read.marking().inapplicable().stream()
+                        .filter(ref -> context.artifacts().stream()
+                                .anyMatch(item -> item.artifact().ref().equals(ref)))
+                        .toList()),
                 links);
     }
 
@@ -303,9 +332,10 @@ public class EffectiveReadMapper {
     }
 
     /** The context's own request: its path, and the depth when the request named one. */
-    private Link contextLink(String id, EffectiveTag.ContextQuery query, boolean depthGiven) {
+    private Link contextLink(String id, EffectiveTag.ContextQuery query, boolean depthGiven, EnvironmentLens lens) {
         UriComponentsBuilder href = UriComponentsBuilder.fromPath(
                 activations.self(id) + "/mission-types/{missionType}" + "/actions/{action}/context");
+        lens.writeTo(href::queryParam);
         if (depthGiven) {
             href.queryParam("depth", query.depth());
         }
@@ -395,6 +425,27 @@ public class EffectiveReadMapper {
     }
 
     /**
+     * A context item with its mark in the read's environment and, when the read asks {@code include=considerations},
+     * its considerations and allowances (I-1).
+     */
+    private EffectiveContextArtifact guidedContextItem(
+            String id, EffectiveContext.Item item, List<ArtifactKind> served, ContextRead read) {
+        EffectiveContextArtifact wire = contextItem(id, item, served);
+        read.marking()
+                .markOf(item.artifact().ref())
+                .map(EnvironmentDtos::applicability)
+                .ifPresent(wire::setApplicability);
+        @Nullable CharterArtifact entity = read.guided().get(item.artifact().ref());
+        if (entity != null) {
+            entity.writtenGuidance()
+                    .map(guidance -> EnvironmentDtos.considerations(guidance.considerations()))
+                    .ifPresent(wire::setConsiderations);
+            entity.writtenAllowances().map(EnvironmentDtos::allowances).ifPresent(wire::setExplicitAllowances);
+        }
+        return wire;
+    }
+
+    /**
      * An item of the action context: the members of the effective list's item, copied (the contract's
      * {@code EffectiveContextArtifact} copies {@code EffectiveArtifact}'s), and the part of the ownership rule that lists
      * it.
@@ -452,6 +503,7 @@ public class EffectiveReadMapper {
         UriComponentsBuilder href = UriComponentsBuilder.fromPath(activations.self(id) + "/artifacts");
         query.kind().ifPresent(kind -> href.queryParam("kind", kind.token()));
         query.state().ifPresent(state -> href.queryParam("state", state.token()));
+        query.lens().writeTo(href::queryParam);
         if (pageSizeGiven) {
             href.queryParam("pageSize", query.pageSize());
         }
@@ -469,7 +521,6 @@ public class EffectiveReadMapper {
                         entry.ref().id(),
                         DenyNotApplied.ReasonEnum.fromValue(entry.reason().token())))
                 .toList());
-        wire.setLanguageFiltered(ActivationChangeMapper.references(report.languageFiltered()));
         wire.setOverridden(report.overridden().stream()
                 .map(entry -> overridden(entry.ref(), entry.overriddenBy()))
                 .toList());

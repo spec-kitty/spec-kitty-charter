@@ -20,6 +20,7 @@ import ai.speckitty.charter.packs.domain.StyleguideIdentifier;
 import ai.speckitty.charter.packs.domain.StyleguidePattern;
 import ai.speckitty.charter.packs.domain.StyleguideRepository;
 import ai.speckitty.charter.packs.domain.StyleguideScope;
+import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -81,7 +82,7 @@ class DoctrineRepositoryContractTest {
                 .principle("be small", "be small, in one sentence.")
                 .pattern(new StyleguidePattern("P", "a pattern", Optional.of("bad"), Optional.empty()))
                 .qualityTest("does it read")
-                .appliesToLanguage("java")
+                .guidance(LanguageApplicability.guidance("java"))
                 .build();
     }
 

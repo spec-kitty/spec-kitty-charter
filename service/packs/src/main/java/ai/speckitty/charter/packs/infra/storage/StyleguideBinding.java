@@ -48,7 +48,7 @@ enum StyleguideBinding implements KindBinding<StyleguideDso, Styleguide> {
         dso.patterns()
                 .forEach(p -> builder.pattern(
                         new StyleguidePattern(p.name(), p.description(), p.badExample(), p.goodExample())));
-        dso.appliesToLanguages().forEach(builder::appliesToLanguage);
+        builder.guidance(dso.guidance());
         return builder.build();
     }
 
@@ -66,6 +66,6 @@ enum StyleguideBinding implements KindBinding<StyleguideDso, Styleguide> {
                 styleguide.tooling(),
                 styleguide.qualityTest(),
                 styleguide.structuralLintConfig(),
-                styleguide.appliesToLanguages());
+                styleguide.guidance());
     }
 }

@@ -14,6 +14,7 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.StepRoles;
 import ai.speckitty.charter.kernel.domain.Urn;
+import ai.speckitty.charter.kernel.domain.guidance.ApplicabilityCondition;
 import ai.speckitty.charter.packs.domain.ClosureFacts;
 import ai.speckitty.charter.packs.domain.ClosureFault;
 import ai.speckitty.charter.packs.domain.ClosureVerdict;
@@ -36,6 +37,8 @@ import ai.speckitty.charter.packs.domain.RequiredFloor;
 import ai.speckitty.charter.packs.domain.RolePins;
 import ai.speckitty.charter.packs.domain.SlotCompose;
 import ai.speckitty.charter.packs.domain.StepHolding;
+import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
+import ai.speckitty.charter.packs.domain.rules.FacetRules;
 import ai.speckitty.charter.packs.domain.rules.PackRulesets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -113,6 +116,7 @@ public record ClosureView(
         private final WinnerSource winners;
         private @Nullable MergedView built;
         private @Nullable MergedRelations relations;
+        private @Nullable FacetCatalog catalog;
         private List<ClosureFault> faults = List.of();
 
         /**
@@ -151,6 +155,35 @@ public record ClosureView(
         /** The facts each pack was read with, by configured identifier. */
         Map<String, PackCompositionFacts> facts() {
             return facts;
+        }
+
+        /**
+         * The facet catalogue of the closure (I-1, D5), built on first use from the facts already read, never by a
+         * second read.
+         *
+         * @return the catalogue
+         */
+        synchronized FacetCatalog facets() {
+            FacetCatalog known = catalog;
+            if (known == null) {
+                known = FacetRules.catalogOf(
+                        packs, pack -> facts.getOrDefault(pack.configured().id().value(), PackCompositionFacts.NONE));
+                catalog = known;
+            }
+            return known;
+        }
+
+        /**
+         * The applicability conditions an artifact writes in the pack that holds it.
+         *
+         * @param holder the configured id of the holding pack
+         * @param artifact the artifact
+         * @return its conditions, in authored order; empty when it writes none
+         */
+        List<ApplicabilityCondition> conditionsOf(String holder, Urn artifact) {
+            return facts.getOrDefault(holder, PackCompositionFacts.NONE)
+                    .conditions()
+                    .getOrDefault(artifact.toString(), List.of());
         }
 
         /**
@@ -558,6 +591,28 @@ public record ClosureView(
      */
     public MergedView merged() {
         return mergeInputs.merged(policy, edges);
+    }
+
+    /**
+     * The facet catalogue of the closure (I-1, D5): the facets its packs declare and extend, and the faults of their
+     * compose. A read never refuses for a fault; a value conflict makes the facts that name the value ambiguous.
+     *
+     * @return the catalogue
+     */
+    public FacetCatalog facetCatalog() {
+        return mergeInputs.facets();
+    }
+
+    /**
+     * The applicability conditions an artifact writes in the pack that holds it (I-1): those of the winner a read
+     * serves, never merged across layers (C18).
+     *
+     * @param holder the configured id of the holding pack
+     * @param artifact the artifact
+     * @return its conditions, in authored order; empty when it writes none
+     */
+    public List<ApplicabilityCondition> conditionsOf(PackIdentifier holder, Urn artifact) {
+        return mergeInputs.conditionsOf(holder.value(), artifact);
     }
 
     /**
@@ -1017,6 +1072,41 @@ public record ClosureView(
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(id, "id");
         return urnOf(kind, id).flatMap(merged().closure()::winnerOf);
+    }
+
+    /**
+     * The versions of an artifact that some of the closure's packs hold among themselves, read from those packs' own
+     * copies (never from the merge's override records, which keep no record of a same-level contest a distribution
+     * pack settles): of the given packs that hold the artifact, the copies at the most derived level, in closure order.
+     * It is how a pack sees an artifact its own closure holds when another pack of this closure overrides it (#717: the
+     * version a pinning pack pinned). If the packs' closure holds two copies at one level, one human and one agent,
+     * the pinner counts as a human author and the pin read refuses: deliberately erring toward refusal.
+     *
+     * @param kind the artifact's kind
+     * @param id the artifact's id
+     * @param packs the packs whose copies count
+     * @return the copies at the most derived level any of the packs holds one at; empty when none of them holds it
+     */
+    public List<CharterArtifact> versionsWithin(ArtifactKind kind, String id, Set<PackIdentifier> packs) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(packs, "packs");
+        EnumMap<PackLevel, List<CharterArtifact>> byLevel = new EnumMap<>(PackLevel.class);
+        for (OfferingReadService.OfferingEntry entry : packs()) {
+            if (packs.contains(entry.id())) {
+                mergeInputs()
+                        .winners()
+                        .read(entry.id(), kind, id)
+                        .ifPresent(copy -> byLevel.computeIfAbsent(entry.level(), level -> new ArrayList<>())
+                                .add(copy));
+            }
+        }
+        // An EnumMap iterates in level order (built-in, org, project), so the last group is the most derived level.
+        List<CharterArtifact> mostDerived = List.of();
+        for (List<CharterArtifact> copies : byLevel.values()) {
+            mostDerived = copies;
+        }
+        return List.copyOf(mostDerived);
     }
 
     /**

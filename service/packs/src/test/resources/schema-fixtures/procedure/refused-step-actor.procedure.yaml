@@ -12,5 +12,6 @@ steps:
   on_failure: Stop.
 - title: Land the change
 notes: A note.
-applies_to_languages:
-- java
+applicability:
+  - facet: language
+    any_of: [java]

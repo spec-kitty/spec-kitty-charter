@@ -7,6 +7,8 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.guidance.Allowances;
+import ai.speckitty.charter.kernel.domain.guidance.Guidance;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
 import ai.speckitty.charter.packs.application.DirectiveRegistrationService;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
@@ -62,7 +64,8 @@ public class DirectiveController implements DirectivesApi {
                 body.getScope(),
                 OptionalLists.orEmpty(body.getIntegrityRules()),
                 OptionalLists.orEmpty(body.getValidationCriteria()),
-                OptionalLists.orEmpty(body.getExplicitAllowances()));
+                GuidanceDtos.allowances(body.getExplicitAllowances()),
+                GuidanceDtos.guidance(body.getApplicability(), body.getConsiderations()));
         DirectiveRegistrationService.Registered result = registrations.registerDirective(pack, directive, false, null);
         Artifact written = ArtifactDtos.envelope(ArtifactKind.DIRECTIVE, pack, id, links)
                 .directive(ArtifactDtos.directive(directive));
@@ -85,7 +88,8 @@ public class DirectiveController implements DirectivesApi {
                 body.getScope(),
                 OptionalLists.orEmpty(body.getIntegrityRules()),
                 OptionalLists.orEmpty(body.getValidationCriteria()),
-                OptionalLists.orEmpty(body.getExplicitAllowances()));
+                GuidanceDtos.allowances(body.getExplicitAllowances()),
+                GuidanceDtos.guidance(body.getApplicability(), body.getConsiderations()));
         DirectiveRegistrationService.Registered result =
                 registrations.registerDirective(pack, directive, true, ifMatch);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
@@ -114,7 +118,8 @@ public class DirectiveController implements DirectivesApi {
             @Nullable String scope,
             List<String> integrityRules,
             List<String> validationCriteria,
-            List<String> explicitAllowances) {
+            Allowances allowances,
+            Guidance guidance) {
         try {
             var builder = ai.speckitty.charter.packs.domain.Directive.builder()
                     .id(new DirectiveIdentifier(id))
@@ -128,8 +133,12 @@ public class DirectiveController implements DirectivesApi {
                     .scope(scope);
             integrityRules.forEach(builder::integrityRule);
             validationCriteria.forEach(builder::validationCriterion);
-            explicitAllowances.forEach(builder::explicitAllowance);
-            return builder.build();
+            switch (allowances) {
+                case Allowances.Specified specified -> specified.allowances().forEach(builder::explicitAllowance);
+                case Allowances.NoneDeclared none -> builder.noneDeclared(none);
+                case Allowances.Unspecified unspecified -> {}
+            }
+            return builder.guidance(guidance).build();
         } catch (ConstraintBreachException | IllegalArgumentException invalid) {
             throw new CharterRefusal(RefusalCode.VALIDATION_FAILED, String.valueOf(invalid.getMessage()), invalid);
         }
