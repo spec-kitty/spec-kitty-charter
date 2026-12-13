@@ -99,6 +99,7 @@ public final class ProfileFixtures {
                 "selected",
                 List.of(),
                 List.of(),
+                Optional.empty(),
                 Optional.empty());
     }
 
