@@ -233,10 +233,15 @@ activation has established. It may never undo or undermine it.
     a conflict, and the refusal only routes the write to a holder of `activation:compose`.
   - Change which agent profiles fill a role that an established profile filled by its role fit. The profile stays in
     force, but another one, selected for its tier, its `specializes_from` depth or its `routing-priority`
-    (ADR-0069 decision 4), fills the role in its place or beside it: a substitution by effect. The role fillers come
-    from the profiles slice's own selection, with no language or framework asked, through the `RoleFilling` port the
-    profiles edge binds, and are compared only when the write puts an agent profile in force. A role only the
-    fallback filled is no established choice, so a profile that fills a role nobody filled stays allowed.
+    (ADR-0069 decision 4), fills the role in its place or beside it: a substitution by effect. A tie counts: a profile
+    that comes to share a role an established profile filled alone takes part of it over, so it is refused too. The
+    role fillers come from the profiles slice's own selection, through the `RoleFilling` port the profiles edge binds,
+    and are compared only when the write puts an agent profile in force. Each role is judged with nothing asked and
+    with each language and each framework a profile in force before or after the write declares: a specialization
+    that declares one is a candidate only when it is asked, so judging with nothing asked alone would let it take a
+    role over in that language unseen. Each document's candidates are read once for every role. A role only the
+    fallback filled is no established choice, so a profile that fills a role nobody filled stays allowed; so does a
+    profile for another role.
 
   A write that only adds, leaving every established choice in force as it was, stays allowed; so does a no-op, which
   stores nothing. A token that holds `activation:compose` is not judged so. Only these two operations are judged: the
@@ -292,8 +297,9 @@ activation has established. It may never undo or undermine it.
   selection for good, though it is stale only for the moment. This predates the compose guarantee, which treats the
   drop as reconciliation; making it composing is out of this amendment's scope.
 - **The effect check costs a second in-force resolution** of the document a modify-only write starts from, and a
-  tensions read when the write puts an artifact in force, and a role selection per role before and after when it puts
-  an agent profile in force. It runs only for a token without `activation:compose`.
+  tensions read when the write puts an artifact in force, and, when it puts an agent profile in force, two candidate
+  reads per document and a role selection per role and asked context. It runs only for a token without
+  `activation:compose`.
 
 ## Alternatives considered
 
