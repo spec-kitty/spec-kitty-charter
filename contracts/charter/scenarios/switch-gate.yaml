@@ -72,6 +72,7 @@ operations:
   listActivationPacks: {switch: ready}
   listActivationVocabularyTaboos: {switch: ready}
   listActivationVocabularyTerms: {switch: ready}
+  listActivations: {switch: ready}
   listArtifactReferences: {switch: ready}
   listEffectiveArtifactReferences: {switch: ready}
   listEffectiveArtifacts: {switch: ready}

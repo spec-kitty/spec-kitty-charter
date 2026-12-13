@@ -69,7 +69,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
@@ -713,8 +712,7 @@ class ArtifactReadServiceTest {
     @Test
     void theReferencesOfAMissionTypeAreReadLikeAnyListedKinds() {
         ArtifactReadService missions = missionFixture();
-        // The compose is resolved over every configured pack: the pack without a pack.yaml would refuse it.
-        stored.keySet().retainAll(Set.of(MISSIONS));
+        // The references resolve over the pack's own closure (ruling B3-2): the pack without a pack.yaml is outside it.
         edges.put(
                 MISSIONS,
                 List.of(

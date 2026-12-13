@@ -232,8 +232,6 @@ class RefusalHandlerTest {
 
         void putPackToolguide() {}
 
-        void deletePack() {}
-
         void deletePackArtifact() {}
 
         void deletePackRelationship() {}
@@ -297,7 +295,6 @@ class RefusalHandlerTest {
                 "PACK_LEVEL_VIOLATION",
                 "PACK_NAME_CONFLICT",
                 "PACK_DUPLICATE_ID",
-                "PACK_SIBLING_CONFLICT",
                 "PACK_REFERENCE_UNQUALIFIED",
                 "PACK_REFERENCE_PACK_MISSING",
                 "PACK_REFERENCE_ARTIFACT_MISSING",
@@ -317,6 +314,23 @@ class RefusalHandlerTest {
         }
         assertThat(proposedIn("selectActivationArtifact", code).getStatusCode())
                 .as("%s of selectActivationArtifact, marked: a write that cannot change the packs keeps 500", code)
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @Test
+    @DisplayName("a create or replace answers pack_sibling_conflict 422, proposed or not (ruling B3-5)")
+    void aCreateOrReplaceAnswersASiblingConflict422InEveryCase() throws NoSuchMethodException {
+        for (String write : List.of("createActivation", "replaceActivation")) {
+            assertThat(proposedIn(write, RefusalCode.PACK_SIBLING_CONFLICT).getStatusCode())
+                    .as("%s, marked as proposed by the request", write)
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+            assertThat(refusedIn(write, RefusalCode.PACK_SIBLING_CONFLICT).getStatusCode())
+                    .as("%s, unmarked: a replace that keeps the stored packs", write)
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        }
+        assertThat(proposedIn("selectActivationArtifact", RefusalCode.PACK_SIBLING_CONFLICT)
+                        .getStatusCode())
+                .as("a write that cannot change the packs keeps 500")
                 .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -411,7 +425,6 @@ class RefusalHandlerTest {
                 "registerPackToolguide",
                 "putPackToolguide",
                 "putPackRelationship",
-                "deletePack",
                 "deletePackArtifact",
                 "deletePackRelationship");
     }

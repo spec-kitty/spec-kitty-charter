@@ -33,7 +33,8 @@ import java.util.function.Function;
 
 /**
  * Resolves one compose: the configured packs plus their descriptors become an ordered closure, dependencies before the
- * packs that need them. One compose is one {@code depends_on} closure rooted at every configured pack, across levels (ADR-0053
+ * packs that need them. One compose is one {@code depends_on} and {@code parent_pack} closure rooted at the packs it is
+ * given (an activation's {@code packs}, or one configured pack; rulings B3-1 to B3-4, #704), across levels (ADR-0053
  * decision 6, as amended); a shared dependency appears once; a broken graph is refused with the pack that broke it
  * named (ADR-0048 decision 10, ADR-0053 decisions 4, 7, 8 and 9).
  *

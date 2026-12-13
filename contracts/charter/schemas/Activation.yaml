@@ -12,7 +12,7 @@ description: >-
 
   _links holds, on every answer that carries an Activation (getActivation, createActivation and replaceActivation), the
   relations a client follows from the activation it created or read, without building a path (#409, decision
-  DM-01M78RKM6Q23PA9QAC80QJKQFF). Its reads: self (the activation); artifacts, the effective artifact list as an RFC
+  DM-01M78RKM6Q23PA9QAC80QJKQFF). Its reads: self (the activation); collection (the list of activations it belongs to, listActivations); artifacts, the effective artifact list as an RFC
   6570 template (/api/v1/activations/{activationId}/artifacts{?kind,state}, templated true; listEffectiveArtifacts);
   packs, its closure (listActivationPacks); graph, its effective graph (getEffectiveGraph); skipped, its skipped report
   (getActivationSkippedReport); tensions, its tensions in force and the findings of the unreconciled ones

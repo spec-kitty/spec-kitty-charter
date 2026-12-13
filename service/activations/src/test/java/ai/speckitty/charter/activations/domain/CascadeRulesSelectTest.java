@@ -10,6 +10,7 @@ import static ai.speckitty.charter.kernel.domain.RelationType.REQUIRES;
 import static ai.speckitty.charter.kernel.domain.RelationType.SUGGESTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RelationType;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,7 @@ class CascadeRulesSelectTest {
     private static final ArtifactRef D = ref("directive:D");
 
     private static final ActivationDocument X_DENIED = ActivationDocument.builder()
+            .packs(List.of(PackRef.of(new PackIdentifier("main"))))
             .deactivated(TACTIC, List.of("X"))
             .build()
             .document();
@@ -103,7 +105,10 @@ class CascadeRulesSelectTest {
 
     @Test
     void anAbsentAllowListBecomesExactlyTheTarget() {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                .build()
+                .document();
 
         assertThat(select(document, CascadeScope.none(), Reach.empty())
                         .after()
@@ -220,6 +225,7 @@ class CascadeRulesSelectTest {
     void anUnselectAppliesTheId() {
         ActivationDocument before = X_DENIED.withSelected(DIRECTIVE, "D");
         ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(DIRECTIVE, List.of())
                 .deactivated(TACTIC, List.of("X"))
                 .build()
@@ -234,11 +240,13 @@ class CascadeRulesSelectTest {
     @Test
     void aDeactivateAppliesEveryIdThatChangedState() {
         ActivationDocument before = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(DIRECTIVE, List.of("D"))
                 .selected(TACTIC, List.of("T"))
                 .build()
                 .document();
         ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(DIRECTIVE, List.of())
                 .selected(TACTIC, List.of())
                 .deactivated(DIRECTIVE, List.of("D"))
@@ -273,11 +281,18 @@ class CascadeRulesSelectTest {
     @Test
     void aMissionTypeChangeIsApplied() {
         ActivationDocument after = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("main"))))
                 .selected(MISSION_TYPE, List.of("software-dev"))
                 .build()
                 .document();
 
-        assertThat(ActivationChange.of(ActivationDocument.builder().build().document(), after, SkippedReport.empty())
+        assertThat(ActivationChange.of(
+                                ActivationDocument.builder()
+                                        .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                                        .build()
+                                        .document(),
+                                after,
+                                SkippedReport.empty())
                         .applied())
                 .containsExactly(new ArtifactRef(MISSION_TYPE, "software-dev"));
     }

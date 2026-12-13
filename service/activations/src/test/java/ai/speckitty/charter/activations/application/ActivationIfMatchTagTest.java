@@ -142,7 +142,12 @@ class ActivationIfMatchTagTest {
     @Test
     void aClosureTagOfAnotherRevisionIsRefusedEvenOverTheCurrentClosure() {
         String anotherDocument = EntityTags.quote(EffectiveTag.activation(
-                        ActivationDocument.builder().build().document().revision(), closure(FIRST))
+                        ActivationDocument.builder()
+                                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                                .build()
+                                .document()
+                                .revision(),
+                        closure(FIRST))
                 .token());
 
         assertThatThrownBy(() -> service.put(

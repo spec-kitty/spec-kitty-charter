@@ -72,9 +72,8 @@ public final class StaleIds {
                 dropped.add(ref);
             }
         }
-        List<PackRef> unheld = stored.packs().orElseGet(List::of).stream()
-                .filter(pack -> !held(pack, snapshot))
-                .toList();
+        List<PackRef> unheld =
+                stored.packs().stream().filter(pack -> !held(pack, snapshot)).toList();
         return new Dropped(
                 unheld.isEmpty() ? document : withoutPins(document, unheld),
                 List.copyOf(new TreeSet<>(dropped)),
@@ -91,7 +90,7 @@ public final class StaleIds {
 
     /** The document with each unheld pin's pack at the version the service holds, in the same place. */
     private static ActivationDocument withoutPins(ActivationDocument document, List<PackRef> unheld) {
-        List<PackRef> packs = document.packs().orElseThrow().stream()
+        List<PackRef> packs = document.packs().stream()
                 .map(pack -> unheld.contains(pack) ? PackRef.of(pack.packId()) : pack)
                 .toList();
         ActivationDocument.Builder builder = ActivationDocument.builder().packs(packs);

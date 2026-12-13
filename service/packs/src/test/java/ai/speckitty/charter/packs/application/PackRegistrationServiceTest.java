@@ -46,7 +46,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
@@ -1224,7 +1223,7 @@ class PackRegistrationServiceTest {
         final ActivationImpact activationPort;
 
         /** The root sets of the stored activations a test plants: an empty optional is an activation with no packs. */
-        final List<Optional<List<String>>> activations = new ArrayList<>();
+        final List<List<String>> activations = new ArrayList<>();
 
         /** The packs the activations slice was told were registered, in order. */
         final List<String> registered = new ArrayList<>();

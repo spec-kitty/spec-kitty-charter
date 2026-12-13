@@ -60,13 +60,18 @@ class ActivationBodyAdviceTest {
     void aBodyOverOneMebibyteIsTooLarge() throws Exception {
         String padding = "x".repeat(Math.toIntExact(BodyLimit.MAX_BYTES));
 
-        refused(putBody("{\"schemaVersion\": 2, \"padding\": \"" + padding + "\"}"), "", "body_too_large");
+        refused(
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"padding\": \"" + padding
+                        + "\"}"),
+                "",
+                "body_too_large");
     }
 
     @Test
     void aNullListInsideSelectedIsRefusedAtItsPointer() throws Exception {
         refused(
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"directive\": null}}"),
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directive\": null}}"),
                 "/selected/directive",
                 "null_value");
     }
@@ -74,7 +79,8 @@ class ActivationBodyAdviceTest {
     @Test
     void aNullItemIsRefusedAtItsIndex() throws Exception {
         refused(
-                putBody("{\"schemaVersion\": 2, \"deactivated\": {\"tactic\": [\"a-1\", null]}}"),
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"deactivated\": {\"tactic\": [\"a-1\", null]}}"),
                 "/deactivated/tactic/1",
                 "null_value");
     }
@@ -86,9 +92,13 @@ class ActivationBodyAdviceTest {
 
     @Test
     void anUnknownMemberAtAnyDepthIsRefusedAtItsPointer() throws Exception {
-        refused(putBody("{\"schemaVersion\": 2, \"favourite\": \"a-1\"}"), "/favourite", "unknown_member");
         refused(
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"directives\": [\"a-1\"]}}"),
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"favourite\": \"a-1\"}"),
+                "/favourite",
+                "unknown_member");
+        refused(
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directives\": [\"a-1\"]}}"),
                 "/selected/directives",
                 "unknown_member");
         refused(
@@ -126,19 +136,26 @@ class ActivationBodyAdviceTest {
 
     @Test
     void aValueOfTheWrongTypeIsRefusedAtItsPointer() throws Exception {
-        refused(putBody("{\"schemaVersion\": 2, \"environment\": \"en\"}"), "/environment", "unreadable_body");
         refused(
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"directive\": {\"id\": \"a-1\"}}}"),
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"environment\": \"en\"}"),
+                "/environment",
+                "unreadable_body");
+        refused(
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directive\": {\"id\": \"a-1\"}}}"),
                 "/selected/directive",
                 "unreadable_body");
     }
 
     @Test
     void aScalarOfTheWrongTypeIsNeverCoercedOnEitherDocumentWrite() throws Exception {
-        refused(putBody("{\"schemaVersion\": true}"), "/schemaVersion", "unreadable_body");
         refused(
-                putBody(
-                        "{\"schemaVersion\": 2, \"environment\": {\"facts\": [{\"facet\": \"language\", \"values\": [7]}]}}"),
+                putBody("{\"schemaVersion\": true, \"packs\": [{\"packId\": \"fixture\"}]}"),
+                "/schemaVersion",
+                "unreadable_body");
+        refused(
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}],"
+                        + " \"environment\": {\"facts\": [{\"facet\": \"language\", \"values\": [7]}]}}"),
                 "/environment/facts/0/values/0",
                 "unreadable_body");
         refused(
@@ -147,19 +164,27 @@ class ActivationBodyAdviceTest {
                 "unreadable_body");
         MockHttpServletResponse created = send(post("/api/v1/activations")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": \"1\"}"));
+                .content("{\"schemaVersion\": \"1\", \"packs\": [{\"packId\": \"fixture\"}]}"));
         assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(422);
     }
 
     @Test
     void aBrokenConstraintIsRefusedAsBeanValidationFindsIt() throws Exception {
-        refused(putBody("{\"schemaVersion\": 1}"), "/schemaVersion", "invalid_value");
-        refused(putBody("{\"schemaVersion\": 3}"), "/schemaVersion", "invalid_value");
         refused(
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"agent_profile\": [\"not an id\"]}}"),
+                putBody("{\"schemaVersion\": 1, \"packs\": [{\"packId\": \"fixture\"}]}"),
+                "/schemaVersion",
+                "invalid_value");
+        refused(
+                putBody("{\"schemaVersion\": 3, \"packs\": [{\"packId\": \"fixture\"}]}"),
+                "/schemaVersion",
+                "invalid_value");
+        refused(
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"agent_profile\": [\"not an id\"]}}"),
                 "/selected/agent_profile/0",
                 "invalid_value");
-        refused(putBody("{}"), "/schemaVersion", "invalid_value");
+        refused(putBody("{}"), "/packs", "invalid_value", "/schemaVersion", "invalid_value");
+        refused(putBody("{\"schemaVersion\": 2}"), "/packs", "invalid_value");
         refused(
                 putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\", \"version\": \"  \"}]}"),
                 "/packs/0/version",
@@ -168,9 +193,13 @@ class ActivationBodyAdviceTest {
 
     @Test
     void aMemberRepeatedInTheBodyIsRefusedAtItsPointerNotReadLastWins() throws Exception {
-        refused(putBody("{\"schemaVersion\": 2, \"schemaVersion\": 1}"), "/schemaVersion", "duplicate_member");
         refused(
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"directive\": [\"a-1\"], \"directive\": []}}"),
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"schemaVersion\": 1}"),
+                "/schemaVersion",
+                "duplicate_member");
+        refused(
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directive\": [\"a-1\"], \"directive\": []}}"),
                 "/selected/directive",
                 "duplicate_member");
         refused(
@@ -181,10 +210,17 @@ class ActivationBodyAdviceTest {
 
     @Test
     void aScalarOfAnotherTypeIsNeverCoercedToTheDeclaredOne() throws Exception {
-        refused(putBody("{\"schemaVersion\": \"1\"}"), "/schemaVersion", "unreadable_body");
-        refused(putBody("{\"schemaVersion\": 1.0}"), "/schemaVersion", "unreadable_body");
         refused(
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"directive\": [1, true]}}"),
+                putBody("{\"schemaVersion\": \"1\", \"packs\": [{\"packId\": \"fixture\"}]}"),
+                "/schemaVersion",
+                "unreadable_body");
+        refused(
+                putBody("{\"schemaVersion\": 1.0, \"packs\": [{\"packId\": \"fixture\"}]}"),
+                "/schemaVersion",
+                "unreadable_body");
+        refused(
+                putBody(
+                        "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directive\": [1, true]}}"),
                 "/selected/directive/0",
                 "unreadable_body");
         refused(
@@ -195,9 +231,11 @@ class ActivationBodyAdviceTest {
 
     @Test
     void aCreateIsGuardedAsAReplaceIs() throws Exception {
-        MockHttpServletResponse answer = send(post("/api/v1/activations")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": 2, \"selected\": {\"directive\": [null]}}"));
+        MockHttpServletResponse answer = send(
+                post("/api/v1/activations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directive\": [null]}}"));
 
         assertThat(answer.getStatus()).isEqualTo(422);
         assertThat(JSON.readTree(answer.getContentAsString())
@@ -217,8 +255,8 @@ class ActivationBodyAdviceTest {
 
     @Test
     void aValidBodyPasses() throws Exception {
-        MockHttpServletResponse answer =
-                putBody("{\"schemaVersion\": 2, \"selected\": {\"directive\": [\"b-2\", \"a-1\", \"b-2\"]}}");
+        MockHttpServletResponse answer = putBody(
+                "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"selected\": {\"directive\": [\"b-2\", \"a-1\", \"b-2\"]}}");
 
         assertThat(answer.getStatus()).isEqualTo(201);
         assertThat(JSON.readTree(answer.getContentAsString())
@@ -234,15 +272,17 @@ class ActivationBodyAdviceTest {
      */
     @Test
     void theRemnantMembersAreValidationFailedNamingTheirReplacementOnEitherDocumentWrite() throws Exception {
-        MockHttpServletResponse replaced =
-                putBody("{\"schemaVersion\": 2, \"activatedKinds\": [\"directive\"], \"missionTypes\": \"research\"}");
+        MockHttpServletResponse replaced = putBody(
+                "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"activatedKinds\": [\"directive\"], \"missionTypes\": \"research\"}");
         JsonNode problem = remnantRefused(replaced, "/activatedKinds", "/missionTypes");
         assertThat(problem.at("/violations/0/detail").asString()).contains("selected.<kind>");
         assertThat(problem.at("/violations/1/detail").asString()).contains("selected.mission_type");
 
-        MockHttpServletResponse created = send(post("/api/v1/activations")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": 2, \"missionTypes\": [\"research\"], \"zz\": 0}"));
+        MockHttpServletResponse created = send(
+                post("/api/v1/activations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"missionTypes\": [\"research\"], \"zz\": 0}"));
         assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(422);
         JsonNode both = JSON.readTree(created.getContentAsString());
         assertThat(both.path("code").asString()).isEqualTo("validation_failed");
@@ -259,12 +299,14 @@ class ActivationBodyAdviceTest {
      */
     @Test
     void theRetiredLanguagesIsValidationFailedNamingEnvironmentFactsOnEitherDocumentWrite() throws Exception {
-        JsonNode replaced = remnantRefused(putBody("{\"schemaVersion\": 2, \"languages\": [\"java\"]}"), "/languages");
+        JsonNode replaced = remnantRefused(
+                putBody("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"languages\": [\"java\"]}"),
+                "/languages");
         assertThat(replaced.at("/violations/0/detail").asString()).contains("environment.facts");
 
         MockHttpServletResponse created = send(post("/api/v1/activations")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"schemaVersion\": 2, \"languages\": []}"));
+                .content("{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"languages\": []}"));
         JsonNode problem = remnantRefused(created, "/languages");
         assertThat(problem.at("/violations/0/detail").asString()).contains("environment.facts");
     }
@@ -302,7 +344,8 @@ class ActivationBodyAdviceTest {
 
     @Test
     void aBodyInADeclaredCharsetIsReadInIt() {
-        byte[] latin1 = "{\"schemaVersion\": 2, \"café\": 1}".getBytes(StandardCharsets.ISO_8859_1);
+        byte[] latin1 = "{\"schemaVersion\": 2, \"packs\": [{\"packId\": \"fixture\"}], \"café\": 1}"
+                .getBytes(StandardCharsets.ISO_8859_1);
 
         assertThat(ActivationBodyAdvice.violations(
                         latin1,

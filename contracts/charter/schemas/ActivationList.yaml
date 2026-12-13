@@ -1,0 +1,37 @@
+title: ActivationList
+description: >-
+  The activations the service holds, as listActivations answers them: in activationId order and unpaged,
+  deliberately, because a service holds few. A service that holds none answers an empty list. _links holds self.
+type: object
+additionalProperties: false
+required:
+  - items
+  - unreadable
+  - _links
+properties:
+  items:
+    type: array
+    description: The readable stored activations, in activationId order.
+    items:
+      $ref: ActivationListEntry.yaml
+    x-derived:
+      rule: The stored activations whose document can be read, sorted by activationId.
+      inputs:
+        - the activations/ directory of the configuration root
+  unreadable:
+    type: array
+    description: >-
+      The ids of the stored activations this client may see whose document cannot be read, sorted. Each one's read
+      (getActivation) answers its fault; empty when every stored document reads.
+    items:
+      $ref: ActivationId.yaml
+    x-derived:
+      rule: The ids of the stored activations whose document cannot be read, sorted.
+      inputs:
+        - the activations/ directory of the configuration root
+  _links:
+    $ref: Links.yaml
+x-derived:
+  rule: The activation documents the service stores.
+  inputs:
+    - the activations/ directory of the configuration root

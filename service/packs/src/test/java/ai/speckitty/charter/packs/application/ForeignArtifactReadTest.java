@@ -302,7 +302,9 @@ class ForeignArtifactReadTest {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("Q"), List.of());
         pack("broken", PackLevel.ORG, List.of("nowhere"), List.of("P"), List.of());
         ForeignArtifactRead service = service();
-        RefusalCode composeCode = ((CharterRefusal) catchThrowable(() -> offering.composed())).code();
+        RefusalCode composeCode = ((CharterRefusal) catchThrowable(
+                        () -> offering.composed(List.of(new PackIdentifier("builtin"), new PackIdentifier("broken")))))
+                .code();
 
         assertThatThrownBy(() -> service.read(new PackIdentifier("broken"), ArtifactKind.AGENT_PROFILE, "P", 0))
                 .isInstanceOfSatisfying(

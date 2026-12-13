@@ -41,7 +41,7 @@ public final class FakeAvailablePacks implements AvailablePacks {
 
     private ClosureSnapshot snapshot;
     private @Nullable CharterRefusal refusal;
-    private final List<Optional<List<PackIdentifier>>> calls = new ArrayList<>();
+    private final List<List<PackIdentifier>> calls = new ArrayList<>();
     private Function<ReachPlan, Reach> graph = plan -> Reach.empty();
     private final List<ReachPlan> walked = new ArrayList<>();
     private MergedSnapshot merged = MergedSnapshot.empty();
@@ -420,7 +420,7 @@ public final class FakeAvailablePacks implements AvailablePacks {
     }
 
     @Override
-    public PacksSession session(Optional<List<PackIdentifier>> packIds) {
+    public PacksSession session(List<PackIdentifier> packIds) {
         calls.add(packIds);
         if (refusal != null) {
             throw refusal;
@@ -440,9 +440,9 @@ public final class FakeAvailablePacks implements AvailablePacks {
     /**
      * The roots of the last call.
      *
-     * @return the roots; empty for every configured pack
+     * @return the roots
      */
-    public Optional<List<PackIdentifier>> lastRoots() {
+    public List<PackIdentifier> lastRoots() {
         return calls.getLast();
     }
 

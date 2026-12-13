@@ -7,10 +7,12 @@ import ai.speckitty.charter.activations.application.ActivationService;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StoredActivation;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,11 @@ class ActivationMapperLinksTest {
 
     private final ActivationMapper mapper = new ActivationMapper("/api/v1");
     private final StoredActivation stored = StoredActivation.of(
-            new ActivationId("a-1"), ActivationDocument.builder().build().document());
+            new ActivationId("a-1"),
+            ActivationDocument.builder()
+                    .packs(List.of(PackRef.of(new PackIdentifier("main"))))
+                    .build()
+                    .document());
 
     @Test
     void anActivationLinksItsReadsTheOfferingAndItsWritesInTheContractOrder() {
@@ -40,6 +46,7 @@ class ActivationMapperLinksTest {
                         entry -> entry.getValue().getTemplated())
                 .containsExactly(
                         tuple("self", SELF, null, null),
+                        tuple("collection", "/api/v1/activations", null, null),
                         tuple("artifacts", SELF + "/artifacts{?kind,state}", null, true),
                         tuple("offering", "/api/v1/offering", null, null),
                         tuple("edit", SELF, "PUT", null),

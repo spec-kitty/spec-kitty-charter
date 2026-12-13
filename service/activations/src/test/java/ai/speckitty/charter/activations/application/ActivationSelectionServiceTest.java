@@ -597,7 +597,7 @@ class ActivationSelectionServiceTest {
                 service.select(ID, "directive", "D", Optional.empty(), false, List.of(), quoted(before));
 
         assertThat(outcome.change().droppedPins()).containsExactly(PackRef.pinned(new PackIdentifier("main"), "9.9.9"));
-        assertThat(now().packs()).contains(List.of(PackRef.of(new PackIdentifier("main"))));
+        assertThat(now().packs()).isEqualTo(List.of(PackRef.of(new PackIdentifier("main"))));
         assertThat(now().selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("D");
     }
 
