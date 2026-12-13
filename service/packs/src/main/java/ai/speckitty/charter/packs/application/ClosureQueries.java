@@ -124,6 +124,7 @@ public final class ClosureQueries {
      * @param packs the port a view reads the entity of a winning artifact through ({@link ClosureView#effectiveArtifact})
      * @param companions the port a view reads the stored prompt of a step through
      * @param profiles the profile enhancement merge and inheritance (rulings D5 to D7)
+     * @see #remembering
      */
     @Autowired
     public ClosureQueries(
@@ -141,6 +142,28 @@ public final class ClosureQueries {
                 companions,
                 Optional.of(Objects.requireNonNull(profiles, "profiles")),
                 true);
+    }
+
+    /**
+     * The queries that remember a verified compose, by name: the deployed shape (what Spring builds through the
+     * {@link Autowired} constructor). The constructors without a profile merge never remember.
+     *
+     * @param offering the service that composes a closure and maps it to the offering's shape
+     * @param catalog the configured packs, the roots are checked against before the compose
+     * @param read the verifier that digests the inputs before and after the read
+     * @param packs the port a view reads the entity of a winning artifact through
+     * @param companions the port a view reads the stored prompt of a step through
+     * @param profiles the profile enhancement merge and inheritance
+     * @return queries that remember a verified compose by its digest
+     */
+    public static ClosureQueries remembering(
+            OfferingReadService offering,
+            PackCatalogRepository catalog,
+            ConsistentRead read,
+            PackRepository packs,
+            PackCompanionFiles companions,
+            ProfileEnhancementGateway profiles) {
+        return new ClosureQueries(offering, catalog, read, packs, companions, profiles);
     }
 
     private ClosureQueries(
