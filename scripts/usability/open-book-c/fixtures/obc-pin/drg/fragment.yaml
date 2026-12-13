@@ -1,3 +1,4 @@
+# TEST FIXTURE for Open Book Workstream C: not Open-Packs content.
 nodes: []
 edges:
 - source: agent_profile:jenny-reviewing

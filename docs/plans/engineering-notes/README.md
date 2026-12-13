@@ -93,3 +93,7 @@ carry dated clarifications, marked with their date, that correct a reading of it
   the intended ecosystem and domain model from the Architect's rulings D1 to D10 and the transfers recorded by K4, the Wayfinder debrief "Capability before integration" of 2026-12-12; the as-is CLI
   charter journeys with source files; how Charter and a consumer would carry each (preserved, preserved differently,
   gap or retired pending decision); and the service's present weaknesses and open decisions.
+- [Open Book C: practical consumption with real content, 2026-12-13](/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13/) —
+  five scenarios read through the service against real Open-Packs content (test-first on a book, a pin with a
+  conditional overrider, review corroboration, unspecified and none-declared allowances, two independently published
+  offerings), separating what the model can state, what the service serves and what an actor can act on.

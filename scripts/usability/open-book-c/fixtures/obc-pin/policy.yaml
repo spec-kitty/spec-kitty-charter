@@ -1,3 +1,4 @@
+# TEST FIXTURE for Open Book Workstream C: not Open-Packs content.
 schema_version: 1
 role_pins:
   implementer: java-jenny

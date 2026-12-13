@@ -10,8 +10,9 @@
 #   3. the review guidance an actor weighs before choosing corroboration;
 #   4. an allowance left unspecified beside one declared none;
 #   5. two independently published offerings that relate one item to the other.
-# It prints what Charter served and checks the behaviour the report relies on. It is not a suite: it exits 0 only
-# when every check holds. The report is docs/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13.md.
+# Requires curl, jq and Java. It prints what Charter served and checks the behaviour the report relies on. It is
+# not a suite: it exits 0 only when every check holds.
+# The report is docs/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13.md.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -24,7 +25,7 @@ while [[ $# -gt 0 ]]; do
         --jar) JAR=${2:?--jar needs a path}; shift 2 ;;
         --open-packs) OPEN_PACKS=${2:?--open-packs needs a path}; shift 2 ;;
         --keep) KEEP=1; shift ;;
-        -h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -48,7 +49,7 @@ fi
 [[ -n $JAR && -f $JAR ]] || { echo "error: no service jar (${JAR:-none built})" >&2; exit 3; }
 
 mkdir -p "$WORK/config/packs"
-for pack in "$OPEN_PACKS"/packs/*/; do cp -R "$pack" "$WORK/config/packs/"; done
+for pack in "$OPEN_PACKS"/packs/*/; do cp -R "${pack%/}" "$WORK/config/packs/"; done
 EXAMPLES="$REPO/service/packs/src/testFixtures/resources/example-packs"
 cp -R "$EXAMPLES/book-facets" "$EXAMPLES/book-project" "$HERE"/fixtures/obc-* "$WORK/config/packs/"
 echo "== Open-Packs at $(git -C "$OPEN_PACKS" rev-parse --short HEAD 2>/dev/null || echo 'an unversioned copy')"
@@ -106,16 +107,19 @@ show "DIRECTIVE_034 qualification: $(jq -r '.considerations.qualifications[0].te
 check "DIRECTIVE_034 stays adopted and required, and is inapplicable to prose on medium" \
     "$(jq '.state == "active" and .enforcement == "required" and .applicability.outcome == "inapplicable"
           and .applicability.failed[0].facet == "foundation::medium"' <<<"$D034")"
-check "Charter names no alternative for prose" "$(jq '.considerations.alternatives == null' <<<"$D034")"
+check "the alternatives field is empty" "$(jq '.considerations | has("alternatives") and .alternatives == null' <<<"$D034")"
+check "its served scope names the evidence for a documentation change" \
+    "$(get "/activations/$A/artifacts/directive/DIRECTIVE_034?include=body" |
+        jq '.body | tostring | test("A documentation change.s evidence is its own checks \\(links, lint, rendering\\) and review")')"
 D056=$(get "/activations/$A/artifacts/directive/DIRECTIVE_056")
 check "DIRECTIVE_056 (test-first where it gives useful feedback) is unconditioned and adopted" \
-    "$(jq '.state == "active" and .applicability == null' <<<"$D056")"
+    "$(jq '.state == "active" and (has("applicability") | not)' <<<"$D056")"
 D047=$(get "/activations/$A/artifacts/directive/DIRECTIVE_047")
 check "DIRECTIVE_047 (audience-oriented writing) is applicable" "$(jq '.applicability.outcome == "applicable"' <<<"$D047")"
 for tactic in acceptance-test-first tdd-red-green-refactor; do
     T=$(get "/activations/$A/artifacts/tactic/$tactic")
     check "tactic $tactic carries no condition, so it is served unconditioned on prose" \
-        "$(jq '.state == "active" and .applicability == null' <<<"$T")"
+        "$(jq '.state == "active" and (has("applicability") | not)' <<<"$T")"
 done
 B=$(activate '{"schemaVersion":2,"packs":[{"packId":"foundation"}],"selected":{"directive":["DIRECTIVE_034"]}}')
 check "with no medium stated, DIRECTIVE_034 is undetermined, not applicable" \
@@ -139,15 +143,17 @@ show "implementer, python: $(jq -c '{candidates,pin:.pin.applicability}' <<<"$S"
 check "an unsuitable pin is still reported, and nothing is allocated" \
     "$(jq '.candidates == [] and .pin.id == "java-jenny" and .pin.applicability.outcome == "inapplicable"' <<<"$S")"
 S=$(select_role implementer "")
-check "with nothing stated the pin is undetermined and names its possible replacement" \
-    "$(jq '.pin.applicability.outcome == "undetermined"
+check "with nothing stated the pin stays a candidate, marked undetermined, and names its possible replacement" \
+    "$(jq '[.candidates[].id] == ["java-jenny"] and .candidates[0].applicability.outcome == "undetermined"
+          and .pin.applicability.outcome == "undetermined"
           and .pin.applicability.replacementUndetermined.artifactId == "jenny-reviewing"' <<<"$S")"
 S=$(select_role reviewer "env=language:python")
 check "a human pinned to review Java is reported unsuitable for Python, and is not replaced" \
     "$(jq '.candidates == [] and .pin.id == "human-java-reviewer" and .pin.applicability.outcome == "inapplicable"' <<<"$S")"
-L=$(get "/activations/$A/artifacts?pageSize=200&env=language:python")
-check "the effective list marks java-jenny inapplicable with her replacement" \
-    "$(jq '.items[] | select(.artifactId == "java-jenny") | .applicability.outcome == "inapplicable"' <<<"$L")"
+L=$(get "/activations/$A/artifacts?kind=agent_profile&pageSize=200&env=language:python")
+check "the effective list marks java-jenny inapplicable, deciding on language" \
+    "$(jq '.items[] | select(.artifactId == "java-jenny") | .applicability.outcome == "inapplicable"
+          and .applicability.failed[0].facet == "foundation::language"' <<<"$L")"
 P=$(get "/activations/$A/artifacts/agent_profile/java-jenny?env=language:python")
 show "the profile read of java-jenny under python: applicability $(jq -c .applicability <<<"$P")"
 
@@ -156,18 +162,23 @@ echo "== 3. A contribution needs review: what Charter serves to weigh corroborat
 A=$(activate '{"schemaVersion":2,"packs":[{"packId":"foundation"}],
   "selected":{"directive":["DIRECTIVE_056"],"tactic":["reviewer-implementer-role-separation","testing-select-appropriate-level"]}}')
 T=$(get "/activations/$A/artifacts/tactic/reviewer-implementer-role-separation?env=activity:review&include=body")
-check "the role-separation tactic is adopted and unconditioned" "$(jq '.state == "active" and .applicability == null' <<<"$T")"
+check "the role-separation tactic is adopted and unconditioned" \
+    "$(jq '.state == "active" and (has("applicability") | not)' <<<"$T")"
+check "its body makes a different agent or session mandatory" \
+    "$(jq '.body | tostring | test("they must be different agents or sessions")' <<<"$T")"
 check "its body says a different model is not required merely for the label" \
-    "$(jq 'tostring | test("do not require a different model or profile merely to satisfy that label")' <<<"$T")"
+    "$(jq '.body | tostring | test("do not require a different model or profile merely to satisfy that label")' <<<"$T")"
 T=$(get "/activations/$A/artifacts/tactic/testing-select-appropriate-level?include=body")
-check "the risk rating (consequence, reversibility) is served by a separate tactic" \
-    "$(jq 'tostring | test("easily reversible")' <<<"$T")"
+check "a separate tactic rates risk by consequence, low being cosmetic and easily reversible" \
+    "$(jq '.body | tostring | test("cosmetic, easily reversible")' <<<"$T")"
 
 echo
 echo "== 4. An allowance left unspecified beside one declared none (book-project + foundation)"
-call POST /activations '{"schemaVersion":2,"packs":[{"packId":"book-project"},{"packId":"foundation"}],
-  "environment":{"facts":[{"facet":"medium","values":["human-facing-text"]}]}}' >/dev/null
+status=$(call POST /activations '{"schemaVersion":2,"packs":[{"packId":"book-project"},{"packId":"foundation"}],
+  "environment":{"facts":[{"facet":"medium","values":["human-facing-text"]}]}}')
 show "an unqualified facet name across both: $(jq -r '.violations[0].code + ": " + .violations[0].detail' "$WORK/body.json")"
+check "two publishers' facets named medium are not merged; the service asks for <pack>::medium" \
+    "$(jq --arg status "$status" '$status == "422" and .violations[0].code == "environment_facet_ambiguous"' "$WORK/body.json")"
 A=$(activate '{"schemaVersion":2,"packs":[{"packId":"book-project"},{"packId":"foundation"}],
   "selected":{"directive":["BOOK_FIXTURE_NO_ALLOWANCE","DIRECTIVE_050","DIRECTIVE_056"]}}')
 for d in DIRECTIVE_050 BOOK_FIXTURE_NO_ALLOWANCE DIRECTIVE_056; do
@@ -178,7 +189,7 @@ check "DIRECTIVE_050 is unspecified: no allowance, no prohibition" \
 check "the fixture is none_declared, with its author's note" \
     "$(get "/activations/$A/artifacts/directive/BOOK_FIXTURE_NO_ALLOWANCE?include=considerations" | jq '.explicitAllowances.state == "none_declared" and .explicitAllowances.note != null')"
 check "the project's copy of DIRECTIVE_050 shadows foundation's, and the list holds one" \
-    "$(get "/activations/$A/artifacts?pageSize=200" | jq '[.items[] | select(.artifactId == "DIRECTIVE_050") | .packId] == ["book-project"]')"
+    "$(get "/activations/$A/artifacts?kind=directive&pageSize=200" | jq '[.items[] | select(.artifactId == "DIRECTIVE_050") | .packId] == ["book-project"]')"
 
 echo
 echo "== 5. Two independently published offerings (obc-alpha; obc-beta and obc-gamma point at it)"
@@ -186,13 +197,14 @@ grep -o 'The stored pack obc-beta would be refused[^"]*' "$WORK/service.log" | h
 OFFERING=$(get /offering)
 check "obc-beta, which writes the reference without depends_on, is refused and not offered" \
     "$(jq '[.packs[].name] | (index("obc-beta") == null) and (index("obc-gamma") != null)' <<<"$OFFERING")"
-A=$(activate '{"schemaVersion":2,"packs":[{"packId":"obc-gamma"}],"selected":{"directive":["GAMMA_CHANGELOG"]}}')
-R=$(get "/activations/$A/artifacts/directive/GAMMA_CHANGELOG/references")
-show "GAMMA_CHANGELOG references: $(jq -c '[.items[] | {reference,relation,holdingPack:.holdingPack.name}]' <<<"$R")"
-check "obc-gamma's relationship is served, with the pack that holds its target" \
-    "$(jq '.items[0].relation == "suggests" and .items[0].holdingPack.name == "obc-alpha"' <<<"$R")"
+A=$(activate '{"schemaVersion":2,"packs":[{"packId":"obc-gamma"}],"selected":{"directive":["FIXTURE_GAMMA_CHANGELOG"]}}')
+R=$(get "/activations/$A/artifacts/directive/FIXTURE_GAMMA_CHANGELOG/references")
+show "FIXTURE_GAMMA_CHANGELOG references: $(jq -c '[.items[] | {reference,relation,holdingPack:.holdingPack.name}]' <<<"$R")"
+check "obc-gamma's relationship is served, with the pack that holds its target and a link to the effective item" \
+    "$(jq '.items[0].relation == "suggests" and .items[0].holdingPack.name == "obc-alpha"
+          and (.items[0]._links["effective-artifact"].href | endswith("/artifacts/directive/FIXTURE_ALPHA_RELEASE_NOTES"))' <<<"$R")"
 check "the related directive is reachable but not adopted: alpha's required directive stays inactive" \
-    "$(get "/activations/$A/artifacts?pageSize=200" | jq '.items[] | select(.artifactId == "ALPHA_RELEASE_NOTES") | .state == "inactive" and .reason == "not_selected"')"
+    "$(get "/activations/$A/artifacts?kind=directive&pageSize=200" | jq '.items[] | select(.artifactId == "FIXTURE_ALPHA_RELEASE_NOTES") | .state == "inactive" and .reason == "not_selected"')"
 
 echo
 echo "open-book-c: $((CHECKS - FAILED))/$CHECKS checks hold"
