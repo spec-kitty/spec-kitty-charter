@@ -18,7 +18,7 @@ audience:
     guidance_text: Section 8 holds the proposed logical mappings, kept apart from the domain contracts in sections 1 to 7.
 ---
 
-<!-- cspell:ignore Workstream deprioritise behaviour timebox normalise -->
+<!-- cspell:ignore Workstream deprioritise behaviour timebox normalise authorised organisational realisation realisations unranked judgement -->
 
 # Open Book, Workstream D: decisions on relationships, values, interview, principles and contracts
 
@@ -58,8 +58,8 @@ field, relation or kind would carry a decision). A mapping is never the decision
 | [P-3](#p-3-what-an-unscoped-artifact-carries) | What an unscoped artifact carries into an action | Content now; decide the rule |
 | [U-1 R2 to R5](#4-u-1-content-referrals-r2-to-r5) | Four content referrals on open-packs directives | See §4 |
 | [D.1](#5-d1-principle-and-paradigm) | How Principle and Paradigm are represented | Option 1 now (existing kinds, principle citation); option 2 only on evidence |
-| [D.2](#6-d2-collaboration-contracts) | The collaboration contracts | Supplied by E5 |
-| [W40](#7-wayfinder-40) | Wayfinder #40 items | Supplied by E5 |
+| [D.2](#6-d2-collaboration-contracts-d-a) | D-A: eight responsibilities, seven collaborations, the name of R5 | E5: (a), (b), open |
+| [W40](#7-wayfinder-40-the-exchanges) | Six restated exchanges, X-37 to X-42 and X-75 | E5: per row |
 
 ## 1. Relationship semantics (E8 R1 to R3)
 
@@ -340,15 +340,128 @@ to the contract, the pack schema and the graph rules. Option 3 needs a reference
 [recommendation] Option 1 now. Revisit option 2 when two independently published packs need to share one principle by
 identity, not merely by similar words; option 3 is the lighter path to that if equivalence is what is needed.
 
-## 6. D.2 Collaboration contracts
+## 6. D.2 Collaboration contracts (D-A)
 
-Supplied by E5 (pending). The frame given: open-packs holds the knowledge; Charter resolves deterministically;
-consumers judge. Availability, adoption, applicability and historical evidence are distinguished. Establishment and
-interview support do not need a central AI.
+*Supplied by E5.* Source of record: wayfinder branch `claude/open-book-wayfinder-40` at `7e74964`,
+`docs/research/operation-open-book/wayfinder-issue-40-package-items.md`, with the fuller account, `R1` to `R8`, the
+mapping and `K-1` to `K-7` in full in `wayfinder-issue-40-input.md`, annexes A to C. Wording is quoted from wayfinder
+`main` at `dcc4f32` unless another commit is named. Every item is Candidate. In this section, R1 to R8 are D-A's
+responsibilities, not E8's or U-1's referrals.
 
-## 7. Wayfinder #40
+**Frame** [approved direction]: Charter is "a purely deterministic service"; actors assess "applicability and
+suitability where judgement is required" (direction of 12 December, part 2). "Charter itself does not require an LLM.
+Its consumers are not subject to that restriction" (clarification of 12 December). The boundary is established; its
+formulations below are open.
 
-Supplied by E5 (pending).
+### D.2-1. The eight responsibilities, R1 to R8
+
+**Wording** [documented, Candidate, `knowledge-establishment-and-guidance.md`, "Responsibilities"]:
+
+| | Responsibility | Decides | Does not own |
+|---|---|---|---|
+| R1 | "**Authoring and maintaining** ways of working" | "What a practice says; its rationale; the benefit intended; the circumstances and forces it is written for and against; alternatives; when it is revised or retired" | "Whether anyone adopts it. Its force anywhere" |
+| R2 | "**Representing and offering**" | "The form, and what a publisher states for material to be offered" | "The meaning of the kinds and relations, which is the Charter domain's. The material" |
+| R3 | "**Discovering and assessing** what is offered" | "Nothing; it is a reader's act of judgement" | "Selection" |
+| R4 | "**Selecting and composing**" | "Which ways of working to propose for an environment, and why; which relationships to add between material from different authors" | "Putting anything in force. The relationships authors stated" |
+| R5 | "**Adopting** (putting in force)" | "That a selection is in force for an environment; the force of each item there; what may relax it; which revision is taken up and when" | "Who holds the authority: the organisational domain locates that" |
+| R6 | "**Resolving** what pertains" | "Nothing about the work. How established items combine, by stated rules" | "Content. Force. Suitability. Compliance. Enforcement" |
+| R7 | "**Keeping history intelligible**" | "Nothing" | "Judging past work" |
+| R8 | "**Using** what applies during work" | "How to do the work; what suits; whether to report a deviation; when to ask again" | "The answer. Any copy that competes with it" |
+
+"R3, R4 and R8 are judgement. R5 is authorised decision. R6 is the only one that is purely deterministic. R1 is
+knowledge work, and R2 and R7 are keeping."
+
+**Alternatives.**
+
+- (a) Accept the eight as the division: a stable vocabulary for Charter, Open-Packs and consumers. Cost: eight more
+  names beside the logical architecture's ten.
+- (b) Accept the division by kind only (judgement, authorised decision, deterministic, keeping). Lighter. Cost: the
+  collaborations cite R-numbers.
+- (c) Fold R3 into R4, and R7 into its three keepers. Cost: loses reading what is on offer with no software as a
+  responsibility in its own right; a pack's independent usefulness depends on R3 standing alone.
+
+**Decision required.** (a), (b) or (c). E5 recommends (a).
+
+**Consequences.** Settles who judges, who decides and what is deterministic. It does not settle realisations,
+guarantees G-K1 to G-K15 or exchanges X-73 to X-80.
+
+### D.2-2. The seven collaborations, K-1 to K-7
+
+**Wording** [documented, Candidate, `guidance-collaborations.md`; the purposes in full]:
+
+- **K-1. Reading what is on offer, with nothing but the material.** "A person or an agent decides whether a collection
+  of ways of working is worth adopting, and learns from it, before anything is installed, registered or selected."
+- **K-2. Establishing what a group will work by.** "Ways of working are chosen for an environment, looked at, and put
+  in force by someone entitled to."
+- **K-3. Asking what applies to a piece of work.** "Anyone establishes which expectations pertain to a piece of work,
+  and how strongly, without following a recipe or invoking anything."
+- **K-4. Competing expectations.** "Where two expectations that bind cannot both be met, the conflict reaches someone
+  who may judge it. It is not settled by the performer, by a tool or by reading order".
+- **K-5. What applies changes while work is under way.** "Work continues under what applies now, and what applied
+  earlier can still be told apart from it."
+- **K-6. Reading an old decision.** "Someone looking at earlier work, a decision or a piece of assurance evidence can
+  tell what applied when it was done."
+- **K-7. A coordinator and a performer using what applies.** "Those who coordinate and perform work, under any
+  arrangement, use applicable governance without reproducing it."
+
+**Alternatives.**
+
+- (a) Accept the seven as the situations a realisation must serve. Cost: each names Candidate guarantees and exchanges
+  that are then presumed.
+- (b) Accept the purposes only; participants, order and guarantees stay Candidate. Example: K-5's purpose stands while
+  its uptake mechanics wait on N3.
+- (c) Accept a subset: K-1 to K-3, which the first applicable-environment increment exercises.
+
+**Decision required.** (a), (b) or (c). E5 recommends (b).
+
+**Consequences.** Under (b), the collaborations become the stated intent that journeys J1 to J12 are checked against,
+with no contract detail ratified.
+
+### D.2-3. R5, named "Adopting"
+
+**Wording.** Historical (branch at `3421071`): "R5 | **Establishing**". Documented, Candidate: "R5 | **Adopting**
+(putting in force)", with "R5 is named *Adopting* so that it is not read as the logical architecture's *Establishing
+what applies*, which is R6."
+
+**Alternatives.**
+
+- (a) Keep "Adopting": no collision with *Establishing what applies*, and it matches ruling D4, "Separate established
+  adoption from operational applicability". Cost: the rest of the reference says "establish" for this act (X-30,
+  X-74, X-78; the clarification's "recommendation, confirmation and establishment").
+- (b) Return to "Establishing": one word throughout; the collision returns.
+- (c) Two acts: adopting material into a Charter, and establishing a Charter for an environment. Example: an
+  organization adopts a security pack once and establishes its Charter for each project. Cost: R5 splits.
+
+**Decision required.** (a), (b) or (c). E5 makes no recommendation; (c) deserves a hearing because the Architect's own
+wording uses both verbs. [interpretation, E4] (c) matches this package's use: "adoption" in RS-2 and D.1 is the
+selection put in force, and §2's CR-6 "establishment" is an authorized actor's act.
+
+**Consequences.** Under (a) or (c), wording elsewhere follows; under (c), the glossary gains a distinction.
+
+## 7. Wayfinder #40: the exchanges
+
+*Supplied by E5*, from `docs/architecture/domain/charter-domain.md`, "Charter composition exchanges"; historical
+wording from wayfinder `main` at `5722e8f`.
+
+| Item | Historical | Documented, Candidate | Alternatives | E5's recommendation |
+|---|---|---|---|---|
+| W40-1. X-37 | "Candidate Charter", "Query: the answer, as advice": "A proposed selection with rationale, alternatives, conflicts and what it would bring into force. Inspectable, not in force." | "Consequences of a selection": "For a selection the asker proposes: what it would bring into force, what it requires, which stated tensions and exclusions it contains, and what would change against what is in force. Deterministic. Inspectable, not in force. The proposal and its rationale are the selector's." | (a) confirm: Charter never proposes; (b) add a deterministic enumeration of the compositions that satisfy stated constraints, for example "every selection that includes the security floor and excludes nothing I named"; (c) keep the old name, narrowed, which reads as judgement | (a) now; (b) as a separate exchange if a consumer needs it. K-2 depends on it |
+| W40-2. X-38 | "Approach recommendation", "as advice": "Which applicable approaches suit the situation, and why, with trade-offs." | "Applicable approaches, with their authors' accounts": "[…] Not ranked, and not a recommendation. Which suits is the actor's judgement." | (a) unranked always; (b) unranked by default, ordered by a formula the asker supplies, for example "order by my stated weights for speed and safety" | (b): under (a) the phrase is stricter than the boundary requires |
+| W40-3. X-39 | "Where selected elements compete, support or exclude one another, and what each choice would cost." | "[…] in the words their authors gave. What each choice would cost here is for the actor to weigh." | (a) confirm; (b) also say what may still be returned: a cost an author stated, and what a selection deters per declared value | (b): bears on V-C and on calculation C2 |
+| W40-4. X-40 | "A relevant change may make a selection or activation unsuitable. A request for attention." | "Something a selection or activation draws on has changed, and what changed. A request for attention. Whether the selection still suits is the holder's judgement." | (a) every change notifies; (b) filtered by a declared interest, for example "changed force or withdrawn items, not rewording" | (a) now; record (b) as a need under N3 |
+| W40-5. X-42 | "Selection advice request": "Which ways of working suit this context?" | "Selection information request": "What is offered that pertains to these circumstances, and what do its authors say of it?" | (a) confirm; (b) merge with X-38's request side | (a) |
+| W40-6. X-75, withdrawn | Branch `claude/wayfinder-charter-domain-evolution` at `3421071`: X-37 restated, plus "Where values are declared, it may add […] per value, what the selection enables, deters, leaves neutral or leaves unknown." | "X-75 […] is withdrawn as a separate exchange: it is the same exchange as X-37 (restated) […] Its id stays so that references to it remain stable." | (a) confirm, and move the value-calculation note into X-37's row; (b) reinstate X-75 for the value calculation only | (a) |
+
+**Decision required.** One choice per row.
+
+**Consequences.** Recommending a composition is a consumer's act with no Charter exchange (W40-1 (a) and (b)). K-3
+uses X-38 for discretion; K-5 opens with X-40's notice, which N3 relies on being a notice, not an update. W40-6 (a)
+adds one sentence to X-37's row. [interpretation, E4] W40-2 (b) and W40-6 (a) are where the value calculations of the
+E4 note (C2, alignment) would surface; they hold to VA-4 and VA-6.
+
+**E5's limits.** Prepared by one session from the landed pages and its own earlier branch; nothing was executed. The
+rationale for withdrawing X-75 and for renaming R5 is reconstructed from the landed pages, since both changes were made
+at landing by another session.
 
 ## 8. Proposed logical mappings (not domain contracts)
 
@@ -360,6 +473,7 @@ Supplied by E5 (pending).
 | I-A (b) | a tactic or procedure whose steps are questions; glossary term ids as question ids | Shown in #731 |
 | D.1 option 1 | `paradigm-id#name` | A citation convention, no schema change |
 | D.1 option 3 | a term reference on a principle entry | One optional field |
+| D-A mapping (E5) | R6 onto *Establishing what applies*; R8 onto *Performing work* and *Coordinating work*; R7 in part onto *Operational record*; R1 to R5 outside the logical architecture's ten | Added at landing "as the implementer's reading" (wayfinder issue 40). Alternatives: (a) accept; (b) drop; (c) put to the logical architecture as a question. E5 recommends (c) |
 | U-1 R4 (b) | `tension` and `reconciles_tension` edges | Existing relations |
 
 ## Review
