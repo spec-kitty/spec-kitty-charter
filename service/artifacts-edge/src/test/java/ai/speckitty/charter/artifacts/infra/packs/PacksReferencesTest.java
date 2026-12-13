@@ -14,6 +14,7 @@ import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.application.ArtifactReadService;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +44,11 @@ class PacksReferencesTest {
         Urn tactic = new Urn(NodeKind.TACTIC, "T");
 
         ReferenceReads.Reference mapped = PacksReferences.referenceOf(new ArtifactReadService.Reference(
-                PackQualifiedReference.parse("core-pack::tactic:T"), RelationType.REQUIRES, Optional.of(CORE), tactic));
+                PackQualifiedReference.parse("core-pack::tactic:T"),
+                RelationType.REQUIRES,
+                Optional.of(CORE),
+                tactic,
+                new NodeAttribution(Optional.of("tactics/T.tactic.yaml"), List.of("review"))));
 
         assertThat(mapped)
                 .isEqualTo(new ReferenceReads.Reference(
@@ -52,7 +57,9 @@ class PacksReferencesTest {
                         tactic,
                         Optional.of(new ReferenceReads.Holder(
                                 new PackIdentifier("core"), new PackUlid("01M4P01D5TWB5FKZGNNQG3943R"), "core-pack")),
-                        Optional.of(ArtifactKind.TACTIC)));
+                        Optional.of(ArtifactKind.TACTIC),
+                        Optional.of("tactics/T.tactic.yaml"),
+                        List.of("review")));
     }
 
     @Test
@@ -60,7 +67,11 @@ class PacksReferencesTest {
         Urn template = new Urn(NodeKind.TEMPLATE, "notes");
 
         ReferenceReads.Reference mapped = PacksReferences.referenceOf(new ArtifactReadService.Reference(
-                PackQualifiedReference.parse("template:notes"), RelationType.SUGGESTS, Optional.empty(), template));
+                PackQualifiedReference.parse("template:notes"),
+                RelationType.SUGGESTS,
+                Optional.empty(),
+                template,
+                NodeAttribution.NONE));
 
         assertThat(mapped.listed()).isEmpty();
         assertThat(mapped.holder()).isEmpty();
@@ -82,7 +93,11 @@ class PacksReferencesTest {
 
     private static Optional<ArtifactKind> listedOf(Urn urn) {
         return PacksReferences.referenceOf(new ArtifactReadService.Reference(
-                        PackQualifiedReference.parse(urn.toString()), RelationType.REQUIRES, Optional.empty(), urn))
+                        PackQualifiedReference.parse(urn.toString()),
+                        RelationType.REQUIRES,
+                        Optional.empty(),
+                        urn,
+                        NodeAttribution.NONE))
                 .listed();
     }
 }

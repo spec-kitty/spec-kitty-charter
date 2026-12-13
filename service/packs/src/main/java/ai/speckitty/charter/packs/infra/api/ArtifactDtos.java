@@ -1,6 +1,7 @@
 package ai.speckitty.charter.packs.infra.api;
 
 import ai.speckitty.charter.api.model.Artifact;
+import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.ArtifactSummary;
 import ai.speckitty.charter.api.model.Directive;
 import ai.speckitty.charter.api.model.Link;
@@ -19,6 +20,7 @@ import ai.speckitty.charter.kernel.domain.ConfigValue;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.packs.application.ArtifactReadService;
 import ai.speckitty.charter.packs.application.GuideFormat;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import java.net.URI;
 import java.util.EnumMap;
 import java.util.List;
@@ -96,6 +98,25 @@ final class ArtifactDtos {
                     STEP_ENHANCEMENT,
                     ROUTING_CATALOG -> Optional.empty();
         };
+    }
+
+    /**
+     * The provenance and tags a node declares, as the reads serve them (ADR-0045 decision 3): absent when it declares
+     * neither, and {@code tags} absent when empty, so the member is never sent empty.
+     *
+     * @param node what the node declares
+     * @return the wire member; {@code null} when there is nothing to serve, which leaves it out of the JSON
+     */
+    static @org.jspecify.annotations.Nullable ArtifactNode node(NodeAttribution node) {
+        if (node.isEmpty()) {
+            return null;
+        }
+        ArtifactNode wire = new ArtifactNode();
+        node.provenance().ifPresent(wire::setProvenance);
+        if (!node.tags().isEmpty()) {
+            wire.setTags(node.tags());
+        }
+        return wire;
     }
 
     /**

@@ -1,5 +1,6 @@
 package ai.speckitty.charter.artifacts.infra.api;
 
+import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.ArtifactReferenceList;
 import ai.speckitty.charter.api.model.AssetList;
@@ -25,7 +26,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -188,7 +191,27 @@ public class EffectiveBodies {
                     .toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
+        wire.setNode(node(facts.provenance(), facts.tags()));
         return wire;
+    }
+
+    /**
+     * The provenance and tags a winner's node declares (ADR-0045 decision 3), as the reads serve them.
+     *
+     * @param provenance the node's provenance
+     * @param tags the node's tags
+     * @return the member; {@code null} when the node declares neither, which leaves it out of the JSON
+     */
+    static @Nullable ArtifactNode node(Optional<String> provenance, List<String> tags) {
+        if (provenance.isEmpty() && tags.isEmpty()) {
+            return null;
+        }
+        ArtifactNode node = new ArtifactNode();
+        provenance.ifPresent(node::setProvenance);
+        if (!tags.isEmpty()) {
+            node.setTags(tags);
+        }
+        return node;
     }
 
     /**
@@ -242,6 +265,7 @@ public class EffectiveBodies {
                 .holder()
                 .ifPresent(holder -> wire.setHoldingPack(new HoldingPack(
                         holder.packId().value(), holder.descriptorPackId().value(), holder.name())));
+        wire.setNode(node(reference.provenance(), reference.tags()));
         return wire;
     }
 

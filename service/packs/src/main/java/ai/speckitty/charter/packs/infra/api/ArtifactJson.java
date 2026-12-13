@@ -1,6 +1,7 @@
 package ai.speckitty.charter.packs.infra.api;
 
 import ai.speckitty.charter.api.model.Artifact;
+import ai.speckitty.charter.api.model.ArtifactNode;
 import ai.speckitty.charter.api.model.Asset;
 import ai.speckitty.charter.api.model.AssetExecutable;
 import ai.speckitty.charter.api.model.KindRow;
@@ -53,6 +54,7 @@ public class ArtifactJson {
         return new SimpleModule("charter-artifact-json")
                 .setMixInAnnotation(Artifact.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ReferencedArtifact.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ArtifactNode.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(Asset.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(AssetExecutable.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(Skill.class, OmitAbsentMembers.class)

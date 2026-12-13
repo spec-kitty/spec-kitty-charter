@@ -133,19 +133,25 @@ class EffectiveReferencesControllerTest {
                         RelationType.REQUIRES,
                         T,
                         Optional.of(CORE_HOLDER),
-                        Optional.of(ArtifactKind.TACTIC)),
+                        Optional.of(ArtifactKind.TACTIC),
+                        Optional.of("tactics/T.tactic.yaml"),
+                        List.of("review", "simplicity")),
                 new ReferenceReads.Reference(
                         PackQualifiedReference.parse("core-pack::tactic:Z"),
                         RelationType.SUGGESTS,
                         Z,
                         Optional.of(CORE_HOLDER),
-                        Optional.of(ArtifactKind.TACTIC)),
+                        Optional.of(ArtifactKind.TACTIC),
+                        Optional.empty(),
+                        List.of()),
                 new ReferenceReads.Reference(
                         PackQualifiedReference.parse("template:notes"),
                         RelationType.SUGGESTS,
                         TEMPLATE,
                         Optional.empty(),
-                        Optional.empty()));
+                        Optional.empty(),
+                        Optional.empty(),
+                        List.of()));
     };
 
     private MockMvc mvc() {
@@ -174,6 +180,7 @@ class EffectiveReferencesControllerTest {
                              "holdingPack": {"packId": "core", "descriptorPackId": "01M4P01D5TWB5FKZGNNQG3943R",
                                              "name": "core-pack"},
                              "urn": "tactic:T",
+                             "node": {"provenance": "tactics/T.tactic.yaml", "tags": ["review", "simplicity"]},
                              "_links": {
                                "effective-artifact": {"href": "/api/v1/activations/a-1/artifacts/tactic/T"},
                                "artifact": {"href": "/api/v1/packs/core/artifacts/tactic/T"}}},

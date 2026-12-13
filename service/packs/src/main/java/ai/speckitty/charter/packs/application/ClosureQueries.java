@@ -9,10 +9,12 @@ import ai.speckitty.charter.kernel.domain.PackUlid;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionResolver.PackUnderResolution;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PerPackPolicy;
@@ -80,7 +82,10 @@ public final class ClosureQueries {
      * effective agent profile with, when it has one.
      */
     private record Stores(
-            PackRepository packs, PackCompanionFiles companions, Optional<ProfileEnhancementGateway> profiles) {}
+            PackRepository packs,
+            PackCompanionFiles companions,
+            Optional<ProfileEnhancementGateway> profiles,
+            PackNodeRepository nodes) {}
 
     /**
      * Queries over the offering's compose, whose views read no winner entity.
@@ -109,7 +114,7 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions) {
-        this(offering, catalog, read, packs, companions, Optional.empty(), false);
+        this(offering, catalog, read, packs, companions, Optional.empty(), pack -> Map.of(), false);
     }
 
     /**
@@ -124,6 +129,8 @@ public final class ClosureQueries {
      * @param packs the port a view reads the entity of a winning artifact through ({@link ClosureView#effectiveArtifact})
      * @param companions the port a view reads the stored prompt of a step through
      * @param profiles the profile enhancement merge and inheritance (rulings D5 to D7)
+     * @param nodes the port a view reads the provenance and tags of a winner's node through
+     *     ({@link ClosureView#effectiveArtifact})
      * @see #remembering
      */
     @Autowired
@@ -133,7 +140,8 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            ProfileEnhancementGateway profiles) {
+            ProfileEnhancementGateway profiles,
+            PackNodeRepository nodes) {
         this(
                 offering,
                 catalog,
@@ -141,6 +149,7 @@ public final class ClosureQueries {
                 packs,
                 companions,
                 Optional.of(Objects.requireNonNull(profiles, "profiles")),
+                Objects.requireNonNull(nodes, "nodes"),
                 true);
     }
 
@@ -154,6 +163,7 @@ public final class ClosureQueries {
      * @param packs the port a view reads the entity of a winning artifact through
      * @param companions the port a view reads the stored prompt of a step through
      * @param profiles the profile enhancement merge and inheritance
+     * @param nodes the port a view reads the provenance and tags of a winner's node through
      * @return queries that remember a verified compose by its digest
      */
     public static ClosureQueries remembering(
@@ -162,8 +172,9 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            ProfileEnhancementGateway profiles) {
-        return new ClosureQueries(offering, catalog, read, packs, companions, profiles);
+            ProfileEnhancementGateway profiles,
+            PackNodeRepository nodes) {
+        return new ClosureQueries(offering, catalog, read, packs, companions, profiles, nodes);
     }
 
     private ClosureQueries(
@@ -173,6 +184,7 @@ public final class ClosureQueries {
             PackRepository packs,
             PackCompanionFiles companions,
             Optional<ProfileEnhancementGateway> profiles,
+            PackNodeRepository nodes,
             boolean remembers) {
         this(
                 offering,
@@ -181,7 +193,8 @@ public final class ClosureQueries {
                 Optional.of(new Stores(
                         Objects.requireNonNull(packs, "packs"),
                         Objects.requireNonNull(companions, "companions"),
-                        profiles)),
+                        profiles,
+                        nodes)),
                 remembers);
     }
 
@@ -374,7 +387,14 @@ public final class ClosureQueries {
         PackRepository repository = stores.get().packs();
         PackCompanionFiles companions = stores.get().companions();
         Optional<ProfileEnhancementGateway> profiles = stores.get().profiles();
+        PackNodeRepository nodes = stores.get().nodes();
         return new ClosureView.WinnerSource() {
+            @Override
+            public NodeAttribution node(PackIdentifier pack, Urn urn) {
+                // Unchecked: the view reads the node before the winner's entity, whose check covers both.
+                return nodes.node(pack, urn);
+            }
+
             @Override
             public Optional<ProfileEnhancementGateway> profileMerge() {
                 return profiles;

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -176,7 +177,7 @@ class EffectiveReadServiceArtifactTest {
         Optional<GovernanceFacts> governance = kind == ArtifactKind.AGENT_PROFILE
                 ? Optional.of(new GovernanceFacts(P, entries, candidates))
                 : Optional.empty();
-        return new EffectiveArtifactRead(entity(kind, id, holder), holder, level, governance);
+        return new EffectiveArtifactRead(entity(kind, id, holder), holder, level, governance, ArtifactNodeFacts.NONE);
     }
 
     private static CharterArtifact entity(ArtifactKind kind, String id, String pack) {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -92,7 +93,8 @@ class EffectiveReadServiceGlossaryTest {
                 context(ask.id(), ask.id().equals(CORE.id()) ? Set.of("mission") : Set.of("flaky-test")),
                 ask.id().equals(CORE.id()) ? "proj" : "core",
                 ask.id().equals(CORE.id()) ? PackLevel.PROJECT : PackLevel.BUILT_IN,
-                Optional.empty())));
+                Optional.empty(),
+                ArtifactNodeFacts.NONE)));
         service = new EffectiveReadService(repository, packs);
         stored = repository
                 .create(
@@ -316,8 +318,8 @@ class EffectiveReadServiceGlossaryTest {
 
     @Test
     void aWinnerThatHoldsNoTermsIsAFaultAndNotANotFound() {
-        packs.winners(ask ->
-                Optional.of(new EffectiveArtifactRead(plain(ask.id()), "proj", PackLevel.PROJECT, Optional.empty())));
+        packs.winners(ask -> Optional.of(new EffectiveArtifactRead(
+                plain(ask.id()), "proj", PackLevel.PROJECT, Optional.empty(), ArtifactNodeFacts.NONE)));
 
         assertThatThrownBy(() -> service.glossaryTerm(ID, "spec-kitty-core", "mission", null))
                 .isInstanceOf(IllegalStateException.class)

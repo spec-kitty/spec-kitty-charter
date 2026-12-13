@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import ai.speckitty.charter.activations.application.FakeAvailablePacks;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -84,7 +85,8 @@ class EffectiveArtifactHttpTest {
                 PackLevel.ORG,
                 ask.kind() == ArtifactKind.AGENT_PROFILE
                         ? Optional.of(new GovernanceFacts(P, List.of(), List.of()))
-                        : Optional.empty())));
+                        : Optional.empty(),
+                ArtifactNodeFacts.NONE)));
         mvc = StandaloneActivationMvc.over(repository, packs);
         MockHttpServletResponse created = send(put(BASE)
                 .contentType(MediaType.APPLICATION_JSON)

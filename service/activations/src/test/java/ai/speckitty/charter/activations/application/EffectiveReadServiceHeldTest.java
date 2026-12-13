@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -94,8 +95,8 @@ class EffectiveReadServiceHeldTest {
                 List.of(),
                 List.of(),
                 Map.of()));
-        packs.winners(ask -> Optional.of(
-                new EffectiveArtifactRead(entity(ask.kind(), ask.id()), "core", PackLevel.BUILT_IN, Optional.empty())));
+        packs.winners(ask -> Optional.of(new EffectiveArtifactRead(
+                entity(ask.kind(), ask.id()), "core", PackLevel.BUILT_IN, Optional.empty(), ArtifactNodeFacts.NONE)));
         service = new EffectiveReadService(repository, packs);
         stored = repository
                 .create(

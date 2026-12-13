@@ -170,7 +170,8 @@ class ArtifactReadServiceTest {
                 new ProcedureReadService(store, read, revisions),
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
-                pack -> edges.getOrDefault(pack, List.of()));
+                pack -> edges.getOrDefault(pack, List.of()),
+                pack -> java.util.Map.of());
     }
 
     private ArtifactReadService serviceWhoseInputsChange() {

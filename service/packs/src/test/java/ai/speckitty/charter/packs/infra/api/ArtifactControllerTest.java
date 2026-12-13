@@ -163,7 +163,8 @@ class ArtifactControllerTest {
                 new ProcedureReadService(store, read, revisions),
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
-                pack -> List.of());
+                pack -> List.of(),
+                pack -> java.util.Map.of());
         return new ArtifactController(reads, new Hypermedia("/api/v1"), new MarkdownGuideFormat());
     }
 

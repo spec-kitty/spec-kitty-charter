@@ -1544,6 +1544,7 @@ public class EffectiveReadService {
                         answer.winner(),
                         answer.artifact(),
                         answer.governance(),
+                        answer.node(),
                         mark,
                         inputs.map(given -> entryMarks(answer.governance(), given))
                                 .orElse(Map.of()),
@@ -1657,6 +1658,7 @@ public class EffectiveReadService {
                 resolution.map(ProfileResolution::profile).orElse(read.artifact()),
                 resolution.flatMap(
                         resolved -> read.governance().map(governance -> governed(governance, resolved, byRef, set))),
+                read.node(),
                 Optional.empty(),
                 Map.of(),
                 Set.of());
