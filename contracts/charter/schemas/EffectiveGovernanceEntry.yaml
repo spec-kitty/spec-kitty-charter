@@ -21,12 +21,11 @@ description: >-
   member, and the state and reason of an entry out of force keep their effective-state meaning. The entry has no
   EffectiveArtifactSuggestion, which the generic effective reads carry unchanged.
 
-  The agent-profile read judges no entry's applicability: it takes no env and never sets the applicability mark, so an
-  entry carries enforcement (a directive's normative force as authored) and no mark. An absent applicability on an
-  entry here means not judged here, never applicable: the rule that an item without conditions carries no mark and is
-  applicable holds for the reads that take an env, not for this one. The mark of an entry comes from its
-  effective-artifact link, which takes env. An inapplicable binding directive stays part of established governance
-  without an obligation to fulfil it under inapplicable circumstances (I-1, D1); undetermined is not applicable (D3).
+  An entry in force carries applicability, its mark in the read's environment (the activation's established facts and
+  the request's env), as getEffectiveArtifact marks the item: state and reason (adoption), enforcement (force) and
+  applicability are three facts, and an inapplicable required directive stays in force and required. An entry that
+  writes no condition and that no conditional overrider decides carries no mark and is applicable; an entry out of force carries none; a
+  term's entry carries its glossary context's. Undetermined is not applicable (D3).
 
   The entries are sorted by urn (kind, a colon and the id), each artifact once, and none is the profile itself. A
   suggested artifact is an entry of the list; there is no suggestions list. Entries carry no enhancedBy or

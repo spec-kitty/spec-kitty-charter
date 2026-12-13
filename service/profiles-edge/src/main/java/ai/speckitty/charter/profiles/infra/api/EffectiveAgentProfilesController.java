@@ -70,8 +70,13 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
 
     @Override
     public ResponseEntity<EffectiveAgentProfileRead> getEffectiveAgentProfile(
-            String activationId, String artifactId, @Nullable String ifNoneMatch, Integer depth) {
-        return switch (profiles.underActivation(activationId, artifactId, depth, ifNoneMatch)) {
+            String activationId,
+            String artifactId,
+            @Nullable String ifNoneMatch,
+            Integer depth,
+            @Nullable List<String> env) {
+        List<String> stated = env == null ? List.of() : env;
+        return switch (profiles.underActivation(activationId, artifactId, depth, stated, ifNoneMatch)) {
             case EffectiveProfiles.Outcome.NotModified notModified ->
                 ResponseEntity.status(HttpStatus.NOT_MODIFIED)
                         .eTag(EntityTags.quote(notModified.etag()))
@@ -80,7 +85,8 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
                 ResponseEntity.ok()
                         .eTag(EntityTags.quote(found.etag()))
                         .header(HeaderNames.SOURCE_FINGERPRINT, found.read().sourceFingerprint())
-                        .body(dtos.read(found.read(), depthGiven() ? OptionalInt.of(depth) : OptionalInt.empty()));
+                        .body(dtos.read(
+                                found.read(), depthGiven() ? OptionalInt.of(depth) : OptionalInt.empty(), stated));
         };
     }
 
@@ -116,8 +122,8 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
     }
 
     /**
-     * Keeps each {@code env} entry whole (I-1 A2), as {@link WholeListValues} says; {@code env} is the only list
-     * parameter of these operations.
+     * Keeps each {@code env} entry whole (I-1), as {@link WholeListValues} says, on the profile read and the selections
+     * alike; {@code env} is the only list parameter of these operations.
      *
      * @param binder the binder of this controller's requests
      */

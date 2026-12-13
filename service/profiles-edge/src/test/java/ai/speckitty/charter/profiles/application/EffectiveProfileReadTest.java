@@ -44,6 +44,7 @@ class EffectiveProfileReadTest {
                 List.of(),
                 List.of(),
                 Optional.empty(),
+                Optional.empty(),
                 Optional.empty());
 
         assertThat(effectiveRead()
@@ -149,7 +150,7 @@ class EffectiveProfileReadTest {
 
     @Test
     void theFactsOfAnArtifactAreRequired() {
-        for (int member = 0; member < 10; member++) {
+        for (int member = 0; member < 12; member++) {
             if (member == 4) {
                 continue; // required is a boolean
             }
@@ -173,6 +174,7 @@ class EffectiveProfileReadTest {
                 absent == 7 ? null : List.of(),
                 absent == 8 ? null : List.of(),
                 absent == 9 ? null : Optional.empty(),
-                Optional.empty());
+                absent == 10 ? null : Optional.empty(),
+                absent == 11 ? null : Optional.empty());
     }
 }
