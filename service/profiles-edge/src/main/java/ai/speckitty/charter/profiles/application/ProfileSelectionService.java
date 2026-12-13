@@ -93,7 +93,7 @@ public final class ProfileSelectionService {
             case SelectionAnswer.NoMatch none ->
                 throw new CharterRefusal(
                         RefusalCode.NO_PROFILE_MATCHED,
-                        noMatch(read.activationId(), subject, why(none.reason(), read.candidates())));
+                        noMatch(read.activationId(), subject, why(none.reason(), read.candidates(), read.marks())));
         };
         if (EntityTags.noneMatch(ifNoneMatch, read.etag())) {
             return new Outcome.NotModified(read.etag());
@@ -119,7 +119,8 @@ public final class ProfileSelectionService {
 
     // Words the domain's reason: naming a missing fallback for a role that never falls back would send the operator
     // to a fix that cannot help (ADR-0078 decision 4).
-    private static String why(SelectionAnswer.NoMatch.Reason reason, Candidates candidates) {
+    private static String why(
+            SelectionAnswer.NoMatch.Reason reason, Candidates candidates, Map<String, ConditionMark> marks) {
         return switch (reason) {
             case OPERATOR -> "the role operator never falls back.";
             case PINNED_TO_HUMAN ->
@@ -127,9 +128,15 @@ public final class ProfileSelectionService {
                         + candidates.pin().map(Candidates.Pin::profileId).orElseThrow()
                         + ", so it is served only by a human-performed profile and never falls back.";
             case NO_FALLBACK -> "no fallback profile is in force.";
-            case FALLBACK_INAPPLICABLE ->
-                "the fallback profile " + candidates.fallback().orElseThrow().profileId()
-                        + " is inapplicable in the stated environment, so it is not answered.";
+            case FALLBACK_INAPPLICABLE -> {
+                String fallback = candidates.fallback().orElseThrow().profileId();
+                String replaced = Optional.ofNullable(marks.get(fallback))
+                        .flatMap(ConditionMark::replacedBy)
+                        .map(by -> ", replaced there by the " + by.kind() + " " + by.id())
+                        .orElse("");
+                yield "the fallback profile " + fallback + " is inapplicable in the stated environment" + replaced
+                        + ", so it is not answered.";
+            }
         };
     }
 

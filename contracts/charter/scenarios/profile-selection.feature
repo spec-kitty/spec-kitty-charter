@@ -379,7 +379,10 @@ Feature: The profile that fills a role is selected under an activation
     I-1 A2 with L22: selection marks each candidate as the effective reads mark it. ivan-while-implementing overrides
     built-in's implementer-ivan and applies only while implementing, so implementer-ivan stays in force,
     conditionally_overridden. While implementing, implementer-ivan is inapplicable with replacedBy, and the overrider is
-    answered; during analysis the overrider is inapplicable and implementer-ivan, unmarked, is answered.
+    answered, for the role and for the software-dev step implement, which names it; during analysis the overrider is
+    inapplicable and implementer-ivan, unmarked, is answered; with the activity unstated, both are undetermined and tie,
+    implementer-ivan naming the overrider that may replace it. The team's fallback team-generic is replaced the same
+    way while implementing, so it is not answered, and the 404 names its overrider.
     Given the example pack "built-in" of the charter
     And the org pack "impl-team" with the file "pack.yaml":
       """
@@ -389,6 +392,7 @@ Feature: The profile that fills a role is selected under an activation
       name: impl-team
       pack_level: org
       pack_drg: drg/fragment.yaml
+      fallback_profile: team-generic
       depends_on:
         - pack_id: 01ARWG13C000000000000000FG
           range: '>=1.0,<2'
@@ -400,6 +404,30 @@ Feature: The profile that fills a role is selected under an activation
       - source: agent_profile:ivan-while-implementing
         target: built-in::agent_profile:implementer-ivan
         relation: overrides
+      - source: agent_profile:team-generic-implementing
+        target: agent_profile:team-generic
+        relation: overrides
+      """
+    And the org pack "impl-team" with the file "agent_profiles/team-generic.agent.yaml":
+      """
+      profile-id: team-generic
+      name: Team Generic
+      role: generic
+      purpose: Serve the team when no profile fits.
+      specialization:
+        primary-focus: Any work
+      """
+    And the org pack "impl-team" with the file "agent_profiles/team-generic-implementing.agent.yaml":
+      """
+      profile-id: team-generic-implementing
+      name: Team Generic While Implementing
+      role: generic
+      purpose: Serve the team's implementation work when no profile fits.
+      specialization:
+        primary-focus: Implementation work
+      applicability:
+        - facet: built-in::activity
+          any_of: [implementation]
       """
     And the org pack "impl-team" with the file "agent_profiles/ivan-while-implementing.agent.yaml":
       """
@@ -415,7 +443,7 @@ Feature: The profile that fills a role is selected under an activation
       """
     And the activation "o" holds:
       """
-      {"schemaVersion": 2, "packs": [{"packId": "impl-team"}], "selected": {"agent_profile": ["implementer-ivan", "ivan-while-implementing"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "impl-team"}], "selected": {"mission_type": ["software-dev"], "agent_profile": ["implementer-ivan", "ivan-while-implementing", "team-generic", "team-generic-implementing"]}}
       """
     When I GET "/activations/o/roles/implementer/profile-selection?env=activity:implementation"
     Then the response status is 200
@@ -445,7 +473,31 @@ Feature: The profile that fills a role is selected under an activation
     And the field at "/considered/1/outcome" is "inapplicable"
     When I GET "/activations/o/roles/implementer/profile-selection"
     Then the response status is 200
+    And the selection answers exactly:
+      """
+      implementer-ivan in built-in as primary
+      ivan-while-implementing in impl-team as primary
+      """
     And the field at "/candidates/0/applicability/outcome" is "undetermined"
+    And the field at "/candidates/0/applicability/replacementUndetermined/artifactId" is "ivan-while-implementing"
+    And the field at "/candidates/0/applicability/replacementUndetermined/open/0/facet" is "built-in::activity"
+    When I GET "/activations/o/mission-types/software-dev/actions/implement/profile-selection?env=activity:implementation"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      ivan-while-implementing in impl-team as primary
+      """
+    And the field at "/considered/0/replacedBy/artifactId" is "ivan-while-implementing"
+    When I GET "/activations/o/roles/facilitator/profile-selection?env=activity:analysis"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      team-generic in impl-team as fallback
+      """
+    When I GET "/activations/o/roles/facilitator/profile-selection?env=activity:implementation"
+    Then the response status is 404
+    And the problem code is "no_profile_matched"
+    And the field at "/detail" contains "team-generic is inapplicable in the stated environment, replaced there by the agent_profile team-generic-implementing"
 
   Scenario: Two unrelated packs that declare different fallbacks are fallback_profile_conflict, even when a profile matches
     US1.6, ADR-0068 decision 5: team-a and team-b build on nothing, so neither is derived from the other, and each

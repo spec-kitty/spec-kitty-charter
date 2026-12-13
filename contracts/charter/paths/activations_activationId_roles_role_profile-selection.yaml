@@ -33,7 +33,8 @@ get:
     5. Applicability (I-1 A2). Each profile left is marked in the environment the activation establishes and the
     request states (env), as the effective reads mark an item: on its own conditions (its applicability) and, when
     a conditional overrider decides it (L22), inapplicable with replacedBy where the overrider applies:
-    applicable, inapplicable or undetermined; a profile that writes no conditions is applicable. An inapplicable
+    applicable, inapplicable or undetermined; a profile that writes no conditions and that no overrider decides is
+    applicable. An inapplicable
     profile never remains. When an applicable profile remains, the undetermined ones do not; otherwise the undetermined
     ones remain. Through a pin, the pinned profile and its in-force specializations are ranked alike, by mark first and
     then by the steps below, and the pinned profile is answered, marked inapplicable, as the last resort when every

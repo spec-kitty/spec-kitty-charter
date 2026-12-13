@@ -21,7 +21,9 @@
     overrider decides it.
   - **With conditional overrides (L22):** a candidate is marked as the effective reads mark it, by the marking over the
     effective set, so a profile that an overrider with conditions overrides is inapplicable where the overrider
-    applies: it is never selected, and its `considered` entry names the overrider in `replacedBy`. A pick's
+    applies: it is not selected, and its `considered` entry names the overrider in `replacedBy`. A pinned profile so
+    replaced is still answered, marked, as the last resort, like any inapplicable pinned profile. A fallback so
+    replaced is not answered, and the 404 `no_profile_matched` names its overrider. A pick's
     `applicability` may carry `replacedBy` or `replacementUndetermined`, as an effective item's does.
   - **Agent profile:** `AgentProfileSpecializationContext` loses `languages` and `frameworks`; a profile states the
     languages and frameworks it pertains to as `applicability` on the `language` and `framework` facets.

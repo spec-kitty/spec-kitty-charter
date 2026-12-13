@@ -34,7 +34,7 @@ properties:
     - undetermined
     description: >-
       The profile's mark in the stated environment, as an effective item's applicability.outcome: applicable for a
-      profile that writes no conditions.
+      profile that writes no conditions and that no conditional overrider decides.
     x-source:
       path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Applicable.java
       symbol: Applicable
@@ -48,7 +48,8 @@ properties:
       What selection made of the profile: picked when it is answered; outranked when another remained before it (an
       applicable one before an undetermined one, then the better role fit, the longer chain or the higher
       routing-priority), and the pinned profile when a specialization of it was answered; inapplicable when its
-      conditions fail, so it is never answered, which the pinned profile never is.
+      conditions fail or a conditional overrider replaces it, so it is never answered, which the pinned profile never
+      is.
     x-source:
       path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
       symbol: Considered.Outcome
