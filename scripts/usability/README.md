@@ -215,8 +215,9 @@ python3 -I scripts/usability/context-walk-include-body.py http://127.0.0.1:<port
 example packs and four test fixtures (`open-book-c/fixtures/`, not Open-Packs content), and reads five scenarios: a
 book undertaking and test-first guidance, a pin with a conditional overrider, review corroboration, unspecified and
 none-declared allowances, and two independently published offerings. It prints what Charter served and checks the
-behavior the report relies on; it is a record, not a suite, and no CI job runs it. It needs Open-Packs `66495ea0`
-or later, where the test-first tactics are conditioned on medium (Open-Packs #400). The report is
+behavior the report relies on; it is a record, not a suite, and no CI job runs it. It needs Open-Packs `198e3530`
+or later, where the test-first tactics are conditioned on medium (Open-Packs #400) and role separation is chosen in
+proportion (Open-Packs #401). The report is
 [Open Book C](/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13/).
 
 ```bash

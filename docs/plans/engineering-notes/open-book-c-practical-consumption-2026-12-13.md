@@ -25,7 +25,8 @@ Five small scenarios read through the service on 2026-12-13 against real Open-Pa
 hold: a pin with a conditional overrider of it, and two independently published offerings.
 
 - Reproduce: `scripts/usability/open-book-c/run.sh --open-packs <checkout>` (every check holds on main, with
-  Open-Packs `66495ea0` or later; see scenario 1's counterexample for why an older checkout fails). The fixtures
+  Open-Packs `198e3530` or later; scenario 1's counterexample and scenario 3's tension say why an older checkout
+  fails). The fixtures
   are beside it, in `scripts/usability/open-book-c/fixtures/`. Claims below that the script checks are marked
   *(checked)*; the rest it prints, or they come from reading the content.
 - Not a suite and not in CI: it records what the current build serves, so a change in behaviour shows up as a failed
@@ -147,7 +148,7 @@ read `jenny-reviewing` itself: the replacement is named, and the pin's owner dec
 
 **Charter resolved:**
 
-- The role-separation tactic is adopted and unconditioned *(checked)*. It sets three hard limits:
+- The role-separation tactic is adopted and unconditioned *(checked)*. At `bab05cd2` it set three hard limits:
   - "they must be different agents or sessions";
   - an implementing session must not review its own work;
   - no self-certified approval.
@@ -176,13 +177,23 @@ reviewer, inside the separation and no-self-approval limits.
   (evidence, uncertainty, reversibility, consequence) are judgements about the change, not facts Charter holds.
 - Useful: yes, but the actor assembles the decision from three items; no single item states the four factors together.
 
-**Tension (for an operator decision or an Open-Packs issue):**
+**Tension (for an operator decision or an Open-Packs issue), as observed at `bab05cd2`:**
 
 - The tactic makes a different agent or session mandatory.
 - This repository's charter, amended on 2026-12-13, says "no separate session, model or profile is required merely to
   satisfy a nominal independence criterion" ("How work lands").
 - The two can be reconciled: a separate session that does real scrutiny is not merely nominal. But an actor bound by
   both has to choose a reading, and the content does not settle which governs when they differ.
+
+**Acted on:** Open-Packs #401 (`198e3530`), under the Architect's proportionate-review definition, rewords the tactic.
+
+- Who performs the review is "chosen in proportion to the consequence of the work; for consequential work, prefer a
+  reviewer who did not produce it" *(checked)*.
+- The step "Do not accept your own implementation unexamined" replaces "Do not review your own implementation"
+  *(checked)*: an agent continuing into review switches to the reviewer role and derives its verdict from the evidence.
+- Forging or self-certifying an `approved` artifact stays a failure.
+
+The actor's decision above now sits inside the tactic as written, and the tension with the charter is gone.
 
 ## 4. `DIRECTIVE_050` unspecified beside an explicit "none declared"
 
@@ -269,6 +280,6 @@ This is to be confirmed on main once #760 lands.
 | --- | --- | --- | --- |
 | 1 | yes | yes | yes, from the body text; the two test-first tactics are marked since Open-Packs #400 |
 | 2 | yes | yes (selection, list); the single-profile read needs #760 | yes |
-| 3 | yes, as prose | guidance served; no computed level, by design | yes, assembled from three items; a session-separation tension with the charter |
+| 3 | yes, as prose | guidance served; no computed level, by design | yes, assembled from three items; the session-separation tension closed by Open-Packs #401 |
 | 4 | yes | yes | yes; `none_declared` untested on real content; shadowing unannounced |
 | 5 | only with `depends_on` | yes, with adoption explicit | yes when a dependency is acceptable; no pointer-only relation |

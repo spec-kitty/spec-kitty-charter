@@ -10,7 +10,8 @@
 #   3. the review guidance an actor weighs before choosing corroboration;
 #   4. an allowance left unspecified beside one declared none;
 #   5. two independently published offerings that relate one item to the other.
-# Needs Open-Packs 66495ea0 or later: scenario 1 expects the test-first tactics conditioned on medium (#400).
+# Needs Open-Packs 198e3530 or later: scenario 1 expects the test-first tactics conditioned on medium (#400), and
+# scenario 3 the proportionate role-separation wording (#401).
 # Requires curl, jq and Java. It prints what Charter served and checks the behaviour the report relies on. It is
 # not a suite: it exits 0 only when every check holds.
 # The report is docs/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13.md.
@@ -26,7 +27,7 @@ while [[ $# -gt 0 ]]; do
         --jar) JAR=${2:?--jar needs a path}; shift 2 ;;
         --open-packs) OPEN_PACKS=${2:?--open-packs needs a path}; shift 2 ;;
         --keep) KEEP=1; shift ;;
-        -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -166,8 +167,10 @@ A=$(activate '{"schemaVersion":2,"packs":[{"packId":"foundation"}],
 T=$(get "/activations/$A/artifacts/tactic/reviewer-implementer-role-separation?env=activity:review&include=body")
 check "the role-separation tactic is adopted and unconditioned" \
     "$(jq '.state == "active" and (has("applicability") | not)' <<<"$T")"
-check "its body makes a different agent or session mandatory" \
-    "$(jq '.body | tostring | test("they must be different agents or sessions")' <<<"$T")"
+check "its body chooses the reviewer in proportion to consequence, preferring another for consequential work (#401)" \
+    "$(jq '.body | tostring | test("chosen in proportion to the consequence of the work; for consequential work, prefer a reviewer who did not produce it")' <<<"$T")"
+check "its body still bars accepting one's own implementation unexamined" \
+    "$(jq '.body | tostring | test("Do not accept your own implementation unexamined")' <<<"$T")"
 check "its body says a different model is not required merely for the label" \
     "$(jq '.body | tostring | test("do not require a different model or profile merely to satisfy that label")' <<<"$T")"
 T=$(get "/activations/$A/artifacts/tactic/testing-select-appropriate-level?include=body")
