@@ -46,7 +46,7 @@ class CascadeDepthRoundTripTest {
         return """
                 {"revision": "%s", "applied": [{"kind": "agent_profile", "artifactId": "lead"}], "cleared": [],
                  "skipped": {"skippedByScope": [], "skippedDeactivated": [], "unreachedBehindDeactivated": [],
-                             "skippedShared": [], "staleIds": [], "denyNotApplied": [], "languageFiltered": [],
+                             "skippedShared": [], "staleIds": [], "denyNotApplied": [],
                              "overridden": [], "missionTypeNotInForce": [], "overrideNotApplied": [],
                              "enhancedTargetNotInForce": [], "pinNotHeld": [], "requiredNotHeld": [],
                              "requiredNotInForce": []%s},
