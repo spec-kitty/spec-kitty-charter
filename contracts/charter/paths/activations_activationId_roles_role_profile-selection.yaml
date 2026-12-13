@@ -44,7 +44,9 @@ get:
     suitable allocation exists under the pin, so the answer is 200 with candidates empty, the pinned profile in pin and
     in considered, marked inapplicable, and no other profile and no fallback answered in its place; a role pinned to a
     human so stays with a human. A pin to a profile that is not in force narrows to its specializations as before, and
-    with none left the fallback rules of step 10 apply.
+    with none left the fallback rules of step 10 apply: when the pinned profile is out of force and its
+    specializations that take the role are all inapplicable, the fallback is answered and no pin is reported; only
+    considered traces the pin, through those specializations, marked inapplicable.
     6. Tier. The best fit left: primary over alt.
     7. Depth. The longest in-force specializes_from chain.
     8. Priority. The highest routing-priority, an absent one counting as 50.
