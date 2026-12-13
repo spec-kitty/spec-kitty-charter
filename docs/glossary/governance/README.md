@@ -7,8 +7,8 @@ glossary_context: "Governance"
 doc_status: active
 generated:
   by: "doc-kitty-glossary/0.7.0"
-  at: "2026-12-12T12:14:35Z"
-  content_hash: "sha256:fde08efdbf42"
+  at: "2026-12-13T09:27:55Z"
+  content_hash: "sha256:2c1eafb30a31"
 ---
 
 # Governance
