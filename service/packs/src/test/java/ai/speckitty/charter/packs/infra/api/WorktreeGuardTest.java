@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ai.speckitty.charter.packs.application.ConsistentRead;
 import ai.speckitty.charter.packs.application.ServiceInfoQuery;
 import ai.speckitty.charter.web.ProblemJson;
+import ai.speckitty.charter.web.ScopeRefusals;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.util.List;
@@ -542,6 +543,14 @@ class WorktreeGuardTest {
                                 "activation:read",
                                 "activation:compose",
                                 "activation:modify")));
+        assertThat(request.getAttribute(ScopeRefusals.HELD_ATTRIBUTE))
+                .as("the scopes a body-dependent check reads (ADR-0087 amendment of 2026-12-13)")
+                .isEqualTo(List.of(
+                        "offering:read",
+                        "offering:publish",
+                        "activation:read",
+                        "activation:compose",
+                        "activation:modify"));
     }
 
     @Test
@@ -554,6 +563,14 @@ class WorktreeGuardTest {
 
         assertThat(request.getAttribute("ai.speckitty.charter.credential"))
                 .isEqualTo(ai.speckitty.charter.packs.application.AuditLog.Credential.NONE);
+        assertThat(request.getAttribute(ScopeRefusals.HELD_ATTRIBUTE))
+                .as("no token is enforced, so a body-dependent scope check passes too")
+                .isEqualTo(List.of(
+                        "offering:read",
+                        "offering:publish",
+                        "activation:read",
+                        "activation:compose",
+                        "activation:modify"));
     }
 
     // --- scopes (ADR-0087) ----------------------------------------------------------------------------------------

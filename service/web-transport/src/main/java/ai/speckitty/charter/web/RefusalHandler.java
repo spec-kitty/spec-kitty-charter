@@ -293,6 +293,22 @@ public class RefusalHandler {
     }
 
     /**
+     * Answers a token that lacks a scope the request's body requires (ADR-0087 amendment of 2026-12-13) as the guard
+     * answers a scope its operation requires: {@code 403}, the {@code scope_missing} problem and the
+     * {@code insufficient_scope} challenge naming the scope.
+     *
+     * @param missing the refusal
+     * @return the {@code application/problem+json} response
+     */
+    @ExceptionHandler(ScopeMissingException.class)
+    public ResponseEntity<Problem> scopeMissing(ScopeMissingException missing) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .header(HttpHeaders.WWW_AUTHENTICATE, ScopeRefusals.challenge(missing.scopes()))
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(ScopeRefusals.problem(missing.scopes()));
+    }
+
+    /**
      * Answers a request the service cannot take now.
      *
      * @param busy the refusal
