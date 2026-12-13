@@ -73,6 +73,7 @@ class PackGraphWalkTest {
                 List.of(),
                 List.of(),
                 FacetsDocument.EMPTY,
+                Map.of(),
                 Map.of());
     }
 

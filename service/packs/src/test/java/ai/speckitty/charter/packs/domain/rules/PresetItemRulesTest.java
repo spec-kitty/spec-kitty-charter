@@ -356,6 +356,7 @@ class PresetItemRulesTest {
                     facts.terms(),
                     facts.delegations(),
                     FacetsDocument.EMPTY,
+                    Map.of(),
                     Map.of());
         }
 

@@ -66,11 +66,11 @@ class EffectiveReadServiceContextsInForceTest {
         packs = new FakeAvailablePacks(closure());
         packs.listedKinds(List.of(ArtifactKind.SKILL, ArtifactKind.GLOSSARY));
         Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>();
-        winners.put(TESTING, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        winners.put(KITTY, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.EXTENDABLE));
-        winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
-        winners.put(REVIEW, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN));
+        winners.put(TESTING, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN, Optional.empty()));
+        winners.put(KITTY, new MergedSnapshot.Winner("proj", PackLevel.PROJECT, Policy.EXTENDABLE, Optional.empty()));
+        winners.put(QA, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN, Optional.empty()));
+        winners.put(LEGACY, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN, Optional.empty()));
+        winners.put(REVIEW, new MergedSnapshot.Winner("core", PackLevel.BUILT_IN, Policy.OPEN, Optional.empty()));
         packs.merged(new MergedSnapshot(winners, List.of(), List.of()));
         packs.resolves(query -> answer(Map.of(
                 KITTY, state(KITTY, State.ACTIVE, Reason.SELECTED),

@@ -1,0 +1,10 @@
+# Example org pack (ADR-0070, I-1 §5): the facets the book-project example is conditioned on. Its facets.yaml is a
+# labelled copy of Open-Packs' foundation facets, under a name of its own so that it never stands in for the real
+# foundation pack. It holds no artifact, depends on nothing, and only book-project depends on it.
+schema_version: "1.0"
+pack_id: 01M7B00K000000000000FACETS
+pack_version: 1.0.0
+parent_pack: null
+name: book-facets
+pack_level: org
+pack_drg: drg/fragment.yaml

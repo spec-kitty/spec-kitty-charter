@@ -495,7 +495,7 @@ Feature: The profile that fills a role is selected under an activation
     And the field at "/considered/0/replacedBy/artifactId" is "ivan-while-implementing"
 
   Scenario: A selected fallback a conditional overrider replaces answers the overrider as the fallback where it applies
-    I-1 A2 with L22 (provisional, 2026-12-13): the fallback is marked as the effective reads mark it.
+    I-1 A2 with L22 (confirmed by the Architect, 2026-12-13): the fallback is marked as the effective reads mark it.
     team-generic-implementing overrides the team's fallback team-generic and applies only while implementing; both are
     selected, so team-generic stays in force, conditionally_overridden. While implementing, team-generic is inapplicable,
     replaced there by team-generic-implementing, which is applicable and agent-performed, so it is answered in its place,
@@ -567,7 +567,7 @@ Feature: The profile that fills a role is selected under an activation
     And the problem code is "no_profile_matched"
 
   Scenario: A fallback left unselected is marked as a selected one is, so its conditional overrider answers in its place
-    I-1 A2 with L22 (provisional, 2026-12-13): only team-generic-implementing is selected, so the fallback team-generic
+    I-1 A2 with L22 (confirmed by the Architect, 2026-12-13): only team-generic-implementing is selected, so the fallback team-generic
     is out of force, and it is marked through the marking pass all the same, as it would be in force. While
     implementing the overrider applies and is answered as the fallback, never team-generic beside it; during analysis
     the overrider is inapplicable and team-generic is answered; with the activity unstated, team-generic is answered
