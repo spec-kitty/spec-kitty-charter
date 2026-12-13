@@ -168,6 +168,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container: ubuntu:24.04
+    # The bare image's sh rejects pipefail; every step runs in bash, as on the runner.
+    defaults:
+      run:
+        shell: bash
     steps:
       # Before the checkout, so the checkout and the setup actions find git, tar and the certificates in the bare image.
       - name: Install git 2.43.0 from the image's apt
