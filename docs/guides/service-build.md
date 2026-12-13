@@ -488,7 +488,7 @@ request, so an operator can switch a kind off without a restart. How a client us
   because the JDK has no `fstat` on a channel. A race between the check and the open needs write access under the root.
   Give the root to the service alone.
 
-The `git-source` job of `service.yml` runs the real-git tests on a git of 2.43.0 or later. It is a job of the `service`
+The `git-source` job of `service.yml` runs the real-git tests in an `ubuntu:24.04` container on its apt git, 2.43.0, the floor, and fails when the git is another version. It is a job of the `service`
 workflow, so the `service` result that `CI gate / gate` counts includes it. Branch protection requires only
 `CI gate / gate` ([ADR-0023](/adr/0023-ci-gate-required-check/)), so no setting changes for the new job.
 

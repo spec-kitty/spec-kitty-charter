@@ -328,10 +328,11 @@ A `POST /packs` names one source:
   user's config out. `:packs:gitHostTest` passes on 2.43.0, the git of Ubuntu 24.04, the pinned address, the refused
   redirect, submodule, link and transport cases included. A distribution's 2.43.0 carries its backported fixes under
   the same version string, which a version floor cannot see, so the floor is the oldest git the pins and the real-git
-  tests were proven on. The `git-source` CI job runs the tests on the runner's git, which is newer. The floor holds
+  tests were proven on. The `git-source` CI job runs the tests in an `ubuntu:24.04` container on its apt git, 2.43.0 itself, the floor. The floor holds
   only while the source runs no subcommand but `init`, `fetch`, `rev-parse`, `ls-tree` and `cat-file` (the note of
   2026-12-13 at the end of this decision; `GitCommandTest`,
-  `aSubcommandOutsideTheAllowedSetIsRefusedBeforeAProcessStarts`, and `GitProcessStartTest`).
+  `aSubcommandOutsideTheAllowedSetIsRefusedBeforeAProcessStarts`, and the ArchUnit rule
+  `ONLY_THE_GIT_ADAPTERS_START_A_PROCESS` of `HexagonalArchitectureTest`).
 - **A local path**: relative to `charter.pack-sources.filesystem.root` and confined to it, read without following
   links.
 
@@ -354,7 +355,7 @@ one rule, which a test now guarantees:
   `--git-dir=`: never a clone, a checkout, a worktree or a submodule, nothing that makes a work tree. `GitCommand`
   refuses any other subcommand before a process starts (`GitCommandTest`,
   `aSubcommandOutsideTheAllowedSetIsRefusedBeforeAProcessStarts`), and no other class of the service starts a process
-  but `GitVersionCheck`, which asks `--version` only (`GitProcessStartTest`).
+  but `GitVersionCheck`, which asks `--version` only (`ONLY_THE_GIT_ADAPTERS_START_A_PROCESS` of `HexagonalArchitectureTest`).
 - Every run also pins `transfer.bundleURI=false`, `fetch.recurseSubmodules=false` and an empty `credential.helper`.
   Each repeats git's default, so a later change of config or command cannot reopen CVE-2025-48385, a submodule fetch
   or a credential helper.
