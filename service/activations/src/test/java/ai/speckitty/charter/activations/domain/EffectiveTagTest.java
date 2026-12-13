@@ -507,20 +507,47 @@ class EffectiveTagTest {
     void theLensIsPartOfTheTagAndTheEmptyLensIsTheTagOfAReadThatStatesNothing() {
         ClosureSnapshot closure = closure("sha256:one");
         EffectiveTag.ContextQuery query = new EffectiveTag.ContextQuery("software-dev", "implement", 0);
-        String none = EnvironmentLens.normalized(java.util.Map.of(), false);
+        String none = EnvironmentLens.normalized(java.util.Map.of(), java.util.Set.of());
         String design = EnvironmentLens.normalized(
                 new java.util.TreeMap<>(
                         java.util.Map.of("foundation::activity", new java.util.TreeSet<>(java.util.Set.of("design")))),
-                false);
+                java.util.Set.of());
 
         assertThat(EffectiveTag.context(GOLDEN_REVISION, closure, query, none))
                 .isEqualTo(EffectiveTag.context(GOLDEN_REVISION, closure, query));
         assertThat(EffectiveTag.context(GOLDEN_REVISION, closure, query, design))
                 .isNotEqualTo(EffectiveTag.context(GOLDEN_REVISION, closure, query, none));
         assertThat(EffectiveTag.context(
-                        GOLDEN_REVISION, closure, query, EnvironmentLens.normalized(java.util.Map.of(), true)))
+                        GOLDEN_REVISION,
+                        closure,
+                        query,
+                        EnvironmentLens.normalized(java.util.Map.of(), java.util.Set.of(Include.CONSIDERATIONS))))
                 .as("include is part of the tag")
                 .isNotEqualTo(EffectiveTag.context(GOLDEN_REVISION, closure, query, none));
+    }
+
+    @Test
+    void everyIncludeIsPartOfTheTagAndTheOrderTheRequestWroteThemInIsNot() {
+        ClosureSnapshot closure = closure("sha256:one");
+        EffectiveTag.ContextQuery query = new EffectiveTag.ContextQuery("software-dev", "implement", 0);
+        java.util.function.Function<java.util.Set<Include>, EffectiveTag> tag = includes -> EffectiveTag.context(
+                GOLDEN_REVISION, closure, query, EnvironmentLens.normalized(java.util.Map.of(), includes));
+
+        EffectiveTag none = tag.apply(java.util.Set.of());
+        EffectiveTag considerations = tag.apply(java.util.Set.of(Include.CONSIDERATIONS));
+        EffectiveTag body = tag.apply(java.util.Set.of(Include.BODY));
+        EffectiveTag both = tag.apply(java.util.Set.of(Include.BODY, Include.CONSIDERATIONS));
+
+        assertThat(java.util.List.of(none, considerations, body, both))
+                .as("each include, and both, is its own representation")
+                .doesNotHaveDuplicates();
+        assertThat(tag.apply(new java.util.LinkedHashSet<>(java.util.List.of(Include.CONSIDERATIONS, Include.BODY))))
+                .isEqualTo(both);
+        assertThat(EnvironmentLens.normalized(
+                        java.util.Map.of(), java.util.Set.of(Include.BODY, Include.CONSIDERATIONS)))
+                .isEqualTo("env=-\ninclude=considerations,body");
+        assertThat(EnvironmentLens.normalized(java.util.Map.of(), java.util.Set.of()))
+                .isEqualTo("env=-\ninclude=-");
     }
 
     private static String sha256(String preimage) {

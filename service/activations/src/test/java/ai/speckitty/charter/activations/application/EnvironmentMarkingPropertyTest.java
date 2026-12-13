@@ -83,7 +83,7 @@ class EnvironmentMarkingPropertyTest {
             Fixture marked = new Fixture(states, overriders, conditions, established);
 
             PageQuery bare = query(pageSize, EnvironmentLens.NONE);
-            PageQuery lensed = query(pageSize, EnvironmentLens.of(env, false));
+            PageQuery lensed = query(pageSize, EnvironmentLens.of(env, java.util.Set.of()));
             Read.Found<Page> without = plain.list(bare);
             Read.Found<Page> with = marked.list(lensed);
 

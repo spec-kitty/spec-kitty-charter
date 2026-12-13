@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -68,12 +69,13 @@ public record EffectiveTag(String token) {
      *       ({@link EnvironmentLens#normalized}), the empty lens when the read states nothing; with L22 (I-1 spec
      *       §3.2), riding the same unreleased {@code v5}, the target of an overrider with conditions stays in force as
      *       {@code conditionally_overridden}, and its mark may carry {@code replacedBy} or
-     *       {@code replacementUndetermined}.
+     *       {@code replacementUndetermined}; with J5, riding it too, {@code include} is repeatable and its value
+     *       {@code body} serves each item's body inline, and the lens line names every value asked.
      * </ul>
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";
 
-    private static final String NO_LENS = EnvironmentLens.normalized(Map.of(), false);
+    private static final String NO_LENS = EnvironmentLens.normalized(Map.of(), Set.of());
 
     private static final String NO_QUERY = "";
 
