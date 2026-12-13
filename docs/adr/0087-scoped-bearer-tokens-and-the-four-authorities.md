@@ -246,6 +246,9 @@ activation has established. It may never undo or undermine it.
     refusal names the role and the competitor, such as `agent_profile:reviewer-java would compete for the role
     reviewer, which agent_profile:reviewer-ann fills`. A profile for a role no established profile can take stays
     allowed, and so does an addition that is not a profile.
+    This conservative choice is deliberate and accepted by the Architect (2026-12-13): a modify-only write cannot
+    add any profile able to take a role an established profile fills, even one that would never win it. The Architect
+    may revisit it later.
 
   A write that only adds, leaving every established choice in force as it was, stays allowed; so does a no-op, which
   stores nothing. A token that holds `activation:compose` is not judged so. Only these two operations are judged: the
