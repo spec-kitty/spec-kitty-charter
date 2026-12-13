@@ -307,7 +307,9 @@ final class ClosureViewSession implements PacksSession {
      * wins this closure, declares {@code performer: human}. Judging every author means a pack cannot loosen a pin by
      * repeating it over an override of its own. When an author holds the profile as human-performed and the version
      * that wins this closure is not, the pin is {@link ProfileCandidates.Pin.Overridden}, which the selection reads
-     * refuse: the override would hand a role pinned to a human to an agent.
+     * refuse: the override would hand a role pinned to a human to an agent. If a pinner's own closure holds two copies
+     * at one level, one human and one agent, the pinner counts as a human author and the read refuses: deliberately
+     * erring toward refusal.
      *
      * <p>The winning version is read from the candidates already resolved when it is in force, and resolved again only
      * when it is not. Registration refuses a pin to a profile the pinning pack's closure does not hold
@@ -328,6 +330,10 @@ final class ClosureViewSession implements PacksSession {
                 .orElseThrow(() -> new IllegalStateException(
                         "The pinned agent profile " + profileId + " is not held by the closure."));
         boolean winnerHuman = humanPerformed(winner.profile());
+        if (winnerHuman) {
+            // A human winner can only be Pinned: no author's copy changes that, so the authors are not read.
+            return new ProfileCandidates.Pin.Pinned(profileId, pinned.pack().value(), winner.profile());
+        }
         Optional<PackIdentifier> humanAuthor = Optional.empty();
         for (PackIdentifier author : facts.pinnersOf(role)) {
             List<CharterArtifact> copies =
@@ -340,7 +346,7 @@ final class ClosureViewSession implements PacksSession {
                 humanAuthor = Optional.of(author);
             }
         }
-        if (humanAuthor.isPresent() && !winnerHuman) {
+        if (humanAuthor.isPresent()) {
             return new ProfileCandidates.Pin.Overridden(
                     profileId,
                     humanAuthor.get().value(),
