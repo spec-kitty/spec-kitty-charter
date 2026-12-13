@@ -34,11 +34,13 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.CostTier;
 import ai.speckitty.charter.kernel.domain.ModelBearer;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
+import ai.speckitty.charter.kernel.domain.RelationType;
 import ai.speckitty.charter.kernel.domain.TermHolder;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -746,8 +748,10 @@ public class EffectiveReadService {
      * @throws CharterRefusal with {@code activation_not_found}; as {@link #activation} does; {@code validation_failed}
      *     with an {@code environment_*} violation for each {@code env} statement the closure cannot resolve; then
      *     {@code fallback_profile_conflict} when two packs of the closure, neither derived from the other, declare
-     *     different fallbacks, or {@code role_pin_conflict} when two packs pin the role to different profiles, each
-     *     naming the packs; {@code stale_input} when the packs changed since the session was verified
+     *     different fallbacks, {@code role_pin_conflict} when two packs pin the role to different profiles, or
+     *     {@code role_pin_overridden} when a pack of the closure overrides a profile the role is pinned to as
+     *     human-performed with one that is not, each naming the packs; {@code stale_input} when the packs changed since
+     *     the session was verified
      */
     public SelectionRead profileSelection(ActivationId id, EffectiveTag.SelectionQuery query, EnvironmentLens lens) {
         Objects.requireNonNull(query, "query");
@@ -809,7 +813,10 @@ public class EffectiveReadService {
 
     /**
      * The candidates of a role from one session, judged for conflicts, then marked in the stated environment (I-1 A2)
-     * and tagged (research R10's order).
+     * and tagged (research R10's order). A candidate in force is marked as the effective reads mark it, by the marking
+     * over the effective set (L22): a conditionally overridden one comes out inapplicable, naming its overrider, where an
+     * overrider with conditions applies. A fallback out of force is marked the same way, by its own conditions and the
+     * overriders with conditions in force that name it.
      */
     private static SelectionRead selectionOf(
             ActivationId id,
@@ -822,18 +829,11 @@ public class EffectiveReadService {
         ProfileCandidates candidates = session.profileCandidates(role, EffectiveSet.queryOf(stored.document()));
         requireNoConflict(id, role.orElse(""), candidates);
         StatedEnvironment environment = StatedEnvironment.of(stored.document().facts(), requested, closure.facets());
-        Map<String, Applicability> marks = new LinkedHashMap<>();
         List<ProfileCandidates.Candidate> marked = new ArrayList<>(candidates.candidates());
         if (candidates.fallback() instanceof ProfileCandidates.Fallback.Held held) {
             marked.add(held.profile());
         }
-        for (ProfileCandidates.Candidate candidate : marked) {
-            List<Applicability.Condition> conditions =
-                    session.conditions(new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id()), candidate.pack());
-            if (!conditions.isEmpty()) {
-                marks.put(candidate.id(), Applicability.evaluate(conditions, environment, closure.facets()));
-            }
-        }
+        Map<String, Applicability> marks = candidateMarks(stored, session, marked, requested);
         return new SelectionRead(
                 stored,
                 closure.fingerprint(),
@@ -843,6 +843,66 @@ public class EffectiveReadService {
                 environment,
                 marks,
                 tag.token());
+    }
+
+    /**
+     * Each candidate's mark, by profile id, as the effective reads mark it; a candidate that carries none is absent. A
+     * fallback out of force is marked as it would be in force ({@link #outOfForce}).
+     */
+    private static Map<String, Applicability> candidateMarks(
+            StoredActivation stored,
+            PacksSession session,
+            List<ProfileCandidates.Candidate> marked,
+            SortedMap<String, SortedSet<String>> requested) {
+        Map<ArtifactRef, EffectiveArtifact> inForce = inForce(effectiveSet(stored, session));
+        EnvironmentMarking.Inputs inputs = markingInputs(stored, session, inForce, requested);
+        Map<String, Applicability> marks = new LinkedHashMap<>();
+        for (ProfileCandidates.Candidate candidate : marked) {
+            ArtifactRef ref = new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id());
+            Optional<Applicability> mark = inForce.containsKey(ref)
+                    ? EnvironmentMarking.markOne(ref, inputs)
+                    : EnvironmentMarking.markOne(ref, outOfForce(ref, candidate.pack(), session, inForce, inputs));
+            mark.ifPresent(found -> marks.put(candidate.id(), found));
+        }
+        return marks;
+    }
+
+    /**
+     * The marking's inputs for a fallback out of force, so it is marked as it would be in force (I-1 A2 with L22,
+     * provisional resolution of 2026-12-13): its own conditions, and the overriders in force that write conditions and
+     * whose own {@code overrides} edge names it, in the resolution's order (the level of the winning pack, then the
+     * URN; #439). An {@code overrides} edge to a target that is not {@code open} is not applied (C27), so it names none.
+     */
+    private static EnvironmentMarking.Inputs outOfForce(
+            ArtifactRef item,
+            String pack,
+            PacksSession session,
+            Map<ArtifactRef, EffectiveArtifact> inForce,
+            EnvironmentMarking.Inputs inputs) {
+        MergedSnapshot merged = session.merged();
+        boolean open = Optional.ofNullable(merged.winners().get(item))
+                .map(winner -> winner.policy() == EffectiveSet.Policy.OPEN)
+                .orElse(false);
+        List<ArtifactRef> overriders = !open
+                ? List.of()
+                : merged.edges().stream()
+                        .filter(edge -> edge.relation() == RelationType.OVERRIDES
+                                && edge.target().equals(item)
+                                && inForce.containsKey(edge.source()))
+                        .map(MergedSnapshot.Edge::source)
+                        .distinct()
+                        .filter(source -> !inputs.conditionsOf().apply(source).isEmpty())
+                        .sorted(Comparator.comparing((ArtifactRef source) -> Objects.requireNonNull(
+                                                inForce.get(source), "an overrider in force")
+                                        .level())
+                                .thenComparing(Comparator.naturalOrder()))
+                        .toList();
+        List<Applicability.Condition> own = session.conditions(item, pack);
+        return new EnvironmentMarking.Inputs(
+                ref -> ref.equals(item) ? own : inputs.conditionsOf().apply(ref),
+                ref -> ref.equals(item) ? overriders : inputs.overridersOf().apply(ref),
+                inputs.environment(),
+                inputs.index());
     }
 
     /**
@@ -926,7 +986,10 @@ public class EffectiveReadService {
         return inForceCatalogs.getFirst();
     }
 
-    /** The conflicts selection cannot read past (ADR-0068 decision 7, ruling D3): the fallback's, then the pin's. */
+    /**
+     * The conflicts selection cannot read past (ADR-0068 decision 7, ruling D3): the fallback's, then the pin's, then a
+     * pin to a human that an override of the pinned profile would hand to an agent (#717).
+     */
     private static void requireNoConflict(ActivationId id, String role, ProfileCandidates candidates) {
         if (candidates.fallback() instanceof ProfileCandidates.Fallback.Conflict conflict) {
             throw new CharterRefusal(
@@ -939,6 +1002,15 @@ public class EffectiveReadService {
                     RefusalCode.ROLE_PIN_CONFLICT,
                     "The packs " + String.join(", ", conflict.packs()) + " of the activation " + id.value()
                             + "'s closure pin the role " + role + " to different profiles.");
+        }
+        if (candidates.pin() instanceof ProfileCandidates.Pin.Overridden overridden) {
+            throw new CharterRefusal(
+                    RefusalCode.ROLE_PIN_OVERRIDDEN,
+                    "The pack " + overridden.pinningPack() + " pins the role " + role
+                            + " to the human-performed profile "
+                            + overridden.profileId() + ", and the pack " + overridden.winningPack()
+                            + " of the activation "
+                            + id.value() + "'s closure overrides it with a version that is not human-performed.");
         }
     }
 
@@ -1329,14 +1401,10 @@ public class EffectiveReadService {
         EffectiveArtifactRead read = session.effectiveArtifact(kind, artifactId, depth, query)
                 .orElseThrow(() -> new IllegalStateException(
                         "The merged closure holds " + ref.urn() + ", and the session read no winner of it."));
-        EffectiveArtifactAnswer answer = answerOf(stored, session, merged, ref, query, read, profileRoute);
+        EffectiveSet set = EffectiveSet.of(stored.document(), closure, merged, session.inForce(query));
+        EffectiveArtifactAnswer answer = answerOf(stored, session, set, ref, query, read, profileRoute);
         Optional<Applicability> mark = answer.winner().state() == State.ACTIVE
-                ? Optional.of(session.conditions(ref, answer.winner().packId()))
-                        .filter(conditions -> !conditions.isEmpty())
-                        .map(conditions -> Applicability.evaluate(
-                                conditions,
-                                StatedEnvironment.of(stored.document().facts(), requested, closure.facets()),
-                                closure.facets()))
+                ? EnvironmentMarking.markOne(ref, markingInputs(stored, session, inForce(set), requested))
                 : Optional.empty();
         return new Read.Found<>(
                 new EffectiveArtifactAnswer(
@@ -1400,7 +1468,16 @@ public class EffectiveReadService {
         if (EntityTags.noneMatch(ifNoneMatch, etag)) {
             return new Read.NotModified<>(etag);
         }
-        return new Read.Found<>(answerOf(stored, session, merged, ref, query, read, false), etag);
+        return new Read.Found<>(
+                answerOf(
+                        stored,
+                        session,
+                        EffectiveSet.of(stored.document(), session.snapshot(), merged, session.inForce(query)),
+                        ref,
+                        query,
+                        read,
+                        false),
+                etag);
     }
 
     /**
@@ -1410,13 +1487,12 @@ public class EffectiveReadService {
     private static EffectiveArtifactAnswer answerOf(
             StoredActivation stored,
             PacksSession session,
-            MergedSnapshot merged,
+            EffectiveSet set,
             ArtifactRef ref,
             InForceQuery query,
             EffectiveArtifactRead read,
             boolean profileRoute) {
         ClosureSnapshot closure = session.snapshot();
-        EffectiveSet set = EffectiveSet.of(stored.document(), closure, merged, session.inForce(query));
         Map<ArtifactRef, EffectiveArtifact> byRef = new HashMap<>();
         set.artifacts().forEach(artifact -> byRef.put(artifact.ref(), artifact));
         // The profiles slice's route answers the effective profile (R8): composed after the effective set, so a
@@ -1495,24 +1571,43 @@ public class EffectiveReadService {
 
     /**
      * The marking of a read (I-1): the in-force items, each with the conditions its winner writes, evaluated in the
-     * environment the activation establishes and the request states. It runs after the set is resolved and never
-     * changes it (D4).
+     * environment the activation establishes and the request states, and each conditionally overridden one judged with
+     * its overriders (L22). It runs after the set is resolved and never changes it (D4).
      */
     private static EnvironmentMarking marking(
             StoredActivation stored,
             PacksSession session,
             EffectiveSet set,
             Map<String, ? extends Collection<String>> requested) {
-        ClosureSnapshot closure = session.snapshot();
-        StatedEnvironment environment = StatedEnvironment.of(stored.document().facts(), requested, closure.facets());
-        Map<ArtifactRef, String> holders = new LinkedHashMap<>();
+        Map<ArtifactRef, EffectiveArtifact> inForce = inForce(set);
+        return EnvironmentMarking.of(List.copyOf(inForce.keySet()), markingInputs(stored, session, inForce, requested));
+    }
+
+    /** The in-force items of a set, by reference, in the set's order. */
+    private static Map<ArtifactRef, EffectiveArtifact> inForce(EffectiveSet set) {
+        Map<ArtifactRef, EffectiveArtifact> inForce = new LinkedHashMap<>();
         set.artifacts().stream()
                 .filter(item -> item.state() == State.ACTIVE)
-                .forEach(item -> holders.put(item.ref(), item.packId()));
-        return EnvironmentMarking.of(
-                List.copyOf(holders.keySet()),
-                ref -> session.conditions(ref, Objects.requireNonNull(holders.get(ref), "holder")),
-                environment,
+                .forEach(item -> inForce.put(item.ref(), item));
+        return inForce;
+    }
+
+    /** What the marking reads of the in-force items: their conditions and their overriders with conditions. */
+    private static EnvironmentMarking.Inputs markingInputs(
+            StoredActivation stored,
+            PacksSession session,
+            Map<ArtifactRef, EffectiveArtifact> inForce,
+            Map<String, ? extends Collection<String>> requested) {
+        ClosureSnapshot closure = session.snapshot();
+        return new EnvironmentMarking.Inputs(
+                ref -> session.conditions(
+                        ref,
+                        Objects.requireNonNull(inForce.get(ref), "an in-force item")
+                                .packId()),
+                ref -> Optional.ofNullable(inForce.get(ref))
+                        .map(EffectiveArtifact::conditionallyOverriddenBy)
+                        .orElse(List.of()),
+                StatedEnvironment.of(stored.document().facts(), requested, closure.facets()),
                 closure.facets());
     }
 

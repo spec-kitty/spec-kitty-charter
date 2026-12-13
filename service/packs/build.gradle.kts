@@ -118,14 +118,14 @@ tasks.processResources {
 val testSourceSet = sourceSets.test.get()
 
 // The real-git tests of the git source (WP18, T093, T152): bare repositories served over https by `git http-backend`
-// behind a test HTTPS server, fetched with the host git, which must be 2.50.1 or later (C-008, NFR-011). They carry the
+// behind a test HTTPS server, fetched with the host git, which must be 2.43.0 or later (C-008, NFR-011). They carry the
 // `git-host` tag, which `test`, `check` and PIT leave out (unitTestExcludedTags, below). Locally, with an older git or none,
 // they are skipped and reported as skipped; the `git-source` job of .github/workflows/service.yml runs this task with
 // -PrequireGitHost=true, so there a git that is too old fails them instead of skipping them.
 val requireGitHost = providers.gradleProperty("requireGitHost").orElse("false")
 tasks.register<Test>("gitHostTest") {
     group = "verification"
-    description = "The real-git tests of the git source (tag git-host); need git 2.50.1 or later; not part of check (WP18)."
+    description = "The real-git tests of the git source (tag git-host); need git 2.43.0 or later; not part of check (WP18)."
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("git-host") }

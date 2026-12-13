@@ -107,6 +107,7 @@ files:
   - ProfileSelectionRead.yaml
   - ProfileSelectionCandidate.yaml
   - ProfileSelectionConsidered.yaml
+  - ProfileSelectionPin.yaml
   - EffectiveArtifactRead.yaml
   - EffectiveGovernanceEntry.yaml
   - MissionExpectedArtifact.yaml

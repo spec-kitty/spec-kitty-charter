@@ -79,6 +79,7 @@ class EffectiveArtifactMapperTest {
                 State.INACTIVE,
                 true,
                 satisfiedBy,
+                List.of(),
                 Policy.LOCKED,
                 Reason.OVERRIDDEN,
                 hint);

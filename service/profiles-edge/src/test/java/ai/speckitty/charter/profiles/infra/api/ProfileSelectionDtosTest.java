@@ -38,6 +38,7 @@ class ProfileSelectionDtosTest {
                 env,
                 List.of(),
                 Map.of(),
+                Optional.empty(),
                 new SelectionAnswer.Matched(List.of(picks), picks.length > 1, List.of()));
     }
 
@@ -94,6 +95,7 @@ class ProfileSelectionDtosTest {
                 List.of("language:java"),
                 List.of(new StatedFact("built-in::language", List.of("java"), "request", "supplement")),
                 Map.of("java-jenny", undetermined),
+                Optional.empty(),
                 new SelectionAnswer.Matched(
                         List.of(new Pick("java-jenny", "built-in", Fit.PRIMARY, Applicable.UNDETERMINED)),
                         false,
@@ -135,6 +137,115 @@ class ProfileSelectionDtosTest {
     }
 
     @Test
+    void aReplacedProfileNamesItsOverriderWhenConsideredAndAPickMayBeReplacedAnswersThePendingOne() {
+        ConditionMark.Replacement overrider = new ConditionMark.Replacement("agent_profile", "ivan-while-implementing");
+        ConditionMark replaced = new ConditionMark(
+                Applicable.INAPPLICABLE, List.of(), List.of(), Optional.of(overrider), Optional.empty());
+        ConditionMark pending = new ConditionMark(
+                Applicable.UNDETERMINED,
+                List.of(),
+                List.of(),
+                Optional.empty(),
+                Optional.of(new ConditionMark.PendingReplacement(
+                        overrider,
+                        List.of(new ConditionMark.Open("built-in::activity", "unstated", List.of("implementation"))))));
+        ProfileSelectionRead read = dtos.read(new Selection(
+                "a-1",
+                new Subject.Role("implementer"),
+                List.of(),
+                List.of(),
+                Map.of("implementer-ivan", pending, "old-ivan", replaced),
+                Optional.empty(),
+                new SelectionAnswer.Matched(
+                        List.of(new Pick("implementer-ivan", "built-in", Fit.PRIMARY, Applicable.UNDETERMINED)),
+                        false,
+                        List.of(
+                                new Considered(
+                                        "implementer-ivan",
+                                        "built-in",
+                                        Applicable.UNDETERMINED,
+                                        Considered.Outcome.PICKED),
+                                new Considered(
+                                        "old-ivan",
+                                        "built-in",
+                                        Applicable.INAPPLICABLE,
+                                        Considered.Outcome.INAPPLICABLE)))));
+
+        assertThat(read.getCandidates().getFirst().getApplicability()).satisfies(mark -> {
+            assertThat(mark.getReplacedBy()).isNull();
+            assertThat(mark.getReplacementUndetermined().getArtifactId()).isEqualTo("ivan-while-implementing");
+            assertThat(mark.getReplacementUndetermined().getOpen())
+                    .singleElement()
+                    .satisfies(open -> assertThat(open.getFacet()).isEqualTo("built-in::activity"));
+        });
+        assertThat(read.getConsidered().get(0).getReplacedBy()).isNull();
+        assertThat(read.getConsidered().get(1).getReplacedBy()).satisfies(by -> {
+            assertThat(by.getKind().getValue()).isEqualTo("agent_profile");
+            assertThat(by.getArtifactId()).isEqualTo("ivan-while-implementing");
+        });
+    }
+
+    @Test
+    void anUnsuitablePinAnswersNoCandidateAndReportsThePinWithItsMark() {
+        ConditionMark replaced = new ConditionMark(
+                Applicable.INAPPLICABLE,
+                List.of(),
+                List.of(),
+                Optional.of(new ConditionMark.Replacement("agent_profile", "ivan-while-implementing")),
+                Optional.empty());
+        Considered ivan = new Considered(
+                "implementer-ivan", "built-in", Applicable.INAPPLICABLE, Considered.Outcome.INAPPLICABLE);
+        ProfileSelectionRead read = dtos.read(new Selection(
+                "a-1",
+                new Subject.Role("implementer"),
+                List.of(),
+                List.of(),
+                Map.of("implementer-ivan", replaced),
+                Optional.of("implementer-ivan"),
+                new SelectionAnswer.PinUnsuitable(ivan, List.of(ivan))));
+
+        assertThat(read.getCandidates())
+                .as("no suitable allocation under the pin")
+                .isEmpty();
+        assertThat(read.getTie()).isFalse();
+        assertThat(read.getPin()).satisfies(pin -> {
+            assertThat(pin.getId()).isEqualTo("implementer-ivan");
+            assertThat(pin.getPack()).isEqualTo("built-in");
+            assertThat(pin.getApplicability().getOutcome()).isEqualTo(EffectiveApplicability.OutcomeEnum.INAPPLICABLE);
+            assertThat(pin.getApplicability().getReplacedBy().getArtifactId()).isEqualTo("ivan-while-implementing");
+            assertThat(pin.getLinks().get("effective-artifact").getHref())
+                    .isEqualTo("/api/v1/activations/a-1/artifacts/agent_profile/implementer-ivan");
+        });
+        assertThat(read.getConsidered())
+                .singleElement()
+                .satisfies(considered -> assertThat(considered.getSelection())
+                        .isEqualTo(ProfileSelectionConsidered.SelectionEnum.INAPPLICABLE));
+    }
+
+    @Test
+    void aPinNotConsideredIsNotReported() {
+        Considered ivan =
+                new Considered("implementer-ivan", "built-in", Applicable.APPLICABLE, Considered.Outcome.PICKED);
+        SelectionAnswer.Matched matched = new SelectionAnswer.Matched(
+                List.of(new Pick("implementer-ivan", "built-in", Fit.PRIMARY, Applicable.APPLICABLE)),
+                false,
+                List.of(ivan));
+
+        ProfileSelectionRead outOfForce = dtos.read(new Selection(
+                "a-1",
+                new Subject.Role("implementer"),
+                List.of(),
+                List.of(),
+                Map.of(),
+                Optional.of("old-ivan"),
+                matched));
+
+        assertThat(outOfForce.getPin())
+                .as("a pin to a profile not considered is not reported")
+                .isNull();
+    }
+
+    @Test
     void aStepsSelectionIsSelfLinkedToTheStepAndCarriesTheStepsRoleOrNone() {
         ProfileSelectionRead review = dtos.read(new Selection(
                 "a-1",
@@ -142,6 +253,7 @@ class ProfileSelectionDtosTest {
                 List.of("language:java"),
                 List.of(),
                 Map.of(),
+                Optional.empty(),
                 new SelectionAnswer.Matched(
                         List.of(new Pick("reviewer-renata", "built-in", Fit.PRIMARY, Applicable.APPLICABLE)),
                         false,
@@ -152,6 +264,7 @@ class ProfileSelectionDtosTest {
                 List.of(),
                 List.of(),
                 Map.of(),
+                Optional.empty(),
                 new SelectionAnswer.Matched(
                         List.of(new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE)),
                         false,
@@ -194,11 +307,28 @@ class ProfileSelectionDtosTest {
                         List.of(),
                         List.of(),
                         Map.of(),
+                        Optional.empty(),
                         new SelectionAnswer.Matched(
                                 List.of(new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE)),
                                 false,
                                 List.of())))))
                 .as("a step that names no role leaves the role out")
                 .doesNotContain("\"role\"");
+        Considered ivan =
+                new Considered("implementer-ivan", "built-in", Applicable.APPLICABLE, Considered.Outcome.PICKED);
+        assertThat(json.writeValueAsString(dtos.read(new Selection(
+                        "a-1",
+                        new Subject.Role("implementer"),
+                        List.of(),
+                        List.of(),
+                        Map.of(),
+                        Optional.of("implementer-ivan"),
+                        new SelectionAnswer.Matched(
+                                List.of(new Pick("implementer-ivan", "built-in", Fit.PRIMARY, Applicable.APPLICABLE)),
+                                false,
+                                List.of(ivan))))))
+                .as("an unmarked pin is written without applicability")
+                .contains("\"pin\":{")
+                .doesNotContain("applicability");
     }
 }

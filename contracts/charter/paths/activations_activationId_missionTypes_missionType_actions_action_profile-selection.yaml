@@ -8,14 +8,16 @@ get:
   description: >-
     Which agent profile acts on the step {action} of the mission type {missionType} under the activation (ADR-0032
     decision 1, FR-012 of slice G): exactly what selectAgentProfile answers, in the same stated environment (env), for
-    the role the step names, so a client never reads the step's role and asks again. A step names a role and never a
+    the role the step names, so a client never reads the step's role and asks again: with the role's pin as pin, and,
+    under a pin no suitable profile fills, no candidate. A step names a role and never a
     profile, and a substep never delegates to one, so the role is the only source of the step's profile. The step is
     read at its place, as getEffectiveMissionStep, getEffectiveActionContext and getEffectiveStepPrompt read it: the
     version of the mission type that wins the layer merge when it declares the step, else the version of the pack
     that holds the merged winner of action:<missionType>/<action>. A step that names no role is one any role may act
     on: no pin and no role fit applies, considered is empty, and the fallback in force answers with fit fallback and
-    its own mark; with no fallback in force, or with one inapplicable in the stated environment, the read is refused
-    404 no_profile_matched. The answer's role is the step's, absent for a step that names
+    its mark, or the overrider that replaces it, as selectAgentProfile's step 10 answers it; with no fallback in force,
+    or with one inapplicable in the stated environment that no such overrider replaces, the read is refused 404
+    no_profile_matched. The answer's role is the step's, absent for a step that names
     none, and its self link is this request.
 
     The refusals come in this order. An activationId, missionType or action outside its pattern, or an env entry
@@ -39,7 +41,10 @@ get:
   - $ref: ../parameters/EnvQuery.yaml
   responses:
     '200':
-      description: The profile that fills the step's role, every tied profile, or the fallback.
+      description: >-
+        The profile that fills the step's role, every tied profile, or the fallback; or, under a pin whose pinned
+        profile and specializations that take the role are all inapplicable, no candidate and the pin reported as the
+        constraint.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -71,8 +76,8 @@ get:
         Refused with 404, in this order: the activation (activation_not_found, also for an activation this client may
         not see, so ids do not leak), then the mission type (mission_type_not_found) or the step (action_not_found) the
         merged closure does not hold, then a step whose role no profile in force fills, or that names no role, with no
-        fallback in force or one inapplicable in the stated environment, for the role operator, or for a role pinned
-        to a human-performed profile (no_profile_matched).
+        fallback in force or one inapplicable in the stated environment that no applicable agent-performed overrider
+        replaces, for the role operator, or for a role pinned to a human-performed profile (no_profile_matched).
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -100,9 +105,11 @@ get:
     '422':
       description: >-
         Refused with 422 before any profile is matched, as for selectAgentProfile: an env statement the closure cannot
-        resolve (validation_failed, one environment_* violation per fact); then two packs, neither derived from the
-        other, declare different fallback profiles (fallback_profile_conflict), or two packs pin the step's role to
-        different profiles (role_pin_conflict). Each conflict detail names the packs.
+        resolve (validation_failed, one environment_* violation per fact); then the closure's packs disagree on what
+        selection reads: two packs, neither derived from the other, declare different fallback profiles
+        (fallback_profile_conflict), or two packs pin the step's role to different profiles (role_pin_conflict), or a
+        pack pins it to a profile it holds as human-performed that another pack of the closure overrides with a version
+        that is not (role_pin_overridden, #717). Each conflict detail names the packs.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -140,6 +147,14 @@ get:
                 code: role_pin_conflict
                 detail: The packs team-a, team-b of the activation a-1's closure pin the role reviewer to different
                   profiles.
+            role-pin-overridden:
+              summary: A pack of the closure overrides the human profile the role is pinned to with one that is not human.
+              value:
+                title: Role pin overridden
+                status: 422
+                code: role_pin_overridden
+                detail: The pack suspicious pins the role reviewer to the human-performed profile human-reviewer, and the
+                  pack proj of the activation a-1's closure overrides it with a version that is not human-performed.
     '500':
       $ref: ../responses/OfferingUnreadable.yaml
     default:

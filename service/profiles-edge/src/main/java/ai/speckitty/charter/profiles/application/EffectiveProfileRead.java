@@ -112,6 +112,8 @@ public record EffectiveProfileRead(
      * @param reason the rule that decided the state, in the contract's spelling
      * @param satisfiedBy every artifact in force that satisfies a requirement this one is out of force for, by the level
      *     of its winning pack and then by URN (operator ruling of 2026-11-12 on #439); empty when none does
+     * @param conditionallyOverriddenBy every artifact in force with applicability conditions that overrides this one,
+     *     in the same order; non-empty exactly for the reason {@code conditionally_overridden} (L22)
      * @param suggestion the winner's own effective suggestion, as the effective list gives it: present only for an
      *     artifact out of force that is reached only through a {@code suggests} edge of an artifact in force. The facts
      *     of a governance entry leave it empty: an entry says the words of its edge in {@link Entry#edge()}
@@ -125,6 +127,7 @@ public record EffectiveProfileRead(
             String policy,
             String reason,
             List<Urn> satisfiedBy,
+            List<Urn> conditionallyOverriddenBy,
             Optional<EdgeWords> suggestion) {
 
         /**
@@ -138,6 +141,7 @@ public record EffectiveProfileRead(
          * @param policy the mutability level
          * @param reason the rule that decided
          * @param satisfiedBy what satisfies its requirement
+         * @param conditionallyOverriddenBy its overriders with conditions in force
          * @param suggestion the suggesting edge's words
          */
         public Facts {
@@ -148,6 +152,8 @@ public record EffectiveProfileRead(
             Objects.requireNonNull(policy, "policy");
             Objects.requireNonNull(reason, "reason");
             satisfiedBy = List.copyOf(Objects.requireNonNull(satisfiedBy, "satisfiedBy"));
+            conditionallyOverriddenBy =
+                    List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
         }
 
@@ -159,7 +165,17 @@ public record EffectiveProfileRead(
          * @return the facts with {@code urn} replaced
          */
         public Facts of(Urn other) {
-            return new Facts(other, pack, level, state, required, policy, reason, satisfiedBy, suggestion);
+            return new Facts(
+                    other,
+                    pack,
+                    level,
+                    state,
+                    required,
+                    policy,
+                    reason,
+                    satisfiedBy,
+                    conditionallyOverriddenBy,
+                    suggestion);
         }
     }
 

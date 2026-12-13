@@ -3,11 +3,14 @@ package ai.speckitty.charter.profiles.infra.api;
 import ai.speckitty.charter.api.model.ApplicabilityExpectation;
 import ai.speckitty.charter.api.model.ApplicabilityFailure;
 import ai.speckitty.charter.api.model.ApplicabilityOpen;
+import ai.speckitty.charter.api.model.ApplicabilityPendingReplacement;
+import ai.speckitty.charter.api.model.ApplicabilityReplacement;
 import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EnvironmentFact;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.api.model.ProfileSelectionCandidate;
 import ai.speckitty.charter.api.model.ProfileSelectionConsidered;
+import ai.speckitty.charter.api.model.ProfileSelectionPin;
 import ai.speckitty.charter.api.model.ProfileSelectionRead;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.profiles.application.ProfileSelectionService.Selection;
@@ -33,7 +36,8 @@ import org.springframework.web.util.UriUtils;
 /**
  * The wire form of a profile selection ({@code selectAgentProfile}, and {@code selectAgentProfileForStep}, whose role
  * is the step's and absent for a step that names none): the asked role, the environment it was asked in, each picked
- * profile with its pack, fit and mark, whether they tie, and every profile considered (I-1 A2). The links are built
+ * profile with its pack, fit and mark, whether they tie, every profile considered, and the role's pin as a constraint
+ * (I-1 A2). The links are built
  * under the base path the controllers are mapped under, the way {@link EffectiveProfileDtos} builds its own: the
  * answer's {@code self} is the request, with the {@code env} it stated and nothing else, and each candidate links
  * {@code effective-artifact}, its read under the activation.
@@ -66,25 +70,40 @@ public class ProfileSelectionDtos {
     public ProfileSelectionRead read(Selection selection) {
         ProfileSelectionRead read = new ProfileSelectionRead(
                 selection.environment().stream().map(ProfileSelectionDtos::fact).toList(),
-                selection.answer().picks().stream()
+                selection.picks().stream()
                         .map(pick -> candidate(pick, selection))
                         .toList(),
                 selection.answer().considered().stream()
-                        .map(ProfileSelectionDtos::considered)
+                        .map(considered -> considered(considered, selection.marks()))
                         .toList(),
-                selection.answer().tie(),
+                selection.tie(),
                 Map.of("self", new Link(self(selection))));
         selection.subject().role().ifPresent(read::setRole);
+        selection.pin().map(pin -> pin(pin, selection)).ifPresent(read::setPin);
         return read;
     }
 
-    private ProfileSelectionCandidate candidate(Pick pick, Selection selection) {
+    private ProfileSelectionPin pin(Considered pin, Selection selection) {
+        ProfileSelectionPin wire =
+                new ProfileSelectionPin(pin.profileId(), pin.pack(), effectiveArtifact(pin.profileId(), selection));
+        ConditionMark mark = selection.marks().get(pin.profileId());
+        if (mark != null) {
+            wire.setApplicability(applicability(mark));
+        }
+        return wire;
+    }
+
+    private Map<String, Link> effectiveArtifact(String profileId, Selection selection) {
         Map<String, Link> links = new LinkedHashMap<>();
         links.put(
                 "effective-artifact",
-                new Link(href(ACTIVATIONS, selection.activationId(), "artifacts", PROFILE, pick.profileId())));
-        ProfileSelectionCandidate candidate =
-                new ProfileSelectionCandidate(pick.profileId(), pick.pack(), fit(pick.fit()), links);
+                new Link(href(ACTIVATIONS, selection.activationId(), "artifacts", PROFILE, profileId)));
+        return links;
+    }
+
+    private ProfileSelectionCandidate candidate(Pick pick, Selection selection) {
+        ProfileSelectionCandidate candidate = new ProfileSelectionCandidate(
+                pick.profileId(), pick.pack(), fit(pick.fit()), effectiveArtifact(pick.profileId(), selection));
         ConditionMark mark = selection.marks().get(pick.profileId());
         if (mark != null) {
             candidate.setApplicability(applicability(mark));
@@ -102,7 +121,7 @@ public class ProfileSelectionDtos {
 
     /** A mark's wire form, as the effective reads answer an item's. */
     static EffectiveApplicability applicability(ConditionMark mark) {
-        return new EffectiveApplicability(
+        EffectiveApplicability wire = new EffectiveApplicability(
                 outcome(mark.outcome()),
                 mark.failed().stream()
                         .map(failed -> new ApplicabilityFailure(
@@ -112,10 +131,30 @@ public class ProfileSelectionDtos {
                                 failed.stated(),
                                 ApplicabilityFailure.OriginEnum.fromValue(failed.origin())))
                         .toList(),
-                mark.open().stream()
-                        .map(open -> new ApplicabilityOpen(
-                                open.facet(), ApplicabilityOpen.ReasonEnum.fromValue(open.reason()), open.values()))
-                        .toList());
+                open(mark.open()));
+        mark.replacedBy().map(ProfileSelectionDtos::replacement).ifPresent(wire::setReplacedBy);
+        mark.replacementUndetermined()
+                .map(pending -> new ApplicabilityPendingReplacement(
+                        ApplicabilityPendingReplacement.KindEnum.fromValue(
+                                pending.overrider().kind()),
+                        pending.overrider().id(),
+                        open(pending.open())))
+                .ifPresent(wire::setReplacementUndetermined);
+        return wire;
+    }
+
+    private static List<ApplicabilityOpen> open(List<ConditionMark.Open> open) {
+        return open.stream()
+                .map(condition -> new ApplicabilityOpen(
+                        condition.facet(),
+                        ApplicabilityOpen.ReasonEnum.fromValue(condition.reason()),
+                        condition.values()))
+                .toList();
+    }
+
+    private static ApplicabilityReplacement replacement(ConditionMark.Replacement overrider) {
+        return new ApplicabilityReplacement(
+                ApplicabilityReplacement.KindEnum.fromValue(overrider.kind()), overrider.id());
     }
 
     private static EffectiveApplicability.OutcomeEnum outcome(Applicable applicable) {
@@ -126,8 +165,8 @@ public class ProfileSelectionDtos {
         };
     }
 
-    private static ProfileSelectionConsidered considered(Considered considered) {
-        return new ProfileSelectionConsidered(
+    private static ProfileSelectionConsidered considered(Considered considered, Map<String, ConditionMark> marks) {
+        ProfileSelectionConsidered wire = new ProfileSelectionConsidered(
                 considered.profileId(),
                 considered.pack(),
                 switch (considered.applicable()) {
@@ -140,6 +179,11 @@ public class ProfileSelectionDtos {
                     case OUTRANKED -> ProfileSelectionConsidered.SelectionEnum.OUTRANKED;
                     case INAPPLICABLE -> ProfileSelectionConsidered.SelectionEnum.INAPPLICABLE;
                 });
+        ConditionMark mark = marks.get(considered.profileId());
+        if (mark != null) {
+            mark.replacedBy().map(ProfileSelectionDtos::replacement).ifPresent(wire::setReplacedBy);
+        }
+        return wire;
     }
 
     /** The wire token of a fit, by an exhaustive switch and never by name. */

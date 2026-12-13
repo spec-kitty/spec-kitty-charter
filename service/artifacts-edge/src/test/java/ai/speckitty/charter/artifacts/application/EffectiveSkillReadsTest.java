@@ -93,6 +93,7 @@ class EffectiveSkillReadsTest {
                 false,
                 "not_selected",
                 List.of(),
+                List.of(),
                 Optional.empty());
     }
 

@@ -245,6 +245,20 @@ public final class ClosureRoleFacts {
     }
 
     /**
+     * Every pack of the set that pins a role, in closure order: with no conflict, each pins it to the same profile.
+     *
+     * @param role the role token
+     * @return the pinning packs; empty when no pack pins the role
+     */
+    public List<PackIdentifier> pinnersOf(String role) {
+        Objects.requireNonNull(role, "role");
+        return members.stream()
+                .filter(member -> member.pins().pinOf(role).isPresent())
+                .map(Member::pack)
+                .toList();
+    }
+
+    /**
      * Every role a pack of the set pins, in closure order and then authored order, each once.
      *
      * @return the pinned roles
@@ -268,6 +282,20 @@ public final class ClosureRoleFacts {
                 .findFirst()
                 .map(Member::pins)
                 .orElse(RolePins.NONE);
+    }
+
+    /**
+     * A pack of the set and every pack of the set it builds on: its own closure within the set.
+     *
+     * @param pack the pack's configured identifier
+     * @return the pack and its ancestors in the set; the pack alone when it builds on none of them
+     */
+    public Set<PackIdentifier> ownClosureOf(PackIdentifier pack) {
+        Objects.requireNonNull(pack, "pack");
+        Set<PackIdentifier> own = new LinkedHashSet<>();
+        own.add(pack);
+        own.addAll(ancestors.getOrDefault(pack, Set.of()));
+        return Set.copyOf(own);
     }
 
     /** Whether one of the two packs is derived from the other. */

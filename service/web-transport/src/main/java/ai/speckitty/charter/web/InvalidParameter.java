@@ -287,7 +287,7 @@ public final class InvalidParameter extends RuntimeException {
                 || type == Character.PARAGRAPH_SEPARATOR;
     }
 
-    private static String quoted(String value) {
+    static String quoted(String value) {
         StringBuilder quoted = new StringBuilder();
         int[] codePoints = value.codePoints().toArray();
         for (int i = 0; i < Math.min(codePoints.length, MAX_CODE_POINTS); i++) {

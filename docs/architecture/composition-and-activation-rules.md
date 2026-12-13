@@ -2,7 +2,7 @@
 title: Composition and activation rules
 description: Every composition, registration, activation-write and effective-read rule as sets, relations, closures and invariants, each with its source and build status.
 doc_status: draft
-updated: 2026-11-26T00:00:00Z
+updated: 2026-12-13T00:00:00Z
 type: Architecture
 kind: Reference
 related:
@@ -158,9 +158,10 @@ from its starting set. Both always exist here, because every universe is finite.
 
 ### The activation document
 
-- `D = ⟨packs, sel, deny, langs⟩`, the stored `ActivationConfig` (`schemaVersion: 2`):
+- `D = ⟨packs, sel, deny, env⟩`, the stored `ActivationConfig` (`schemaVersion: 2`):
   - `packs`: `⊥` or a list of `(cid, version?)`, in order;
-  - `langs`: `⊥` or a set;
+  - `env`: `⊥` or a list of statements `(facet, values)`, the `environment.facts` of the document. It states the
+    environment the activation serves and never changes what is in force (E22);
   - `sel, deny: Kₐ → ⊥ or a set of ids`.
   The kind gate `activatedKinds` and the separate `missionTypes` list are withdrawn (A7; W34).
 - `⟦x⟧ = ∅` when `x = ⊥`, else `x`: **absent means none**.
@@ -727,8 +728,9 @@ distinct on the wire.
 An absent list puts nothing of its kind in force, `skill` included.
 *Source:* ADR-0053 d10; ADR-0013 d2 and ADR-0020 D6 (amended 2026-11-05); DIV-203; A7. **Built** for `sel`, which
 holds every kind, `mission_type` included (A7; built, PR A0): the document has no `kinds` or `mts`.
-> ⚠ **Unclear:** `langs` does not follow W2 at read. Research R2 of the layer-merge mission has an absent `languages`
-> filter nothing and `[]` filter every tagged artifact, while ADR-0053 d10 says an absent activation key means none.
+`env` is not a list of what is in force: an absent `env` establishes nothing, and an empty `facts` is the same document.
+*Amended 2026-12-12 (I-1, Architect ruling A1, revised):* the document's `languages` member is removed, and a write that
+sends it is `422` (`removed_member`, naming `environment.facts`).
 
 **W3 Canonical form.** Every known spelling of an id (the declared id, its full URN, a case variant of either) is
 stored as the declared id; ids are stored sorted and once; `packs` keeps its order; `rev(D) =
@@ -802,7 +804,7 @@ longer holds, and reports them. Dropping is eager: any write drops every stale i
 `ActivationWrites.current`; B1, decision `DM-01M6RA9BKJY7X9BFV93QW1KM1T`; B2, decision `DM-01M6RA9G56DTA5GFY5Z28S0DB1`.
 **Built (PR A0):** stale ids and dead pins. A create keeps `422 version_not_held` for a pin in its own body.
 
-**W12 Stale drop scope.** W11 leaves `langs` and the `cid`s of `packs` alone; an unknown pack still makes
+**W12 Stale drop scope.** W11 leaves `env` and the `cid`s of `packs` alone; an unknown pack still makes
 every per-artifact write `422`; a create drops nothing; a replace drops only what W6 says.
 *Source:* ADR-0059 amendment A5; activation mission FR-017; A4 and B1 (decisions above). **Built (PR A0):** a dead pin no longer
 makes a per-artifact write `422 version_not_held`, and a replace drops what W6 says.
@@ -992,16 +994,16 @@ A pinned version the closure no longer holds is reported too, as `{cid, pinned, 
 `DM-01M6RA9BKJY7X9BFV93QW1KM1T`. **Built (PR B):** `staleIds` and `pinNotHeld`. `GET /activations/{id}` serves the
 document as stored.
 
-**E2 Candidates.** `Cand(D) = {u ∈ W ∩ Sel(D) | lang(u) ∧ u ∉ Den(D)}`, where
-`lang(u) ⇔ langs = ⊥ ∨ tags(u) = ∅ ∨ tags(u) ∩ langs ≠ ∅`.
-A selected artifact of any kind is a candidate when its languages are in force and it is not denied. There is no kind
+**E2 Candidates.** `Cand(D) = {u ∈ W ∩ Sel(D) | u ∉ Den(D)}`.
+A selected artifact of any kind is a candidate when it is not denied. No language or environment narrows it (E22). There is no kind
 gate; whether a bound artifact's mission type is in force is judged on the effective set (E6), not on the document.
 *Source:* ADR-0020 D7; ADR-0053 d10; spec FR-013; research R2; A7, decision `DM-01M6RA8BJ0FZV9BHFJ1MV4SVJY` (the kind gate withdrawn).
-**Built (PR B).** The language filter applies at read only (DIV-227).
+**Built (PR B).** *Amended 2026-12-12 (I-1, Architect ruling A1, revised):* the language filter, `lang(u)`, is removed
+outright; the marking of E22 replaces it (DIV-227 is retired).
 
 **E3 Base set.** `Base = Cand(D) ∪ Lk`, the **candidate set** E4–E7 work on; "active" in the rules below means a
 member of the set the rule names, never of `Base` alone.
-A locked artifact is a candidate whatever the document or the language filter says.
+A locked artifact is a candidate whatever the document says.
 *Source:* ADR-0012 d7; ADR-0013 d2; ADR-0020 D7; DIV-201; research R11 (operator, Q6). **Built (PR B).**
 
 **E4 Override hiding.** `ov⁺` is the transitive closure of `ov` (C27); `Ov(X) = {T | ∃E ∈ X. ov⁺(E, T)}`;
@@ -1010,6 +1012,22 @@ Overrides compose transitively from the top: a chain `F → E → T` of candidat
 `T`; a hidden overrider still hides what it overrides; a non-`open` target stays and stops the chain there (C27).
 *Source:* decisions `DM-01M6R0TGX3DSR54EVS58Q1V8FV`, `DM-01M6R2X2SW8KVAJCDX23PGJBMT`; research R2 step 4, R11; A3,
 decision `DM-01M6RA7RPNZS810FTFC98Z13GH`. **Built (PR B)** (DIV-221).
+*Amended 2026-12-12 (I-1 spec §3.2, L22):* `ov` holds only for an overrider `E` whose winner writes no applicability
+condition, a **replacement**. An overrider that writes conditions is a **conditional specialization**: it hides nothing
+and satisfies no requirement (E5), so a floor item it overrides stays in force; an `open` target of it in force has the
+reason `conditionally_overridden` (E9), naming it. Adoption still never reads the environment (D4): the read's marking
+decides whether the specialization replaces its target there (`EnvironmentMarking`). Its edges still count for C28,
+and C27 holds for it as for a replacement. Chains follow two rules. (1) An overrider replaces its target by its own
+conditions, not by its final mark: in `T ← O ← P`, all conditional, `T` is replaced by `O` wherever `O`'s own
+conditions hold (undetermined where they are open), and `O` is replaced by `P` where `P` holds, so the chain leaves only
+`P` applicable, as `F → E → T` leaves only `F`. This is a provisional resolution that conforms to the I-1 rulings; the
+question of replacement versus conditional specialization stays open for the Architect's relationship-semantics
+discussion (E8 R1). (2) A replacement of an overrider takes over that overrider's edges with its own conditionality: in
+`T ← O ← R`, with `O` a specialization of `T` and `R` a replacement of `O`, `R` hides `O` at adoption and so hides `T`
+(as before L22), and `T` is not conditionally overridden; were the replacer itself a specialization, it would hide
+nothing. In `T ← R ← C`, with `R` a replacement of `T` and `C` a specialization of `R`, `T` stays hidden by `R` at
+adoption, and when `C` applies the read marks `R` replaced. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
+(I1-7) and the L22 scenario of `applicable-environments.feature`.
 
 **E5 Requirement.** `Unsat(A) = {T ∈ Req ∖ Lk | T ∉ A ∧ ¬∃E ∈ A. ov⁺(E, T)}`;
 `Step(A) = (A ∪ Unsat(A)) ∖ Ov(A ∪ Unsat(A))`; `A₂` is the fixed point of `Step` from `A₁`, satisfaction judged on the
@@ -1017,17 +1035,16 @@ final set.
 A required artifact is satisfied by itself in force or by an artifact in force that overrides it, directly or through a
 chain (`F → E → T` satisfies `T`); otherwise it is put in force, what it overrides is hidden, and the check repeats
 until nothing changes. C28 refuses the `ov` cycles reachable from `Base ∪ Req` that could keep it from ending.
-A required artifact is put in force whatever the language filter says: the filter narrows `Cand` (E2), and `Unsat`
-does not read it (DIV-226).
+A required artifact is put in force whether or not its conditions hold in the stated environment: `Unsat` does not
+read the environment, and an inapplicable item is never exempt (E22, D1).
 *Source:* operator ruling of 2026-11-06 ("required means T, or an active override of T, must be in force");
 decisions `DM-01M6R2X2SW8KVAJCDX23PGJBMT`, `DM-01M6R3YTNT1P2MBERBN7WV71ND`; research R11; A2, decision
 `DM-01M6RA7M56M1409EV9JX1EW83K`; A3, decision `DM-01M6RA7RPNZS810FTFC98Z13GH`. **Built (PR B)** (DIV-225).
 > ⚠ **Unclear:** decision `DM-01M6R2X2SW8KVAJCDX23PGJBMT` says an override **or an enhancement** satisfies a
 > requirement; the later `DM-01M6R3YTNT1P2MBERBN7WV71ND` says an enhancer never does. This page follows the later one.
 >
-> *Resolved on 2026-11-08:* the sources did not say whether a required artifact the language filter excludes is put in
-> force, because US3 AS4 stated it only for the kind gate, which A7 withdrew. The service puts it in force (DIV-226),
-> pinned by a unit test of the in-force resolution; no contract scenario states it.
+> *Resolved on 2026-11-08, closed on 2026-12-12:* the sources did not say whether a required artifact the language
+> filter excluded is put in force. The filter is removed, so the question no longer arises (DIV-226).
 
 *Amended 2026-11-12 (slice C, #439 option (b)):* a requirement that several artifacts in force satisfy by overriding it is
 satisfied as by one; `satisfiedBy` names them all (E9). **Built (slice C).** *Pinned by:*
@@ -1098,9 +1115,13 @@ reads share, and W26, the relaxed write rule, asks it through the port for the d
 **E9 State and reason.** For `u ∈ W`, `(state, reason)` is the first row that holds: in force → `active, locked`,
 `active, required` (a required artifact, whether selected or put in force by E5) or `active, selected`; otherwise bound
 to a mission type not in `Eff` → `inactive, mission_type_not_in_force`; enhancer without a grounded target in force →
-`inactive, enhanced_target_not_in_force` (E6; these two rows come before the language, deny and selection rows, so a
-required or locked artifact they prune is out of force); language → `inactive, language_filtered`; denied →
+`inactive, enhanced_target_not_in_force` (E6; these two rows come before the deny and selection rows, so a
+required or locked artifact they prune is out of force); denied →
 `excluded, deactivated`; selected, and hidden by E4 or E5 → `inactive, overridden`; otherwise `inactive, not_selected`.
+*Amended 2026-12-12 (L22):* the in-force rows are `active, locked`, then `active, conditionally_overridden` (an
+overrider with conditions in force names it, E4 as amended; the artifacts that override it are named, in the ruled order of #439, in
+`conditionallyOverriddenBy`), then
+`active, required`, then `active, selected`.
 `excluded` belongs to the reason `deactivated` alone: a denied artifact that the enhancer or binding row prunes is
 `inactive` with that row's reason. An artifact that is not selected is `not_selected` even when an override hides it, so `not_selected` precedes
 `overridden` (research R11 step 3). A required artifact out of force that an override satisfies, directly or through a
@@ -1171,7 +1192,7 @@ required-but-ungrounded.
 (PR B)** (DIV-225).
 
 **E14 Skipped buckets.** Each `u ∈ Sel(D) ∪ Den(D)` that is not in force is listed once, in the bucket of its first
-deciding row: `staleIds`, `missionTypeNotInForce`, `enhancedTargetNotInForce`, `languageFiltered`,
+deciding row: `staleIds`, `missionTypeNotInForce`, `enhancedTargetNotInForce`,
 `skippedDeactivated` (`viaRequires = false`, `requiredBy = []` at read), `overridden` (`{artifact, overriddenBy}`).
 There is no kind bucket at read (A7).
 `denyNotApplied` (`{u, reason: required or locked}`) and `overrideNotApplied` (`{T, overriddenBy}`) list rules not
@@ -1370,10 +1391,13 @@ another body for the same inputs: a role pinned to a human keeps human-performed
 The same `v5` carries I-1 (applicable environments): the effective list, the effective item and the action
 context answer each conditioned item's `applicability`, the read's `environment` and the `inapplicable` index, and
 their `query` gains the read's lens, the resolved `env` and the `include` (the empty lens when the read states
-nothing), so one tag never serves two environments. The same `v5` carries I-1 A2 (#712): the profile selections, by
+nothing), so one tag never serves two environments. L22 (conditional
+overrides, I-1 spec §3.2) rides the same unreleased `v5`: the target of an overrider with conditions stays in force as
+`conditionally_overridden`, and its mark may carry `replacedBy` or `replacementUndetermined`, another body for the same
+inputs that no released tag served. The same `v5` carries I-1 A2 (#712): the profile selections, by
 role and by step, mark each candidate in the stated environment and answer its mark, the `environment` and every
 candidate `considered`, and their `query` takes the read's lens in place of the retired `language` and `framework`.
-The three changes move the domain once, together.
+These changes move the domain once, together.
 **Built (slice C).** *Pinned by:* `EffectiveTagTest` (`theContextTagOfAFixedInputIsAFixedLiteral`,
 `thePromptHasATagOfItsOwnPerStepThatMovesWithTheClosureAndNotWithAPackOutsideIt`),
 `ClosureQueriesTest.theClosureFingerprintIsTheSameWhateverOrderThePacksAreConfiguredIn`, `EffectivePromptDeterminismTest`
@@ -1423,6 +1447,16 @@ without an effective read.
 *Source:* B4, decision `DM-01M6RA9SAKCBSKGX165JM3CAGS`. **Built (PR B)** (DIV-233): `denyNotApplied` is the list of the
 deny entries a lock or the floor overrides, present only when there is one. A required artifact that an override
 satisfies is not listed.
+
+**E22 Applicability marking.** Let `Eff` be the set of E8 and `St` the stated environment: the facts of `env(D)` and of
+the read's `env`, each resolved against the closure and classified against the facts already established (supplement,
+refinement or contradiction). For `u ∈ Eff` that writes `applicability` conditions, `mark(u, St)` is `applicable` when
+every condition holds in `St`, `inapplicable` when one fails (the failed conditions are listed), and `undetermined`
+otherwise (the open conditions are listed). A condition is `{facet, any_of | none_of}` on a facet of the item's pack or
+of a pack in its closure. `mark` reads `Eff` and returns marks only: `Eff`, the states, the reasons, the buckets and
+the order are the same with any `St`, and an inapplicable item is never exempt from a requirement (D1). Six kinds write
+conditions: tactic, directive, styleguide, toolguide, procedure and agent profile.
+*Source:* I-1 spec §3, D1 and D4; Architect ruling A1, revised 2026-12-12. **Built (I-1):** `EnvironmentMarking`.
 
 ## 6. Invariants
 

@@ -17,7 +17,8 @@ get:
   summary: Select the agent profile that fills a role under an activation.
   description: >-
     Which agent profile fills the role {role} under the activation (ADR-0032 decision 1, ADR-0069 decision 4, ADR-0068;
-    rulings D1 to D4 of slice G): the service answers the profile, every tied profile, or the fallback, so a client
+    rulings D1 to D4 of slice G): the service answers the profile, every tied profile, or the fallback, or, under a pin
+    no suitable profile fills, none, so a client
     never walks the profiles itself. The candidates are the agent profiles the activation puts in force, each the
     winner of the layer merge, read with its own declared fields (not inherited ones); a profile that enhances another
     profile is never a candidate. The order, in which every filter runs before the tier is picked:
@@ -31,23 +32,33 @@ get:
     declared performer, in force or not), only human-performed profiles remain: the role stays with a human.
     4. Role fit. A profile remains when the role is its role (fit primary) or one of its alt-roles (fit alt).
     5. Applicability (I-1 A2). Each profile left is marked in the environment the activation establishes and the
-    request states (env), on its own conditions (its applicability), as the effective reads mark an item:
-    applicable, inapplicable or undetermined; a profile that writes no conditions is applicable. An inapplicable
+    request states (env), as the effective reads mark an item: on its own conditions (its applicability) and, when
+    a conditional overrider decides it (L22), inapplicable with replacedBy where the overrider applies:
+    applicable, inapplicable or undetermined; a profile that writes no conditions and that no overrider decides is
+    applicable. An inapplicable
     profile never remains. When an applicable profile remains, the undetermined ones do not; otherwise the undetermined
     ones remain. Through a pin, the pinned profile and its in-force specializations are ranked alike, by mark first and
-    then by the steps below, and the pinned profile is answered, marked inapplicable, as the last resort when every
-    specialization of it is inapplicable too: a pin to a profile in force is the adopter's established allocation, so
-    it is never dropped and never falls through to the fallback. A pin to a profile that is not in force narrows to its
-    specializations as before, and with none left the fallback rules of step 10 apply.
+    then by the steps below. A pin to a profile in force that takes the role is the adopter's established allocation,
+    reported in pin with its mark: when the pinned profile and every specialization of it that takes the role are
+    inapplicable, no
+    suitable allocation exists under the pin, so the answer is 200 with candidates empty, the pinned profile in pin and
+    in considered, marked inapplicable, and no other profile and no fallback answered in its place; a role pinned to a
+    human so stays with a human. A pin to a profile that is not in force narrows to its specializations as before, and
+    with none left the fallback rules of step 10 apply: when the pinned profile is out of force and its
+    specializations that take the role are all inapplicable, the fallback is answered and no pin is reported; only
+    considered traces the pin, through those specializations, marked inapplicable.
     6. Tier. The best fit left: primary over alt.
     7. Depth. The longest in-force specializes_from chain.
     8. Priority. The highest routing-priority, an absent one counting as 50.
     9. Tie. Every profile left is answered, in the order of its pack in the closure, then by id; tie is true when more
     than one is.
     10. None. With no profile left, the fallback in force (the fallback_profile of the most derived declaring pack of
-    the closure) is answered with fit fallback and its own mark; for operator, for a role pinned to a human-performed
-    profile (the fallback is agent-performed), with no fallback in force, or when the fallback is itself inapplicable,
-    the read is refused 404 no_profile_matched.
+    the closure) is answered with fit fallback and its mark, marked as the effective reads mark it, whether or not
+    the activation selects it. Where a conditional overrider of the fallback replaces it (replacedBy) and that
+    overrider is applicable and agent-performed, the overrider is answered in its place, with fit fallback; an
+    overrider only undetermined replaces nothing. For operator, for a role pinned to a human-performed profile (the
+    fallback is agent-performed), with no fallback in force, or when the fallback is inapplicable and no such
+    overrider answers in its place, the read is refused 404 no_profile_matched.
 
     The answer names the environment, and every profile that took the role after step 4 is listed in considered with
     its mark and what became of it: picked, outranked or inapplicable, so an inapplicable profile is shown, not
@@ -60,9 +71,11 @@ get:
     cannot compose or merge answers its 500. Then an env statement the closure cannot resolve is 422
     validation_failed, with one environment_* violation per fact, as the effective reads refuse it. Then two packs of the closure, neither derived from the other, that
     declare different fallback profiles are 422 fallback_profile_conflict, and two packs of the closure that pin the
-    role to different profiles are 422 role_pin_conflict, whether or not a profile would match. Then a role no profile
-    fills, with no fallback or for a role that never falls back, is 404 no_profile_matched. Every refusal comes before
-    the ETag is compared, so none is a 304. stale_input and internal_error may be retried; the answer is never partial.
+    role to different profiles are 422 role_pin_conflict, whether or not a profile would match, and a pin to a profile
+    the pinning pack holds as human-performed, which another pack of the closure overrides with a version that is not,
+    is 422 role_pin_overridden. Then a role no profile fills, with no fallback or for a role that never falls back, is
+    404 no_profile_matched. Every refusal comes before the ETag is compared, so none is a 304. stale_input and
+    internal_error may be retried; the answer is never partial.
 
     Each candidate links effective-artifact, its read under this activation (getEffectiveAgentProfile). The ETag
     follows the rule of the effective reads: it names the role and the resolved env, and changes with the
@@ -76,7 +89,9 @@ get:
   - $ref: ../parameters/EnvQuery.yaml
   responses:
     '200':
-      description: The profile that fills the role, every tied profile, or the fallback.
+      description: >-
+        The profile that fills the role, every tied profile, or the fallback; or, under a pin whose pinned profile and
+        specializations that take the role are all inapplicable, no candidate and the pin reported as the constraint.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -97,6 +112,8 @@ get:
               $ref: ../examples/ProfileSelectionRead.tie.yaml
             inapplicable-considered:
               $ref: ../examples/ProfileSelectionRead.inapplicable-considered.yaml
+            pin-unsuitable:
+              $ref: ../examples/ProfileSelectionRead.pin-unsuitable.yaml
     '304':
       $ref: ../responses/NotModified.yaml
     '400':
@@ -109,8 +126,8 @@ get:
       description: >-
         Refused with 404, in this order: the activation (activation_not_found, also for an activation this client may
         not see, so ids do not leak), then a role no profile in force fills, with no fallback in force, with a fallback
-        that is inapplicable in the stated environment, for the role operator, or for a role pinned to a
-        human-performed profile (no_profile_matched).
+        that is inapplicable in the stated environment and that no applicable agent-performed overrider replaces, for
+        the role operator, or for a role pinned to a human-performed profile (no_profile_matched).
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -136,8 +153,10 @@ get:
         Refused with 422 before any profile is matched, in this order: an env statement the closure cannot resolve
         (validation_failed, one environment_* violation per fact); then the closure's packs disagree on what selection
         reads: two packs, neither derived from the other, declare different fallback profiles
-        (fallback_profile_conflict), or two packs pin the role to different profiles (role_pin_conflict). Each conflict
-        detail names the packs.
+        (fallback_profile_conflict), or two packs pin the role to different profiles (role_pin_conflict), or a pack pins
+        the role to a profile it holds as human-performed and another pack of the closure overrides that profile with a
+        version that is not, which would hand the role to an agent (role_pin_overridden, #717). Each conflict detail
+        names the packs.
       headers:
         Charter-Contract-Version:
           $ref: ../headers/CharterContractVersion.yaml
@@ -175,6 +194,14 @@ get:
                 code: role_pin_conflict
                 detail: The packs team-a, team-b of the activation a-1's closure pin the role reviewer to different
                   profiles.
+            role-pin-overridden:
+              summary: A pack of the closure overrides the human profile the role is pinned to with one that is not human.
+              value:
+                title: Role pin overridden
+                status: 422
+                code: role_pin_overridden
+                detail: The pack suspicious pins the role reviewer to the human-performed profile human-reviewer, and the
+                  pack proj of the activation a-1's closure overrides it with a version that is not human-performed.
     '500':
       $ref: ../responses/OfferingUnreadable.yaml
     default:

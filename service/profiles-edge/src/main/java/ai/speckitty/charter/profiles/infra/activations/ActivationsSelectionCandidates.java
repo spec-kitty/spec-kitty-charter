@@ -4,9 +4,11 @@ import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
+import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.profiles.application.SelectionCandidates;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.selection.Applicable;
@@ -33,6 +35,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public final class ActivationsSelectionCandidates implements SelectionCandidates {
+
+    private static final String AGENT_PROFILE = ArtifactKind.AGENT_PROFILE.token();
 
     private final EffectiveReadService effective;
 
@@ -86,7 +90,7 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
                 .toList();
     }
 
-    /** A candidate's mark, in the profiles slice's own words. */
+    /** A candidate's mark, in the profiles slice's own words, with the overrider that replaces or may replace it. */
     static ConditionMark mark(Applicability mark) {
         return new ConditionMark(
                 applicable(mark.outcome()),
@@ -98,10 +102,22 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
                                 List.copyOf(failed.stated()),
                                 failed.origin().token()))
                         .toList(),
-                mark.open().stream()
-                        .map(open -> new ConditionMark.Open(
-                                open.facet(), open.reason().token(), open.values()))
-                        .toList());
+                open(mark.open()),
+                mark.replacedBy().map(ActivationsSelectionCandidates::replacement),
+                mark.replacementUndetermined()
+                        .map(pending -> new ConditionMark.PendingReplacement(
+                                replacement(pending.overrider()), open(pending.open()))));
+    }
+
+    private static List<ConditionMark.Open> open(List<Applicability.Open> open) {
+        return open.stream()
+                .map(condition -> new ConditionMark.Open(
+                        condition.facet(), condition.reason().token(), condition.values()))
+                .toList();
+    }
+
+    private static ConditionMark.Replacement replacement(ArtifactRef overrider) {
+        return new ConditionMark.Replacement(overrider.kind().token(), overrider.id());
     }
 
     private static Applicable applicable(Applicability.Outcome outcome) {
@@ -121,6 +137,9 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
             case ProfileCandidates.Pin.Pinned pin ->
                 Optional.of(new Candidates.Pin(AgentProfile.class.cast(pin.profile())));
             case ProfileCandidates.Pin.None _ -> Optional.empty();
+            case ProfileCandidates.Pin.Overridden overridden ->
+                throw new IllegalStateException("The activations slice answered the override of the profile "
+                        + overridden.profileId() + " pinned to a human instead of refusing it.");
             case ProfileCandidates.Pin.Conflict conflict ->
                 throw new IllegalStateException("The activations slice answered a role pin conflict among the packs "
                         + conflict.packs() + " instead of refusing it.");
@@ -143,13 +162,15 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
 
     private static SelectionCandidate candidate(
             ProfileCandidates.Candidate candidate, Map<String, ConditionMark> marks) {
+        Optional<ConditionMark> mark = Optional.ofNullable(marks.get(candidate.id()));
         return new SelectionCandidate(
                 AgentProfile.class.cast(candidate.profile()),
                 candidate.pack(),
                 candidate.closurePosition(),
                 candidate.depth(),
-                Optional.ofNullable(marks.get(candidate.id()))
-                        .map(ConditionMark::outcome)
-                        .orElse(Applicable.APPLICABLE));
+                mark.map(ConditionMark::outcome).orElse(Applicable.APPLICABLE),
+                mark.flatMap(ConditionMark::replacedBy)
+                        .filter(by -> AGENT_PROFILE.equals(by.kind()))
+                        .map(ConditionMark.Replacement::id));
     }
 }

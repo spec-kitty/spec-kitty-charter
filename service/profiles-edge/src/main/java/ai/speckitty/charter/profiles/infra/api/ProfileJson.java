@@ -18,6 +18,7 @@ import ai.speckitty.charter.api.model.LineageLink;
 import ai.speckitty.charter.api.model.PackGovernanceEntry;
 import ai.speckitty.charter.api.model.ProfileSelectionCandidate;
 import ai.speckitty.charter.api.model.ProfileSelectionConsidered;
+import ai.speckitty.charter.api.model.ProfileSelectionPin;
 import ai.speckitty.charter.api.model.ProfileSelectionRead;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
@@ -39,8 +40,9 @@ import tools.jackson.databind.module.SimpleModule;
  * the answer of the read under an activation and its entries ({@code satisfiedBy} and, on the answer, {@code suggestion}
  * are the optional members, as the activation set's own reads have them; the activation adapter's JSON module owns the
  * suggestion and the reference they hold; an entry's {@code edge} is required and always written). The context of a
- * profile selection has optional members only: an asked dimension is written, an unasked one left out; and the role of
- * a selection, its one optional member, is left out for a step that names none (FR-012). The rule
+ * profile selection has optional members only: an asked dimension is written, an unasked one left out; the role of a
+ * selection is left out for a step that names none (FR-012), its pin without a pin the selection considered, and the
+ * pin's mark for a profile that writes no conditions. The rule
  * reaches the generated DTOs only through the mix-ins, which a native executable reads by reflection ({@link Hints}).
  */
 @Configuration(proxyBeanMethods = false)
@@ -64,6 +66,8 @@ public class ProfileJson {
                 .setMixInAnnotation(EffectiveAgentProfileRead.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveGovernanceEntry.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ProfileSelectionCandidate.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ProfileSelectionConsidered.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ProfileSelectionPin.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ProfileSelectionRead.class, OmitAbsentMembers.class);
     }
 
@@ -139,7 +143,8 @@ public class ProfileJson {
                             LineageLink.class,
                             ProfileSelectionRead.class,
                             ProfileSelectionCandidate.class,
-                            ProfileSelectionConsidered.class);
+                            ProfileSelectionConsidered.class,
+                            ProfileSelectionPin.class);
             hints.reflection()
                     .registerType(OptionalProfileMembers.class)
                     .registerType(OptionalSpecializationMembers.class)

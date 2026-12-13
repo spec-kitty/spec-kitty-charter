@@ -65,6 +65,17 @@ class ProfileSelectionTest {
         return new SelectionCandidate(profile.build(), pack, position, depth, Applicable.APPLICABLE);
     }
 
+    // The candidate as the marking marks it where an overrider with conditions replaces it (L22's replacedBy).
+    private static SelectionCandidate replaced(SelectionCandidate candidate, SelectionCandidate overrider) {
+        return new SelectionCandidate(
+                candidate.profile(),
+                candidate.pack(),
+                candidate.closurePosition(),
+                candidate.depth(),
+                Applicable.INAPPLICABLE,
+                Optional.of(overrider.profileId()));
+    }
+
     // The candidate as the activation's marking marks it in some environment (I-1 A2): the domain judges the mark, the
     // activations slice computes it.
     private static SelectionCandidate marked(SelectionCandidate candidate, Applicable applicable) {
@@ -84,6 +95,7 @@ class ProfileSelectionTest {
         return switch (answer) {
             case SelectionAnswer.Matched matched ->
                 new SelectionAnswer.Matched(matched.picks(), matched.tie(), List.of());
+            case SelectionAnswer.PinUnsuitable pin -> pin;
             case SelectionAnswer.NoMatch none -> new SelectionAnswer.NoMatch(none.reason(), List.of());
         };
     }
@@ -180,29 +192,24 @@ class ProfileSelectionTest {
         }
 
         @Test
-        @DisplayName("an inapplicable pinned profile is answered with its mark: a pin never falls through (I-1 A2, E1)")
-        void inapplicablePinnedProfileIsAnsweredMarked() {
+        @DisplayName(
+                "an inapplicable pinned profile is kept as the constraint, never picked: a pin never falls through "
+                        + "(I-1 A2, the Architect's ruling on #747)")
+        void inapplicablePinnedProfileIsTheConstraint() {
             List<SelectionCandidate> kotlinWork = EXAMPLE_PACKS.stream()
                     .map(candidate -> candidate.equals(JENNY) ? marked(candidate, Applicable.INAPPLICABLE) : candidate)
                     .toList();
 
             SelectionAnswer answer = ProfileSelection.select("implementer", pinned(kotlinWork, "java-jenny", Set.of()));
 
-            assertThat(picked(answer))
-                    .isEqualTo(new SelectionAnswer.Matched(
-                            List.of(new Pick("java-jenny", BUILT_IN, Fit.PRIMARY, Applicable.INAPPLICABLE)),
-                            false,
-                            List.of()));
-            assertThat(answer.considered())
-                    .singleElement()
-                    .isEqualTo(
-                            new Considered("java-jenny", BUILT_IN, Applicable.INAPPLICABLE, Considered.Outcome.PICKED));
+            Considered jenny =
+                    new Considered("java-jenny", BUILT_IN, Applicable.INAPPLICABLE, Considered.Outcome.INAPPLICABLE);
+            assertThat(answer).isEqualTo(new SelectionAnswer.PinUnsuitable(jenny, List.of(jenny)));
         }
 
         @Test
-        @DisplayName(
-                "through a pin, an inapplicable specialization is set aside, and the pinned profile is outranked by "
-                        + "an applicable one")
+        @DisplayName("through a pin, an inapplicable specialization and an inapplicable pinned profile are set aside, "
+                + "and an applicable specialization is answered")
         void pinnedSpecializationsAreJudged() {
             List<SelectionCandidate> candidates =
                     List.of(marked(IVAN, Applicable.INAPPLICABLE), JENNY, marked(PEDRO, Applicable.INAPPLICABLE));
@@ -214,7 +221,7 @@ class ProfileSelectionTest {
             assertThat(answer.considered())
                     .extracting(Considered::profileId, Considered::outcome)
                     .containsExactly(
-                            tuple("implementer-ivan", Considered.Outcome.OUTRANKED),
+                            tuple("implementer-ivan", Considered.Outcome.INAPPLICABLE),
                             tuple("java-jenny", Considered.Outcome.PICKED),
                             tuple("python-pedro", Considered.Outcome.INAPPLICABLE));
         }
@@ -286,16 +293,17 @@ class ProfileSelectionTest {
         }
 
         @Test
-        @DisplayName("a role pinned to an inapplicable human stays with that human (ADR-0078 decision 4)")
+        @DisplayName(
+                "a role pinned to an inapplicable human stays with that human, as the constraint, and is never given "
+                        + "to an agent (ADR-0078 decision 4)")
         void inapplicablePinnedHumanStaysWithTheHuman() {
             SelectionCandidate inapplicableHuman = marked(HUMAN_REVIEWER, Applicable.INAPPLICABLE);
 
-            assertThat(picked(ProfileSelection.select(
-                            "reviewer", pinned(List.of(inapplicableHuman, RENATA), "human-reviewer", Set.of()))))
-                    .isEqualTo(new SelectionAnswer.Matched(
-                            List.of(new Pick("human-reviewer", ORG_BASE, Fit.PRIMARY, Applicable.INAPPLICABLE)),
-                            false,
-                            List.of()));
+            Considered human = new Considered(
+                    "human-reviewer", ORG_BASE, Applicable.INAPPLICABLE, Considered.Outcome.INAPPLICABLE);
+            assertThat(ProfileSelection.select(
+                            "reviewer", pinned(List.of(inapplicableHuman, RENATA), "human-reviewer", Set.of())))
+                    .isEqualTo(new SelectionAnswer.PinUnsuitable(human, List.of(human)));
         }
 
         @Test
@@ -558,6 +566,55 @@ class ProfileSelectionTest {
             assertThat(ProfileSelection.selectForAnyRole(candidates))
                     .isEqualTo(new SelectionAnswer.NoMatch(
                             SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE, List.of()));
+        }
+
+        @Test
+        @DisplayName("a fallback an applicable agent overrider replaces answers the overrider, as the fallback")
+        void replacedFallbackAnswersItsOverrider() {
+            SelectionCandidate overrider =
+                    candidate(profile("generic-implementing", AgentProfile.GENERIC_ROLE), PROJECT, 2, 0);
+            Candidates candidates =
+                    Candidates.unpinned(List.of(IVAN, overrider), Optional.of(replaced(GENERIC, overrider)));
+            SelectionAnswer.Matched asFallback = single("generic-implementing", PROJECT, Fit.FALLBACK);
+
+            assertThat(picked(ProfileSelection.select("facilitator", candidates)))
+                    .isEqualTo(asFallback);
+            assertThat(ProfileSelection.selectForAnyRole(candidates)).isEqualTo(asFallback);
+            assertThat(picked(ProfileSelection.select(AgentProfile.OPERATOR_ROLE, candidates)))
+                    .as("operator never falls back, so never to the replacement")
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.OPERATOR, List.of()));
+            assertThat(picked(ProfileSelection.select(
+                            "reviewer",
+                            new Candidates(
+                                    List.of(IVAN, overrider),
+                                    Optional.of(new Candidates.Pin(HUMAN_REVIEWER.profile())),
+                                    Set.of(),
+                                    Optional.of(replaced(GENERIC, overrider))))))
+                    .as("a role pinned to a human never falls back, so never to the replacement")
+                    .isEqualTo(new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.PINNED_TO_HUMAN, List.of()));
+        }
+
+        @Test
+        @DisplayName("a replaced fallback whose overrider is not applicable, or is human-performed, is no match")
+        void replacedFallbackWithoutASuitableOverriderIsNoMatch() {
+            SelectionCandidate undetermined = marked(
+                    candidate(profile("generic-maybe", AgentProfile.GENERIC_ROLE), PROJECT, 2, 0),
+                    Applicable.UNDETERMINED);
+            SelectionCandidate human = candidate(
+                    profile("generic-human", AgentProfile.GENERIC_ROLE).performer(Optional.of(Performer.HUMAN)),
+                    PROJECT,
+                    2,
+                    0);
+            SelectionAnswer.NoMatch inapplicable =
+                    new SelectionAnswer.NoMatch(SelectionAnswer.NoMatch.Reason.FALLBACK_INAPPLICABLE, List.of());
+
+            for (SelectionCandidate overrider : List.of(undetermined, human)) {
+                Candidates candidates =
+                        Candidates.unpinned(List.of(overrider), Optional.of(replaced(GENERIC, overrider)));
+                assertThat(picked(ProfileSelection.select("facilitator", candidates)))
+                        .as(overrider.profileId())
+                        .isEqualTo(inapplicable);
+            }
         }
 
         @Test

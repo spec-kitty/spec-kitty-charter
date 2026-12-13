@@ -2,8 +2,9 @@ title: ProfileSelectionCandidate
 description: >-
   One profile a selection answers, with the pack that holds the version in force, how it fills the role and its mark
   (I-1 A2): applicability is its mark in the stated environment, as an effective item carries it, applicable or
-  undetermined, and inapplicable only for a pinned profile answered as the last resort, when every specialization of it
-  is inapplicable too; it is absent for a profile that writes no conditions, which is applicable.
+  undetermined, never inapplicable, since an inapplicable profile is never answered (an inapplicable pinned profile is
+  reported in ProfileSelectionRead.pin instead); it is absent for a profile that writes no conditions and that no
+  conditional overrider decides, which is applicable.
   _links holds effective-artifact, the read of the profile under the activation (getEffectiveAgentProfile).
 type: object
 additionalProperties: false

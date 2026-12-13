@@ -116,8 +116,8 @@ class ProfileSelectionServiceTest {
             assertThat(found.selection().activationId()).isEqualTo("a-1");
             assertThat(found.selection().subject()).isEqualTo(new ProfileSelectionService.Subject.Role("reviewer"));
             assertThat(found.selection().subject().role()).contains("reviewer");
-            assertThat(found.selection().answer().tie()).isTrue();
-            assertThat(found.selection().answer().picks())
+            assertThat(found.selection().tie()).isTrue();
+            assertThat(found.selection().picks())
                     .containsExactly(
                             new Pick("reviewer-renata", "built-in", Fit.PRIMARY, Applicable.APPLICABLE),
                             new Pick("reviewer-rita", "org-base", Fit.PRIMARY, Applicable.APPLICABLE));
@@ -132,7 +132,7 @@ class ProfileSelectionServiceTest {
         assertThat(service.select("a-1", "facilitator", List.of(), null))
                 .isInstanceOfSatisfying(
                         ProfileSelectionService.Outcome.Found.class,
-                        found -> assertThat(found.selection().answer().picks())
+                        found -> assertThat(found.selection().picks())
                                 .containsExactly(
                                         new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE)));
         assertThatThrownBy(() -> service.select("a-1", "operator", List.of(), "*"))
@@ -202,12 +202,11 @@ class ProfileSelectionServiceTest {
             assertThat(found.selection().subject())
                     .isEqualTo(new ProfileSelectionService.Subject.Step(
                             "software-dev", "review", Optional.of("reviewer")));
-            assertThat(found.selection().answer().picks())
+            assertThat(found.selection().picks())
                     .as("what the role read answers for reviewer")
                     .isEqualTo(
                             ((ProfileSelectionService.Outcome.Found) service.select("a-1", "reviewer", List.of(), null))
                                     .selection()
-                                    .answer()
                                     .picks());
         });
         assertThat(asked).startsWith("a-1/software-dev/review/language:java");
@@ -224,7 +223,7 @@ class ProfileSelectionServiceTest {
 
         assertThat(service.selectForStep("a-1", "software-dev", "specify", List.of(), null))
                 .isInstanceOfSatisfying(ProfileSelectionService.Outcome.Found.class, found -> {
-                    assertThat(found.selection().answer().picks())
+                    assertThat(found.selection().picks())
                             .containsExactly(
                                     new Pick("generic-agent", "built-in", Fit.FALLBACK, Applicable.APPLICABLE));
                     assertThat(found.selection().subject().role()).isEmpty();

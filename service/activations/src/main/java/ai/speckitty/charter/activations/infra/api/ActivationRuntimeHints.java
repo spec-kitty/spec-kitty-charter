@@ -7,6 +7,7 @@ import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.ContextTension;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
 import ai.speckitty.charter.api.model.Diagnostic;
+import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EffectiveArtifact;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
@@ -58,6 +59,7 @@ public class ActivationRuntimeHints implements RuntimeHintsRegistrar {
                         ExclusionRequest.class,
                         PresetApplication.class,
                         ActivationChange.class,
+                        EffectiveApplicability.class,
                         EffectiveArtifact.class,
                         EffectiveArtifactRead.class,
                         EffectiveArtifactSuggestion.class,

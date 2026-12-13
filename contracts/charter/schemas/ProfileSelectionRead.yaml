@@ -6,7 +6,11 @@ description: >-
   candidate is the answer; several are a tie the service does not break, in the order of their packs in the closure,
   then by id; a candidate with fit fallback is the fallback in force, answered alone because no profile remains, or
   because the step names no role. considered lists every profile that took the role, the inapplicable ones included.
-  The answer is a deterministic proposal: it judges no suitability and grants no permission.
+  pin reports the role's pin as a constraint, apart from the answer: the established allocation is kept whatever its
+  mark, and candidates holds only a suitable profile. When the pinned profile and every specialization of it that
+  takes the role are inapplicable, candidates is empty: no suitable allocation exists under the pin, the pin is reported in pin with its
+  inapplicable mark, and no other profile and no fallback is answered in its place. The answer is a deterministic
+  proposal: it judges no suitability beyond the marks and grants no permission.
 
   _links holds self, this request with the env it stated.
 type: object
@@ -46,12 +50,12 @@ properties:
       - schemas/ActivationConfig.yaml
   candidates:
     type: array
-    minItems: 1
     items:
       $ref: ProfileSelectionCandidate.yaml
     description: >-
       The answer: one profile, every tied profile in the order of its pack in the closure then by id, or the fallback
-      alone.
+      alone. Empty only under a pin whose pinned profile and specializations that take the role are all inapplicable: no suitable
+      allocation exists under the pin, which pin then reports.
     x-derived:
       rule: >-
         Selection over the agent profiles the activation puts in force, minus the enhancers, with the pin and the
@@ -78,6 +82,8 @@ properties:
       rule: True exactly when candidates holds more than one profile.
       inputs:
       - schemas/ProfileSelectionRead.yaml#/properties/candidates
+  pin:
+    $ref: ProfileSelectionPin.yaml
   _links:
     $ref: Links.yaml
 x-source:

@@ -24,12 +24,14 @@ properties:
       symbol: Allowances.Specified.allowances
   note:
     type: ['string', 'null']
+    minLength: 1
     description: When none declared, the author's note; null otherwise or when not written.
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java
       symbol: Allowances.NoneDeclared.note
   ref:
     type: ['string', 'null']
+    minLength: 1
     description: When none declared, the source the declaration cites; null otherwise or when not written.
     x-source:
       path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/guidance/Allowances.java

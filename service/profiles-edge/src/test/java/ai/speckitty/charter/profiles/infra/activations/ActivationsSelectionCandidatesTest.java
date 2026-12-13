@@ -14,11 +14,13 @@ import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.activations.domain.StoredActivation;
+import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
@@ -181,6 +183,32 @@ class ActivationsSelectionCandidatesTest {
         assertThat(read.marks().get("generic-agent").open())
                 .containsExactly(new ConditionMark.Open("built-in::language", "unstated", List.of("java", "python")));
         assertThat(read.env()).as("the env as the links repeat it").containsExactly("language:python");
+    }
+
+    @Test
+    void aMarkAConditionalOverriderDecidesCarriesItsOverriderInTheProfilesOwnWords() {
+        ArtifactRef overrider = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "ivan-while-implementing");
+        Applicability.Open open =
+                new Applicability.Open("built-in::activity", Applicability.Reason.UNSTATED, List.of("implementation"));
+
+        ConditionMark replaced = ActivationsSelectionCandidates.mark(new Applicability(
+                Applicability.Outcome.INAPPLICABLE, List.of(), List.of(), Optional.of(overrider), Optional.empty()));
+        ConditionMark pending = ActivationsSelectionCandidates.mark(new Applicability(
+                Applicability.Outcome.UNDETERMINED,
+                List.of(),
+                List.of(),
+                Optional.empty(),
+                Optional.of(new Applicability.PendingReplacement(overrider, List.of(open)))));
+
+        assertThat(replaced.outcome()).isEqualTo(Applicable.INAPPLICABLE);
+        assertThat(replaced.replacedBy())
+                .contains(new ConditionMark.Replacement("agent_profile", "ivan-while-implementing"));
+        assertThat(replaced.replacementUndetermined()).isEmpty();
+        assertThat(pending.replacedBy()).isEmpty();
+        assertThat(pending.replacementUndetermined())
+                .contains(new ConditionMark.PendingReplacement(
+                        new ConditionMark.Replacement("agent_profile", "ivan-while-implementing"),
+                        List.of(new ConditionMark.Open("built-in::activity", "unstated", List.of("implementation")))));
     }
 
     @Test

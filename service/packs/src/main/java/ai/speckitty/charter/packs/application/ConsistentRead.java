@@ -6,6 +6,7 @@ import ai.speckitty.charter.packs.domain.PackSources;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -106,12 +107,30 @@ public final class ConsistentRead {
      *     otherwise the load's own refusal
      */
     public <T> Verified<T> read(String staleDetail, Supplier<T> load) {
+        Objects.requireNonNull(load, "load");
+        return readAt(staleDetail, digest -> load.get());
+    }
+
+    /**
+     * Runs {@code load} between two digests of the inputs, as {@link #read} does, handing the load the first digest:
+     * the digest the answer is verified at when the second agrees. A load may answer what it remembers from an earlier
+     * read verified at that same digest, since the inputs it read then digested the same; it must remember a value only
+     * once its read is verified, never from inside the load, whose inputs the second digest has yet to confirm.
+     *
+     * @param staleDetail the whole detail sentence of the {@code STALE_INPUT} refusal
+     * @param load the read, given the first digest; it may refuse, and its refusal is the answer when the inputs did not
+     *     change
+     * @param <T> the type of the loaded value
+     * @return the loaded value and the digest both reads agree on
+     * @throws CharterRefusal as {@link #read} refuses
+     */
+    public <T> Verified<T> readAt(String staleDetail, Function<String, T> load) {
         Objects.requireNonNull(staleDetail, "staleDetail");
         Objects.requireNonNull(load, "load");
         long written = generation.registry();
         boolean insideSwap = PackWriteGeneration.isSwapping(written);
         String first = firstDigest(written, insideSwap, staleDetail);
-        T value = loaded(first, written, insideSwap, staleDetail, load);
+        T value = loaded(first, written, insideSwap, staleDetail, () -> load.apply(first));
         if (moved(written)) {
             throw new CharterRefusal(RefusalCode.STALE_INPUT, staleDetail); // settled: no second digest is needed
         }

@@ -8,8 +8,8 @@ import java.util.Objects;
  * @param profileId the profile's id
  * @param pack the pack that holds it
  * @param fit how it fills the role
- * @param applicable its mark in the asked environment: applicable or undetermined, and inapplicable only for a pinned
- *     profile answered as the last resort, every specialization of it being inapplicable too (I-1 §3.1)
+ * @param applicable its mark in the asked environment: applicable or undetermined, never inapplicable, since an
+ *     inapplicable profile is never picked (I-1 §3.1)
  */
 public record Pick(String profileId, String pack, Fit fit, Applicable applicable) {
 
