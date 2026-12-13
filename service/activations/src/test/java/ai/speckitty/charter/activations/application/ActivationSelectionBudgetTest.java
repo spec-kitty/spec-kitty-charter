@@ -51,7 +51,7 @@ class ActivationSelectionBudgetTest {
         Map<ArtifactRef, List<ArtifactRef>> graph = graph();
         packs.walks(plan -> walk(plan, graph));
         ActivationSelectionService service = new ActivationSelectionService(new ActivationWrites(repository, packs));
-        assertThat(select(service, repository, -1).change().applied())
+        assertThat(select(service, repository, -1).change().appliedRefs())
                 .as("the fixture reaches beyond its target")
                 .hasSizeGreaterThan(ARTIFACTS / 2);
 

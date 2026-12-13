@@ -411,7 +411,7 @@ Feature: One kind model on the activation document
   # Q3: a preset may name any kind.
 
   Scenario: A preset naming a skill applies it
-    Q3: the skill exclusion of presets is dropped; selected.skill becomes the preset's members.
+    Q3: the skill exclusion of presets is dropped; the preset's skill joins selected.skill (additive, J3).
     Given the activation "a-1" holds:
       """
       {"schemaVersion": 2, "packs": [{"packId": "main"}], "selected": {"directive": ["OTHER"]}}

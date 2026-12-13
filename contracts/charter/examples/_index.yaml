@@ -26,6 +26,7 @@ files:
   - CharterRefusal.mission-type-not-found.yaml
   - Activation.minimal.yaml
   - ActivationChange.selected.yaml
+  - ActivationChange.preset-replaced.yaml
   - ActivationSkippedReport.nothing-skipped.yaml
   - ActivationTensions.empty.yaml
   - ActivationTensions.unreconciled.yaml

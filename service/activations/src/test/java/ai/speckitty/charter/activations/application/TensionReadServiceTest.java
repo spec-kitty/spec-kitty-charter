@@ -120,7 +120,7 @@ class TensionReadServiceTest {
         assertThat(exclusions
                         .deactivate(ID, "directive", "D", Optional.empty(), List.of(), ifMatch)
                         .change()
-                        .applied())
+                        .appliedRefs())
                 .as("the side the read offered: the exclusion write accepts it with the read's revision")
                 .isNotEmpty();
     }

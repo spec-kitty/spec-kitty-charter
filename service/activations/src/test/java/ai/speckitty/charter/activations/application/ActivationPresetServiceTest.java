@@ -3,6 +3,7 @@ package ai.speckitty.charter.activations.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ai.speckitty.charter.activations.domain.ActivationChange;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
@@ -72,16 +73,16 @@ class ActivationPresetServiceTest {
     }
 
     @Test
-    void aPresetReplacesTheKeysItListsAndStoresTheResultAfterOneRead() {
+    void aReplacingPresetReplacesTheKeysItListsAndStoresTheResultAfterOneRead() {
         StoredActivation before = stored(ActivationDocument.builder().selected(ArtifactKind.DIRECTIVE, List.of("A")));
 
-        ActivationWrites.Outcome outcome = service.apply(ID, "team", false, List.of(), quoted(before));
+        ActivationWrites.Outcome outcome = service.apply(ID, "team", false, true, List.of(), quoted(before));
 
         assertThat(outcome.change().applied())
                 .containsExactly(
-                        new ArtifactRef(ArtifactKind.DIRECTIVE, "A"),
-                        new ArtifactRef(ArtifactKind.DIRECTIVE, "B"),
-                        new ArtifactRef(ArtifactKind.DIRECTIVE, "C"));
+                        ActivationChange.Applied.removed(new ArtifactRef(ArtifactKind.DIRECTIVE, "A")),
+                        ActivationChange.Applied.added(new ArtifactRef(ArtifactKind.DIRECTIVE, "B")),
+                        ActivationChange.Applied.added(new ArtifactRef(ArtifactKind.DIRECTIVE, "C")));
         assertThat(outcome.stored().revision()).isNotEqualTo(before.revision());
         assertThat(repository
                         .find(ID)
@@ -95,13 +96,28 @@ class ActivationPresetServiceTest {
     }
 
     @Test
+    void anAdditivePresetKeepsEverySelectionAndStoresThePacksUnchanged() {
+        StoredActivation before = stored(ActivationDocument.builder().selected(ArtifactKind.DIRECTIVE, List.of("A")));
+
+        ActivationWrites.Outcome outcome = service.apply(ID, "team", false, false, List.of(), quoted(before));
+
+        assertThat(outcome.change().applied())
+                .containsExactly(
+                        ActivationChange.Applied.added(new ArtifactRef(ArtifactKind.DIRECTIVE, "B")),
+                        ActivationChange.Applied.added(new ArtifactRef(ArtifactKind.DIRECTIVE, "C")));
+        ActivationDocument stored = repository.find(ID).orElseThrow().document();
+        assertThat(stored.selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("A", "B", "C");
+        assertThat(stored.packs()).isEqualTo(before.document().packs());
+    }
+
+    @Test
     void aPresetOfSkillsGlossariesAndMissionTypesAppliesAndReportsEachKind() {
         // FR-041 (Q3): a preset may name any kind, and the change reports what was applied per kind.
         StoredActivation before = stored(ActivationDocument.builder());
 
-        ActivationWrites.Outcome outcome = service.apply(ID, "every-kind", false, List.of(), quoted(before));
+        ActivationWrites.Outcome outcome = service.apply(ID, "every-kind", false, false, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied())
+        assertThat(outcome.change().appliedRefs())
                 .containsExactlyInAnyOrder(
                         new ArtifactRef(ArtifactKind.SKILL, "pr-review"),
                         new ArtifactRef(ArtifactKind.GLOSSARY, "core-terms"),
@@ -117,7 +133,7 @@ class ActivationPresetServiceTest {
         StoredActivation before =
                 stored(ActivationDocument.builder().deactivated(ArtifactKind.DIRECTIVE, List.of("B")));
 
-        ActivationWrites.Outcome outcome = service.apply(ID, "team", true, List.of(), quoted(before));
+        ActivationWrites.Outcome outcome = service.apply(ID, "team", true, false, List.of(), quoted(before));
 
         assertThat(outcome.change().cleared()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "B"));
         assertThat(repository.find(ID).orElseThrow().document().deactivated()).isEmpty();
@@ -132,7 +148,7 @@ class ActivationPresetServiceTest {
                 .selected(ArtifactKind.DIRECTIVE, List.of("A"))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("T")));
 
-        ActivationWrites.Outcome outcome = service.apply(ID, "keep-f", true, List.of(), quoted(before));
+        ActivationWrites.Outcome outcome = service.apply(ID, "keep-f", true, true, List.of(), quoted(before));
 
         ActivationDocument stored = repository.find(ID).orElseThrow().document();
         assertThat(stored.selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("F");
@@ -144,7 +160,7 @@ class ActivationPresetServiceTest {
     void aPresetTheClosureDoesNotHoldIs404PresetNotFoundAndNothingIsStored() {
         StoredActivation before = stored(ActivationDocument.builder());
 
-        assertThatThrownBy(() -> service.apply(ID, "no-such", false, List.of(), quoted(before)))
+        assertThatThrownBy(() -> service.apply(ID, "no-such", false, false, List.of(), quoted(before)))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PRESET_NOT_FOUND));
@@ -155,7 +171,7 @@ class ActivationPresetServiceTest {
     void aPresetWhoseMemberTheClosureDoesNotHoldIs422() {
         StoredActivation before = stored(ActivationDocument.builder());
 
-        assertThatThrownBy(() -> service.apply(ID, "stale", false, List.of(), quoted(before)))
+        assertThatThrownBy(() -> service.apply(ID, "stale", false, false, List.of(), quoted(before)))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_INVALID));
@@ -167,7 +183,7 @@ class ActivationPresetServiceTest {
         StoredActivation before =
                 stored(ActivationDocument.builder().selected(ArtifactKind.DIRECTIVE, List.of("GONE")));
 
-        assertThatThrownBy(() -> service.apply(ID, "stale", false, List.of(), quoted(before)))
+        assertThatThrownBy(() -> service.apply(ID, "stale", false, false, List.of(), quoted(before)))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_INVALID));
@@ -178,12 +194,12 @@ class ActivationPresetServiceTest {
     @Test
     void applyingTheSamePresetTwiceAnswersTheSameRevisionAndWritesOnce() {
         StoredActivation before = stored(ActivationDocument.builder());
-        ActivationWrites.Outcome first = service.apply(ID, "team", false, List.of(), quoted(before));
+        ActivationWrites.Outcome first = service.apply(ID, "team", false, false, List.of(), quoted(before));
 
-        ActivationWrites.Outcome second = service.apply(ID, "team", false, List.of(), quoted(first.stored()));
+        ActivationWrites.Outcome second = service.apply(ID, "team", false, false, List.of(), quoted(first.stored()));
 
         assertThat(second.stored().revision()).isEqualTo(first.stored().revision());
-        assertThat(second.change().applied()).isEmpty();
+        assertThat(second.change().appliedRefs()).isEmpty();
         assertThat(repository.replaces()).isEqualTo(1);
     }
 
@@ -191,15 +207,16 @@ class ActivationPresetServiceTest {
     void thePreconditionsComeBeforeThePacksAreRead() {
         StoredActivation before = stored(ActivationDocument.builder());
 
-        assertThatThrownBy(() -> service.apply(ID, "no-such", false, List.of(), null))
+        assertThatThrownBy(() -> service.apply(ID, "no-such", false, false, List.of(), null))
                 .isInstanceOfSatisfying(
                         PreconditionException.class,
                         missing -> assertThat(missing.kind()).isEqualTo(PreconditionException.Kind.MISSING));
-        assertThatThrownBy(() -> service.apply(ID, "no-such", false, List.of(), STALE))
+        assertThatThrownBy(() -> service.apply(ID, "no-such", false, false, List.of(), STALE))
                 .isInstanceOfSatisfying(
                         PreconditionException.class,
                         stale -> assertThat(stale.kind()).isEqualTo(PreconditionException.Kind.STALE));
-        assertThatThrownBy(() -> service.apply(new ActivationId("nope"), "team", false, List.of(), quoted(before)))
+        assertThatThrownBy(
+                        () -> service.apply(new ActivationId("nope"), "team", false, false, List.of(), quoted(before)))
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND));
@@ -214,10 +231,10 @@ class ActivationPresetServiceTest {
         StoredActivation before =
                 stored(ActivationDocument.builder().selected(ArtifactKind.DIRECTIVE, List.of("A", "GONE")));
 
-        ActivationWrites.Outcome outcome = service.apply(ID, "team", false, List.of(), quoted(before));
+        ActivationWrites.Outcome outcome = service.apply(ID, "team", false, true, List.of(), quoted(before));
 
         assertThat(outcome.change().dropped()).containsExactly(new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"));
-        assertThat(outcome.change().applied())
+        assertThat(outcome.change().appliedRefs())
                 .containsExactly(
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "A"),
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "B"),

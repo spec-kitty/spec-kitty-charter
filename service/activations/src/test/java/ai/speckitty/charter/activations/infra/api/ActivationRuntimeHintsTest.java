@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationChange;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.AppliedChange;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
 import ai.speckitty.charter.api.model.Diagnostic;
@@ -59,6 +60,7 @@ class ActivationRuntimeHintsTest {
             SkippedDeactivated.class,
             SharedSkip.class,
             ArtifactReference.class,
+            AppliedChange.class,
             Link.class);
 
     private final RuntimeHints hints = registered();

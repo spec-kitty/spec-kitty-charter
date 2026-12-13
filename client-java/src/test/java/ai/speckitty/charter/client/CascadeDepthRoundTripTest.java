@@ -44,7 +44,7 @@ class CascadeDepthRoundTripTest {
     private static String answer(String skippedByDepth) {
         String extra = skippedByDepth.isEmpty() ? "" : ", " + skippedByDepth;
         return """
-                {"revision": "%s", "applied": [{"kind": "agent_profile", "artifactId": "lead"}], "cleared": [],
+                {"revision": "%s", "applied": [{"kind": "agent_profile", "artifactId": "lead", "change": "added"}], "cleared": [],
                  "skipped": {"skippedByScope": [], "skippedDeactivated": [], "unreachedBehindDeactivated": [],
                              "skippedShared": [], "staleIds": [], "denyNotApplied": [],
                              "overridden": [], "missionTypeNotInForce": [], "overrideNotApplied": [],

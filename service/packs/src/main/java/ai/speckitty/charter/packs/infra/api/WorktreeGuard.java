@@ -1,17 +1,18 @@
 package ai.speckitty.charter.packs.infra.api;
 
 import ai.speckitty.charter.api.model.Problem;
-import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.packs.application.AuditLog;
 import ai.speckitty.charter.packs.application.ServiceInfoQuery;
 import ai.speckitty.charter.web.Problems;
+import ai.speckitty.charter.web.ScopeRefusals;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -59,6 +60,11 @@ import tools.jackson.databind.ObjectMapper;
  * connector rejects (a bad path encoding, an oversized header, a missing {@code Host}) is a 400 {@code Problem}
  * ({@link ProblemErrorReportValve}) that carries no Charter header. The contract says so.
  *
+ * <p>A request it passes carries the scopes of its token in the request attribute {@link ScopeRefusals#HELD_ATTRIBUTE}
+ * (every scope under the development flag), for the one check a body adds: an {@code applyActivationPreset} with
+ * {@code replace: true} also needs {@code activation:compose} (ADR-0087 amendment of 2026-12-13), refused as this guard
+ * refuses a scope.
+ *
  * <p>A token is never logged, echoed or put in a header; the audit log names it by its configured name.
  */
 public class WorktreeGuard extends OncePerRequestFilter {
@@ -66,7 +72,9 @@ public class WorktreeGuard extends OncePerRequestFilter {
     private static final List<String> BROWSER_HEADERS = List.of("Origin", "Sec-Fetch-Site", "Sec-Fetch-Mode");
     private static final String BEARER = "Bearer";
     private static final String BEARER_PREFIX = BEARER + " ";
-    private static final String SCOPE_MISSING = RefusalCode.SCOPE_MISSING.token();
+    /** What the development flag holds: every scope, recorded for the checks a request's body adds. */
+    private static final List<String> EVERY_SCOPE =
+            Arrays.stream(AccessScope.values()).map(AccessScope::wire).toList();
 
     private final @Nullable AccessTokens tokens;
     private final GuardPolicy policy;
@@ -142,6 +150,9 @@ public class WorktreeGuard extends OncePerRequestFilter {
         }
         if (tokens == null || policy.exemptsFromToken(request)) {
             request.setAttribute(AuditContext.CREDENTIAL_ATTRIBUTE, AuditLog.Credential.NONE);
+            if (tokens == null) {
+                request.setAttribute(ScopeRefusals.HELD_ATTRIBUTE, EVERY_SCOPE);
+            }
             chain.doFilter(request, response);
             return;
         }
@@ -162,6 +173,7 @@ public class WorktreeGuard extends OncePerRequestFilter {
             return;
         }
         request.setAttribute(AuditContext.CREDENTIAL_ATTRIBUTE, credential);
+        request.setAttribute(ScopeRefusals.HELD_ATTRIBUTE, List.copyOf(token.scopeNames()));
         chain.doFilter(request, response);
     }
 
@@ -255,12 +267,8 @@ public class WorktreeGuard extends OncePerRequestFilter {
      */
     private void refuseScope(HttpServletResponse response, Set<AccessScope> required) throws IOException {
         String names = EnumSet.copyOf(required).stream().map(AccessScope::wire).collect(Collectors.joining(" "));
-        response.setHeader(
-                HttpHeaders.WWW_AUTHENTICATE, BEARER + " error=\"insufficient_scope\", scope=\"" + names + "\"");
-        Problem problem = new Problem(Problems.title(HttpStatus.FORBIDDEN), HttpStatus.FORBIDDEN.value());
-        problem.setCode(SCOPE_MISSING);
-        problem.setDetail("The token does not hold the scope this operation requires: " + names + ".");
-        write(response, HttpStatus.FORBIDDEN, problem);
+        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, ScopeRefusals.challenge(names));
+        write(response, HttpStatus.FORBIDDEN, ScopeRefusals.problem(names));
     }
 
     private void refuse(HttpServletResponse response, HttpStatus status) throws IOException {

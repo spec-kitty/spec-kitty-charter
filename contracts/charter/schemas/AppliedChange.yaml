@@ -1,0 +1,48 @@
+title: AppliedChange
+description: >-
+  One artifact a write changed (ActivationChange.applied), by kind and declared id, and whether the write added or
+  removed it, so a removal is never silent (J3).
+type: object
+additionalProperties: false
+required:
+- kind
+- artifactId
+- change
+properties:
+  kind:
+    allOf:
+    - $ref: ActivatableKind.yaml
+    description: The artifact's kind.
+    x-derived:
+      rule: The kind of the artifact the write changed.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  artifactId:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The artifact's declared id.
+    x-derived:
+      rule: The declared id of the artifact the write changed.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  change:
+    type: string
+    enum:
+    - added
+    - removed
+    description: >-
+      added: the write let the artifact in (selected gained it, or deactivated lost it: a select, a preset member, a
+      re-activate, a cleared deny entry). removed: the write took it out (selected lost it, or deactivated gained it:
+      an unselect, a deactivate, what a deactivate's cascade removed, a selection a replacing preset dropped). When one
+      write changed both lists for an artifact, selected decides; an artifact is one entry.
+    x-derived:
+      rule: >-
+        selected decides: added when the document after the write selects the id and the document before did not,
+        removed when it selected it before and no longer does. Only when selected did not change for the id does
+        deactivated decide: added when the id was denied before and no longer is, removed when it is newly denied.
+      inputs:
+      - schemas/ActivationConfig.yaml
+x-derived:
+  rule: The kind, declared id and direction of an id the write added to or removed from selected or deactivated.
+  inputs:
+  - schemas/ActivationConfig.yaml

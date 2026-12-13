@@ -122,7 +122,7 @@ class CascadeRulesDeactivateTest {
         assertThat(change.skipped().skippedShared())
                 .containsExactly(
                         new SkippedReport.SharedSkip(T2, ref("directive:D2")), new SkippedReport.SharedSkip(T3, E2));
-        assertThat(change.applied()).containsExactly(D, T);
+        assertThat(change.appliedRefs()).containsExactly(D, T);
         assertThat(change.cleared()).isEmpty();
     }
 
@@ -134,7 +134,7 @@ class CascadeRulesDeactivateTest {
 
         ActivationChange change = deactivate(selecting("directive:D", "tactic:T3"), Set.of(), graph);
 
-        assertThat(change.applied()).containsExactly(D, T3);
+        assertThat(change.appliedRefs()).containsExactly(D, T3);
         assertThat(change.skipped().skippedShared()).isEmpty();
     }
 
@@ -147,7 +147,7 @@ class CascadeRulesDeactivateTest {
 
         ActivationChange change = deactivate(selecting("directive:D", "styleguide:E3", "tactic:T3"), Set.of(), graph);
 
-        assertThat(change.applied()).containsExactly(D, ref("styleguide:E3"), T3);
+        assertThat(change.appliedRefs()).containsExactly(D, ref("styleguide:E3"), T3);
     }
 
     @Test
@@ -174,7 +174,7 @@ class CascadeRulesDeactivateTest {
         assertThat(CascadeRules.planShared(US4, D, CascadeScope.none(), OWN, Set.of())
                         .walks())
                 .isFalse();
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T", "T2", "T3");
         assertThat(change.after().deactivated(DIRECTIVE)).containsExactly("D");
         assertThat(change.skipped()).isEqualTo(SkippedReport.empty());
@@ -189,7 +189,7 @@ class CascadeRulesDeactivateTest {
 
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T", "T2", "T3");
         assertThat(change.skipped().skippedByScope()).containsExactly(T, T2, T3);
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(CascadeRules.planShared(US4, D, directives, OWN, Set.of()).walks())
                 .isFalse();
     }
@@ -198,7 +198,7 @@ class CascadeRulesDeactivateTest {
     void anUnselectedTargetIsStillDenied() {
         ActivationChange change = deactivate(selecting("directive:D2"), CascadeScope.none(), Reach.empty(), Set.of());
 
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.after().selected(DIRECTIVE).orElseThrow()).containsExactly("D2");
     }
 
@@ -217,7 +217,7 @@ class CascadeRulesDeactivateTest {
                 document, missionType, CascadeScope.none(), Reach.empty(), Reach.empty(), Set.of());
 
         assertThat(plan.walks()).isFalse();
-        assertThat(change.applied()).containsExactly(missionType);
+        assertThat(change.appliedRefs()).containsExactly(missionType);
         assertThat(change.after().selected(MISSION_TYPE)).isEmpty();
         assertThat(change.after().deactivated(MISSION_TYPE)).containsExactly("software-dev");
     }
@@ -245,7 +245,7 @@ class CascadeRulesDeactivateTest {
                 .containsExactly(
                         new SkippedReport.SharedSkip(ref("tactic:C"), E2),
                         new SkippedReport.SharedSkip(ref("tactic:C2"), ref("tactic:C")));
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
     }
 
     @Test
@@ -268,7 +268,7 @@ class CascadeRulesDeactivateTest {
                         new SkippedReport.SharedSkip(ref("tactic:C"), E2),
                         new SkippedReport.SharedSkip(ref("tactic:C3"), ref("tactic:C")),
                         new SkippedReport.SharedSkip(ref("tactic:C4"), ref("tactic:C3")));
-        assertThat(change.applied()).containsExactly(D, ref("tactic:C5"));
+        assertThat(change.appliedRefs()).containsExactly(D, ref("tactic:C5"));
         assertThat(graph.walks()).as("the own walk and one shared walk").isEqualTo(2);
     }
 
@@ -282,7 +282,7 @@ class CascadeRulesDeactivateTest {
 
         ActivationChange change = deactivate(selecting("directive:D", "directive:F", "tactic:T2"), Set.of(f), graph);
 
-        assertThat(change.applied()).containsExactly(D);
+        assertThat(change.appliedRefs()).containsExactly(D);
         assertThat(change.after().selected(DIRECTIVE).orElseThrow()).containsExactly("F");
         assertThat(change.after().selected(TACTIC).orElseThrow()).containsExactly("T2");
         assertThat(change.skipped().skippedShared())
@@ -340,7 +340,7 @@ class CascadeRulesDeactivateTest {
         ActivationChange change =
                 CascadeRules.applyDeactivate(document, D, CascadeScope.all(), own, Reach.empty(), Set.of());
 
-        assertThat(change.applied()).containsExactly(D, m);
+        assertThat(change.appliedRefs()).containsExactly(D, m);
         assertThat(change.after().selected(MISSION_TYPE)).isEmpty();
         assertThat(change.after().deactivated(MISSION_TYPE)).isEmpty();
         assertThat(change.skipped().skippedByScope()).isEmpty();
@@ -362,7 +362,7 @@ class CascadeRulesDeactivateTest {
         ActivationChange change =
                 CascadeRules.applyDeactivate(document, m, CascadeScope.all(), own, Reach.empty(), Set.of());
 
-        assertThat(change.applied()).containsExactly(ref("directive:S"), m);
+        assertThat(change.appliedRefs()).containsExactly(ref("directive:S"), m);
         assertThat(change.after().selected()).isEmpty();
         assertThat(change.after().deactivated(MISSION_TYPE)).containsExactly("m");
     }
@@ -393,7 +393,7 @@ class CascadeRulesDeactivateTest {
         // R.
         ActivationChange change = deactivateProfile(selecting("agent_profile:P", "directive:R"));
 
-        assertThat(change.applied()).containsExactly(ref("agent_profile:P"), ref("directive:R"));
+        assertThat(change.appliedRefs()).containsExactly(ref("agent_profile:P"), ref("directive:R"));
         assertThat(change.after().selected(DIRECTIVE)).isEmpty();
         assertThat(change.skipped().skippedShared()).isEmpty();
     }
@@ -403,7 +403,7 @@ class CascadeRulesDeactivateTest {
         // Q is selected on its own and requires R, so R stays, named by Q.
         ActivationChange change = deactivateProfile(selecting("agent_profile:P", "agent_profile:Q", "directive:R"));
 
-        assertThat(change.applied()).containsExactly(ref("agent_profile:P"));
+        assertThat(change.appliedRefs()).containsExactly(ref("agent_profile:P"));
         assertThat(change.after().selected(DIRECTIVE).orElseThrow()).containsExactly("R");
         assertThat(change.skipped().skippedShared())
                 .containsExactly(new SkippedReport.SharedSkip(ref("directive:R"), ref("agent_profile:Q")));

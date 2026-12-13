@@ -18,9 +18,10 @@ import org.springframework.stereotype.Service;
 /**
  * Applies a preset to an activation (FR-016, ADR-0059 D6, ADR-0020 D6): the preconditions, the one read of the packs,
  * the rules check, the no-op and the compare-and-set are {@link ActivationWrites}'; what the preset changes is
- * {@link PresetRules}'. The preset is resolved in the activation's own closure ({@link ClosureSnapshot#presets()}, where
- * the last of two packs holding one preset id in merge order wins), so a preset only a pack outside it holds is
- * {@code 404 preset_not_found} like one no pack holds (FR-010).
+ * {@link PresetRules}': additive by default, a replacement of the kinds it lists when asked (J3). The preset is
+ * resolved in the activation's own closure ({@link ClosureSnapshot#presets()}, where the last of two packs holding one
+ * preset id in merge order wins), so a preset only a pack outside it holds is {@code 404 preset_not_found} like one no
+ * pack holds (FR-010).
  */
 @Service
 public class ActivationPresetService {
@@ -43,6 +44,7 @@ public class ActivationPresetService {
      * @param id the activation's id
      * @param presetId the path's preset id
      * @param force whether the deny entries of the preset's members are cleared
+     * @param replace whether each kind the preset lists becomes exactly its members; when false they are added
      * @param bodyFaults the faults the inbound adapter found in the body, refused once the preconditions hold
      * @param ifMatch the {@code If-Match} header, verbatim; null when absent
      * @return the outcome
@@ -52,6 +54,7 @@ public class ActivationPresetService {
             ActivationId id,
             String presetId,
             boolean force,
+            boolean replace,
             List<RefusalViolation> bodyFaults,
             @Nullable String ifMatch) {
         return writes.exclusively(() -> {
@@ -63,7 +66,9 @@ public class ActivationPresetService {
                     .orElseThrow(() -> new CharterRefusal(
                             RefusalCode.PRESET_NOT_FOUND, "The activation's packs hold no preset '" + presetId + "'."));
             return writes.commit(
-                    loaded, PresetRules.apply(ActivationWrites.current(loaded, snapshot), preset, force), session);
+                    loaded,
+                    PresetRules.apply(ActivationWrites.current(loaded, snapshot), preset, force, replace),
+                    session);
         });
     }
 }

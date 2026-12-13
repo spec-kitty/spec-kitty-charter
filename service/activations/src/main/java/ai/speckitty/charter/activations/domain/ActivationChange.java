@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 
@@ -17,7 +18,10 @@ import org.jspecify.annotations.Nullable;
  *
  * <ul>
  *   <li>{@code applied}: every id the write added to or removed from {@code selected} or {@code deactivated}, of every
- *       kind.
+ *       kind, each with its {@link Change}: {@code ADDED} when the write let it in ({@code selected} gained it, or
+ *       {@code deactivated} lost it), {@code REMOVED} when the write took it out ({@code selected} lost it, or
+ *       {@code deactivated} gained it). When both lists changed for one id, {@code selected} decides, so an id is one
+ *       entry; a removal is never silent (J3).
  *   <li>{@code cleared}: every id the write removed from {@code deactivated}.
  * </ul>
  *
@@ -30,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * <p>A no-op has all four empty, and its document keeps its revision.
  *
  * @param after the document after the write
- * @param applied the ids whose state the write changed, sorted
+ * @param applied the ids whose state the write changed, each with its direction, sorted by id
  * @param cleared the deny entries the write removed, sorted
  * @param skipped what the cascade left out
  * @param dropped the stale ids the write dropped from the stored document, sorted
@@ -39,12 +43,75 @@ import org.jspecify.annotations.Nullable;
  */
 public record ActivationChange(
         ActivationDocument after,
-        List<ArtifactRef> applied,
+        List<Applied> applied,
         List<ArtifactRef> cleared,
         SkippedReport skipped,
         List<ArtifactRef> dropped,
         List<PackRef> droppedPins,
         List<Warning> warnings) {
+
+    /** How a write changed an applied id (the contract's {@code AppliedChange.change}). */
+    public enum Change {
+        /** The write let the id in: {@code selected} gained it, or {@code deactivated} lost it. */
+        ADDED,
+        /** The write took the id out: {@code selected} lost it, or {@code deactivated} gained it. */
+        REMOVED;
+
+        /**
+         * The contract's spelling.
+         *
+         * @return the lower-case token
+         */
+        public String token() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /**
+     * One id the write changed, and how.
+     *
+     * @param ref the id
+     * @param change whether the write added or removed it
+     */
+    public record Applied(ArtifactRef ref, Change change) implements Comparable<Applied> {
+
+        /**
+         * Checks the fields.
+         *
+         * @param ref the id
+         * @param change whether the write added or removed it
+         */
+        public Applied {
+            Objects.requireNonNull(ref, "ref");
+            Objects.requireNonNull(change, "change");
+        }
+
+        /**
+         * An id the write added.
+         *
+         * @param ref the id
+         * @return the entry
+         */
+        public static Applied added(ArtifactRef ref) {
+            return new Applied(ref, Change.ADDED);
+        }
+
+        /**
+         * An id the write removed.
+         *
+         * @param ref the id
+         * @return the entry
+         */
+        public static Applied removed(ArtifactRef ref) {
+            return new Applied(ref, Change.REMOVED);
+        }
+
+        @Override
+        public int compareTo(Applied other) {
+            int byRef = ref.compareTo(other.ref);
+            return byRef != 0 ? byRef : change.compareTo(other.change);
+        }
+    }
 
     /** Why a read will not put an applied artifact in force (the contract's {@code ActivationWarning} codes). */
     public enum Code {
@@ -90,10 +157,10 @@ public record ActivationChange(
     }
 
     /**
-     * Checks the fields and sorts the lists.
+     * Checks the fields and sorts the lists; an id is applied at most once.
      *
      * @param after the document after the write
-     * @param applied the changed ids
+     * @param applied the changed ids, each with its direction
      * @param cleared the cleared deny entries
      * @param skipped the skipped report
      * @param dropped the dropped stale ids
@@ -103,6 +170,9 @@ public record ActivationChange(
     public ActivationChange {
         Objects.requireNonNull(after, "after");
         applied = List.copyOf(new TreeSet<>(applied));
+        if (applied.stream().map(Applied::ref).distinct().count() != applied.size()) {
+            throw new IllegalArgumentException("an id is applied once, added or removed: " + applied);
+        }
         cleared = List.copyOf(new TreeSet<>(cleared));
         Objects.requireNonNull(skipped, "skipped");
         dropped = List.copyOf(new TreeSet<>(dropped));
@@ -114,7 +184,7 @@ public record ActivationChange(
      * A change that reports no warning.
      *
      * @param after the document after the write
-     * @param applied the changed ids
+     * @param applied the changed ids, each with its direction
      * @param cleared the cleared deny entries
      * @param skipped the skipped report
      * @param dropped the dropped stale ids
@@ -122,7 +192,7 @@ public record ActivationChange(
      */
     public ActivationChange(
             ActivationDocument after,
-            List<ArtifactRef> applied,
+            List<Applied> applied,
             List<ArtifactRef> cleared,
             SkippedReport skipped,
             List<ArtifactRef> dropped,
@@ -134,12 +204,12 @@ public record ActivationChange(
      * A change that dropped nothing.
      *
      * @param after the document after the write
-     * @param applied the changed ids
+     * @param applied the changed ids, each with its direction
      * @param cleared the cleared deny entries
      * @param skipped the skipped report
      */
     public ActivationChange(
-            ActivationDocument after, List<ArtifactRef> applied, List<ArtifactRef> cleared, SkippedReport skipped) {
+            ActivationDocument after, List<Applied> applied, List<ArtifactRef> cleared, SkippedReport skipped) {
         this(after, applied, cleared, skipped, List.of(), List.of());
     }
 
@@ -167,7 +237,7 @@ public record ActivationChange(
     public ActivationChange withWarnings(MergedSnapshot.InForceAnswer answered, ActivationDocument before) {
         Set<ArtifactRef> added = new TreeSet<>(refs(after.selected()));
         added.removeAll(refs(before.selected()));
-        List<Warning> found = applied.stream()
+        List<Warning> found = appliedRefs().stream()
                 .filter(added::contains)
                 .flatMap(ref -> warningOf(ref, answered.states().get(ref)).stream())
                 .toList();
@@ -186,7 +256,17 @@ public record ActivationChange(
     }
 
     /**
-     * The change between two documents.
+     * The ids the write changed, without their direction, sorted.
+     *
+     * @return the ids of {@link #applied}
+     */
+    public List<ArtifactRef> appliedRefs() {
+        return applied.stream().map(Applied::ref).toList();
+    }
+
+    /**
+     * The change between two documents: each id {@code selected} or {@code deactivated} gained or lost, with its
+     * direction ({@link Change}); {@code selected} decides for an id both lists changed.
      *
      * @param before the document before the write
      * @param after the document after it
@@ -194,12 +274,19 @@ public record ActivationChange(
      * @return the change
      */
     public static ActivationChange of(ActivationDocument before, ActivationDocument after, SkippedReport skipped) {
-        Set<ArtifactRef> applied = new TreeSet<>();
-        applied.addAll(changed(refs(before.selected()), refs(after.selected())));
-        applied.addAll(changed(refs(before.deactivated()), refs(after.deactivated())));
-        Set<ArtifactRef> cleared = new TreeSet<>(refs(before.deactivated()));
-        cleared.removeAll(refs(after.deactivated()));
-        return new ActivationChange(after, List.copyOf(applied), List.copyOf(cleared), skipped);
+        SortedSet<ArtifactRef> selectedBefore = refs(before.selected());
+        SortedSet<ArtifactRef> selectedAfter = refs(after.selected());
+        SortedSet<ArtifactRef> deniedBefore = refs(before.deactivated());
+        SortedSet<ArtifactRef> deniedAfter = refs(after.deactivated());
+        Map<ArtifactRef, Change> applied = new TreeMap<>();
+        minus(deniedBefore, deniedAfter).forEach(ref -> applied.put(ref, Change.ADDED));
+        minus(deniedAfter, deniedBefore).forEach(ref -> applied.put(ref, Change.REMOVED));
+        minus(selectedAfter, selectedBefore).forEach(ref -> applied.put(ref, Change.ADDED));
+        minus(selectedBefore, selectedAfter).forEach(ref -> applied.put(ref, Change.REMOVED));
+        List<Applied> entries = applied.entrySet().stream()
+                .map(entry -> new Applied(entry.getKey(), entry.getValue()))
+                .toList();
+        return new ActivationChange(after, entries, List.copyOf(minus(deniedBefore, deniedAfter)), skipped);
     }
 
     static SortedSet<ArtifactRef> refs(Map<ArtifactKind, SortedSet<String>> lists) {
@@ -208,13 +295,10 @@ public record ActivationChange(
         return refs;
     }
 
-    /** The symmetric difference: what is in one set and not the other. */
-    private static Set<ArtifactRef> changed(Set<ArtifactRef> before, Set<ArtifactRef> after) {
-        Set<ArtifactRef> changed = new TreeSet<>(before);
-        changed.addAll(after);
-        Set<ArtifactRef> kept = new TreeSet<>(before);
-        kept.retainAll(after);
-        changed.removeAll(kept);
-        return changed;
+    /** What is in one set and not the other. */
+    private static Set<ArtifactRef> minus(Set<ArtifactRef> from, Set<ArtifactRef> less) {
+        Set<ArtifactRef> rest = new TreeSet<>(from);
+        rest.removeAll(less);
+        return rest;
     }
 }

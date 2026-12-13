@@ -35,6 +35,7 @@ files:
   - ActionEnhancement.yaml
   - Activation.yaml
   - ActivationChange.yaml
+  - AppliedChange.yaml
   - ActivationConfig.yaml
   - ActivationId.yaml
   - ActivationList.yaml

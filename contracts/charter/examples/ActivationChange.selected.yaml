@@ -6,6 +6,7 @@ value:
   applied:
     - kind: directive
       artifactId: DIRECTIVE_010
+      change: added
   cleared: []
   skipped:
     skippedByScope: []

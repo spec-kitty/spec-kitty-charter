@@ -830,10 +830,14 @@ Only the named id gets a deny entry; the cascade unselects what only it kept in 
 *Source:* ADR-0013 d3; ADR-0020 D6; activation mission FR-015. **Built.**
 
 **W17 Apply a preset.** For the winning preset `π` (C29) and each kind it lists (`π[k] ≠ ∅`, `k ∈ Kₐ`, mission types
-included): `sel'(k) = π[k] ∖ ⟦deny(k)⟧` without `force`, `= π[k]` with `force`. With `force`,
-`Den(D') = Den(D₀) ∖ ⋃_k π[k]`. Every other key is unchanged.
-A preset replaces each kind list it names, any kind included; `force` clears only the deny entries of its members. A
-preset no longer sets a kind gate or a separate mission-type list.
+included), with `m(k) = π[k] ∖ ⟦deny(k)⟧` without `force` and `m(k) = π[k]` with `force`: by default (additive)
+`sel'(k) = sel(k) ∪ m(k)`; with `replace`, `sel'(k) = m(k)`. With `force`, `Den(D') = Den(D₀) ∖ ⋃_k π[k]`. Every
+other key is unchanged, `packs` included.
+A preset adds to each kind list it names by default and replaces it only when the write asks (`replace: true`, which
+also needs `activation:compose`); any kind included; `force` clears only the deny entries of its members. A preset no
+longer sets a kind gate or a separate mission-type list.
+*Amended 2026-12-13 (journey J3, ADR-0087 amendment of that date):* the default became additive, and each `applied`
+entry of the change says whether the write added or removed it.
 *Source:* ADR-0059 D6; ADR-0020 D6; activation mission FR-016, open review item 4; `PresetRules.apply`; A7, decisions
 `DM-01M6RA8BJ0FZV9BHFJ1MV4SVJY`, `DM-01M6RCY40CQQTHC130RWF43W0D`. **Built (PR A0)** in the uniform form: every kind a preset names, `skill`, `glossary_pack` (`glossary` since #106) and `mission_type`
 included; the kind gate (`kinds' = π.kinds`) and `mts' = π.mts` are gone.

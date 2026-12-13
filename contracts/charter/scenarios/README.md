@@ -43,7 +43,8 @@ Keep it small; add a step only when a scenario cannot be written without it.
   - `When I <method> "<path>" with the headers "<name>": "<value>" and "<name>": "<value>"`.
 - The suite also configures scoped tokens (`charter.scoped-tokens`, ADR-0087), named `reader`
   (`offering:read activation:read`), `publisher` (`offering:read offering:publish`), `modifier`
-  (`activation:read activation:modify`) and `composer` (`offering:read activation:read activation:compose`):
+  (`activation:read activation:modify`), `composer` (`offering:read activation:read activation:compose`) and `curator`
+  (`activation:read activation:compose activation:modify`, a client that both establishes and modifies):
   - `Given I use the token "<name>"` — every later request of the scenario sends that token;
   - `When I <method> "<path>" with the token "<name>"` — one request with that token;
   - `When I <method> "<path>" with the token "<name>" and the header "<name>": "<value>"`;
@@ -260,6 +261,9 @@ Keep it small; add a step only when a scenario cannot be written without it.
 - `Then the field at "<json-pointer>" holds exactly the ids:` followed by a doc string, one id per line — the member
   is an array whose ids are those lines, in order: a string item as it is, and an item with a `kind` and an
   `artifactId` (an `ArtifactReference`, a skipped entry) as `<kind>:<artifactId>`.
+- `Then the field at "<json-pointer>" holds exactly the changes:` followed by a doc string, one entry per line — the
+  member is an `applied` array whose entries are those lines, in order, each as `<change> <kind>:<artifactId>`, for
+  example `added directive:B` (J3).
 - `Then the response body has no field at "<json-pointer>"` — the pointer names no member of the body: a key a write
   dropped, such as an emptied deny list.
 - `Then the field at "<json-pointer>" holds exactly <n> item(s)` — the member is an array of exactly that size; `Then
@@ -385,8 +389,9 @@ from ready to held, is a breaking change of the contract.
   one artifact or mission type under `…/selections/{kind}/{artifactId}`, deactivate and re-activate one under
   `…/exclusions/{kind}/{artifactId}`, the cascade (`enhances` among its relations), the `ActivationChange` each answers, their
   preconditions (`428`, `412`, `400`) and their refusals.
-- `activation-presets.feature`: applying a preset, `PUT …/presets/{presetId}` (ADR-0059 D6, #291): the keys it
-  replaces, `force`, `preset_not_found` and a stale preset member.
+- `activation-presets.feature`: applying a preset, `PUT …/presets/{presetId}` (ADR-0059 D6, #291, J3): the members it
+  adds by default, the keys it replaces with `replace: true`, each `applied` entry's change, `force`,
+  `preset_not_found` and a stale preset member.
 - `activation-kind-model.feature`: the one kind model of the activation document (IC-20, FR-040 to FR-042): mission
   types selected and denied as a kind, the removed `activatedKinds` and `missionTypes` refused `422
   validation_failed`, a stored `schemaVersion: 1` document upgraded on read and stored as version 2 on the next write,

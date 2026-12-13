@@ -183,6 +183,20 @@ consumer reads the offering, the pack and an activation, and that the modify-onl
 re-point the activation's packs. The last line is a summary; it exits 0 only when every check holds. It needs `bash`
 4, `curl`, `jq`, `tar`, `sha256sum` and a JDK 25.
 
+## Additive presets demo
+
+`j3-presets-demo.sh [--jar <path>] [--keep]` shows journey J3 against the built jar: establishment, modification and
+scoped replacement are told apart. It starts the service over the example pack `built-in` (copied under
+`CHARTER_CONFIGROOT/packs`) with `CHARTER_TOKEN` and three scoped tokens in `CHARTER_SCOPED_TOKENS`: a composer
+(`activation:compose activation:read offering:read`), a modifier (`activation:modify activation:read`) and a curator
+holding both write scopes. The composer selects `DIRECTIVE_024`, `DIRECTIVE_030` and a tactic, the modifier
+`DIRECTIVE_032`; the modifier's `{}` application of the preset `minimal` keeps all four and adds the preset's members,
+each `applied` entry `added`; the modifier is refused `replaceActivation` and `{"replace": true}` with
+`403 scope_missing` naming `activation:compose`; the modifier's unselect of one of the preset's members is reported
+`removed`; the curator's `{"replace": true}` makes each kind the preset lists exactly its members, reporting the
+missing member as `added` and the removals as `removed`; the packs never change. The last line is a summary; it exits
+0 only when every check holds. It needs `bash` 4, `curl`, `jq`, `sha256sum` and a JDK 25.
+
 ## Context walk latency
 
 `context-walk-latency.py` measures what a client pays to assemble one coherent context per action of a mission type

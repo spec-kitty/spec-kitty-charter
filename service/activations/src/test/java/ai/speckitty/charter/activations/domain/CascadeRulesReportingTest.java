@@ -154,7 +154,7 @@ class CascadeRulesReportingTest {
 
         assertThat(change.skipped().skippedDeactivated())
                 .containsExactly(new SkippedReport.SkippedDeactivated(X, true, List.of(m)));
-        assertThat(change.applied()).containsExactly(m);
+        assertThat(change.appliedRefs()).containsExactly(m);
     }
 
     @Test
@@ -173,7 +173,7 @@ class CascadeRulesReportingTest {
 
         assertThat(change.skipped().skippedShared())
                 .containsExactly(new SkippedReport.SharedSkip(T2, ref("directive:D2")));
-        assertThat(change.applied()).containsExactly(m);
+        assertThat(change.appliedRefs()).containsExactly(m);
         assertThat(change.after().deactivated(ArtifactKind.MISSION_TYPE)).containsExactly("m");
     }
 }

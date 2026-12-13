@@ -109,7 +109,7 @@ class ActivationExclusionServiceTest {
 
         ActivationWrites.Outcome outcome = service.deactivate(ID, "directive", "D", ALL, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(D, T);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D, T);
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(outcome.change().skipped().skippedShared()).containsExactly(new SkippedReport.SharedSkip(T2, D2));
         assertThat(now().selected(ArtifactKind.DIRECTIVE).orElseThrow()).containsExactly("D2");
@@ -129,7 +129,7 @@ class ActivationExclusionServiceTest {
 
         ActivationWrites.Outcome outcome = service.deactivate(ID, "directive", "D", ALL, List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(D);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D);
         assertThat(outcome.change().skipped().skippedShared()).containsExactly(new SkippedReport.SharedSkip(T3, E2));
         assertThat(now().selected(ArtifactKind.TACTIC).orElseThrow()).containsExactly("e2", "t3");
         assertThat(packs.calls()).isEqualTo(1);
@@ -144,7 +144,7 @@ class ActivationExclusionServiceTest {
         ActivationWrites.Outcome outcome =
                 service.deactivate(ID, "directive", "D", Optional.empty(), List.of(), quoted(before));
 
-        assertThat(outcome.change().applied()).containsExactly(D);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D);
         assertThat(now().selected(ArtifactKind.TACTIC).orElseThrow()).containsExactly("t");
         assertThat(now().deactivated(ArtifactKind.DIRECTIVE)).containsExactly("D");
         assertThat(packs.walked()).isEmpty();
@@ -217,7 +217,7 @@ class ActivationExclusionServiceTest {
                 service.deactivate(ID, "tactic", "t", Optional.empty(), List.of(), quoted(before));
 
         assertThat(outcome.stored()).isEqualTo(before);
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(repository.replaces()).isZero();
     }
 
@@ -261,7 +261,7 @@ class ActivationExclusionServiceTest {
         ActivationWrites.Outcome denied =
                 service.deactivate(ID, "mission_type", "research", Optional.empty(), List.of(), quoted(before));
 
-        assertThat(denied.change().applied()).containsExactly(research);
+        assertThat(denied.change().appliedRefs()).containsExactly(research);
         assertThat(now().selected(ArtifactKind.MISSION_TYPE)).isEmpty();
         assertThat(now().deactivated(ArtifactKind.MISSION_TYPE)).containsExactly("research");
 
@@ -309,7 +309,7 @@ class ActivationExclusionServiceTest {
         ActivationWrites.Outcome outcome = service.reactivate(ID, "tactic", "t", quoted(before));
 
         assertThat(outcome.change().cleared()).containsExactly(T);
-        assertThat(outcome.change().applied()).containsExactly(T);
+        assertThat(outcome.change().appliedRefs()).containsExactly(T);
         assertThat(now().deactivated()).isEmpty();
         assertThat(packs.calls()).isEqualTo(1);
     }
@@ -344,7 +344,7 @@ class ActivationExclusionServiceTest {
                 service.deactivate(ID, "tactic", "t", Optional.empty(), List.of(), quoted(before));
         ActivationWrites.Outcome reactivated = service.reactivate(ID, "tactic", "t", quoted(denied.stored()));
 
-        assertThat(denied.change().applied()).containsExactly(T);
+        assertThat(denied.change().appliedRefs()).containsExactly(T);
         assertThat(reactivated.change().cleared()).containsExactly(T);
         assertThat(now().deactivated(ArtifactKind.DIRECTIVE)).containsExactly("RQ");
     }
@@ -413,7 +413,7 @@ class ActivationExclusionServiceTest {
         assertThat(now().selected(ArtifactKind.TACTIC).orElseThrow()).containsExactly("c", "c3", "c4");
         assertThat(now().selected(ArtifactKind.DIRECTIVE)).isEmpty();
         assertThat(now().deactivated(ArtifactKind.DIRECTIVE)).containsExactly("D");
-        assertThat(outcome.change().applied()).containsExactly(D, c5);
+        assertThat(outcome.change().appliedRefs()).containsExactly(D, c5);
         assertThat(outcome.change().skipped().skippedShared())
                 .containsExactly(
                         new SkippedReport.SharedSkip(c, e2),
@@ -467,7 +467,7 @@ class ActivationExclusionServiceTest {
                 .containsExactly(
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"), new ArtifactRef(ArtifactKind.TACTIC, "old"));
         assertThat(outcome.change().cleared()).containsExactly(T);
-        assertThat(outcome.change().applied()).containsExactly(T);
+        assertThat(outcome.change().appliedRefs()).containsExactly(T);
         assertThat(now().deactivated()).isEmpty();
         assertThat(now().selected(ArtifactKind.DIRECTIVE)).isEmpty();
     }
@@ -480,7 +480,7 @@ class ActivationExclusionServiceTest {
                 service.deactivate(ID, "tactic", "t", Optional.empty(), List.of(), quoted(before));
 
         assertThat(outcome.change().dropped()).containsExactly(new ArtifactRef(ArtifactKind.TACTIC, "old"));
-        assertThat(outcome.change().applied()).containsExactly(T);
+        assertThat(outcome.change().appliedRefs()).containsExactly(T);
         assertThat(now().deactivated(ArtifactKind.TACTIC)).containsExactly("t");
     }
 
@@ -495,7 +495,7 @@ class ActivationExclusionServiceTest {
         assertThat(outcome.change().dropped())
                 .containsExactly(
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"), new ArtifactRef(ArtifactKind.TACTIC, "old"));
-        assertThat(outcome.change().applied()).isEmpty();
+        assertThat(outcome.change().appliedRefs()).isEmpty();
         assertThat(outcome.change().cleared()).isEmpty();
         assertThat(outcome.stored().revision()).isNotEqualTo(before.revision());
         assertThat(now().deactivated(ArtifactKind.TACTIC)).containsExactly("t");
@@ -511,8 +511,8 @@ class ActivationExclusionServiceTest {
                 service.deactivate(ID, "directive", "directive:d2", Optional.empty(), List.of(), quoted(before));
         ActivationWrites.Outcome cleared = service.reactivate(ID, "directive", "d2", quoted(denied.stored()));
 
-        assertThat(denied.change().applied()).containsExactly(D2);
-        assertThat(cleared.change().applied()).containsExactly(D2);
+        assertThat(denied.change().appliedRefs()).containsExactly(D2);
+        assertThat(cleared.change().appliedRefs()).containsExactly(D2);
         assertThat(now().deactivated(ArtifactKind.DIRECTIVE)).isEmpty();
     }
 
