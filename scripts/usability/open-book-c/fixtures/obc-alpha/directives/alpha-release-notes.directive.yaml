@@ -1,0 +1,6 @@
+# TEST FIXTURE (scenario 5): not Open-Packs content.
+schema_version: "1.0"
+id: FIXTURE_ALPHA_RELEASE_NOTES
+title: Fixture - Every Release Ships Notes
+intent: A test fixture - every release ships notes a user can read.
+enforcement: required

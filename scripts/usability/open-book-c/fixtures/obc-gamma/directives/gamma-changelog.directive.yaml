@@ -1,0 +1,6 @@
+# TEST FIXTURE (scenario 5): not Open-Packs content.
+schema_version: "1.0"
+id: FIXTURE_GAMMA_CHANGELOG
+title: Fixture - The Changelog Names Every Change
+intent: A test fixture - the changelog names every user-visible change.
+enforcement: advisory

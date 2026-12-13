@@ -1,0 +1,13 @@
+# TEST FIXTURE for Open Book Workstream C, scenario 2: not Open-Packs content. A project that pins implementer to
+# Open-Packs' java-jenny, and adds a conditional overrider of her that applies only to review.
+schema_version: "1.0"
+pack_id: 01M9C0BC00000000000000PN01
+pack_version: 1.0.0
+parent_pack: null
+name: obc-pin
+pack_level: project
+pack_drg: drg/fragment.yaml
+mutability_policy: policy.yaml
+depends_on:
+  - pack_id: 01M75PCTK534T6D38GECDYXYG0
+    range: ">=3.0,<4"

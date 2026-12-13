@@ -1,0 +1,13 @@
+# TEST FIXTURE for Open Book Workstream C, scenario 2: not Open-Packs content.
+profile-id: human-java-reviewer
+name: Human Java Reviewer (test fixture)
+role: operator
+alt-roles:
+  - reviewer
+performer: human
+purpose: A test fixture, not Open-Packs content - a person who reviews the project's Java.
+specialization:
+  primary-focus: Review of Java by a human
+applicability:
+  - facet: foundation::language
+    any_of: [java]
