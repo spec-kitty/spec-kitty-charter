@@ -191,13 +191,13 @@ replacement):
 - A **replacing** preset (`PresetApplication.replace: true`) makes each kind it lists exactly its members in one
   write. Replacing a kind's selections in one write is a composing act, the authority of `replaceActivation`, so it
   needs `activation:compose` as well.
-- **The gap this leaves open.** B2-3 says modification must not circumvent establishment or replacement, and the
-  piecemeal route is such a circumvention: today a modifier can still remove composed selections one at a time with
-  `unselectActivationArtifact` or `deactivateActivationArtifact` under `activation:modify`. Each of those writes
-  reports what it removed (`change: removed`, below), so the removal is never silent, but it is not refused. Whether
-  those writes also need `activation:compose` is referred to the Architect; this amendment does not gate them. A token without
-  it is refused `403 scope_missing` with the guard's body and `WWW-Authenticate: Bearer error="insufficient_scope",
-  scope="activation:compose"`.
+  A token without it is refused `403 scope_missing` with the guard's body and `WWW-Authenticate: Bearer
+  error="insufficient_scope", scope="activation:compose"`.
+- **The piecemeal route.** B2-3 says modification must not circumvent establishment or replacement, and removing
+  composed selections one at a time with `unselectActivationArtifact` or `deactivateActivationArtifact` is such a
+  circumvention. The Architect approved the stronger guarantee on 2026-12-13: undoing an established choice needs
+  `activation:compose`, judged by effect. #758 implements it; until it lands, those writes stay under
+  `activation:modify`, and each reports what it removed (`change: removed`, below), so a removal is never silent.
 - The scope depends on the body, so the guard, which judges the method and the path, cannot judge it. The service
   judges it once the body is read, before anything is looked up or written, and answers it as the guard does. The
   operation's security requirement stays `activation:modify`; its description states the second scope. The matrix of
@@ -233,9 +233,7 @@ replacement):
   (decision DM-01M6TQ67C9ZTNGZB9CY28JS54F); whether such a refusal may name activations is not decided here.
 - **A1 still shapes composition.** A registration changes what every activation over the pack sees (ADR-0085), an
   `overrides` relationship (`putPackRelationship`, `offering:publish`) can settle a conflict between other packs'
-  compositions (ADR-0048). A third, that an activation which names no packs closes over every configured pack, so
-  registration recomposes it, is resolved by B3 (#745): `packs` is required with `minItems: 1`, so an activation always
-  names the packs it closes over. The identifier-collision decision B3-4 is not this record.
+  compositions (ADR-0048).
 - **A dropped version pin.** Decision 3 counts the drop of an unheld pin on an A3 write as reconciliation. If pins
   become honoured (ADR-0085 decision 2's gap closed), an A3 write must not drop a pin that still constrains the
   closure; that record must revisit this point.
@@ -263,8 +261,6 @@ A legacy reader beside the new one, which the model rules forbid (AGENTS.md, "Mo
 
 ## Not decided here
 
-- Whether `unselectActivationArtifact` and `deactivateActivationArtifact` also need `activation:compose` when they
-  remove a composed selection (the gap the amendment of 2026-12-13 states; referred to the Architect).
 - Per-activation entitlement (decision 7).
 - An issuer-backed bearer and the login flow (ADR-0034 decision 5).
 - `Charter-Worktree` to `Charter-Instance`, `ServiceInfo.worktree` to `instance`, and a pack-only
