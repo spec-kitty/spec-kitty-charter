@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.Held;
 import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
@@ -121,6 +122,16 @@ class ActivationImpactAdapterTest {
             @Override
             public List<StoredActivation> list() {
                 throw new IllegalStateException("injected: the store cannot be listed");
+            }
+
+            @Override
+            public Held held(ActivationId id) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public CasResult replaceUnreadable(ActivationId id, ActivationDocument document) {
+                throw new UnsupportedOperationException();
             }
 
             @Override

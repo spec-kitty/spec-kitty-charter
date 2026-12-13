@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.ActivationRepository.CasResult;
 import ai.speckitty.charter.activations.domain.Jcs;
 import ai.speckitty.charter.activations.domain.Revision;
 import ai.speckitty.charter.activations.domain.StoredActivation;
@@ -122,8 +123,27 @@ class FileActivationRepositoryTest extends ActivationRepositoryContract {
         assertThatThrownBy(() -> store.find(ID))
                 .isInstanceOf(ActivationStorageException.class)
                 .hasMessageContaining(ID.value());
+        Revision someRevision = StoredActivation.of(ID, document(1)).revision();
+        assertThatThrownBy(() -> store.replace(ID, Optional.of(someRevision), document(2)))
+                .as("no revision names it")
+                .isInstanceOf(ActivationStorageException.class);
+        assertThat(store.replace(ID, Optional.empty(), document(2)))
+                .as("a write without one replaces it (#738)")
+                .isInstanceOf(CasResult.Written.class);
+        assertThat(store.find(ID)).map(StoredActivation::document).contains(document(2));
+    }
+
+    @Test
+    void aFileThatCannotBeReadIsAStoreFaultThatNoWriteReplaces() throws IOException {
+        // A directory where the document's file belongs: reading it fails as I/O, not as a decode (#738).
+        Files.createDirectories(file(ID));
+        FileActivationRepository store = new FileActivationRepository(root());
+
+        assertThatThrownBy(() -> store.held(ID)).isInstanceOf(ActivationStorageException.class);
         assertThatThrownBy(() -> store.replace(ID, Optional.empty(), document(2)))
                 .isInstanceOf(ActivationStorageException.class);
+        assertThatThrownBy(() -> store.delete(ID, Optional.empty())).isInstanceOf(ActivationStorageException.class);
+        assertThat(file(ID)).isDirectory();
     }
 
     @Test
