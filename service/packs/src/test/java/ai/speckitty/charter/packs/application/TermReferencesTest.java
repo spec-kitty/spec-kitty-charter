@@ -101,7 +101,10 @@ class TermReferencesTest {
 
     private static OfferingReadService.ComposedClosure composed(Rig rig) {
         ConsistentRead read = new ConsistentRead(new FileSystemPackSources(rig.locations), rig.generation);
-        return new OfferingReadService(rig.repository, rig.repository, rig.repository, read).composedWithFacts();
+        return new OfferingReadService(rig.repository, rig.repository, rig.repository, read)
+                .composedWithFacts(rig.repository.configured().stream()
+                        .map(ai.speckitty.charter.packs.domain.ConfiguredPack::id)
+                        .toList());
     }
 
     private static List<EdgeIndex.Link> writtenLinks(OfferingReadService.ComposedClosure closure, String source) {

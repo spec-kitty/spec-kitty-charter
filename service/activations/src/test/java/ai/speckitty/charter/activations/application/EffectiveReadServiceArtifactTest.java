@@ -424,7 +424,7 @@ class EffectiveReadServiceArtifactTest {
         answered(ArtifactKind.DIRECTIVE, "A", 0);
 
         assertThat(packs.calls()).isEqualTo(1);
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("main")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("main")));
         assertThat(packs.merges()).isEqualTo(1);
         assertThat(packs.queries()).hasSize(1);
         assertThat(packs.effectiveAsks()).hasSize(1);

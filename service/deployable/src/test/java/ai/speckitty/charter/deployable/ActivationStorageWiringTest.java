@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.ActivationRepository;
+import ai.speckitty.charter.activations.domain.PackRef;
 import ai.speckitty.charter.activations.infra.storage.ActivationDirectoryName;
 import ai.speckitty.charter.activations.infra.storage.FileActivationRepository;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
+import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,7 +34,10 @@ class ActivationStorageWiringTest {
 
                     repository.create(
                             new ActivationId("wired"),
-                            ActivationDocument.builder().build().document());
+                            ActivationDocument.builder()
+                                    .packs(List.of(PackRef.of(new PackIdentifier("fixture"))))
+                                    .build()
+                                    .document());
                     assertThat(directory
                                     .resolve(ActivationDirectoryName.encode(new ActivationId("wired")))
                                     .resolve("activation.json"))

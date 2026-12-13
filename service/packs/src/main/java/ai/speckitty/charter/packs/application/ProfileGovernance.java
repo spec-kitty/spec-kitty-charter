@@ -190,7 +190,7 @@ public final class ProfileGovernance {
     public Optional<Governance> ofPack(PackIdentifier pack, String profileId, int depth) {
         Objects.requireNonNull(pack, "pack");
         Objects.requireNonNull(profileId, "profileId");
-        ClosureView view = queries.snapshotWithin(Optional.of(List.of(pack)));
+        ClosureView view = queries.snapshotWithin(List.of(pack));
         view.merged();
         if (!view.holds(ArtifactKind.AGENT_PROFILE, profileId)) {
             return Optional.empty();

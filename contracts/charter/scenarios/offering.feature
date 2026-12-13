@@ -1,8 +1,10 @@
 @contract @offering
 Feature: The offering lists the configured packs in force
   A client reads which Charter Packs the service answers from (ADR-0020 D1, FR-002): GET /offering
-  answers every configured pack with its id, its configured level, the name and the version its
-  pack.yaml gives, and the link to its artifacts. The order is the merge order: by configured level
+  judges each configured pack over its own depends_on and parent_pack closure (ruling B3-3, #704). It
+  answers in packs each pack whose closure composes, with its id, its configured level, the name and the
+  version its pack.yaml gives, and the link to its artifacts, and in refusedClosures each pack whose
+  closure does not, with that closure's refusal. The order is the merge order: by configured level
   (built-in, then org, then project), then by pack id in code-point order, so a-zeta comes before
   alpha. The level is the one the pack is configured at, never the one its pack.yaml declares.
   Merging is not applied yet (#10, #11): the offering lists the packs, not a merged result. The
@@ -76,6 +78,7 @@ Feature: The offering lists the configured packs in force
           {"packId": "c-kilo", "descriptorPackId": "01ARWG13C0000000000000K110", "level": "project", "name": "kilo-pack", "version": "1.0.0", "dependsOn": [], "_links": {"artifacts": {"href": "/api/v1/packs/c-kilo/artifacts"}}},
           {"packId": "charlie", "descriptorPackId": "01ARWG13C0000000000CHAR11E", "level": "project", "name": "charlie-pack", "version": "1.0.0", "dependsOn": [], "_links": {"artifacts": {"href": "/api/v1/packs/charlie/artifacts"}}}
         ],
+        "refusedClosures": [],
         "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}
       }
       """
@@ -115,7 +118,7 @@ Feature: The offering lists the configured packs in force
     And the response header "Charter-Source-Fingerprint" appears once
     And the response body is:
       """
-      {"packs": [], "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}}
+      {"packs": [], "refusedClosures": [], "_links": {"self": {"href": "/api/v1/offering"}, "kinds": {"href": "/api/v1/offering/kinds"}}}
       """
 
   Scenario: The artifacts link of every pack answers its artifacts

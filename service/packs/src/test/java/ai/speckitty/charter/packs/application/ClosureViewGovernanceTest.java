@@ -269,7 +269,7 @@ class ClosureViewGovernanceTest {
     @Test
     void theActivationScopedWalkResolvesAParentQualifiedWithAnotherPackAndNamesTheWinnerOfEachEntry() {
         qualifiedParentInAnotherPack();
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         ProfileGovernance.Governance governance = view.governance(P, 1, selecting(view, P, Q, D));
 
@@ -289,7 +289,7 @@ class ClosureViewGovernanceTest {
     @Test
     void anAncestorThePredicateRefusesIsNotListedAndSeedsNothingUnderAnActivation() {
         qualifiedParentInAnotherPack();
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         ProfileGovernance.Governance governance = view.governance(P, 1, selecting(view, P, D));
 
@@ -299,7 +299,7 @@ class ClosureViewGovernanceTest {
     @Test
     void aProfileOutOfForceIsStillWalkedUnderAnActivation() {
         qualifiedParentInAnotherPack();
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         ProfileGovernance.Governance governance = view.governance(P, 1, selecting(view, Q, D));
 
@@ -322,7 +322,7 @@ class ClosureViewGovernanceTest {
                 List.of("P"),
                 List.of(),
                 edge("agent_profile:P", RelationType.REQUIRES, "builtin::directive:New"));
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
         Urn old = urn("directive:Old");
         Urn fresh = urn("directive:New");
 
@@ -349,7 +349,7 @@ class ClosureViewGovernanceTest {
                 List.of("P"),
                 List.of(),
                 edge("agent_profile:P", RelationType.REQUIRES, "builtin::directive:D"));
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         Optional<ClosureView.EffectiveArtifactView> found =
                 view.effectiveArtifact(ArtifactKind.AGENT_PROFILE, "P", 1, selecting(view, P, D));
@@ -408,7 +408,7 @@ class ClosureViewGovernanceTest {
     @Test
     void theWinnerReadOfAnotherKindCarriesNoGovernanceAndAnAbsentArtifactIsEmpty() {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P"), List.of("directive:D"));
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
         InForceStates states = selecting(view, P, D);
 
         assertThat(view.effectiveArtifact(ArtifactKind.AGENT_PROFILE, "Missing", 1, states))
@@ -422,7 +422,7 @@ class ClosureViewGovernanceTest {
     @Test
     void theWinnerEntityIsReadAgainstTheDigestOfTheClosureTheViewWasVerifiedAt() {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P"), List.of());
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
         digest = "2";
 
         assertThatThrownBy(() -> view.effectiveArtifact(ArtifactKind.AGENT_PROFILE, "P", 0, selecting(view, P)))
@@ -476,7 +476,7 @@ class ClosureViewGovernanceTest {
     @Test
     void theStepPromptIsReadAgainstTheDigestOfTheClosureTheViewWasVerifiedAt() {
         aStepWithAStoredPrompt();
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
         InForceStates states = selecting(view, urn("mission_type:M"));
         digest = "2";
 
@@ -489,7 +489,7 @@ class ClosureViewGovernanceTest {
     @Test
     void theTwinTheStepPromptOfAClosureThatDidNotMoveIsServedAsStored() {
         aStepWithAStoredPrompt();
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         EffectivePromptQuery.EffectivePrompt prompt =
                 view.effectivePrompt("M", "s", selecting(view, urn("mission_type:M")));
@@ -507,7 +507,7 @@ class ClosureViewGovernanceTest {
                         .id(new PackIdentifier("builtin"))
                         .descriptor(descriptors.get("builtin"))
                         .build());
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         assertThatThrownBy(() -> view.effectiveArtifact(ArtifactKind.AGENT_PROFILE, "P", 0, selecting(view, P)))
                 .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
@@ -519,7 +519,7 @@ class ClosureViewGovernanceTest {
     @Test
     void aViewBuiltWithoutAPackStoreFailsTheWinnerReadAsAWiringFaultNotAsAnUnreadablePack() {
         pack("builtin", PackLevel.BUILT_IN, List.of(), List.of("P"), List.of());
-        ClosureView view = queries(false).snapshot(Optional.empty());
+        ClosureView view = queries(false).snapshot(everyPack());
 
         assertThatThrownBy(() -> view.effectiveArtifact(ArtifactKind.AGENT_PROFILE, "P", 0, selecting(view, P)))
                 .isInstanceOf(IllegalStateException.class)
@@ -534,7 +534,7 @@ class ClosureViewGovernanceTest {
     @Test
     void aTermIsListedUnderAnActivationWhileItsContextsWinningCopyIsInForceAndHoldsIt() {
         aProfileWhoseVocabularyNamesTwoTermsOfAnOverriddenContext();
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
         Urn context = urn("glossary_context:g");
 
         ProfileGovernance.Governance inForce = view.governance(P, 1, selecting(view, P, context));
@@ -565,7 +565,7 @@ class ClosureViewGovernanceTest {
                 List.of("P"),
                 List.of("directive:D"),
                 edge("agent_profile:P", RelationType.SPECIALIZES_FROM, "builtin::agent_profile:Q"));
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         ProfileGovernance.Governance governance = view.packGovernance(P, 1);
 
@@ -599,7 +599,7 @@ class ClosureViewGovernanceTest {
                 List.of("P"),
                 List.of(),
                 edge("agent_profile:P", RelationType.SPECIALIZES_FROM, "agent_profile:Base"));
-        ClosureView view = queries().snapshot(Optional.empty());
+        ClosureView view = queries().snapshot(everyPack());
 
         ProfileGovernance.Governance governance = view.packGovernance(P, 1);
 
@@ -688,5 +688,10 @@ class ClosureViewGovernanceTest {
         public Optional<String> description() {
             return Optional.empty();
         }
+    }
+
+    /** Every configured pack, as the roots of a closure that holds them all. */
+    private List<PackIdentifier> everyPack() {
+        return configured.stream().map(ConfiguredPack::id).toList();
     }
 }

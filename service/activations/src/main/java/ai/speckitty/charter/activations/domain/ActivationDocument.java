@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  *       sends {@code []} for a kind it read as absent keeps the revision (FR-042, decision
  *       {@code DM-01M6RN62PPCMSH6M54D2HXYZEQ}).
  *   <li>Allow lists and deny lists are sorted by code point and deduplicated; {@code packs} keeps its written (merge)
- *       order, each pack once. Absent {@code packs} means every configured pack.
+ *       order, each pack once, and is never absent: an activation names its root packs (ruling B3-4, #704).
  *   <li>A deny list is never empty: the builder refuses an empty one with a violation, and {@link #withoutDeny} drops
  *       a list it empties. An empty {@code selected} or {@code deactivated} object is left out of the canonical form.
  * </ul>
@@ -53,21 +53,21 @@ public final class ActivationDocument {
     public static final Comparator<String> CODE_POINT_ORDER = ActivationDocument::compareCodePoints;
 
     private final int schemaVersion;
-    private final Optional<List<PackRef>> packs;
+    private final List<PackRef> packs;
     private final Map<ArtifactKind, SortedSet<String>> selected;
     private final Map<ArtifactKind, SortedSet<String>> deactivated;
     private final SortedMap<String, SortedSet<String>> facts;
 
     private ActivationDocument(Builder builder) {
         this.schemaVersion = builder.schemaVersion;
-        this.packs = builder.packs.map(List::copyOf);
+        this.packs = List.copyOf(Objects.requireNonNull(builder.packs, "packs"));
         this.selected = frozenLists(withoutEmpty(builder.selected));
         this.deactivated = frozenLists(builder.deactivated);
         this.facts = frozenFacts(builder.facts);
     }
 
     /**
-     * A builder of the minimal document, {@code {"schemaVersion":2}}.
+     * A builder of a document; its {@linkplain Builder#packs packs} must be given before it is built.
      *
      * @return the builder
      */
@@ -87,19 +87,19 @@ public final class ActivationDocument {
     /**
      * The packs the activation builds on, in merge order.
      *
-     * @return the packs, never empty when present; empty for every configured pack, which the application resolves
+     * @return the packs, never empty
      */
-    public Optional<List<PackRef>> packs() {
+    public List<PackRef> packs() {
         return packs;
     }
 
     /**
      * The registered ids of the packs the activation builds on, in merge order: the roots of its closure.
      *
-     * @return the ids, never empty when present; empty for every configured pack
+     * @return the ids, never empty
      */
-    public Optional<List<PackIdentifier>> packIds() {
-        return packs.map(list -> list.stream().map(PackRef::packId).toList());
+    public List<PackIdentifier> packIds() {
+        return packs.stream().map(PackRef::packId).toList();
     }
 
     /**
@@ -258,8 +258,7 @@ public final class ActivationDocument {
     public Map<String, Object> toCanonicalTree() {
         Map<String, Object> tree = new LinkedHashMap<>();
         tree.put("schemaVersion", schemaVersion);
-        packs.ifPresent(
-                p -> tree.put("packs", p.stream().map(PackRef::toCanonicalTree).toList()));
+        tree.put("packs", packs.stream().map(PackRef::toCanonicalTree).toList());
         putKindLists(tree, "selected", selected);
         putKindLists(tree, "deactivated", deactivated);
         if (!facts.isEmpty()) {
@@ -409,7 +408,7 @@ public final class ActivationDocument {
      * The lists of a request body in the order written, duplicates included, for the members whose ids
      * {@link DocumentRules} checks against the closure.
      *
-     * @param packs the packs as written, a repeated pack included; empty when absent
+     * @param packs the packs as written, a repeated pack included
      * @param selected the allow lists as written, per kind the document keeps
      * @param deactivated the deny lists as written, per kind the document keeps
      */
@@ -438,10 +437,7 @@ public final class ActivationDocument {
          * @return its canonical lists
          */
         public static Written canonical(ActivationDocument document) {
-            return new Written(
-                    document.packs().orElse(List.of()),
-                    copyOfLists(document.selected()),
-                    copyOfLists(document.deactivated()));
+            return new Written(document.packs(), copyOfLists(document.selected()), copyOfLists(document.deactivated()));
         }
 
         private static Map<ArtifactKind, List<String>> copyOfLists(
@@ -456,15 +452,15 @@ public final class ActivationDocument {
      * Builds a document, one method per member, collecting shape violations rather than throwing on them:
      * {@code unknown_kind} for a kind that is not {@linkplain ArtifactKind#activatable() activatable},
      * {@code duplicate_pack} for a pack named twice and {@code empty_deny_list} for a deny list written empty. Shapes
-     * the contract's schema already refuses ({@code schemaVersion} other than 2, an empty {@code packs} list) are
-     * programming errors here and throw.
+     * the contract's schema already refuses ({@code schemaVersion} other than 2, an absent or empty {@code packs} list)
+     * are programming errors here and throw.
      * Every pointer indexes the body as written; {@link Built#written()} keeps the written lists for
      * {@link DocumentRules}.
      */
     public static final class Builder {
 
         private int schemaVersion = SCHEMA_VERSION;
-        private Optional<List<PackRef>> packs = Optional.empty();
+        private @Nullable List<PackRef> packs;
         private final Map<String, List<String>> facts = new LinkedHashMap<>();
         private final Map<ArtifactKind, SortedSet<String>> selected = new EnumMap<>(ArtifactKind.class);
         private final Map<ArtifactKind, SortedSet<String>> deactivated = new EnumMap<>(ArtifactKind.class);
@@ -500,14 +496,14 @@ public final class ActivationDocument {
          */
         public Builder packs(List<PackRef> written) {
             if (written.isEmpty()) {
-                throw new IllegalArgumentException("An activation's packs list is absent or not empty.");
+                throw new IllegalArgumentException("An activation's packs list is not empty.");
             }
             List<PackRef> kept = new ArrayList<>();
             Set<PackIdentifier> seen = new HashSet<>();
             for (int i = 0; i < written.size(); i++) {
                 keepOnce(written.get(i), i, seen, kept);
             }
-            this.packs = Optional.of(kept);
+            this.packs = kept;
             this.writtenPacks = List.copyOf(written);
             return this;
         }
@@ -593,8 +589,12 @@ public final class ActivationDocument {
          * The document, and the shape violations met.
          *
          * @return the built document
+         * @throws IllegalStateException when no packs were given: an activation names its root packs (ruling B3-4)
          */
         public Built build() {
+            if (packs == null) {
+                throw new IllegalStateException("An activation names its root packs (ruling B3-4, #704).");
+            }
             Written written = new Written(writtenPacks, writtenSelected, writtenDeactivated);
             return new Built(new ActivationDocument(this), violations, written);
         }

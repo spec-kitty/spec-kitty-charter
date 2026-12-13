@@ -374,15 +374,18 @@ class CompositionFactsCacheTest {
         content.put("alpha", "one");
         OfferingReadService offering = offeringOver(cache());
 
-        offering.composedWithFacts();
-        OfferingReadService.ComposedClosure again = offering.composedWithFacts();
+        offering.composedWithFacts(List.of(new PackIdentifier("alpha")));
+        OfferingReadService.ComposedClosure again = offering.composedWithFacts(List.of(new PackIdentifier("alpha")));
         assertThat(loads)
                 .as("the second compose recomposes nothing that did not change")
                 .hasValue(1);
         assertThat(again.facts().get("alpha")).isEqualTo(factsOf("one"));
 
         generation.bracket("alpha", () -> content.put("alpha", "two"));
-        assertThat(offering.composedWithFacts().facts().get("alpha")).isEqualTo(factsOf("two"));
+        assertThat(offering.composedWithFacts(List.of(new PackIdentifier("alpha")))
+                        .facts()
+                        .get("alpha"))
+                .isEqualTo(factsOf("two"));
         assertThat(loads).hasValue(2);
     }
 

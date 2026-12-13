@@ -30,7 +30,7 @@ import tools.jackson.databind.node.ObjectNode;
  * seeded {@link Random} (DIRECTIVE_051: no property-testing library), a {@code PUT} creates it, a {@code GET} reads it,
  * and a {@code PUT} of the fetched {@code config} with the fetched {@code ETag} as {@code If-Match} answers {@code 200}
  * with the same {@code ETag}, in every case. The documents vary each list between absent, {@code []} and a random
- * subset written unsorted and with repeats; {@code packs} absent or present (pinned or not); and non-empty deny lists
+ * subset written unsorted and with repeats; {@code packs} always present (required, ruling B3-4), pinned or not; and non-empty deny lists
  * that avoid the fixture's required floor. Every assertion names the seed and the document, so a failure replays.
  */
 @SpringBootTest(
@@ -120,11 +120,9 @@ class ActivationRoundTripPropertyTest {
     /** One valid document of the fixture's closure. */
     private static ObjectNode document(Random random) {
         ObjectNode document = JSON.createObjectNode().put("schemaVersion", 2);
+        ObjectNode pack = document.putArray("packs").addObject().put("packId", "fixture");
         if (random.nextBoolean()) {
-            ObjectNode pack = document.putArray("packs").addObject().put("packId", "fixture");
-            if (random.nextBoolean()) {
-                pack.put("version", "1.0.0");
-            }
+            pack.put("version", "1.0.0");
         }
         if (random.nextInt(3) > 0) {
             ObjectNode selected = document.putObject("selected");

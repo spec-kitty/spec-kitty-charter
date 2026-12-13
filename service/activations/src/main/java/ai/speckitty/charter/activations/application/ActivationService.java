@@ -22,6 +22,8 @@ import ai.speckitty.charter.kernel.transport.PreconditionException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
@@ -48,9 +50,6 @@ public class ActivationService {
 
     /** How often a put without a validator is judged again when other writers keep coming in between. */
     private static final int LATEST_ATTEMPTS = 8;
-
-    private static final ActivationDocument NOTHING_STORED =
-            ActivationDocument.builder().build().document();
 
     private final ActivationRepository repository;
     private final AvailablePacks packs;
@@ -141,6 +140,47 @@ public class ActivationService {
          * @param etag its entity tag, unquoted
          */
         record Found<T>(T value, String etag) implements Read<T> {}
+    }
+
+    /**
+     * The stored activations, as the list of activations answers them (#723).
+     *
+     * @param readable the activations whose document reads, in id order
+     * @param unreadable the ids of the stored activations whose document cannot be read, in id order
+     */
+    public record Listed(List<StoredActivation> readable, List<ActivationId> unreadable) {
+
+        /**
+         * Copies the lists.
+         *
+         * @param readable the readable activations
+         * @param unreadable the unreadable ids
+         */
+        public Listed {
+            readable = List.copyOf(readable);
+            unreadable = List.copyOf(unreadable);
+        }
+    }
+
+    /**
+     * Every stored activation, so a client can find one whose id it does not know (#723). It reads only the stored
+     * documents: it judges no pack and composes nothing. The two lists are read one after the other, not as one
+     * snapshot, so an activation written between them may be missing from both; an id that reads is never also reported
+     * unreadable.
+     *
+     * @return the readable activations and the ids of the unreadable ones, each in id order
+     */
+    public Listed list() {
+        List<StoredActivation> readable = repository.list().stream()
+                .sorted(Comparator.comparing(stored -> stored.id().value()))
+                .toList();
+        Set<ActivationId> read = new HashSet<>();
+        readable.forEach(stored -> read.add(stored.id()));
+        List<ActivationId> unreadable = repository.unreadable().stream()
+                .filter(id -> !read.contains(id))
+                .sorted(Comparator.comparing(ActivationId::value))
+                .toList();
+        return new Listed(readable, unreadable);
     }
 
     /**
@@ -252,7 +292,7 @@ public class ActivationService {
      */
     private Optional<Written> overUnreadable(
             ActivationId id, ActivationDocument.Built normalized, PacksSession session) {
-        StaleIds.Dropped drops = judged(normalized, NOTHING_STORED, session);
+        StaleIds.Dropped drops = judged(normalized, nothingStored(normalized.document()), session);
         return switch (repository.replaceUnreadable(id, drops.document())) {
             case CasResult.Written written -> Optional.of(new Written(written, drops));
             case CasResult.Stale _, CasResult.Missing _ -> Optional.empty();
@@ -265,7 +305,7 @@ public class ActivationService {
 
     /** Creates the document when the id is free; empty when another writer took it first. */
     private Optional<Written> created(ActivationId id, ActivationDocument.Built normalized, PacksSession session) {
-        StaleIds.Dropped drops = judged(normalized, NOTHING_STORED, session);
+        StaleIds.Dropped drops = judged(normalized, nothingStored(normalized.document()), session);
         return repository
                 .create(id, drops.document())
                 .map(stored -> new Written(new CasResult.Written(stored, true), drops));
@@ -371,22 +411,25 @@ public class ActivationService {
     /**
      * A write's refusal, marked as the request's fault when the write names packs other than those the activation builds
      * on (#722): a create that names packs, or a replace that names packs other than the stored document's. Whatever
-     * those packs then refuse, the request proposed it. A write that names no packs (its closure is every configured
-     * pack, which the request did not choose, until C-1's "nothing named" default is ruled), and a replace that keeps
-     * the stored packs, leave the refusal the configured packs' fault. Only the set of pack ids counts: a change of
-     * version pin alone is deliberately not a proposal of other packs.
+     * those packs then refuse, the request proposed it. A replace that keeps the stored packs leaves the refusal the
+     * configured packs' fault. Only the set of pack ids counts: a change of version pin alone is deliberately not a
+     * proposal of other packs.
      */
     static CharterRefusal attributed(
             CharterRefusal refusal, ActivationDocument requested, Optional<ActivationDocument> replaced) {
-        Optional<Set<PackIdentifier>> asked = requested.packIds().map(Set::copyOf);
-        boolean proposes = asked.isPresent()
-                && (replaced.isEmpty()
-                        || !asked.equals(replaced.orElseThrow().packIds().map(Set::copyOf)));
+        Set<PackIdentifier> asked = Set.copyOf(requested.packIds());
+        boolean proposes = replaced.isEmpty()
+                || !asked.equals(Set.copyOf(replaced.orElseThrow().packIds()));
         return proposes ? refusal.proposedByTheRequest() : refusal;
     }
 
-    private static Optional<List<PackIdentifier>> packIdsOf(ActivationDocument document) {
+    private static List<PackIdentifier> packIdsOf(ActivationDocument document) {
         return document.packIds();
+    }
+
+    /** What a create replaces: the document over the body's packs that selects and denies nothing. */
+    private static ActivationDocument nothingStored(ActivationDocument body) {
+        return ActivationDocument.builder().packs(body.packs()).build().document();
     }
 
     /** What a write's headers ask for, judged before anything is read. */

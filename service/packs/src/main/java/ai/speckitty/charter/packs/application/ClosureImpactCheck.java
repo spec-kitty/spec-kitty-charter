@@ -195,42 +195,27 @@ public final class ClosureImpactCheck implements ImpactCheck {
     }
 
     /**
-     * The impact of removing a pack whole (ADR-0081 D6, P2): its dependents first, each one named, and nothing composed
-     * when there is any (409 before 422); then every closure that holds the pack today composed again without it,
-     * every fault collected. The removal names its dependents before it composes, so the closures left are those of an
-     * activation that lists no packs; a closure rooted at the removed pack alone has nothing left to compose.
+     * The impact of removing a pack whole (ADR-0081 D6, P2): its dependents, each one named, refuse it (409
+     * {@code pack_has_dependents}, {@link RemovalDependents}). With none, there is no closure to judge: an activation
+     * names its root packs (ruling B3-4, #704), so a closure that holds the pack is rooted at it or at a pack that
+     * reaches it over {@code depends_on} or {@code parent_pack}, and either is a dependent. A closure rooted at the
+     * removed pack alone has nothing left to compose.
      */
     private Impact judgeRemoval(StagedPackViews.Session session, Removal removed) {
         RemovalDependents finder = dependents.orElseThrow(() ->
                 new IllegalStateException("This impact check has no dependents finder, so it cannot judge a removal"));
         List<RemovalDependents.Dependent> found = finder.of(session.stored(), removed);
-        if (!found.isEmpty()) {
-            return new Impact(
-                    new ClosureVerdict(
-                            List.of(RemovalDependents.fault(removed.configured().id(), found))),
-                    Notices.NONE);
+        if (found.isEmpty()) {
+            return new Impact(ClosureVerdict.PASSING, Notices.NONE);
         }
-        StagedPackViews.View after = session.without(removed.configured().id());
-        ClosureRoots.Found closures = removed.descriptor()
-                .map(descriptor ->
-                        ClosureRoots.of(session.stored(), descriptor.packId(), rootSets(activations.activationRoots())))
-                .orElseGet(ClosureRoots.Found::none);
-        Judged judged = judgeClosures(
-                session.stored(),
-                after,
-                closures,
-                roots -> {
-                    List<PackIdentifier> left = roots.ids().stream()
-                            .filter(id -> !id.equals(removed.configured().id()))
-                            .toList();
-                    return left.isEmpty() ? Optional.empty() : Optional.of(new ClosureRoots.Roots(left));
-                },
-                roots -> Optional.empty());
-        return concluded(closures, judged, true);
+        return new Impact(
+                new ClosureVerdict(
+                        List.of(RemovalDependents.fault(removed.configured().id(), found))),
+                Notices.NONE);
     }
 
     /** The root sets of the stored activations, as the closure finder takes them. */
-    private static List<Optional<List<String>>> rootSets(List<ActivationImpact.ActivationRoots> activations) {
+    private static List<List<String>> rootSets(List<ActivationImpact.ActivationRoots> activations) {
         return activations.stream().map(ActivationImpact.ActivationRoots::packs).toList();
     }
 
@@ -249,7 +234,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
                 (holder, id) -> holder.equals(written) && replacement.pack().isPresent()
                         ? profileIn(replacement.pack().get(), id)
                         : profileIn(storeOf(session).load(holder), id);
-        Judged judged = judgeClosures(session.stored(), staged, found, Optional::of, roots -> {
+        Judged judged = judgeClosures(session.stored(), staged, found, roots -> {
             if (roots.ids().size() != 1) {
                 return Optional.empty();
             }
@@ -297,15 +282,13 @@ public final class ClosureImpactCheck implements ImpactCheck {
     private record Passed(ClosureView view, Optional<OwnVerdict> own) {}
 
     /**
-     * Judges each closure the change joins, in order, against the stored state it changes. A closure is judged under
-     * the roots {@code judgedAs} gives it (a removal drops the removed pack, and skips a closure left with no root),
-     * and keeps the roots it was found under for its change. A halt ends the loop with the faults found standing.
+     * Judges each closure the change joins, in order, against the stored state it changes. A halt ends the loop with
+     * the faults found standing.
      */
     private Judged judgeClosures(
             StagedPackViews.View stored,
             StagedPackViews.View after,
             ClosureRoots.Found found,
-            Function<ClosureRoots.Roots, Optional<ClosureRoots.Roots>> judgedAs,
             Function<ClosureRoots.Roots, Optional<Own>> owns) {
         Views afterViews = Views.over(after);
         Views beforeViews = Views.over(stored);
@@ -317,18 +300,8 @@ public final class ClosureImpactCheck implements ImpactCheck {
         Map<ClosureRoots.Roots, OwnVerdict> own = new LinkedHashMap<>();
         Faults faults = new Faults();
         for (ClosureRoots.Roots roots : found.closures()) {
-            Optional<ClosureRoots.Roots> judgedRoots = judgedAs.apply(roots);
-            if (judgedRoots.isEmpty()) {
-                continue;
-            }
-            // Keyed by the roots the closure was found under, as its change is, whatever roots it is judged under.
-            Optional<Passed> now = judge(
-                    judgedRoots.get(),
-                    afterViews,
-                    after,
-                    faults,
-                    owns.apply(roots),
-                    closure -> composed.put(roots, closure));
+            Optional<Passed> now =
+                    judge(roots, afterViews, after, faults, owns.apply(roots), closure -> composed.put(roots, closure));
             if (faults.halted()) {
                 break;
             }
@@ -425,7 +398,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
             OfferingReadService.ComposedClosure composed = composing.offering().composedWithFacts(List.of(pack.id()));
             ProfileReader profiles =
                     (holder, id) -> profileIn(requireStore(packsOfCensus).load(holder), id);
-            Memo<ClosureView> own = new Memo<>(() -> composing.queries().snapshot(Optional.of(List.of(pack.id()))));
+            Memo<ClosureView> own = new Memo<>(() -> composing.queries().snapshot(List.of(pack.id())));
             Ledger ledger = closureLedger(
                     new ClosureRoots.Roots(List.of(pack.id())),
                     composed,
@@ -692,7 +665,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
             Consumer<OfferingReadService.ComposedClosure> passed) {
         Memo<ClosureView> view = new Memo<>(() -> {
             try {
-                return views.queries().snapshot(Optional.of(roots.ids()));
+                return views.queries().snapshot(roots.ids());
             } catch (CharterRefusal refused) {
                 throw new ViewRefused(refused);
             }
@@ -751,7 +724,7 @@ public final class ClosureImpactCheck implements ImpactCheck {
             return Optional.empty();
         }
         try {
-            return Optional.of(views.queries().snapshot(Optional.of(existing)));
+            return Optional.of(views.queries().snapshot(existing));
         } catch (CharterRefusal brokenAlready) {
             return Optional.empty();
         }

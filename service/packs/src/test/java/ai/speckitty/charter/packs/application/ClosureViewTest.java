@@ -155,7 +155,7 @@ class ClosureViewTest {
                     return facts.get(pack.value());
                 },
                 read);
-        return new ClosureQueries(offering, catalog, read).snapshot(Optional.empty());
+        return new ClosureQueries(offering, catalog, read).snapshot(everyPack());
     }
 
     private InForceStates select(String... selected) {
@@ -723,7 +723,8 @@ class ClosureViewTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> "sha256:" + "a".repeat(64));
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        return new ClosureQueries(offering, store, read, store, store).snapshot(Optional.empty());
+        return new ClosureQueries(offering, store, read, store, store)
+                .snapshot(store.configured().stream().map(ConfiguredPack::id).toList());
     }
 
     @Test
@@ -841,7 +842,7 @@ class ClosureViewTest {
                                 Optional.of(Payload.of(text.getBytes(StandardCharsets.UTF_8))), Optional.empty())))
                 .orElse(Map.of());
         return new ClosureQueries(offering, catalog, read, pack -> stored.get(pack.value()), companions)
-                .snapshot(Optional.empty());
+                .snapshot(everyPack());
     }
 
     @Test
@@ -1117,5 +1118,10 @@ class ClosureViewTest {
                 .extracting(TensionsInForce.TensionInForce::source)
                 .map(Urn::toString)
                 .containsExactly("directive:TENSION_REC_A", "directive:TENSION_REQ_A", "directive:TENSION_UNREC_A");
+    }
+
+    /** Every configured pack, as the roots of a closure that holds them all. */
+    private List<PackIdentifier> everyPack() {
+        return configured.stream().map(ConfiguredPack::id).toList();
     }
 }

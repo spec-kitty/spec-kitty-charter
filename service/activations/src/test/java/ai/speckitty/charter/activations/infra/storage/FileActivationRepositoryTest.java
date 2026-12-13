@@ -117,7 +117,7 @@ class FileActivationRepositoryTest extends ActivationRepositoryContract {
     @Test
     void aCorruptFileIsAStoreFaultNamingTheId() throws IOException {
         Files.createDirectories(file(ID).getParent());
-        Files.write(file(ID), "{\"schemaVersion\":2,".getBytes(StandardCharsets.UTF_8));
+        Files.write(file(ID), "{\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":2,".getBytes(StandardCharsets.UTF_8));
         FileActivationRepository store = new FileActivationRepository(root());
 
         assertThatThrownBy(() -> store.find(ID))
@@ -151,15 +151,18 @@ class FileActivationRepositoryTest extends ActivationRepositoryContract {
         FileActivationRepository store = new FileActivationRepository(root());
         store.create(OTHER, document(2));
         Files.createDirectories(file(ID).getParent());
-        Files.write(file(ID), "{\"languages\":[\"java\"],\"schemaVersion\":2}".getBytes(StandardCharsets.UTF_8));
+        Files.write(
+                file(ID),
+                "{\"languages\":[\"java\"],\"packs\":[{\"packId\":\"pack-1\"}],\"schemaVersion\":2}"
+                        .getBytes(StandardCharsets.UTF_8));
 
         assertThat(store.unreadable()).containsExactly(ID);
     }
 
     @Test
     void readingAVersionOneFileLeavesItsBytesAndModificationTimeAlone() throws IOException {
-        byte[] versionOne =
-                "{\"missionTypes\":[\"software-dev\"],\"schemaVersion\":1}".getBytes(StandardCharsets.UTF_8);
+        byte[] versionOne = "{\"missionTypes\":[\"software-dev\"],\"packs\":[{\"packId\":\"p\"}],\"schemaVersion\":1}"
+                .getBytes(StandardCharsets.UTF_8);
         storeBytes(repository(), ID, versionOne);
         FileTime written = FileTime.fromMillis(1_000_000_000L);
         Files.setLastModifiedTime(file(ID), written);

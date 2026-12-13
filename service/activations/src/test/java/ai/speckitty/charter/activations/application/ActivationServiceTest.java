@@ -21,6 +21,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -54,12 +55,14 @@ class ActivationServiceTest {
 
     private static ActivationDocument.Built selecting(String... ids) {
         return ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of(ids))
                 .build();
     }
 
     private static ActivationDocument.Built denying(String id) {
         return ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of(id))
                 .build();
     }
@@ -70,6 +73,20 @@ class ActivationServiceTest {
 
     private StoredActivation stored(ActivationDocument.Built built) {
         return repository.create(ID, built.document()).orElseThrow();
+    }
+
+    // ---- list (#723)
+
+    @Test
+    void theListIsInIdOrderAndNamesAnUnreadableDocumentByItsIdOnly() {
+        repository.create(new ActivationId("b-2"), selecting("D2").document());
+        repository.create(ID, selecting("D1").document());
+        repository.putStoredBytes(new ActivationId("broken"), "not an activation".getBytes(StandardCharsets.UTF_8));
+
+        ActivationService.Listed listed = service.list();
+
+        assertThat(listed.readable()).extracting(stored -> stored.id().value()).containsExactly("a-1", "b-2");
+        assertThat(listed.unreadable()).containsExactly(new ActivationId("broken"));
     }
 
     // ---- a stored document that does not read (#738)
@@ -243,7 +260,7 @@ class ActivationServiceTest {
         assertThat(created.document().selected(ArtifactKind.DIRECTIVE).orElseThrow())
                 .containsExactly("D1", "D2");
         assertThat(packs.calls()).isEqualTo(1);
-        assertThat(packs.lastRoots()).isEmpty();
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("alpha")));
     }
 
     @Test
@@ -252,7 +269,7 @@ class ActivationServiceTest {
                 .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .build());
 
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("alpha")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("alpha")));
         assertThat(packs.calls()).isEqualTo(1);
     }
 
@@ -583,6 +600,7 @@ class ActivationServiceTest {
     void aPutJudgesTheFloorOnADenyEntryItAddsNextToAToleratedOne() {
         StoredActivation stale = stored(denying("D1"));
         ActivationDocument.Built adding = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .deactivated(ArtifactKind.DIRECTIVE, List.of("D1", "D2"))
                 .build();
         packs.answer(ClosureSnapshots.snapshot()
@@ -603,6 +621,7 @@ class ActivationServiceTest {
     @Test
     void a4AGetThenPutAfterAPackUpgradeRemovedAnIdDropsItAndReportsIt() {
         ActivationDocument.Built read = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D2", "GONE"))
                 .deactivated(ArtifactKind.TACTIC, List.of("OLD"))
                 .build();
@@ -616,6 +635,7 @@ class ActivationServiceTest {
                         new ArtifactRef(ArtifactKind.DIRECTIVE, "GONE"), new ArtifactRef(ArtifactKind.TACTIC, "OLD"));
         assertThat(written.stored().document())
                 .isEqualTo(ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                         .selected(ArtifactKind.DIRECTIVE, List.of("D2"))
                         .build()
                         .document());
@@ -627,6 +647,7 @@ class ActivationServiceTest {
     @ValueSource(strings = {"directive:GONE", "gone", "DIRECTIVE:gone"})
     void aPutNamingAStaleIdInAnotherSpellingReportsItAsStored(String spelling) {
         StoredActivation before = stored(ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.DIRECTIVE, List.of("D2", "GONE"))
                 .deactivated(ArtifactKind.TACTIC, List.of("OLD"))
                 .build());
@@ -634,6 +655,7 @@ class ActivationServiceTest {
         ActivationService.Written written = service.put(
                 ID,
                 ActivationDocument.builder()
+                        .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                         .selected(ArtifactKind.DIRECTIVE, List.of("D2", spelling))
                         .build(),
                 quoted(before),
@@ -678,7 +700,7 @@ class ActivationServiceTest {
 
         assertThat(written.created()).isTrue();
         assertThat(written.droppedPins()).containsExactly(PackRef.pinned(new PackIdentifier("alpha"), "0.9.0"));
-        assertThat(written.stored().document().packs()).contains(List.of(PackRef.of(new PackIdentifier("alpha"))));
+        assertThat(written.stored().document().packs()).isEqualTo(List.of(PackRef.of(new PackIdentifier("alpha"))));
         assertThat(written.stored().document().selected(ArtifactKind.DIRECTIVE).orElseThrow())
                 .containsExactly("D2");
     }
@@ -703,11 +725,12 @@ class ActivationServiceTest {
     }
 
     @Test
-    void aRefusalOfTheComposePropagatesUnchanged() {
+    void aRefusalOfTheComposePropagatesAsTheCreatesProposal() {
         CharterRefusal broken = new CharterRefusal(RefusalCode.PACK_DEPENDENCY_OUT_OF_RANGE, "alpha needs beta 2");
         packs.refuse(broken);
 
-        assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null)).isSameAs(broken);
+        assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null))
+                .isInstanceOfSatisfying(CharterRefusal.class, proposalOf(broken));
         assertThat(repository.find(ID)).isEmpty();
     }
 
@@ -720,6 +743,15 @@ class ActivationServiceTest {
                         .toList())
                 .build()
                 .document();
+    }
+
+    /** The refusal as a write that proposed its packs answers it: the same code and detail, marked as proposed. */
+    private static java.util.function.Consumer<CharterRefusal> proposalOf(CharterRefusal refusal) {
+        return thrown -> {
+            assertThat(thrown.code()).isEqualTo(refusal.code());
+            assertThat(thrown.getMessage()).isEqualTo(refusal.getMessage());
+            assertThat(thrown.isProposedByTheRequest()).isTrue();
+        };
     }
 
     private static boolean proposed(ActivationDocument requested, Optional<ActivationDocument> replaced) {
@@ -737,17 +769,18 @@ class ActivationServiceTest {
                 .isTrue();
         assertThat(proposed(
                         naming("left"),
-                        Optional.of(ActivationDocument.builder().build().document())))
+                        Optional.of(ActivationDocument.builder()
+                                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                                .build()
+                                .document())))
                 .as("a replace naming packs where the stored document named none")
                 .isTrue();
     }
 
     @Test
-    void aWriteThatNamesNoPacksOrKeepsTheStoredOnesProposedNothing() {
-        ActivationDocument none = ActivationDocument.builder().build().document();
-        assertThat(proposed(none, Optional.empty())).as("a create naming none").isFalse();
-        assertThat(proposed(none, Optional.of(naming("left"))))
-                .as("a replace naming none")
+    void aReplaceThatKeepsTheStoredPacksProposedNothing() {
+        assertThat(proposed(naming("left"), Optional.of(naming("left"))))
+                .as("a replace keeping the stored pack")
                 .isFalse();
         assertThat(proposed(naming("right", "left"), Optional.of(naming("left", "right"))))
                 .as("a replace keeping the stored packs, in another order")
@@ -760,11 +793,16 @@ class ActivationServiceTest {
         packs.refuse(broken);
         repository.putStoredBytes(ID, "not an activation".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-        // The stored document that does not read is judged as none (#738): the refusal is the packs', with no read
-        // fault behind it, and nothing is written.
+        // The stored document that does not read is judged as none (#738), so the write is judged as a create: the
+        // refusal is the packs', proposed by the request since a create names its packs (#722), with no read fault
+        // behind it, and nothing is written.
         assertThatThrownBy(() -> service.put(ID, selecting("D1"), null, null))
-                .isSameAs(broken)
-                .satisfies(refusal -> assertThat(refusal.getSuppressed()).isEmpty());
+                .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
+                    assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
+                    assertThat(refusal.getMessage()).isEqualTo("left and right collide");
+                    assertThat(refusal.isProposedByTheRequest()).isTrue();
+                    assertThat(refusal.getSuppressed()).isEmpty();
+                });
         assertThat(repository.storedBytes(ID))
                 .hasValueSatisfying(bytes -> assertThat(new String(bytes, java.nio.charset.StandardCharsets.UTF_8))
                         .isEqualTo("not an activation"));
@@ -820,7 +858,7 @@ class ActivationServiceTest {
                     .extracting(ClosureSnapshot.PackEntry::packId)
                     .containsExactly("alpha");
         });
-        assertThat(packs.lastRoots()).contains(List.of(new PackIdentifier("alpha")));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("alpha")));
         assertThat(packs.calls()).isEqualTo(1);
     }
 
@@ -831,10 +869,14 @@ class ActivationServiceTest {
 
         assertThat(service.packs(ID, "\"" + etag + "\"")).isEqualTo(new ActivationService.Read.NotModified<>(etag));
 
-        packs.answer(ClosureSnapshots.snapshot().fingerprint("sha256:second").build());
+        packs.answer(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
+                .fingerprint("sha256:second")
+                .build());
         assertThat(service.packs(ID, "\"" + etag + "\"")).isInstanceOf(ActivationService.Read.Found.class);
 
         packs.answer(ClosureSnapshots.snapshot()
+                .pack("alpha", "1.0.0")
                 .fingerprint("sha256:first")
                 .held(ArtifactKind.DIRECTIVE, "D1")
                 .build());
@@ -885,8 +927,7 @@ class ActivationServiceTest {
 
         service.packs(ID, null);
 
-        assertThat(packs.lastRoots())
-                .isEqualTo(Optional.of(List.of(new PackIdentifier("beta"), new PackIdentifier("alpha"))));
+        assertThat(packs.lastRoots()).isEqualTo(List.of(new PackIdentifier("beta"), new PackIdentifier("alpha")));
     }
 
     // ---- C38: an activation write that would put an enhancement in force without its slot (squad A3)
@@ -906,7 +947,8 @@ class ActivationServiceTest {
     void createRefusesADocumentThatDoesNotComposeAndStoresNothing() {
         d2DoesNotCompose();
 
-        assertThatThrownBy(() -> service.create(selecting("D2"))).isSameAs(SLOT_MISSING);
+        assertThatThrownBy(() -> service.create(selecting("D2")))
+                .isInstanceOfSatisfying(CharterRefusal.class, proposalOf(SLOT_MISSING));
 
         assertThat(repository.list()).isEmpty();
         assertThat(packs.composabilityChecks())
@@ -936,7 +978,8 @@ class ActivationServiceTest {
         assertThatThrownBy(() -> service.put(ID, selecting("D2"), quoted(before), null))
                 .isSameAs(SLOT_MISSING);
         assertThatThrownBy(() -> service.put(new ActivationId("a-2"), selecting("D2"), null, "*"))
-                .isSameAs(SLOT_MISSING);
+                .as("a create proposes its packs (#722)")
+                .isInstanceOfSatisfying(CharterRefusal.class, proposalOf(SLOT_MISSING));
 
         assertThat(repository.find(ID)).contains(before);
         assertThat(repository.find(new ActivationId("a-2"))).isEmpty();

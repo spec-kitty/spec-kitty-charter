@@ -91,12 +91,14 @@ description: >-
   carries an operations map: operations.<operationId>.status is the status that one operation answers the
   code with, in place of the entry's status, and every other operation answers the entry's status. An operation
   entry that also carries otherwise answers status only under the condition its operation states, and otherwise
-  the status otherwise names: createActivation and replaceActivation answer the eleven composition codes,
-  profile_enhancement_drops_field and the two codes of a closure's layer merge 422 when the write names packs other
-  than those the activation builds on (a create that names packs, or a replace that names packs other than the stored
-  document's), since the request proposed what does not compose, and 500 otherwise, when packs the request did not change stopped composing (#722). Only
+  the status otherwise names: createActivation and replaceActivation answer the composition codes other than
+  pack_sibling_conflict, profile_enhancement_drops_field and the two codes of a closure's layer merge 422 when the write
+  names packs other than those the activation builds on (every create, or a replace that names packs other than the
+  stored document's), since the request proposed what does not compose, and 500 otherwise, when packs the request did
+  not change stopped composing (#722). They answer pack_sibling_conflict 422 in every case, a replace that keeps the
+  stored packs included: the packs a create or replace names are its own to make compatible (ruling B3-5, #704). Only
   the operations that answer the composition codes as 422 declare one (below): getPackRegistration,
-  deletePack, deletePackArtifact, deletePackRelationship, putPackRelationship, the eight per-artifact writes (registerPack and
+  deletePackArtifact, deletePackRelationship, putPackRelationship, the eight per-artifact writes (registerPack and
   putPack of a directive, a paradigm, a styleguide and a toolguide), and, under their condition, createActivation and
   replaceActivation. A code is raised when an operation of this version
   reaches the code that refuses with it, even when no configuration of this version provokes the refusal
@@ -224,9 +226,9 @@ description: >-
 
   The eleven codes of the pack composition are 500 like pack_unreadable, and for the same reason: the request is
   fine and the configured packs are not, so the same read is refused the same way until a pack is fixed. The
-  exceptions are the thirteen operations that judge a write over the closures its pack joins, which answer them as 422,
+  exceptions are the twelve operations that judge a write over the closures its pack joins, which answer them as 422,
   in place of 500, because the request is what leaves the packs unable to compose: getPackRegistration (in the problem
-  of a refused registration), deletePack, deletePackArtifact, deletePackRelationship, putPackRelationship, and registerPackDirective,
+  of a refused registration), deletePackArtifact, deletePackRelationship, putPackRelationship, and registerPackDirective,
   putPackDirective, registerPackParadigm, putPackParadigm, registerPackStyleguide, putPackStyleguide,
   registerPackToolguide and putPackToolguide. The registration of a relationship (putPackRelationship) also judges the
   request's own to against the compose of the pack it registers into: pack_reference_pack_missing (a qualified to naming a pack
@@ -515,8 +517,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       putPackRelationship:
@@ -551,8 +551,6 @@ x-refusal:
       getPackRegistration:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -589,8 +587,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       putPackRelationship:
@@ -625,8 +621,6 @@ x-refusal:
       getPackRegistration:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -663,8 +657,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       putPackRelationship:
@@ -699,8 +691,6 @@ x-refusal:
       getPackRegistration:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -737,8 +727,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       putPackRelationship:
@@ -774,8 +762,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       putPackRelationship:
@@ -798,10 +784,8 @@ x-refusal:
         status: 422
       createActivation:
         status: 422
-        otherwise: 500
       replaceActivation:
         status: 422
-        otherwise: 500
   pack_reference_unqualified:
     status: 500
     retryable: false
@@ -812,8 +796,6 @@ x-refusal:
       getPackRegistration:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -850,8 +832,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       registerPackDirective:
@@ -886,8 +866,6 @@ x-refusal:
       getPackRegistration:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -981,8 +959,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       createActivation:
@@ -1030,8 +1006,6 @@ x-refusal:
       putPackRelationship:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -1110,8 +1084,6 @@ x-refusal:
       putPackRelationship:
         status: 422
       deletePackArtifact:
-        status: 422
-      deletePack:
         status: 422
       deletePackRelationship:
         status: 422
@@ -1258,8 +1230,6 @@ x-refusal:
         status: 422
       deletePackArtifact:
         status: 422
-      deletePack:
-        status: 422
       deletePackRelationship:
         status: 422
       createActivation:
@@ -1307,8 +1277,8 @@ x-refusal:
       or another pack's artifact that refers to one of its artifacts, still depends on the pack a deletePack removes
       (ADR-0081 D7); its packs member names the dependent packs and its violations name every dependent (at most 100,
       the detail counting the rest), with the code depends_on, parent_pack, activation or artifact_reference. Raised by
-      deletePack alone, after its 412 and a 500 pack_unreadable of a pack that cannot be judged, and before the strict
-      compose
+      deletePack alone, after its 412 and a 500 pack_unreadable of a pack that cannot be judged. It is what guards the
+      removal: with no dependent, no closure holds the pack (ruling B3-4, #704), so nothing is composed without it
   preset_item_not_held:
     status: 422
     retryable: false

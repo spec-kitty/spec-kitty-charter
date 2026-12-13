@@ -178,7 +178,7 @@ class ClosureImpactCheckTest {
     void siblingsThatOnlyConflictWhenOneActivationListsThemTogetherAreRefused(@TempDir Path host) {
         Rig rig = new Rig(host.resolve("together"));
         rig.register("sib-a", rig.stage(sibling(SIBLING_A, "sib-a", "Mine")), Preconditions.none());
-        rig.activations.add(Optional.of(List.of("sib-a", "sib-b")));
+        rig.activations.add(List.of("sib-a", "sib-b"));
 
         CharterRefusal refused = refusal(
                 () -> rig.register("sib-b", rig.stage(sibling(SIBLING_B, "sib-b", "Yours")), Preconditions.none()));
@@ -190,8 +190,8 @@ class ClosureImpactCheckTest {
 
         Rig apart = new Rig(host.resolve("apart"));
         apart.register("sib-a", apart.stage(sibling(SIBLING_A, "sib-a", "Mine")), Preconditions.none());
-        apart.activations.add(Optional.of(List.of("sib-a")));
-        apart.activations.add(Optional.of(List.of("sib-b")));
+        apart.activations.add(List.of("sib-a"));
+        apart.activations.add(List.of("sib-b"));
         assertThat(apart.register("sib-b", apart.stage(sibling(SIBLING_B, "sib-b", "Yours")), Preconditions.none())
                         .outcome())
                 .as("the control: the same two packs listed apart")
@@ -213,7 +213,7 @@ class ClosureImpactCheckTest {
         Rig rig = new Rig(host);
         rig.install("sib-a", sibling(SIBLING_A, "sib-a", "Mine"));
         rig.install("sib-b", sibling(SIBLING_B, "sib-b", "Yours"));
-        rig.activations.add(Optional.of(List.of(roots)));
+        rig.activations.add(List.of(roots));
         return rig;
     }
 
@@ -237,7 +237,7 @@ class ClosureImpactCheckTest {
     void aSiblingDoesNotSettleItsOwnContestOnWrite(@TempDir Path host) {
         Rig rig = new Rig(host);
         rig.install("sib-a", sibling(SIBLING_A, "sib-a", "Mine"));
-        rig.activations.add(Optional.of(List.of("sib-a", "sib-b")));
+        rig.activations.add(List.of("sib-a", "sib-b"));
 
         CharterRefusal refused = refusal(() -> rig.register(
                 "sib-b",
@@ -279,20 +279,9 @@ class ClosureImpactCheckTest {
     }
 
     @Test
-    void anActivationThatListsNoPacksRootsAtEveryConfiguredPack(@TempDir Path host) {
-        Rig rig = new Rig(host);
-        rig.register("sib-a", rig.stage(sibling(SIBLING_A, "sib-a", "Mine")), Preconditions.none());
-        rig.activations.add(Optional.empty());
-
-        assertThat(refusalOf(() ->
-                        rig.register("sib-b", rig.stage(sibling(SIBLING_B, "sib-b", "Yours")), Preconditions.none())))
-                .isEqualTo(RefusalCode.PACK_SIBLING_CONFLICT);
-    }
-
-    @Test
     void anActivationThatNamesAPackNobodyConfiguresIsLeftOutNotRefusedForIt(@TempDir Path host) {
         Rig rig = new Rig(host);
-        rig.activations.add(Optional.of(List.of("ghost")));
+        rig.activations.add(List.of("ghost"));
 
         assertThat(rig.register("base", rig.stage(orgBase("1.0.0")), Preconditions.none())
                         .outcome())
@@ -996,7 +985,7 @@ class ClosureImpactCheckTest {
                 .file("policy.yaml", "schema_version: 1\nartifacts:\n  directive:OPEN_ONE: locked\n")
                 .directive("OTHER_ONE", "Other");
         rig.register("bystander", rig.stage(bystander), Preconditions.none());
-        rig.activations.add(Optional.of(List.of("derived", "bystander")));
+        rig.activations.add(List.of("derived", "bystander"));
 
         assertThat(rig.register(
                                 "derived",
@@ -1414,11 +1403,6 @@ class ClosureImpactCheckTest {
                 public View with(ImpactCheck.Replacement written) {
                     return counted(session.with(written));
                 }
-
-                @Override
-                public View without(ai.speckitty.charter.kernel.domain.PackIdentifier pack) {
-                    return counted(session.without(pack));
-                }
             };
         }
 
@@ -1528,10 +1512,11 @@ class ClosureImpactCheckTest {
     // ---- C38: the activation gate, on every check path, never swallowed (squad A2) ---------------------------------
 
     /**
-     * A port with one stored activation, rooted at every configured pack, whose gate records the closure it was asked
-     * to judge and refuses as it is told to.
+     * A port with one stored activation, rooted at the pack {@code base}, whose gate records the closure it was asked to
+     * judge and refuses as it is told to.
      */
     private static final class Gate implements ActivationImpact {
+        private static final List<String> ROOTS = List.of("base");
         private final List<ActivationImpact.ClosureChange> judged = new java.util.ArrayList<>();
         private final Optional<CharterRefusal> refusal;
 
@@ -1541,12 +1526,12 @@ class ClosureImpactCheckTest {
 
         @Override
         public List<ActivationRoots> activationRoots() {
-            return List.of(new ActivationRoots("all", Optional.empty()));
+            return List.of(new ActivationRoots("a-1", ROOTS));
         }
 
         @Override
         public void requireComposable(ClosureChanges closures) {
-            closures.of(Optional.empty()).ifPresent(judged::add);
+            closures.of(ROOTS).ifPresent(judged::add);
             refusal.ifPresent(refused -> {
                 throw refused;
             });

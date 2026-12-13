@@ -161,7 +161,10 @@ class EffectiveSetTest {
 
         EffectiveSet of() {
             return of(
-                    ActivationDocument.builder().build().document(),
+                    ActivationDocument.builder()
+                            .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                            .build()
+                            .document(),
                     ClosureSnapshots.snapshot().build());
         }
     }
@@ -753,8 +756,10 @@ class EffectiveSetTest {
         PackCatalogRepository catalog = () -> List.of(configured);
         ConsistentRead read = new ConsistentRead(() -> "sha256:" + "1".repeat(64));
         OfferingReadService offering = new OfferingReadService(catalog, repository, pack -> facts, read);
-        var session = new PacksAvailability(new ClosureQueries(offering, catalog, read)).session(Optional.empty());
+        var session =
+                new PacksAvailability(new ClosureQueries(offering, catalog, read)).session(List.of(configured.id()));
         ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
                 .selected(ArtifactKind.STEP_ENHANCEMENT, List.of("x"))
                 .selected(ArtifactKind.MISSION_TYPE, selectedMissionTypes)
                 .build()
