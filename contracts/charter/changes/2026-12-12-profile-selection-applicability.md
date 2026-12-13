@@ -17,7 +17,12 @@
   - **Answer:** `ProfileSelectionRead` loses `context` (and `ProfileSelectionContext` is removed) and gains a required
     `environment` (the facts, as the effective reads answer them) and a required `considered`, every profile that took
     the role with its `outcome` and `selection` (`picked`, `outranked` or `inapplicable`; schema
-    `ProfileSelectionConsidered`). Each candidate carries `applicability` when it writes conditions.
+    `ProfileSelectionConsidered`). Each candidate carries `applicability` when it writes conditions or a conditional
+    overrider decides it.
+  - **With conditional overrides (L22):** a candidate is marked as the effective reads mark it, by the marking over the
+    effective set, so a profile that an overrider with conditions overrides is inapplicable where the overrider
+    applies: it is never selected, and its `considered` entry names the overrider in `replacedBy`. A pick's
+    `applicability` may carry `replacedBy` or `replacementUndetermined`, as an effective item's does.
   - **Agent profile:** `AgentProfileSpecializationContext` loses `languages` and `frameworks`; a profile states the
     languages and frameworks it pertains to as `applicability` on the `language` and `framework` facets.
   - **Tags:** the selection tags digest the resolved `env` in place of the asked language and framework, under the

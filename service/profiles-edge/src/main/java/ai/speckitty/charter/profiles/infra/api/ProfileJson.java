@@ -64,6 +64,7 @@ public class ProfileJson {
                 .setMixInAnnotation(EffectiveAgentProfileRead.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveGovernanceEntry.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ProfileSelectionCandidate.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ProfileSelectionConsidered.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ProfileSelectionRead.class, OmitAbsentMembers.class);
     }
 

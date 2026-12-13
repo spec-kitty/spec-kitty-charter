@@ -3,6 +3,8 @@ package ai.speckitty.charter.profiles.infra.api;
 import ai.speckitty.charter.api.model.ApplicabilityExpectation;
 import ai.speckitty.charter.api.model.ApplicabilityFailure;
 import ai.speckitty.charter.api.model.ApplicabilityOpen;
+import ai.speckitty.charter.api.model.ApplicabilityPendingReplacement;
+import ai.speckitty.charter.api.model.ApplicabilityReplacement;
 import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EnvironmentFact;
 import ai.speckitty.charter.api.model.Link;
@@ -70,7 +72,7 @@ public class ProfileSelectionDtos {
                         .map(pick -> candidate(pick, selection))
                         .toList(),
                 selection.answer().considered().stream()
-                        .map(ProfileSelectionDtos::considered)
+                        .map(considered -> considered(considered, selection.marks()))
                         .toList(),
                 selection.answer().tie(),
                 Map.of("self", new Link(self(selection))));
@@ -102,7 +104,7 @@ public class ProfileSelectionDtos {
 
     /** A mark's wire form, as the effective reads answer an item's. */
     static EffectiveApplicability applicability(ConditionMark mark) {
-        return new EffectiveApplicability(
+        EffectiveApplicability wire = new EffectiveApplicability(
                 outcome(mark.outcome()),
                 mark.failed().stream()
                         .map(failed -> new ApplicabilityFailure(
@@ -112,10 +114,30 @@ public class ProfileSelectionDtos {
                                 failed.stated(),
                                 ApplicabilityFailure.OriginEnum.fromValue(failed.origin())))
                         .toList(),
-                mark.open().stream()
-                        .map(open -> new ApplicabilityOpen(
-                                open.facet(), ApplicabilityOpen.ReasonEnum.fromValue(open.reason()), open.values()))
-                        .toList());
+                open(mark.open()));
+        mark.replacedBy().map(ProfileSelectionDtos::replacement).ifPresent(wire::setReplacedBy);
+        mark.replacementUndetermined()
+                .map(pending -> new ApplicabilityPendingReplacement(
+                        ApplicabilityPendingReplacement.KindEnum.fromValue(
+                                pending.overrider().kind()),
+                        pending.overrider().id(),
+                        open(pending.open())))
+                .ifPresent(wire::setReplacementUndetermined);
+        return wire;
+    }
+
+    private static List<ApplicabilityOpen> open(List<ConditionMark.Open> open) {
+        return open.stream()
+                .map(condition -> new ApplicabilityOpen(
+                        condition.facet(),
+                        ApplicabilityOpen.ReasonEnum.fromValue(condition.reason()),
+                        condition.values()))
+                .toList();
+    }
+
+    private static ApplicabilityReplacement replacement(ConditionMark.Replacement overrider) {
+        return new ApplicabilityReplacement(
+                ApplicabilityReplacement.KindEnum.fromValue(overrider.kind()), overrider.id());
     }
 
     private static EffectiveApplicability.OutcomeEnum outcome(Applicable applicable) {
@@ -126,8 +148,8 @@ public class ProfileSelectionDtos {
         };
     }
 
-    private static ProfileSelectionConsidered considered(Considered considered) {
-        return new ProfileSelectionConsidered(
+    private static ProfileSelectionConsidered considered(Considered considered, Map<String, ConditionMark> marks) {
+        ProfileSelectionConsidered wire = new ProfileSelectionConsidered(
                 considered.profileId(),
                 considered.pack(),
                 switch (considered.applicable()) {
@@ -140,6 +162,11 @@ public class ProfileSelectionDtos {
                     case OUTRANKED -> ProfileSelectionConsidered.SelectionEnum.OUTRANKED;
                     case INAPPLICABLE -> ProfileSelectionConsidered.SelectionEnum.INAPPLICABLE;
                 });
+        ConditionMark mark = marks.get(considered.profileId());
+        if (mark != null) {
+            mark.replacedBy().map(ProfileSelectionDtos::replacement).ifPresent(wire::setReplacedBy);
+        }
+        return wire;
     }
 
     /** The wire token of a fit, by an exhaustive switch and never by name. */

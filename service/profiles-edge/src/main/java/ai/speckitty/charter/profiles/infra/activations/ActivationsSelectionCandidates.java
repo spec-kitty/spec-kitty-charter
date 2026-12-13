@@ -4,6 +4,7 @@ import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActivationId;
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.StatedEnvironment;
@@ -86,7 +87,7 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
                 .toList();
     }
 
-    /** A candidate's mark, in the profiles slice's own words. */
+    /** A candidate's mark, in the profiles slice's own words, with the overrider that replaces or may replace it. */
     static ConditionMark mark(Applicability mark) {
         return new ConditionMark(
                 applicable(mark.outcome()),
@@ -98,10 +99,22 @@ public final class ActivationsSelectionCandidates implements SelectionCandidates
                                 List.copyOf(failed.stated()),
                                 failed.origin().token()))
                         .toList(),
-                mark.open().stream()
-                        .map(open -> new ConditionMark.Open(
-                                open.facet(), open.reason().token(), open.values()))
-                        .toList());
+                open(mark.open()),
+                mark.replacedBy().map(ActivationsSelectionCandidates::replacement),
+                mark.replacementUndetermined()
+                        .map(pending -> new ConditionMark.PendingReplacement(
+                                replacement(pending.overrider()), open(pending.open()))));
+    }
+
+    private static List<ConditionMark.Open> open(List<Applicability.Open> open) {
+        return open.stream()
+                .map(condition -> new ConditionMark.Open(
+                        condition.facet(), condition.reason().token(), condition.values()))
+                .toList();
+    }
+
+    private static ConditionMark.Replacement replacement(ArtifactRef overrider) {
+        return new ConditionMark.Replacement(overrider.kind().token(), overrider.id());
     }
 
     private static Applicable applicable(Applicability.Outcome outcome) {

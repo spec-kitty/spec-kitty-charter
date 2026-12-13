@@ -1,7 +1,9 @@
 title: ProfileSelectionConsidered
 description: >-
   One profile a selection judged for the role (I-1 A2): the profile, the pack that holds the version in force, its
-  mark in the stated environment and what became of it.
+  mark in the stated environment and what became of it. replacedBy names the overrider with conditions that applies in
+  the stated environment and so replaces the profile here (L22): the profile is then inapplicable. It is absent when no
+  overrider replaces it.
 type: object
 additionalProperties: false
 required:
@@ -50,6 +52,8 @@ properties:
     x-source:
       path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
       symbol: Considered.Outcome
+  replacedBy:
+    $ref: ApplicabilityReplacement.yaml
 x-source:
   path: service/profiles/src/main/java/ai/speckitty/charter/profiles/domain/selection/Considered.java
   symbol: Considered

@@ -375,6 +375,78 @@ Feature: The profile that fills a role is selected under an activation
     And the problem code is "no_profile_matched"
     And the field at "/detail" contains "fallback-java is inapplicable"
 
+  Scenario: A candidate a conditional overrider replaces is inapplicable where the overrider applies, naming it
+    I-1 A2 with L22: selection marks each candidate as the effective reads mark it. ivan-while-implementing overrides
+    built-in's implementer-ivan and applies only while implementing, so implementer-ivan stays in force,
+    conditionally_overridden. While implementing, implementer-ivan is inapplicable with replacedBy, and the overrider is
+    answered; during analysis the overrider is inapplicable and implementer-ivan, unmarked, is answered.
+    Given the example pack "built-in" of the charter
+    And the org pack "impl-team" with the file "pack.yaml":
+      """
+      pack_id: 01M9A2R0000000000000000VR1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: impl-team
+      pack_level: org
+      pack_drg: drg/fragment.yaml
+      depends_on:
+        - pack_id: 01ARWG13C000000000000000FG
+          range: '>=1.0,<2'
+      """
+    And the org pack "impl-team" with the file "drg/fragment.yaml":
+      """
+      nodes: []
+      edges:
+      - source: agent_profile:ivan-while-implementing
+        target: built-in::agent_profile:implementer-ivan
+        relation: overrides
+      """
+    And the org pack "impl-team" with the file "agent_profiles/ivan-while-implementing.agent.yaml":
+      """
+      profile-id: ivan-while-implementing
+      name: Ivan While Implementing
+      role: implementer
+      purpose: Implement the team's changes, the team's way.
+      specialization:
+        primary-focus: Implementation
+      applicability:
+        - facet: built-in::activity
+          any_of: [implementation]
+      """
+    And the activation "o" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "impl-team"}], "selected": {"agent_profile": ["implementer-ivan", "ivan-while-implementing"]}}
+      """
+    When I GET "/activations/o/roles/implementer/profile-selection?env=activity:implementation"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      ivan-while-implementing in impl-team as primary
+      """
+    And the field at "/candidates/0/applicability/outcome" is "applicable"
+    And the field "id" of the elements of "considered" is, in order:
+      """
+      implementer-ivan
+      ivan-while-implementing
+      """
+    And the field at "/considered/0/outcome" is "inapplicable"
+    And the field at "/considered/0/selection" is "inapplicable"
+    And the field at "/considered/0/replacedBy/kind" is "agent_profile"
+    And the field at "/considered/0/replacedBy/artifactId" is "ivan-while-implementing"
+    And the field at "/considered/1/replacedBy" is absent
+    When I GET "/activations/o/roles/implementer/profile-selection?env=activity:analysis"
+    Then the response status is 200
+    And the selection answers exactly:
+      """
+      implementer-ivan in built-in as primary
+      """
+    And the field at "/candidates/0/applicability" is absent
+    And the field at "/considered/0/replacedBy" is absent
+    And the field at "/considered/1/outcome" is "inapplicable"
+    When I GET "/activations/o/roles/implementer/profile-selection"
+    Then the response status is 200
+    And the field at "/candidates/0/applicability/outcome" is "undetermined"
+
   Scenario: Two unrelated packs that declare different fallbacks are fallback_profile_conflict, even when a profile matches
     US1.6, ADR-0068 decision 5: team-a and team-b build on nothing, so neither is derived from the other, and each
     declares its own fallback. The conflict is judged before matching, so the role reviewer, which reviewer-ada fills,

@@ -579,7 +579,8 @@ and toolguides.
   first: the role pin (`policy.yaml` `role_pins`, the pinned profile and its in-force specializations), the
   performer rule (a human-performed profile serves only `operator` or a role through a pin, as the pinned profile or a
   specialization of it; a role pinned to a human-performed profile keeps human-performed profiles only), role fit
-  (primary or alt-role) and applicability (I-1 A2, #712): each candidate is marked on its own conditions in the
+  (primary or alt-role) and applicability (I-1 A2, #712): each candidate is marked as the effective reads mark it (on its own
+  conditions and, with L22, its conditional overriders: a replaced one is inapplicable, naming the overrider) in the
   environment the activation establishes and the request states (`env`), an inapplicable one is never selected and an
   applicable one is preferred to an undetermined one; a pinned profile in force is answered, marked, as the last
   resort when every specialization of it is inapplicable. Then the

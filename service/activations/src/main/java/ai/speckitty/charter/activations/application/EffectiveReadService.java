@@ -809,7 +809,9 @@ public class EffectiveReadService {
 
     /**
      * The candidates of a role from one session, judged for conflicts, then marked in the stated environment (I-1 A2)
-     * and tagged (research R10's order).
+     * and tagged (research R10's order). A candidate in force is marked as the effective reads mark it, by the marking
+     * over the effective set (L22): a conditionally overridden one comes out inapplicable, naming its overrider, where an
+     * overrider with conditions applies. A fallback outside the set is judged on its own conditions.
      */
     private static SelectionRead selectionOf(
             ActivationId id,
@@ -822,18 +824,11 @@ public class EffectiveReadService {
         ProfileCandidates candidates = session.profileCandidates(role, EffectiveSet.queryOf(stored.document()));
         requireNoConflict(id, role.orElse(""), candidates);
         StatedEnvironment environment = StatedEnvironment.of(stored.document().facts(), requested, closure.facets());
-        Map<String, Applicability> marks = new LinkedHashMap<>();
         List<ProfileCandidates.Candidate> marked = new ArrayList<>(candidates.candidates());
         if (candidates.fallback() instanceof ProfileCandidates.Fallback.Held held) {
             marked.add(held.profile());
         }
-        for (ProfileCandidates.Candidate candidate : marked) {
-            List<Applicability.Condition> conditions =
-                    session.conditions(new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id()), candidate.pack());
-            if (!conditions.isEmpty()) {
-                marks.put(candidate.id(), Applicability.evaluate(conditions, environment, closure.facets()));
-            }
-        }
+        Map<String, Applicability> marks = candidateMarks(stored, session, marked, requested, environment);
         return new SelectionRead(
                 stored,
                 closure.fingerprint(),
@@ -843,6 +838,33 @@ public class EffectiveReadService {
                 environment,
                 marks,
                 tag.token());
+    }
+
+    /** Each candidate's mark, by profile id; a candidate that carries none is absent. */
+    private static Map<String, Applicability> candidateMarks(
+            StoredActivation stored,
+            PacksSession session,
+            List<ProfileCandidates.Candidate> marked,
+            SortedMap<String, SortedSet<String>> requested,
+            StatedEnvironment environment) {
+        Map<ArtifactRef, EffectiveArtifact> inForce = inForce(effectiveSet(stored, session));
+        EnvironmentMarking.Inputs inputs = markingInputs(stored, session, inForce, requested);
+        ClosureSnapshot closure = session.snapshot();
+        Map<String, Applicability> marks = new LinkedHashMap<>();
+        for (ProfileCandidates.Candidate candidate : marked) {
+            ArtifactRef ref = new ArtifactRef(ArtifactKind.AGENT_PROFILE, candidate.id());
+            Optional<Applicability> mark;
+            if (inForce.containsKey(ref)) {
+                mark = EnvironmentMarking.markOne(ref, inputs);
+            } else {
+                List<Applicability.Condition> conditions = session.conditions(ref, candidate.pack());
+                mark = conditions.isEmpty()
+                        ? Optional.empty()
+                        : Optional.of(Applicability.evaluate(conditions, environment, closure.facets()));
+            }
+            mark.ifPresent(found -> marks.put(candidate.id(), found));
+        }
+        return marks;
     }
 
     /**

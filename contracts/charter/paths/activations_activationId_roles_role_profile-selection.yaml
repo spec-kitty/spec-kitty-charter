@@ -31,7 +31,8 @@ get:
     declared performer, in force or not), only human-performed profiles remain: the role stays with a human.
     4. Role fit. A profile remains when the role is its role (fit primary) or one of its alt-roles (fit alt).
     5. Applicability (I-1 A2). Each profile left is marked in the environment the activation establishes and the
-    request states (env), on its own conditions (its applicability), as the effective reads mark an item:
+    request states (env), as the effective reads mark an item: on its own conditions (its applicability) and, when
+    a conditional overrider decides it (L22), inapplicable with replacedBy where the overrider applies:
     applicable, inapplicable or undetermined; a profile that writes no conditions is applicable. An inapplicable
     profile never remains. When an applicable profile remains, the undetermined ones do not; otherwise the undetermined
     ones remain. Through a pin, the pinned profile and its in-force specializations are ranked alike, by mark first and

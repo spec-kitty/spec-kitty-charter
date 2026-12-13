@@ -135,6 +135,54 @@ class ProfileSelectionDtosTest {
     }
 
     @Test
+    void aReplacedProfileNamesItsOverriderWhenConsideredAndAPickMayBeReplacedAnswersThePendingOne() {
+        ConditionMark.Replacement overrider = new ConditionMark.Replacement("agent_profile", "ivan-while-implementing");
+        ConditionMark replaced = new ConditionMark(
+                Applicable.INAPPLICABLE, List.of(), List.of(), Optional.of(overrider), Optional.empty());
+        ConditionMark pending = new ConditionMark(
+                Applicable.UNDETERMINED,
+                List.of(),
+                List.of(),
+                Optional.empty(),
+                Optional.of(new ConditionMark.PendingReplacement(
+                        overrider,
+                        List.of(new ConditionMark.Open("built-in::activity", "unstated", List.of("implementation"))))));
+        ProfileSelectionRead read = dtos.read(new Selection(
+                "a-1",
+                new Subject.Role("implementer"),
+                List.of(),
+                List.of(),
+                Map.of("implementer-ivan", pending, "old-ivan", replaced),
+                new SelectionAnswer.Matched(
+                        List.of(new Pick("implementer-ivan", "built-in", Fit.PRIMARY, Applicable.UNDETERMINED)),
+                        false,
+                        List.of(
+                                new Considered(
+                                        "implementer-ivan",
+                                        "built-in",
+                                        Applicable.UNDETERMINED,
+                                        Considered.Outcome.PICKED),
+                                new Considered(
+                                        "old-ivan",
+                                        "built-in",
+                                        Applicable.INAPPLICABLE,
+                                        Considered.Outcome.INAPPLICABLE)))));
+
+        assertThat(read.getCandidates().getFirst().getApplicability()).satisfies(mark -> {
+            assertThat(mark.getReplacedBy()).isNull();
+            assertThat(mark.getReplacementUndetermined().getArtifactId()).isEqualTo("ivan-while-implementing");
+            assertThat(mark.getReplacementUndetermined().getOpen())
+                    .singleElement()
+                    .satisfies(open -> assertThat(open.getFacet()).isEqualTo("built-in::activity"));
+        });
+        assertThat(read.getConsidered().get(0).getReplacedBy()).isNull();
+        assertThat(read.getConsidered().get(1).getReplacedBy()).satisfies(by -> {
+            assertThat(by.getKind().getValue()).isEqualTo("agent_profile");
+            assertThat(by.getArtifactId()).isEqualTo("ivan-while-implementing");
+        });
+    }
+
+    @Test
     void aStepsSelectionIsSelfLinkedToTheStepAndCarriesTheStepsRoleOrNone() {
         ProfileSelectionRead review = dtos.read(new Selection(
                 "a-1",
