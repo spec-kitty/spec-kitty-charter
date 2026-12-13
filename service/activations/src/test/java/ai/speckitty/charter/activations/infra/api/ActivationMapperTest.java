@@ -115,7 +115,10 @@ class ActivationMapperTest {
 
     @Test
     void theListLinksEachActivationAndItselfAndCarriesTheUnreadableIds() {
-        ActivationDocument document = ActivationDocument.builder().build().document();
+        ActivationDocument document = ActivationDocument.builder()
+                .packs(List.of(PackRef.of(new PackIdentifier("alpha"))))
+                .build()
+                .document();
         StoredActivation stored = StoredActivation.of(new ActivationId("a-1"), document);
 
         ActivationList list =
