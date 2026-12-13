@@ -40,7 +40,7 @@ class ContainerSecretsTest {
     private static final String TOKEN = "0123456789abcdef0123456789abcdef0123";
     private static final String OTHER_TOKEN = "fedcba9876543210fedcba9876543210fedc";
     private static final String HOSTS = "charter.example.org,localhost";
-    private static final String TOKEN_FILE = "charter.worktree-token";
+    private static final String TOKEN_FILE = "charter.token";
     private static final String HOSTS_FILE = "charter.container.allowed-hosts";
 
     /** An environment whose env vars are the given map and nothing else, as a container's would be. */
@@ -135,8 +135,7 @@ class ContainerSecretsTest {
     @Test
     void theSameKeysBindFromEnvVarsWithAnEmptySecretsDirectory(@TempDir Path dir) throws Exception {
         Path secrets = secrets(dir, Map.of());
-        Map<String, Object> variables =
-                Map.of("CHARTER_WORKTREE_TOKEN", TOKEN, "CHARTER_CONTAINER_ALLOWEDHOSTS", HOSTS);
+        Map<String, Object> variables = Map.of("CHARTER_TOKEN", TOKEN, "CHARTER_CONTAINER_ALLOWEDHOSTS", HOSTS);
         try (var context = container(variables).run(arguments(secrets, root(dir)))) {
             assertBoundToTheTokenAndHosts(context);
         }
@@ -154,8 +153,7 @@ class ContainerSecretsTest {
     @Test
     void aMissingSecretsDirectoryFailsTheStartNamingIt(@TempDir Path dir) throws Exception {
         Path absent = dir.resolve("absent");
-        Map<String, Object> variables =
-                Map.of("CHARTER_WORKTREE_TOKEN", TOKEN, "CHARTER_CONTAINER_ALLOWEDHOSTS", HOSTS);
+        Map<String, Object> variables = Map.of("CHARTER_TOKEN", TOKEN, "CHARTER_CONTAINER_ALLOWEDHOSTS", HOSTS);
         Throwable failure = failureOf(container(variables), arguments(absent, root(dir)));
         assertThat(failure).isInstanceOf(ConfigDataResourceNotFoundException.class);
         assertThat(failure.getMessage()).contains(absent.toString());
@@ -167,19 +165,17 @@ class ContainerSecretsTest {
             throws Exception {
         // The file maps to no property (ADR-0041 decision 3); the secrets directory may set only its own keys, so the
         // start is refused naming the file, not its content.
-        Path secrets = secrets(dir, Map.of("CHARTER_WORKTREE_TOKEN", TOKEN, HOSTS_FILE, HOSTS));
+        Path secrets = secrets(dir, Map.of("CHARTER_TOKEN", TOKEN, HOSTS_FILE, HOSTS));
         Throwable failure = failureOf(container(Map.of()), arguments(secrets, root(dir)));
-        assertThat(fullText(failure))
-                .contains("may set only charter.worktree-token")
-                .contains("remove CHARTER_WORKTREE_TOKEN");
+        assertThat(fullText(failure)).contains("may set only charter.token").contains("remove CHARTER_TOKEN");
         assertNoToken(fullText(failure) + output.getAll(), TOKEN);
     }
 
     @Test
     void anEmptyTokenEnvVarHidesTheMountedTokenFile(@TempDir Path dir, CapturedOutput output) throws Exception {
         Path secrets = secrets(dir, Map.of(TOKEN_FILE, TOKEN, HOSTS_FILE, HOSTS));
-        Throwable failure = failureOf(container(Map.of("CHARTER_WORKTREE_TOKEN", "")), arguments(secrets, root(dir)));
-        assertThat(fullText(failure)).contains("charter.worktree-token is blank");
+        Throwable failure = failureOf(container(Map.of("CHARTER_TOKEN", "")), arguments(secrets, root(dir)));
+        assertThat(fullText(failure)).contains("charter.token is blank");
         assertNoToken(fullText(failure) + output.getAll(), TOKEN);
     }
 
@@ -188,7 +184,7 @@ class ContainerSecretsTest {
         String shortToken = "short-planted-secret-0123";
         Path secrets = secrets(dir, Map.of(TOKEN_FILE, shortToken, HOSTS_FILE, HOSTS));
         Throwable failure = failureOf(container(Map.of()), arguments(secrets, root(dir)));
-        assertThat(fullText(failure)).contains("charter.worktree-token is too short");
+        assertThat(fullText(failure)).contains("charter.token is too short");
         assertNoToken(fullText(failure) + output.getAll(), shortToken);
     }
 

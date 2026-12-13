@@ -2,7 +2,7 @@
 title: Service contract
 description: The OpenAPI 3.1 contract of the charter service — the built operations, the planned reads and writes, the error model and the transports.
 doc_status: draft
-updated: 2026-11-20T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: API
 kind: Reference
 related:
@@ -223,7 +223,11 @@ template `/api/v1/activations/{activationId}/artifacts{?kind,state}` of its effe
 (`edit` and `delete` on itself; `select`, `exclude` and `apply-preset`, templated; #409). The relation table is in
 [Hypermedia (HATEOAS)](/development/hypermedia-hateoas/).
 
-Every operation requires the per-worktree bearer token (`charterWorktreeToken`). Every answer
+Every operation requires a bearer token (`charterToken`, ADR-0087), and declares the one scope the token must hold:
+none for `getApiRoot`, `getServiceInfo` and `getOpenApiDocument`, or one of `offering:read`, `offering:publish`,
+`activation:read`, `activation:compose` and `activation:modify`. A token without it gets `403 scope_missing`,
+before anything is looked up. A scope covers every resource of its operations: a token with `activation:read`
+reads every activation (per-activation entitlement is deferred). Every answer
 carries `Charter-Contract-Version` and `Charter-Worktree`. `Charter-Source-Fingerprint` is declared,
 and required, only on the 200 of a verified read: `getServiceInfo`, `getOffering`, `listPackArtifacts`,
 `getPackArtifact`, `listArtifactReferences`, `getPackAgentProfile` and the three pack mission reads ([#175](https://github.com/spec-kitty/spec-kitty-charter/issues/175)). It carries the digest
@@ -355,7 +359,7 @@ does not compute yet (operator ruling 3 on [#126](https://github.com/spec-kitty/
 The action-context walk (R1, #95) and its `depth` parameter
 ([ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/)) are served by `getEffectiveActionContext`
 (PR C). The 1.0 surface that is built also holds `ServiceInfo`, the source
-fingerprint inputs and the per-worktree token
+fingerprint inputs and the bearer token
 ([#113](https://github.com/spec-kitty/spec-kitty-charter/issues/113)).
 
 ## Decided, not built: packs resources (ADR-0019)

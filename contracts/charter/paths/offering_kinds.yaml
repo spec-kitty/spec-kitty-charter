@@ -1,5 +1,8 @@
 get:
   operationId: getKindTaxonomy
+  security:
+  - charterToken:
+    - offering:read
   summary: Read the kind taxonomy, every kind and every relation with the kinds it may connect.
   description: >-
     The kind taxonomy of the charter's model (R18, #112): every node kind, in NodeKind order, with its plural, whether
@@ -10,8 +13,8 @@ get:
     model's, not the configured packs': it is the same whatever packs are configured, reads no pack file and never
     carries Charter-Source-Fingerprint. The answer carries a strong ETag, the SHA-256 digest of the JSON body it
     serves; a request whose If-None-Match matches it is answered 304 without a body. It holds none of core's
-    organization facts (effective_when_absent, selection_overlayable, org_requirable). Like every operation it needs
-    the worktree token.
+    organization facts (effective_when_absent, selection_overlayable, org_requirable). It needs a token that holds
+    offering:read.
   tags:
     - Offering
   parameters:

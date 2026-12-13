@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @SpringBootTest(
         classes = {CharterServiceApplication.class, OpenApiDocumentEncodingTest.Fixture.class},
-        properties = "charter.worktree-token=" + OpenApiDocumentTest.TOKEN)
+        properties = "charter.token=" + OpenApiDocumentTest.TOKEN)
 @AutoConfigureMockMvc
 class OpenApiDocumentEncodingTest {
 

@@ -120,7 +120,7 @@ class ActivationListingFaultTest {
                 name: qa
                 pack_level: org
                 """, StandardCharsets.UTF_8);
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> configRoot.toString());
         registry.add("charter.registration.enabled", () -> "true");
     }

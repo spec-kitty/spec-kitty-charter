@@ -2,7 +2,7 @@
 title: Run the service in a container
 description: Run the charter service under the container profile with docker compose, with its token as a mounted secret file and nothing secret committed.
 doc_status: draft
-updated: 2026-11-11T00:00:00Z
+updated: 2026-12-12T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -45,7 +45,7 @@ of #234.
 2. Put each secret in `./secrets`, in a file named after its property. Create the files so that only you can read them:
 
    ```bash
-   (umask 077 && mkdir -p secrets && openssl rand -hex 32 > secrets/charter.worktree-token)
+   (umask 077 && mkdir -p secrets && openssl rand -hex 32 > secrets/charter.token)
    printf 'localhost,charter.example.org' > secrets/charter.container.allowed-hosts   # every name clients use
    ```
 
@@ -65,12 +65,13 @@ of #234.
 
 | Setting | As a file in `./secrets` | As an env var |
 | --- | --- | --- |
-| The token | `charter.worktree-token` | `CHARTER_WORKTREE_TOKEN` |
+| The token, which holds every scope | `charter.token` | `CHARTER_TOKEN` |
+| Scoped tokens (optional, ADR-0087) | `charter.scoped-tokens` | `CHARTER_SCOPED_TOKENS` |
 | The allowed host names | `charter.container.allowed-hosts` | `CHARTER_CONTAINER_ALLOWEDHOSTS` |
 | The configuration root | — | `CHARTER_CONFIGROOT` (set by the example) |
 
 - **File names.** A file is named after its property, in dot form. A file named in env-var style
-  (`CHARTER_WORKTREE_TOKEN`) is refused.
+  (`CHARTER_TOKEN`) is refused.
 - **The token itself.** The file or env var holds the token, never a placeholder such as `${x}`: the service refuses
   to start on one, since it could resolve the token from the command line.
 - **Precedence.** An env var outranks the file, and an empty env var hides the file. That is why `.env.example` lists
@@ -90,15 +91,46 @@ of #234.
   `CHARTER_CONTAINER_SECRETS_DIR` names another absolute directory; a trailing slash is not needed.
 - **Kubernetes.** The service-account files Kubernetes mounts under `/var/run/secrets/kubernetes.io` are left alone.
 
+## Scoped tokens
+
+`charter.token` holds every scope. To give a client less, such as an agent that only reads guidance or a publish job
+that only registers packs, list further tokens in `charter.scoped-tokens` (ADR-0087). Each line, or each entry
+separated by `;`, is a name, the SHA-256 digest of the token and the scopes it holds; a line that starts with `#` is
+a comment:
+
+```text
+# <name> sha256:<64 lowercase hex digits> <scope> [<scope> ...]
+agent     sha256:3f0c...e1 offering:read activation:read
+publisher sha256:9a7b...44 offering:read offering:publish
+```
+
+Generate a token and its digest with `token=$(openssl rand -hex 32); printf %s "$token" | sha256sum`. The list holds
+digests, never tokens, so it is no secret; hand each token to its client alone. The scopes:
+
+| Scope | What it allows |
+| --- | --- |
+| `offering:read` | Read the offering and any pack's content |
+| `offering:publish` | Register, change or remove pack content (dry runs too), and poll a registration |
+| `activation:read` | Read an activation and the governance in force under it |
+| `activation:compose` | Create, replace or delete an activation: choose the packs it is built on |
+| `activation:modify` | Select, unselect, deactivate or reactivate an artifact of an activation, or apply a preset |
+
+`GET /`, `GET /info` and `GET /openapi.yaml` answer any valid token. A token without an operation's scope gets
+`403 scope_missing`, with `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope>"`. A scope
+covers every activation: a token with `activation:read` reads them all. The audit log names a token by its name and
+scopes, never its value.
+
 ## What stops the start
 
 Among other checks, the service refuses to start, naming the property, file or directory, but never a value, when:
 
 - the secrets directory is missing. The example's mount does not create `./secrets`.
 - the secrets directory is relative or is the root.
-- a file in it sets anything other than the token or a `charter.container.*` key, such as `server.address`, or names
-  the secrets directory itself.
+- a file in it sets anything other than the token, the scoped-token list or a `charter.container.*` key, such as
+  `server.address`, or names the secrets directory itself.
 - there is no token, or it is blank or shorter than 32 characters.
+- an entry of `charter.scoped-tokens` is malformed, holds no scope or an unknown scope, takes another entry's name,
+  or has the digest of another entry or of `charter.token`.
 - `charter.container.allowed-hosts` is missing or empty, or has a malformed entry.
 - the environment widens the management endpoints:
   - another exposed endpoint;

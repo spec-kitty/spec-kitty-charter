@@ -1,5 +1,8 @@
 post:
   operationId: registerPackParadigm
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register a new paradigm in a Charter Pack.
   description: >-
     Registers a net-new paradigm (functional registration, ADR-0026): the whole pack aggregate is revalidated

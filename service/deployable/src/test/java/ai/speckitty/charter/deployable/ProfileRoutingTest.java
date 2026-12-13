@@ -38,9 +38,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * must still reach the generic controller, a DELETE and the {@code /references} of a profile stay on the generic
  * handlers, and a method no path maps is a 405, not a read by the wrong handler.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ProfileRoutingTest.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ProfileRoutingTest.TOKEN)
 @AutoConfigureMockMvc
 class ProfileRoutingTest {
 

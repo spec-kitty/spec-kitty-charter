@@ -63,8 +63,8 @@ cp charter-openapi.yaml openapi.yaml
 ```
 
 **From a running service** (to check what a service answers). `GET /api/v1/openapi.yaml` answers the contract the
-service was built with; from the next service release on, that is a released contract. Like every operation it needs
-the service's worktree token, which whoever started the service
+service was built with; from the next service release on, that is a released contract. It needs a valid token,
+whatever its scopes, which whoever started the service
 configured ([security](/api/service-contract/#security-and-freshness),
 [run in a container](/guides/run-in-a-container/)). Its `ETag` is `"sha256:<digest>"`, the SHA-256 of the body:
 
@@ -252,8 +252,12 @@ a `String`. A plain HTTP fetch works in any language (Step 1, "From a running se
   beside `GET /packs/{packId}/artifacts/{kind}/{artifactId}`. A generated client calls each operation by its own path
   and is not affected; a validator or mock that matches the path before the method may refuse such a `GET`
   ([the service contract](/api/service-contract/)).
-- **Every call needs the worktree token**, as a bearer token. A browser-like request (an `Origin` or `Sec-Fetch-*`
-  header, or a `Host` whose name is not loopback) is refused with a `403`.
+- **Every call needs a token**, as a bearer token, and the token must hold the scope the operation declares
+  (`offering:read`, `offering:publish`, `activation:read`, `activation:compose` or `activation:modify`; ADR-0087).
+  A token without the scope gets `403 scope_missing`; the generated clients raise it as an `ApiException`, as every
+  refusal. The security scheme is `charterToken`: set the token through the client's generic bearer setter
+  (`setBearerToken`, `Configuration(access_token=...)`), never by the scheme's name. A browser-like request (an
+  `Origin` or `Sec-Fetch-*` header, or a `Host` whose name is not loopback) is refused with a `403` without a code.
 - **Conditional reads: a 304 is an exception.** Thirty reads take `If-None-Match` and answer `304 Not Modified`,
   with no body, when the client's tag still matches: the effective reads, the activation, the kind taxonomy, the
   contract document and others. Generated clients in both languages treat every status outside 2xx as an error, so

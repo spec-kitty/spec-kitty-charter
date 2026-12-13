@@ -1,5 +1,8 @@
 get:
   operationId: getPackAsset
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one asset of a Charter Pack.
   description: >-
     One asset of one pack in the Artifact envelope (#105, ADR-0074 decisions 2, 10 and 13): kind asset, id, packId,

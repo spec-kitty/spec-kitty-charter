@@ -4,6 +4,9 @@ parameters:
 - $ref: ../parameters/ActionPath.yaml
 get:
   operationId: getEffectiveActionContext
+  security:
+  - charterToken:
+    - activation:read
   summary: Read what governs one action under an activation.
   description: >-
     The effective context of the action (ADR-0020 D7, FR-019): the artifacts in force of the merged closure that apply

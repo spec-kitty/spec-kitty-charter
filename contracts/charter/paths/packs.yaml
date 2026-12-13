@@ -1,5 +1,8 @@
 post:
   operationId: registerPackFromSource
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register a whole Charter Pack from a source the service fetches.
   description: >-
     Names one source (a PackSource: an allowlisted https archive, a git repository and ref, or a local path under a

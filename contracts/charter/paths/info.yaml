@@ -1,17 +1,19 @@
 get:
   operationId: getServiceInfo
+  security:
+  - charterToken: []
   summary: Read what the service says about itself.
   description: >-
     The contract version the service was built against, its own service version, the worktree it
     serves and the fingerprint of the inputs it answers from: every pack file it loads, and
     config.yaml and charter.yaml under the project configuration directory, each with its presence.
     The seam in core reads it to check which worktree the service serves and which inputs it answers
-    from (ADR-0011). It is not an identity proof of the server: the worktree token proves the client
+    from (ADR-0011). It is not an identity proof of the server: the bearer token proves the client
     to the service, never the service to the client. It digests the inputs twice, so a pack that
     cannot be read refuses it with a 500, and inputs that changed between the two digests refuse it
     with a 500 stale_input, which may be retried. _links holds self and service-desc, the contract
     document (RFC 8631), and the answer names the same document in a Link header, the only answer that
-    sends one (#208). Like every operation it needs the worktree token.
+    sends one (#208). It needs a valid token, whatever its scopes.
   tags:
     - Service
   responses:

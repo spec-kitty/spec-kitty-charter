@@ -4,6 +4,9 @@ parameters:
 - $ref: ../parameters/TermId.yaml
 get:
   operationId: getEffectiveGlossaryTerm
+  security:
+  - charterToken:
+    - activation:read
   summary: Read one term of a glossary context under an activation, with its context's state.
   description: >-
     One term of a glossary context under an activation (#106, FR-011; ADR-0074 decisions 11 and 12, research R5 and

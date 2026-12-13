@@ -1,5 +1,8 @@
 post:
   operationId: registerPackDirective
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register a new directive in a Charter Pack.
   description: >-
     Registers a net-new directive (functional registration, ADR-0026): the whole pack aggregate is revalidated

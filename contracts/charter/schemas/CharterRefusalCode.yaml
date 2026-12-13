@@ -7,7 +7,7 @@ description: >-
   kind_not_found, activation_not_found, artifact_not_found, preset_not_found,
   skeleton_not_found, pack_document_not_found and task_type_not_found are 404; validation_failed and
   activation_invalid are 422; registration_conflict, governance_policy_violation, artifact_required,
-  artifact_locked, mission_type_not_in_force, routing_catalog_not_in_force and routing_catalog_conflict are 409; every other code is 500, but the pack registration codes below. x-refusal below gives each
+  artifact_locked, mission_type_not_in_force, routing_catalog_not_in_force and routing_catalog_conflict are 409; scope_missing is 403; every other code is 500, but the pack registration codes below. x-refusal below gives each
   code's status. pack_not_found means the identifier matches no configured pack, neither by its
   configured name nor by the pack_id its pack.yaml declares. kind_not_found means the path names an
   artifact kind this service does not serve (any token but tactic, directive, styleguide, paradigm,
@@ -280,6 +280,13 @@ description: >-
   mission type not in force has no step to run, and an empty prompt would be rendered as if it were one, so the
   activation's state conflicts with the request, and the client changes the activation to resolve it. A mission type
   the closure does not hold is mission_type_not_found, whatever the activation selects.
+
+  scope_missing (403) is raised by the guard on every operation that requires a scope (ADR-0087): the bearer token is
+  valid but does not hold the scope the operation's security requirement names. It is judged from the method and the
+  path, after the browser guard and the token and before anything else: before the request is routed, before any
+  pack, activation or registration is looked up, and before the 503 of switched-off registration. The answer carries
+  WWW-Authenticate Bearer error="insufficient_scope" with the scope (RFC 6750, section 3.1). getApiRoot, getServiceInfo
+  and getOpenApiDocument require no scope and never raise it.
 type: string
 enum:
   - mission_type_not_found
@@ -356,6 +363,7 @@ enum:
   - pack_has_dependents
   - preset_item_not_held
   - preset_item_undeclared
+  - scope_missing
 x-refusal:
   mission_type_not_found:
     status: 404
@@ -1289,6 +1297,13 @@ x-refusal:
       a preset item that no pack of the declaring pack's own closure declares as its kind, by a graph node or an
       artifact file (issue #632 item 1; rulings R-a, R-k, R-l, R-m); an item of another kind never declares it. Raised
       and placed as preset_item_not_held, which a must_have item that is not held answers instead
+  scope_missing:
+    status: 403
+    retryable: false
+    raised: true
+    description: >-
+      the bearer token is valid but does not hold the scope the operation requires; answered by the guard before
+      anything is looked up, with WWW-Authenticate Bearer error="insufficient_scope" naming the scope
 x-source:
   path: service/kernel/src/main/java/ai/speckitty/charter/kernel/domain/RefusalCode.java
   symbol: RefusalCode

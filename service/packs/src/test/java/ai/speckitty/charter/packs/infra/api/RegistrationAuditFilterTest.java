@@ -164,12 +164,15 @@ class RegistrationAuditFilterTest {
     @Test
     void theCredentialTheGuardRecordedIsTheEntrys() throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/v1/packs/acme");
-        request.setAttribute(AuditContext.CREDENTIAL_ATTRIBUTE, AuditLog.Credential.WORKTREE_TOKEN);
+        request.setAttribute(
+                AuditContext.CREDENTIAL_ATTRIBUTE,
+                AuditLog.Credential.token("publisher", java.util.List.of("offering:publish")));
 
         filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
         assertThat(entries)
                 .singleElement()
-                .satisfies(entry -> assertThat(entry.credential()).isEqualTo(AuditLog.Credential.WORKTREE_TOKEN));
+                .satisfies(entry -> assertThat(entry.credential())
+                        .isEqualTo(AuditLog.Credential.token("publisher", java.util.List.of("offering:publish"))));
     }
 }

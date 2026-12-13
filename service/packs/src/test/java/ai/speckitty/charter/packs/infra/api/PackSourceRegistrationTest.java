@@ -275,7 +275,7 @@ class PackSourceRegistrationTest {
     void aFullQueueIsToldToRetryLater() throws Exception {
         RegistrationJobs.Origin origin = new RegistrationJobs.Origin(
                 "worktree-source",
-                AuditLog.Credential.WORKTREE_TOKEN,
+                AuditLog.Credential.token("publisher", java.util.List.of("offering:publish")),
                 "registerPackFromSource",
                 "https_archive",
                 "",

@@ -1,5 +1,8 @@
 put:
   operationId: putPackStyleguide
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register (create or replace) a styleguide of a Charter Pack by identity.
   description: >-
     Idempotent create-or-replace of a styleguide by id (functional registration, ADR-0026): the whole pack

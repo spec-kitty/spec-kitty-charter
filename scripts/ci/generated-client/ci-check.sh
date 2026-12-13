@@ -59,7 +59,7 @@ cp -R "$repo/service/packs/src/testFixtures/resources/example-packs/." "$work/ro
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 java="java"
 if [[ -n "${JAVA_HOME:-}" ]]; then java="$JAVA_HOME/bin/java"; fi
-env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 TZ=UTC CHARTER_WORKTREE_TOKEN="$(cat "$work/token")" \
+env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 TZ=UTC CHARTER_TOKEN="$(cat "$work/token")" \
   "$java" -jar "$jar" --configRootLocation="$work/root" --server.address=127.0.0.1 --server.port="$port" \
   > "$work/service.log" 2>&1 &
 service_pid=$!

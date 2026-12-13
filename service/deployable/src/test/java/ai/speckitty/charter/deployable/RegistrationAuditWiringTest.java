@@ -6,6 +6,7 @@ import ai.speckitty.charter.packs.application.AuditLog;
 import ai.speckitty.charter.packs.application.RegistrationJobs;
 import ai.speckitty.charter.packs.infra.storage.ConfigRoot;
 import ai.speckitty.charter.testfixtures.Await;
+import ai.speckitty.charter.testfixtures.TokenDigests;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -51,6 +52,8 @@ import org.springframework.test.context.DynamicPropertySource;
 class RegistrationAuditWiringTest {
 
     private static final String TOKEN = "0123456789abcdef0123456789abcdef0123";
+    private static final String READER = "reader-token-reader-token-reader-token-01";
+    private static final String PUBLISHER = "publisher-token-publisher-token-publish-01";
     private static final int OVER_THE_LIMIT = 32 * 1024 * 1024 + 1;
     private static final List<AuditLog.Entry> ENTRIES = new CopyOnWriteArrayList<>();
     private static Path configRoot = Path.of("");
@@ -78,9 +81,17 @@ class RegistrationAuditWiringTest {
     static void registrationOn(DynamicPropertyRegistry registry) throws IOException {
         configRoot = Files.createTempDirectory("charter-audit-wiring");
         Files.createDirectories(configRoot.resolve(ConfigRoot.PACKS));
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
+        registry.add(
+                "charter.scoped-tokens",
+                () -> "reader sha256:" + sha256(READER) + " offering:read activation:read\n" + "publisher sha256:"
+                        + sha256(PUBLISHER) + " offering:read offering:publish");
         registry.add("charter.config-root", () -> configRoot.toString());
         registry.add("charter.registration.enabled", () -> "true");
+    }
+
+    private static String sha256(String token) {
+        return TokenDigests.sha256Hex(token);
     }
 
     @AfterAll
@@ -178,5 +189,50 @@ class RegistrationAuditWiringTest {
                         org.assertj.core.api.Assertions.tuple("registerPackFromArchive", "refused:413"),
                         org.assertj.core.api.Assertions.tuple("registerPackFromArchive", "succeeded:created"),
                         org.assertj.core.api.Assertions.tuple("deletePackArtifact", "refused:404"));
+    }
+
+    /**
+     * Scenario 12 of the token reshape (ADR-0087): an entry names the token by its configured name and its scopes, never
+     * its value, and a scope refusal is entered as a refused attempt.
+     */
+    @Test
+    void anEntryNamesTheTokenAndItsScopesAndAScopeRefusalIsEnteredAsRefused() throws Exception {
+        ENTRIES.clear();
+
+        HttpResponse<String> refusedScope = send(to("/packs/acme")
+                .header("Authorization", "Bearer " + READER)
+                .header("Content-Type", "application/zip")
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(pack())));
+        HttpResponse<String> refusedDelete = send(to("/packs/ghost/artifacts/directive/D1")
+                .header("Authorization", "Bearer " + PUBLISHER)
+                .header("If-Match", "*")
+                .DELETE());
+
+        assertThat(refusedScope.statusCode()).as(refusedScope.body()).isEqualTo(403);
+        assertThat(refusedDelete.statusCode()).as(refusedDelete.body()).isEqualTo(404);
+        assertThat(ENTRIES)
+                .extracting(
+                        AuditLog.Entry::operation,
+                        AuditLog.Entry::outcome,
+                        entry -> entry.credential().wire(),
+                        entry -> entry.credential().tokenName(),
+                        entry -> entry.credential().scopes())
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.api.Assertions.tuple(
+                                "registerPackFromArchive",
+                                "refused:403",
+                                "token",
+                                "reader",
+                                List.of("offering:read", "activation:read")),
+                        org.assertj.core.api.Assertions.tuple(
+                                "deletePackArtifact",
+                                "refused:404",
+                                "token",
+                                "publisher",
+                                List.of("offering:read", "offering:publish")));
+        assertThat(ENTRIES.toString())
+                .doesNotContain(READER)
+                .doesNotContain(PUBLISHER)
+                .doesNotContain(sha256(READER));
     }
 }

@@ -1,5 +1,8 @@
 get:
   operationId: getPackSkill
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one skill of a Charter Pack.
   description: >-
     One skill of one pack in the Artifact envelope (#107, ADR-0074 decisions 4, 9 and 10): kind skill, id, packId,

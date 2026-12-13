@@ -1,5 +1,8 @@
 put:
   operationId: putPackRelationship
+  security:
+  - charterToken:
+    - offering:publish
   summary: Register a relationship edge in a Charter Pack.
   description: >-
     Registers a relationship edge, idempotent on its slot: the unordered {from, to} pair and its pair class
@@ -163,6 +166,9 @@ put:
       $ref: ../../_shared/responses/Problem.yaml
 delete:
   operationId: deletePackRelationship
+  security:
+  - charterToken:
+    - offering:publish
   summary: Remove one registered relationship edge from a Charter Pack.
   description: >-
     Removes the edge of the unordered {from, to} pair, of the relation the optional relation parameter names or of every

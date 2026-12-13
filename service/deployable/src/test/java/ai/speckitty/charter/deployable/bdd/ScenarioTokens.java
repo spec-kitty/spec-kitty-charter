@@ -1,0 +1,73 @@
+package ai.speckitty.charter.deployable.bdd;
+
+import ai.speckitty.charter.testfixtures.TokenDigests;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * The scoped tokens the contract suite configures beside its own token (ADR-0087), each a holder the token reshape
+ * designs for. A scenario sends one by its name ({@code I use the token "reader"}).
+ *
+ * <ul>
+ *   <li>{@code reader}: {@code offering:read activation:read}, an agent that reads guidance;
+ *   <li>{@code publisher}: {@code offering:read offering:publish}, a pack publisher such as open-packs CI;
+ *   <li>{@code modifier}: {@code activation:read activation:modify}, a client that changes selections only;
+ *   <li>{@code composer}: {@code offering:read activation:read activation:compose}, a client that establishes
+ *       activations.
+ * </ul>
+ */
+public final class ScenarioTokens {
+
+    private record Holder(String token, String scopes) {}
+
+    private static final Map<String, Holder> HOLDERS = holders();
+
+    private ScenarioTokens() {}
+
+    private static Map<String, Holder> holders() {
+        Map<String, Holder> holders = new LinkedHashMap<>();
+        holders.put("reader", new Holder("scenario-reader-token-0123456789-abcdefgh", "offering:read activation:read"));
+        holders.put(
+                "publisher", new Holder("scenario-publisher-token-0123456789-abcde", "offering:read offering:publish"));
+        holders.put(
+                "modifier",
+                new Holder("scenario-modifier-token-0123456789-abcdef", "activation:read activation:modify"));
+        holders.put(
+                "composer",
+                new Holder(
+                        "scenario-composer-token-0123456789-abcdef",
+                        "offering:read activation:read activation:compose"));
+        return Map.copyOf(holders);
+    }
+
+    /**
+     * The token a scenario names.
+     *
+     * @param name the holder's name
+     * @return the token
+     * @throws IllegalArgumentException when the suite configures no token of that name
+     */
+    public static String token(String name) {
+        Holder holder = HOLDERS.get(name);
+        if (holder == null) {
+            throw new IllegalArgumentException(
+                    "the suite configures no token named " + name + "; it has " + HOLDERS.keySet());
+        }
+        return holder.token();
+    }
+
+    /**
+     * The value of {@code charter.scoped-tokens} that configures them.
+     *
+     * @return one entry per line
+     */
+    public static String configuration() {
+        return HOLDERS.entrySet().stream()
+                .map(holder -> TokenDigests.entry(
+                        holder.getKey(),
+                        holder.getValue().token(),
+                        holder.getValue().scopes()))
+                .collect(Collectors.joining("\n"));
+    }
+}

@@ -1,5 +1,8 @@
 get:
   operationId: getOffering
+  security:
+  - charterToken:
+    - offering:read
   summary: List the configured packs in force.
   description: >-
     The packs the service is configured with (ADR-0020 D1), each with its id, its descriptor pack_id, the
@@ -32,7 +35,7 @@ get:
     is missing, that has no pack.yaml, or whose pack.yaml cannot be read or is invalid, or a file of it is invalid or
     cannot be read (an asset sidecar whose payload the pack does not hold included), or any input the fingerprint
     covers that cannot be read (the pack-scoped reads judge only the artifact they name); inputs that change while it
-    is read refuse it with stale_input, which may be retried. Like every operation it needs the worktree token.
+    is read refuse it with stale_input, which may be retried. It needs a token that holds offering:read.
   tags:
     - Offering
   responses:

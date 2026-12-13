@@ -1,0 +1,6 @@
+summary: The token does not hold the scope the operation requires.
+value:
+  title: Forbidden
+  status: 403
+  code: scope_missing
+  detail: 'The token does not hold the scope this operation requires: offering:publish.'

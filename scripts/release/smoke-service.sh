@@ -9,7 +9,7 @@
 #   max-start-seconds   how long the first answer may take before the check fails; default 60
 #   target-seconds      the start time aimed for (NFR-001); a later first answer is reported as a warning, not a failure
 #
-# Start 1, with a worktree token, the smoke pack (scripts/release/smoke/config-root) and a guide-fetch allowlist:
+# Start 1, with a token (CHARTER_TOKEN), the smoke pack (scripts/release/smoke/config-root) and a guide-fetch allowlist:
 #   - GET /api/v1/info answers 200 with both versions, within the limit; the time is printed;
 #   - without the token it answers 401 with a problem body (a body written outside a controller);
 #   - GET /api/v1/packs/smoke/artifacts?kind=tactic serves the pack's tactic (the pack is read and validated);
@@ -134,7 +134,7 @@ base="http://127.0.0.1:$port/api/v1"
 
 token="$(od -An -tx1 -N20 /dev/urandom | tr -d ' \n')"
 [[ ${#token} -eq 40 ]] || fail "could not generate a 40-character token"
-export CHARTER_WORKTREE_TOKEN="$token"
+export CHARTER_TOKEN="$token"
 # The header comes from a file (curl -H @file), so the token is on no command line.
 printf 'Authorization: Bearer %s\n' "$token" > "$work/authorization"
 auth="@$(native_path "$work/authorization")"

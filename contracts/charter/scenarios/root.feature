@@ -4,8 +4,8 @@ Feature: The API root links to every top-level resource
   /api/v1/), and follows links from there (ADR-0019 D2 and D4, FR-001): self, info, offering, kinds (the kind
   taxonomy), the artifacts of a pack as an RFC 6570 template, activations (the register, followed with POST) and service-desc, the
   contract document (RFC 8631).
-  The root reads no pack file, so it carries no Charter-Source-Fingerprint. Like every operation it
-  needs the worktree token.
+  The root reads no pack file, so it carries no Charter-Source-Fingerprint. It needs a valid
+  token, whatever its scopes.
 
   Background:
     Given the org pack "qa" with the file "pack.yaml":
@@ -116,8 +116,8 @@ Feature: The API root links to every top-level resource
     And the field at "/_links/self/href" starts with "/api/v1/activations/"
     And following the link "effective-artifact" of every element of "items" answers 200
 
-  Scenario: The root needs the worktree token
-    When I GET "/" without the worktree token
+  Scenario: The root needs a token
+    When I GET "/" without a token
     Then the response status is 401
     And the response header "WWW-Authenticate" is "Bearer"
     And the response has no "Charter-Source-Fingerprint" header

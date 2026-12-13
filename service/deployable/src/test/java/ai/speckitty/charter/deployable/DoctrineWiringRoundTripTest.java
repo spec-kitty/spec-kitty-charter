@@ -85,7 +85,7 @@ class DoctrineWiringRoundTripTest {
                 intent: Prove the wired bean reads a directive from disk.
                 enforcement: required
                 """);
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> packs.getParent().toString());
     }
 

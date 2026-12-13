@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
         classes = {CharterServiceApplication.class, CucumberSpringConfiguration.Packs.class},
         properties = {
             "charter.worktree-id=scenario-worktree",
-            "charter.worktree-token=" + ScenarioHttp.TOKEN,
+            "charter.token=" + ScenarioHttp.TOKEN,
             // charter.registration.staging-dir and charter.pack-sources.filesystem.root are set by
             // perJvmDirectories: under the temporary directory, never the user's home, and per JVM.
             // The git source of the scenarios fetches from repositories of its own (GitFixtureServer), for the one host
@@ -68,6 +68,7 @@ public final class CucumberSpringConfiguration {
         Path sources = temporary.resolve("charter-scenario-sources-" + RUN);
         registry.add("charter.registration.staging-dir", staging::toString);
         registry.add("charter.pack-sources.filesystem.root", sources::toString);
+        registry.add("charter.scoped-tokens", ScenarioTokens::configuration);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             deleteTree(staging);
             deleteTree(sources);

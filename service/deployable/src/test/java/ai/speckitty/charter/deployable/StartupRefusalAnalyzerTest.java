@@ -30,11 +30,11 @@ class StartupRefusalAnalyzerTest {
     @Test
     void aTokenOnTheCommandLineStopsTheStartWithTheRefusalLineAndNoStackTrace(CapturedOutput output) {
         assertThatThrownBy(() -> SpringApplication.run(
-                        CharterServiceApplication.class, "--charter.worktree-token=" + TOKEN, "--server.port=0"))
+                        CharterServiceApplication.class, "--charter.token=" + TOKEN, "--server.port=0"))
                 .hasRootCauseInstanceOf(StartupRefusal.class);
 
         assertThat(output.getAll())
-                .contains("charter.worktree-token must come from the environment (CHARTER_WORKTREE_TOKEN), not from the"
+                .contains("charter.token must come from the environment (CHARTER_TOKEN), not from the"
                         + " command line or a system property, where other processes can read it")
                 .doesNotContain(TOKEN);
         assertThat(STACK_FRAME.matcher(output.getAll()).find())
