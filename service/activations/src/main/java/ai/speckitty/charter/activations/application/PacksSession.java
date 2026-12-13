@@ -15,8 +15,10 @@ import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CostTier;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -142,6 +144,18 @@ public interface PacksSession {
      *     changed since the session was verified
      */
     Optional<EffectiveArtifactRead> effectiveArtifact(ArtifactKind kind, String id, int depth, InForceQuery query);
+
+    /**
+     * The winning entities of several artifacts, in one batch (J5): what {@link #effectiveArtifact} answers as its
+     * entity for each, read with one load of each holding pack and one check of the digest the session was verified at,
+     * so a read that serves many items their bodies or considerations pays per pack, not per item.
+     *
+     * @param artifacts the artifacts
+     * @return the entity of each artifact a pack of the closure holds; one it does not hold is left out, and a session
+     *     that holds no closure answers none
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal as {@link #effectiveArtifact} does
+     */
+    Map<ArtifactRef, CharterArtifact> winningEntities(List<ArtifactRef> artifacts);
 
     /**
      * The effective agent profile under a document's request (R8, #102; rulings D5 to D7 of ADR-0078): the winner

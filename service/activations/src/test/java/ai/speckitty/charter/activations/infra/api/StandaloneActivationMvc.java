@@ -13,9 +13,11 @@ import ai.speckitty.charter.activations.application.TensionReadService;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
 import ai.speckitty.charter.activations.infra.storage.InMemoryActivationRepository;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
+import ai.speckitty.charter.web.ArtifactBodies;
 import ai.speckitty.charter.web.ProblemHandler;
 import ai.speckitty.charter.web.ProblemJson;
 import ai.speckitty.charter.web.RefusalHandler;
+import java.util.Optional;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,6 +36,12 @@ public final class StandaloneActivationMvc {
 
     /** The ids the fixture packs hold of each kind. */
     static final String[] IDS = {"a-1", "b-2", "c-3", "d-4"};
+
+    /**
+     * No body: the packs slice's inbound adapter, which maps the bodies {@code include=body} serves, is not part of this
+     * standalone slice; the deployable's scenarios serve them ({@code effective-include.feature}).
+     */
+    private static final ArtifactBodies NO_BODIES = (packId, entity) -> Optional.empty();
 
     private StandaloneActivationMvc() {}
 
@@ -94,8 +102,8 @@ public final class StandaloneActivationMvc {
                 mapper,
                 new ActivationChangeMapper(mapper),
                 effective,
-                new EffectiveReadMapper(mapper, effective),
-                new EffectiveArtifactMapper("/api/v1"),
+                new EffectiveReadMapper(mapper, effective, NO_BODIES),
+                new EffectiveArtifactMapper("/api/v1", NO_BODIES),
                 new TensionReadService(effective),
                 new TensionReadMapper(mapper));
     }

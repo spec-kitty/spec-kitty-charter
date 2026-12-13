@@ -36,6 +36,7 @@ import ai.speckitty.charter.profiles.application.EffectiveProfileRead;
 import ai.speckitty.charter.profiles.application.EffectiveProfiles;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -91,7 +92,7 @@ class ActivationsEffectiveProfilesTest {
                         .build()
                         .document());
         return new EffectiveArtifactAnswer(
-                stored, "sha256:source", "sha256:closure", winner, artifact, governance, Optional.empty(), false);
+                stored, "sha256:source", "sha256:closure", winner, artifact, governance, Optional.empty(), Set.of());
     }
 
     private static EffectiveArtifactAnswer.Governance governance() {

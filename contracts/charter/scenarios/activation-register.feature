@@ -58,11 +58,11 @@ Feature: The activation register and the packs an activation builds on
     writes answer as their ETag, and a self link to its read.
     Given the activation "b-2" holds:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     And the activation "a-1" holds:
       """
-      {"schemaVersion": 2, "selected": {"directive": ["DIRECTIVE_001"]}}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}], "selected": {"directive": ["DIRECTIVE_001"]}}
       """
     When I GET "/activations"
     Then the response status is 200
@@ -85,7 +85,7 @@ Feature: The activation register and the packs an activation builds on
     while its own read answers its fault.
     Given the activation "a-1" holds:
       """
-      {"schemaVersion": 2}
+      {"schemaVersion": 2, "packs": [{"packId": "alpha"}]}
       """
     And the stored file of the activation "broken" holds:
       """

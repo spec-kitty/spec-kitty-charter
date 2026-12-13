@@ -196,3 +196,15 @@ machine:
 
 The per-kind columns are average seconds per call. The bytes are the same: the memos change the time a read takes,
 never what it answers.
+
+## The context walk with inline bodies (J5)
+
+`context-walk-include-body.py` counts the HTTP calls and the wall time a client spends assembling the context of every
+action of a mission type when it reads each action context with `include=body`: an item that carries its `body` needs
+no read of its `artifact` link, so a walk is one context read and one prompt read per action. It is the variant of the
+J5 baseline walk, `context-walk-latency.py` (above; the same walk with a read per item). Both take the same arguments
+and print the same JSON summary on their last line, so the two compare call for call on one jar:
+
+```bash
+python3 -I scripts/usability/context-walk-include-body.py http://127.0.0.1:<port> <token file> software-dev --packs built-in
+```
