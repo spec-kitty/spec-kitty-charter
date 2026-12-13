@@ -13,8 +13,9 @@ description: >-
   never inherited, so they, and the required specialization, are always the profile's own. A profile that enhances
   another agent profile answers its own stored body and links what it enhances.
 
-  The profile and every governance entry in force carry applicability, their mark in the environment the activation
-  establishes and the request states (env), as getEffectiveArtifact marks an item (I-1, D1).
+  The profile and every governance entry in force that writes conditions or that a conditional overrider decides carry
+  applicability, their mark in the environment the activation establishes and the request states (env), as
+  getEffectiveArtifact marks an item (I-1, D1); one that does neither carries no mark and is applicable.
 
   _links holds self (this request, with the env it stated and depth when the request sent one), artifact (the pack-scoped read of the profile
   in the pack that holds the version in force, whose body is the stored profile, before any enhancer is merged or any
