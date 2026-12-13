@@ -170,8 +170,9 @@ properties:
       (in force), enforcement how it binds, and applicability whether it pertains to the stated circumstances. It is
       served on every read whatever the applicability, so an inapplicable directive stays visible as established
       governance (I-1, D1): required and inapplicable means in force, with no obligation to fulfil it in these
-      circumstances. Inapplicability changes neither the adoption nor the force, and is no exemption. Absent for any
-      other kind.
+      circumstances. Inapplicability changes neither the adoption nor the force, and is no exemption.
+      `required` (the item's boolean) is about adoption — a governing preset requires the item or a pack locks it;
+      `enforcement` is the directive's normative force as its author states it. Absent for any other kind.
     x-source:
       path: service/activations/src/main/java/ai/speckitty/charter/activations/domain/EffectiveSet.java
       symbol: EffectiveSet.EffectiveArtifact.enforcement
