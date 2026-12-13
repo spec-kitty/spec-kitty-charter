@@ -52,7 +52,9 @@ public final class PacksReferences implements ReferenceReads {
                 reference.relation(),
                 reference.urn(),
                 reference.holder().map(PacksReferences::holderOf),
-                reference.urn().kind().artifactKind().filter(ArtifactReadService.listed()::contains));
+                reference.urn().kind().artifactKind().filter(ArtifactReadService.listed()::contains),
+                reference.node().provenance(),
+                reference.node().tags());
     }
 
     private static Holder holderOf(PackUnderResolution holder) {

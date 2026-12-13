@@ -307,6 +307,8 @@ public interface ActivationArtifacts {
      * @param conditionallyOverriddenBy every artifact in force with applicability conditions that overrides it, in the
      *     same order; non-empty exactly for the reason {@code conditionally_overridden} (L22)
      * @param suggestion the words of the edge that suggests it, when it is a suggestion
+     * @param provenance the provenance the holding pack's graph documents declare for its node; empty when none
+     * @param tags the tags they declare for it, in written order; empty when none
      */
     record Facts(
             Held held,
@@ -315,7 +317,9 @@ public interface ActivationArtifacts {
             String reason,
             List<Urn> satisfiedBy,
             List<Urn> conditionallyOverriddenBy,
-            Optional<Words> suggestion) {
+            Optional<Words> suggestion,
+            Optional<String> provenance,
+            List<String> tags) {
 
         /**
          * Checks the fields.
@@ -327,6 +331,8 @@ public interface ActivationArtifacts {
          * @param satisfiedBy the satisfying overrides
          * @param conditionallyOverriddenBy the overriders with conditions
          * @param suggestion the suggestion's words
+         * @param provenance the node's provenance
+         * @param tags the node's tags
          */
         public Facts {
             Objects.requireNonNull(held, "held");
@@ -336,6 +342,39 @@ public interface ActivationArtifacts {
             conditionallyOverriddenBy =
                     List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(suggestion, "suggestion");
+            Objects.requireNonNull(provenance, "provenance");
+            tags = List.copyOf(Objects.requireNonNull(tags, "tags"));
+        }
+
+        /**
+         * The facts of a winner whose node declares nothing.
+         *
+         * @param held the winner
+         * @param state the state
+         * @param required the required flag
+         * @param reason the reason
+         * @param satisfiedBy the satisfying overrides
+         * @param conditionallyOverriddenBy the overriders with conditions
+         * @param suggestion the suggestion's words
+         */
+        public Facts(
+                Held held,
+                String state,
+                boolean required,
+                String reason,
+                List<Urn> satisfiedBy,
+                List<Urn> conditionallyOverriddenBy,
+                Optional<Words> suggestion) {
+            this(
+                    held,
+                    state,
+                    required,
+                    reason,
+                    satisfiedBy,
+                    conditionallyOverriddenBy,
+                    suggestion,
+                    Optional.empty(),
+                    List.of());
         }
     }
 

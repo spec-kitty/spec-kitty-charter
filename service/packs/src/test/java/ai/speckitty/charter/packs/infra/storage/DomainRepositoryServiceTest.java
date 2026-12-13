@@ -27,6 +27,7 @@ import ai.speckitty.charter.packs.domain.MutabilityCheck;
 import ai.speckitty.charter.packs.domain.MutabilityCheck.Operation;
 import ai.speckitty.charter.packs.domain.MutabilityLevel;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
+import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCodes;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
@@ -41,6 +42,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -643,6 +646,39 @@ class DomainRepositoryServiceTest {
                         "directive:D1", "procedure:release", "anti_pattern:big-ball-of-mud", "directive:GHOST");
         assertThat(facts.referable())
                 .containsExactlyInAnyOrder("directive:D1", "procedure:release", "anti_pattern:big-ball-of-mud");
+    }
+
+    // ---- the nodes' provenance and tags (ADR-0045 decision 3) ------------------------------------------
+
+    @Test
+    void theFirstDeclarationOfANodeByShardFileNameIsTheOneItsProvenanceAndTagsComeFrom(@TempDir Path host)
+            throws IOException {
+        Path pack = PackFixtures.copyOf("pack-descriptor-only", host);
+        Files.writeString(pack.resolve("a-nodes.graph.yaml"), """
+                schema_version: '1.0'
+                generated_at: STATIC
+                nodes:
+                - {urn: 'directive:D1', kind: directive, label: D1, provenance: 'interview#3', tags: [confirmed, review]}
+                - {urn: 'procedure:release', kind: procedure, label: Release, provenance: ' '}
+                - {urn: 'directive:GHOST', kind: directive, label: Declared without a file}
+                edges: []
+                """);
+        Files.writeString(pack.resolve("b-nodes.graph.yaml"), """
+                schema_version: '1.0'
+                generated_at: STATIC
+                nodes:
+                - {urn: 'directive:D1', kind: directive, label: D1 again, provenance: 'never served'}
+                edges: []
+                """);
+
+        Map<Urn, NodeAttribution> nodes =
+                overOne("pack-descriptor-only", pack).nodes(new PackIdentifier("pack-descriptor-only"));
+
+        assertThat(nodes)
+                .as("a blank provenance counts as none, and a node that declares neither is not listed")
+                .containsOnlyKeys(new Urn(NodeKind.DIRECTIVE, "D1"));
+        assertThat(nodes.get(new Urn(NodeKind.DIRECTIVE, "D1")))
+                .isEqualTo(new NodeAttribution(Optional.of("interview#3"), List.of("confirmed", "review")));
     }
 
     // ---- the typed edges -----------------------------------------------------------------------------

@@ -129,6 +129,7 @@ public class EffectiveGlossaryBodies {
                     .toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
+        wire.setNode(EffectiveBodies.node(facts.provenance(), facts.tags()));
         return wire;
     }
 
@@ -172,6 +173,7 @@ public class EffectiveGlossaryBodies {
                     .toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
+        wire.setNode(EffectiveBodies.node(facts.provenance(), facts.tags()));
         return wire;
     }
 

@@ -233,3 +233,18 @@ and print the same JSON summary on their last line, so the two compare call for 
 ```bash
 python3 -I scripts/usability/context-walk-include-body.py http://127.0.0.1:<port> <token file> software-dev --packs built-in
 ```
+
+## Open Book C: practical consumption with real content
+
+`open-book-c/run.sh` starts the service over an Open-Packs checkout, the charter's `book-facets` and `book-project`
+example packs and four test fixtures (`open-book-c/fixtures/`, not Open-Packs content), and reads five scenarios: a
+book undertaking and test-first guidance, a pin with a conditional overrider, review corroboration, unspecified and
+none-declared allowances, and two independently published offerings. It prints what Charter served and checks the
+behavior the report relies on; it is a record, not a suite, and no CI job runs it. It needs Open-Packs `198e3530`
+or later, where the test-first tactics are conditioned on medium (Open-Packs #400) and role separation is chosen in
+proportion (Open-Packs #401). The report is
+[Open Book C](/plans/engineering-notes/open-book-c-practical-consumption-2026-12-13/).
+
+```bash
+scripts/usability/open-book-c/run.sh --open-packs <open-packs checkout> [--jar <path>] [--keep]
+```

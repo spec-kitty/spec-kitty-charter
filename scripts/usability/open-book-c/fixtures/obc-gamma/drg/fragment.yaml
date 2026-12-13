@@ -1,0 +1,7 @@
+# TEST FIXTURE for Open Book Workstream C: not Open-Packs content.
+nodes: []
+edges:
+- source: directive:FIXTURE_GAMMA_CHANGELOG
+  target: obc-alpha::directive:FIXTURE_ALPHA_RELEASE_NOTES
+  relation: suggests
+  reason: Release notes and the changelog describe the same changes.

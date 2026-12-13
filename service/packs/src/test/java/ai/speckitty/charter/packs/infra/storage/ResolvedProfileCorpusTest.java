@@ -44,7 +44,7 @@ class ResolvedProfileCorpusTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> packs, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> DIGEST);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        return ClosureQueries.remembering(offering, store, read, store, store, AgentProfileEnhancements.INSTANCE)
+        return ClosureQueries.remembering(offering, store, read, store, store, AgentProfileEnhancements.INSTANCE, store)
                 .snapshot(List.of(new PackIdentifier(root)));
     }
 

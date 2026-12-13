@@ -15,6 +15,7 @@ import ai.speckitty.charter.activations.application.EffectiveReadService.Viewed;
 import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
@@ -571,7 +572,8 @@ class EffectiveReadServiceTest {
                 return Optional.empty();
             }
         };
-        return Optional.of(new EffectiveArtifactRead(entity, "main", PackLevel.ORG, Optional.empty()));
+        return Optional.of(
+                new EffectiveArtifactRead(entity, "main", PackLevel.ORG, Optional.empty(), ArtifactNodeFacts.NONE));
     }
 
     @Test

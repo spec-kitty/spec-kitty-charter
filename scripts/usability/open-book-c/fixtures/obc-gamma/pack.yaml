@@ -1,0 +1,12 @@
+# TEST FIXTURE for Open Book Workstream C, scenario 5: not Open-Packs content. Beta's twin that declares its
+# relationship to alpha as a dependency.
+schema_version: "1.0"
+pack_id: 01M9C0BC00000000000000CCC1
+pack_version: 1.0.0
+parent_pack: null
+name: obc-gamma
+pack_level: org
+pack_drg: drg/fragment.yaml
+depends_on:
+  - pack_id: 01M9C0BC00000000000000AAA1
+    range: ">=1.0,<2"

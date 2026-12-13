@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.application.PacksSession;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.Applicability;
+import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
@@ -160,7 +161,9 @@ final class ClosureViewSession implements PacksSession {
                         winner.artifact(),
                         winner.holder().packId().value(),
                         winner.holder().level(),
-                        winner.governance().map(ClosureViewSession::governanceOf)));
+                        winner.governance().map(ClosureViewSession::governanceOf),
+                        new ArtifactNodeFacts(
+                                winner.node().provenance(), winner.node().tags())));
     }
 
     @Override
