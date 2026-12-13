@@ -107,6 +107,30 @@ public record ProfileCandidates(List<Candidate> candidates, Pin pin, Fallback fa
         }
 
         /**
+         * The role is pinned to a profile the pinning pack holds as human-performed, and another pack of the closure
+         * overrides it with a version that is not ({@code role_pin_overridden}, #717).
+         *
+         * @param profileId the pinned profile
+         * @param pinningPack the configured id of the most derived pack that pins it
+         * @param winningPack the configured id of the pack whose version of the profile wins the layer merge
+         */
+        record Overridden(String profileId, String pinningPack, String winningPack) implements Pin {
+
+            /**
+             * Checks the fields.
+             *
+             * @param profileId the pinned profile
+             * @param pinningPack the pinning pack
+             * @param winningPack the overriding pack
+             */
+            public Overridden {
+                Objects.requireNonNull(profileId, "profileId");
+                Objects.requireNonNull(pinningPack, "pinningPack");
+                Objects.requireNonNull(winningPack, "winningPack");
+            }
+        }
+
+        /**
          * Packs of the closure pin the role to different profiles ({@code role_pin_conflict}).
          *
          * @param packs the configured ids of every pinning pack, in closure order

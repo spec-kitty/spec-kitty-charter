@@ -1075,6 +1075,41 @@ public record ClosureView(
     }
 
     /**
+     * The versions of an artifact that some of the closure's packs hold among themselves, read from those packs' own
+     * copies (never from the merge's override records, which keep no record of a same-level contest a distribution
+     * pack settles): of the given packs that hold the artifact, the copies at the most derived level, in closure order.
+     * It is how a pack sees an artifact its own closure holds when another pack of this closure overrides it (#717: the
+     * version a pinning pack pinned). If the packs' closure holds two copies at one level, one human and one agent,
+     * the pinner counts as a human author and the pin read refuses: deliberately erring toward refusal.
+     *
+     * @param kind the artifact's kind
+     * @param id the artifact's id
+     * @param packs the packs whose copies count
+     * @return the copies at the most derived level any of the packs holds one at; empty when none of them holds it
+     */
+    public List<CharterArtifact> versionsWithin(ArtifactKind kind, String id, Set<PackIdentifier> packs) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(packs, "packs");
+        EnumMap<PackLevel, List<CharterArtifact>> byLevel = new EnumMap<>(PackLevel.class);
+        for (OfferingReadService.OfferingEntry entry : packs()) {
+            if (packs.contains(entry.id())) {
+                mergeInputs()
+                        .winners()
+                        .read(entry.id(), kind, id)
+                        .ifPresent(copy -> byLevel.computeIfAbsent(entry.level(), level -> new ArrayList<>())
+                                .add(copy));
+            }
+        }
+        // An EnumMap iterates in level order (built-in, org, project), so the last group is the most derived level.
+        List<CharterArtifact> mostDerived = List.of();
+        for (List<CharterArtifact> copies : byLevel.values()) {
+            mostDerived = copies;
+        }
+        return List.copyOf(mostDerived);
+    }
+
+    /**
      * The winners of one kind across the closure's levels, read from the merge alone: the version of each artifact of
      * the kind that the layer merge keeps, with the pack and level that hold it and its policy, whatever the kind. It is
      * what the activation reads of a kind the effective set does not resolve (an asset, research R2) list, since the
