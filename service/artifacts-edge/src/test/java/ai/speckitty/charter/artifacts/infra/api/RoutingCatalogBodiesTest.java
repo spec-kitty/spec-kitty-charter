@@ -316,6 +316,7 @@ class RoutingCatalogBodiesTest {
                 false,
                 "selected",
                 List.of(),
+                List.of(),
                 Optional.empty());
 
         EffectiveRoutingCatalogRead wire =
@@ -353,6 +354,7 @@ class RoutingCatalogBodiesTest {
                 true,
                 "overridden",
                 List.of(new Urn(NodeKind.ROUTING_CATALOG, "cost-led")),
+                List.of(),
                 Optional.of(new Words(Optional.of("when cost matters"), Optional.empty())));
 
         EffectiveRoutingCatalogRead wire =

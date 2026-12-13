@@ -82,7 +82,8 @@ Feature: An effective read marks what applies in the environment it is asked in,
   Scenario: an overrider with conditions replaces its target where it applies, and leaves it in force everywhere
     L22 (I-1 spec §3.2), the book case: org-base's java-conventions-while-implementing overrides built-in's general
     java-conventions and applies only while the activity is implementation. An overrider with conditions hides nothing
-    at adoption: both stay in force under every environment, the target with the reason conditionally_overridden. The
+    at adoption: both stay in force under every environment, the target with the reason conditionally_overridden,
+    which names its overrider in conditionallyOverriddenBy. The
     read marks the target inapplicable during implementation, naming its replacement, applicable (no mark) during
     analysis, and undetermined when the activity is unstated, naming the overrider and its open facet. built-in's
     default preset puts boring-code-review in force too; its own condition (activity none_of analysis) marks it
@@ -96,6 +97,9 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Then the response status is 200
     And the field at "/state" is "active"
     And the field at "/reason" is "conditionally_overridden"
+    And the field at "/conditionallyOverriddenBy" holds exactly 1 item
+    And the field at "/conditionallyOverriddenBy/0/kind" is "styleguide"
+    And the field at "/conditionallyOverriddenBy/0/artifactId" is "java-conventions-while-implementing"
     And the field at "/applicability/outcome" is "inapplicable"
     And the field at "/applicability/failed" holds exactly 0 items
     And the field at "/applicability/replacedBy/kind" is "styleguide"
@@ -104,6 +108,7 @@ Feature: An effective read marks what applies in the environment it is asked in,
     Then the response status is 200
     And the field at "/state" is "active"
     And the field at "/reason" is "conditionally_overridden"
+    And the field at "/conditionallyOverriddenBy/0/artifactId" is "java-conventions-while-implementing"
     And the field at "/applicability" is absent
     When I GET "/activations/a-3/artifacts/styleguide/java-conventions"
     Then the response status is 200
@@ -116,6 +121,13 @@ Feature: An effective read marks what applies in the environment it is asked in,
     And the field at "/applicability/replacementUndetermined/open/0/reason" is "unstated"
     When I GET "/activations/a-3/artifacts?kind=styleguide&env=activity:implementation"
     Then the response status is 200
+    And the field at "/items/2/artifactId" is "java-conventions"
+    And the field at "/items/2/reason" is "conditionally_overridden"
+    And the field at "/items/2/conditionallyOverriddenBy/0/artifactId" is "java-conventions-while-implementing"
+    And the field at "/items/2/applicability/replacedBy/artifactId" is "java-conventions-while-implementing"
+    And the field at "/items/3/artifactId" is "java-conventions-while-implementing"
+    And the field at "/items/3/reason" is "selected"
+    And the field at "/items/3/conditionallyOverriddenBy" is absent
     And the field at "/inapplicable" holds exactly 1 item
     And the field at "/inapplicable/0/artifactId" is "java-conventions"
     When I GET "/activations/a-3/artifacts?kind=styleguide&env=activity:analysis"

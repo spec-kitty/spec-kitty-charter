@@ -165,6 +165,39 @@ class EffectiveReadMapperTest {
     }
 
     @Test
+    void aConditionallyOverriddenItemNamesItsOverridersInTheResolutionsOrder() {
+        EffectiveArtifact overridden = new EffectiveArtifact(
+                T,
+                "main",
+                PackLevel.ORG,
+                State.ACTIVE,
+                false,
+                List.of(),
+                List.of(B, A),
+                Policy.OPEN,
+                Reason.CONDITIONALLY_OVERRIDDEN,
+                Optional.empty());
+        Page page = page(
+                new PageQuery(Optional.empty(), Optional.empty(), 50, Optional.empty(), EnvironmentLens.NONE),
+                Optional.empty(),
+                List.of(overridden, item(A, List.of(), Optional.empty())));
+
+        EffectiveArtifactList wire = mapper.toList(page, true);
+
+        ai.speckitty.charter.api.model.EffectiveArtifact first = wire.getItems().getFirst();
+        assertThat(first.getReason())
+                .isEqualTo(ai.speckitty.charter.api.model.EffectiveArtifact.ReasonEnum.CONDITIONALLY_OVERRIDDEN);
+        assertThat(first.getConditionallyOverriddenBy())
+                .as("L22: the reason names its overriders, in the order the resolution gave")
+                .containsExactly(
+                        new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "B"),
+                        new ArtifactReference(ArtifactReference.KindEnum.DIRECTIVE, "A"));
+        assertThat(wire.getItems().get(1).getConditionallyOverriddenBy())
+                .as("absent for every other reason")
+                .isNull();
+    }
+
+    @Test
     void aSuggestionWithOnlyAReasonOrOnlyAWhenKeepsTheOtherMemberAbsent() {
         EffectiveArtifactList wire = mapper.toList(
                 page(

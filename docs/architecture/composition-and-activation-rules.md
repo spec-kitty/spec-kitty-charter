@@ -1015,7 +1015,11 @@ condition, a **replacement**. An overrider that writes conditions is a **conditi
 and satisfies no requirement (E5), so a floor item it overrides stays in force; an `open` target of it in force has the
 reason `conditionally_overridden` (E9), naming it. Adoption still never reads the environment (D4): the read's marking
 decides whether the specialisation replaces its target there (`EnvironmentMarking`). Its edges still count for C28,
-and C27 holds for it as for a replacement. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
+and C27 holds for it as for a replacement. Two chains follow from judging each overrider by its own final mark: in
+`T ← R ← C`, with `R` a replacement of `T` and `C` a specialisation of `R`, `T` stays hidden by `R` at adoption, and
+when `C` applies the read marks `R` replaced, so neither `T` nor `R` applies there; in `T ← O ← P`, both
+specialisations, when `P` replaces `O` the read judges `T` on its own conditions, so `T` applies alongside `P` when
+they hold. *Pinned by:* `InForceResolutionTest`, `ConditionalOverridesPropertyTest`
 (I1-7) and the L22 scenario of `applicable-environments.feature`.
 
 **E5 Requirement.** `Unsat(A) = {T ∈ Req ∖ Lk | T ∉ A ∧ ¬∃E ∈ A. ov⁺(E, T)}`;
@@ -1109,7 +1113,8 @@ to a mission type not in `Eff` → `inactive, mission_type_not_in_force`; enhanc
 required or locked artifact they prune is out of force); language → `inactive, language_filtered`; denied →
 `excluded, deactivated`; selected, and hidden by E4 or E5 → `inactive, overridden`; otherwise `inactive, not_selected`.
 *Amended 2026-12-12 (L22):* the in-force rows are `active, locked`, then `active, conditionally_overridden` (an
-overrider with conditions in force names it, E4 as amended; its overriders are named in the ruled order of #439), then
+overrider with conditions in force names it, E4 as amended; its overriders are named, in the ruled order of #439, in
+`conditionallyOverriddenBy`), then
 `active, required`, then `active, selected`.
 `excluded` belongs to the reason `deactivated` alone: a denied artifact that the enhancer or binding row prunes is
 `inactive` with that row's reason. An artifact that is not selected is `not_selected` even when an override hides it, so `not_selected` precedes

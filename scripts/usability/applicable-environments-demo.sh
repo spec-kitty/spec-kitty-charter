@@ -87,9 +87,10 @@ echo "   activation $AID"
 in_force() { jq -c '[.items[] | {kind, artifactId, state}]' "$WORK/body.json"; }
 target() { # env query -> prints the target's state, reason and mark; sets TARGET to "<reason> <outcome> <replacedBy> <pending>"
     call GET "/activations/$AID/artifacts/styleguide/java-conventions$1" >/dev/null
-    TARGET=$(jq -r '[.reason, (.applicability.outcome // "unmarked"), (.applicability.replacedBy.artifactId // "-"),
-        (.applicability.replacementUndetermined.artifactId // "-")] | join(" ")' "$WORK/body.json")
-    echo "   java-conventions: state $(jq -r .state "$WORK/body.json"), reason $(jq -r .reason "$WORK/body.json"), applicability $(jq -c '.applicability // "none (applicable)"' "$WORK/body.json")"
+    TARGET=$(jq -r '[.reason, (.conditionallyOverriddenBy[0].artifactId // "-"), (.applicability.outcome // "unmarked"),
+        (.applicability.replacedBy.artifactId // "-"), (.applicability.replacementUndetermined.artifactId // "-")]
+        | join(" ")' "$WORK/body.json")
+    echo "   java-conventions: state $(jq -r .state "$WORK/body.json"), reason $(jq -r .reason "$WORK/body.json"), conditionallyOverriddenBy $(jq -c '.conditionallyOverriddenBy' "$WORK/body.json"), applicability $(jq -c '.applicability // "none (applicable)"' "$WORK/body.json")"
 }
 
 echo "== read 1: no env"
@@ -137,10 +138,10 @@ check "the in-force set is identical across the three reads" \
 check "an unknown value is 422 environment_value_unknown" \
     "$([[ $S4 == 422 && $C4 == environment_value_unknown ]] && echo true || echo false)"
 check "L22, implementation: java-conventions is inapplicable, replaced by java-conventions-while-implementing" \
-    "$([[ $T2 == 'conditionally_overridden inapplicable java-conventions-while-implementing -' ]] && echo true || echo false)"
+    "$([[ $T2 == 'conditionally_overridden java-conventions-while-implementing inapplicable java-conventions-while-implementing -' ]] && echo true || echo false)"
 check "L22, analysis: java-conventions is in force and applicable (no mark)" \
-    "$([[ $T3 == 'conditionally_overridden unmarked - -' ]] && echo true || echo false)"
+    "$([[ $T3 == 'conditionally_overridden java-conventions-while-implementing unmarked - -' ]] && echo true || echo false)"
 check "L22, no env: java-conventions is undetermined, its replacement undetermined" \
-    "$([[ $T1 == 'conditionally_overridden undetermined - java-conventions-while-implementing' ]] && echo true || echo false)"
+    "$([[ $T1 == 'conditionally_overridden java-conventions-while-implementing undetermined - java-conventions-while-implementing' ]] && echo true || echo false)"
 echo "summary: $((8 - FAILED))/8 checks hold; in-force items: $(jq 'length' <<<"$SET1")"
 [[ $FAILED -eq 0 ]]

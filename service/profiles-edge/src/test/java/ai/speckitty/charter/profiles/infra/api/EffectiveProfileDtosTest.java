@@ -55,6 +55,7 @@ class EffectiveProfileDtosTest {
                 policy,
                 reason,
                 satisfiedBy.stream().map(ProfileFixtures::urn).toList(),
+                List.of(),
                 suggestion);
     }
 
