@@ -56,14 +56,7 @@ class ProfileSelectionApplicabilityPropertyTest {
 
             List<SelectionCandidate> taking = taking(candidates.candidates(), candidates, role);
             checkConsidered(round, answer, taking);
-            answer.considered().stream()
-                    .filter(considered -> candidates
-                            .pin()
-                            .map(Candidates.Pin::profileId)
-                            .filter(considered.profileId()::equals)
-                            .isPresent())
-                    .filter(considered -> considered.outcome() == Considered.Outcome.OUTRANKED)
-                    .forEach(considered -> count("pin outranked"));
+            countPinOutranked(answer, candidates);
             boolean pinTakes = taking.stream().anyMatch(candidates::isPinned);
             boolean everyInapplicable =
                     taking.stream().allMatch(candidate -> candidate.applicable() == Applicable.INAPPLICABLE);
@@ -114,6 +107,17 @@ class ProfileSelectionApplicabilityPropertyTest {
                         || candidates.isPinnedSpecialization(candidate))
                 .filter(candidate -> candidate.profile().roleFit(role).fits())
                 .toList();
+    }
+
+    private void countPinOutranked(SelectionAnswer answer, Candidates candidates) {
+        answer.considered().stream()
+                .filter(considered -> candidates
+                        .pin()
+                        .map(Candidates.Pin::profileId)
+                        .filter(considered.profileId()::equals)
+                        .isPresent())
+                .filter(considered -> considered.outcome() == Considered.Outcome.OUTRANKED)
+                .forEach(considered -> count("pin outranked"));
     }
 
     private void checkConsidered(int round, SelectionAnswer answer, List<SelectionCandidate> taking) {
