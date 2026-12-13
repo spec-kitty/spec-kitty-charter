@@ -42,6 +42,7 @@ class EffectiveProfileReadTest {
                 "open",
                 "not_selected",
                 List.of(),
+                List.of(),
                 Optional.empty());
 
         assertThat(effectiveRead()
@@ -147,63 +148,29 @@ class EffectiveProfileReadTest {
 
     @Test
     void theFactsOfAnArtifactAreRequired() {
-        List<ai.speckitty.charter.kernel.domain.Urn> none = List.of();
-        PackIdentifier pack = new PackIdentifier("main");
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        null, pack, PackLevel.ORG, "active", false, "open", "selected", none, Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"),
-                        null,
-                        PackLevel.ORG,
-                        "active",
-                        false,
-                        "open",
-                        "selected",
-                        none,
-                        Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"), pack, null, "active", false, "open", "selected", none, Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"),
-                        pack,
-                        PackLevel.ORG,
-                        null,
-                        false,
-                        "open",
-                        "selected",
-                        none,
-                        Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"),
-                        pack,
-                        PackLevel.ORG,
-                        "active",
-                        false,
-                        null,
-                        "selected",
-                        none,
-                        Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"), pack, PackLevel.ORG, "active", false, "open", null, none, Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"),
-                        pack,
-                        PackLevel.ORG,
-                        "active",
-                        false,
-                        "open",
-                        "selected",
-                        null,
-                        Optional.empty()))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new EffectiveProfileRead.Facts(
-                        urn("directive:D"), pack, PackLevel.ORG, "active", false, "open", "selected", none, null))
-                .isInstanceOf(NullPointerException.class);
+        for (int member = 0; member < 10; member++) {
+            if (member == 4) {
+                continue; // required is a boolean
+            }
+            int absent = member;
+            assertThatThrownBy(() -> factsWithout(absent))
+                    .as("the member %d is required", absent)
+                    .isInstanceOf(NullPointerException.class);
+        }
+    }
+
+    /** Facts with the member at {@code absent}, in the record's order, null. */
+    private static EffectiveProfileRead.Facts factsWithout(int absent) {
+        return new EffectiveProfileRead.Facts(
+                absent == 0 ? null : urn("directive:D"),
+                absent == 1 ? null : new PackIdentifier("main"),
+                absent == 2 ? null : PackLevel.ORG,
+                absent == 3 ? null : "active",
+                false,
+                absent == 5 ? null : "open",
+                absent == 6 ? null : "selected",
+                absent == 7 ? null : List.of(),
+                absent == 8 ? null : List.of(),
+                absent == 9 ? null : Optional.empty());
     }
 }

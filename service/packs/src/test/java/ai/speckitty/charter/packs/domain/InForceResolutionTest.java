@@ -50,6 +50,7 @@ class InForceResolutionTest {
 
         private final Map<Urn, MergedClosure.Winner> winners = new LinkedHashMap<>();
         private final Map<Urn, Set<Urn>> overrides = new LinkedHashMap<>();
+        private final Map<Urn, Set<Urn>> conditional = new LinkedHashMap<>();
         private final Map<Urn, Set<Urn>> enhances = new LinkedHashMap<>();
         private final Map<Urn, Urn> bindings = new LinkedHashMap<>();
         private final Map<Urn, List<String>> required = new LinkedHashMap<>();
@@ -86,6 +87,11 @@ class InForceResolutionTest {
             return this;
         }
 
+        Closure overridesConditionally(String from, String to) {
+            conditional.computeIfAbsent(u(from), k -> new LinkedHashSet<>()).add(u(to));
+            return this;
+        }
+
         Closure enhances(String from, String to) {
             enhances.computeIfAbsent(u(from), k -> new LinkedHashSet<>()).add(u(to));
             return this;
@@ -108,7 +114,7 @@ class InForceResolutionTest {
 
         InForceStates resolve(InForceRequest request) {
             MergedClosure merged = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
-            return InForceResolution.resolve(merged, new Edges(overrides, enhances, bindings), request);
+            return InForceResolution.resolve(merged, new Edges(overrides, conditional, enhances, bindings), request);
         }
 
         InForceStates select(String... urns) {
@@ -928,5 +934,131 @@ class InForceResolutionTest {
 
         expect(states, "step_enhancement:x", State.INACTIVE, Reason.ENHANCED_TARGET_NOT_IN_FORCE);
         assertThat(states.enhancedTargets()).containsEntry(u("step_enhancement:x"), List.of(u("action:m/missing")));
+    }
+
+    @Test
+    void anOverriderWithConditionsHidesNothingAndItsTargetIsInForceConditionallyOverridden() {
+        // L22: a conditional specialisation keeps its target in force, naming itself; adoption reads no environment.
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:special")
+                .overridesConditionally("styleguide:special", "styleguide:general")
+                .select("styleguide:general", "styleguide:special");
+
+        expect(states, "styleguide:general", State.ACTIVE, Reason.CONDITIONALLY_OVERRIDDEN);
+        expect(states, "styleguide:special", State.ACTIVE, Reason.SELECTED);
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:special"));
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().bucket())
+                .isEmpty();
+    }
+
+    @Test
+    void anOverriderWithoutConditionsStillHidesItsTarget() {
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:special")
+                .overrides("styleguide:special", "styleguide:general")
+                .select("styleguide:general", "styleguide:special");
+
+        expect(states, "styleguide:general", State.INACTIVE, Reason.OVERRIDDEN);
+    }
+
+    @Test
+    void aConditionalOverriderOutOfForceNamesNothing() {
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:special")
+                .overridesConditionally("styleguide:special", "styleguide:general")
+                .select("styleguide:general");
+
+        expect(states, "styleguide:general", State.ACTIVE, Reason.SELECTED);
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().overriddenBy())
+                .isEmpty();
+    }
+
+    @Test
+    void aRequiredTargetSatisfiedOnlyByAConditionalOverriderStaysInForce() {
+        // L22: a conditional specialisation never satisfies the floor, so the required item stays, under the marking.
+        InForceStates states = new Closure()
+                .open("directive:floor", "directive:special")
+                .requires("directive:floor")
+                .overridesConditionally("directive:special", "directive:floor")
+                .resolve(urns("directive:special"), urns("directive:floor"));
+
+        expect(states, "directive:floor", State.ACTIVE, Reason.CONDITIONALLY_OVERRIDDEN);
+        assertThat(states.denyNotApplied())
+                .as("a deny on it is refused: the conditional overrider does not satisfy the floor")
+                .containsExactly(new DenyNotApplied(u("directive:floor"), DenyReason.REQUIRED));
+        assertThat(states.stateOf(u("directive:floor")).orElseThrow().required())
+                .isTrue();
+        assertThat(states.stateOf(u("directive:floor")).orElseThrow().satisfiedBy())
+                .isEmpty();
+    }
+
+    @Test
+    void aReplacementOfAConditionalOverriderTakesOverItsEdgesAndHidesItsTarget() {
+        // L22, T <- O (conditional) <- R (replacement): R hides O at adoption, and with it what O overrides.
+        InForceStates states = new Closure()
+                .open("styleguide:t", "styleguide:o", "styleguide:r")
+                .overridesConditionally("styleguide:o", "styleguide:t")
+                .overrides("styleguide:r", "styleguide:o")
+                .select("styleguide:t", "styleguide:o", "styleguide:r");
+
+        expect(states, "styleguide:o", State.INACTIVE, Reason.OVERRIDDEN);
+        expect(states, "styleguide:t", State.INACTIVE, Reason.OVERRIDDEN);
+        assertThat(states.stateOf(u("styleguide:t")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:r"));
+    }
+
+    @Test
+    void severalConditionalOverridersAreNamedInTheRuledOrder() {
+        InForceStates states = new Closure()
+                .open("styleguide:general", "styleguide:b", "styleguide:a")
+                .overridesConditionally("styleguide:b", "styleguide:general")
+                .overridesConditionally("styleguide:a", "styleguide:general")
+                .select("styleguide:general", "styleguide:a", "styleguide:b");
+
+        assertThat(states.stateOf(u("styleguide:general")).orElseThrow().overriddenBy())
+                .containsExactly(u("styleguide:a"), u("styleguide:b"));
+    }
+
+    @Test
+    void aConditionalOverrideOfATargetThatIsNotOpenIsNotApplied() {
+        // C27 holds for a conditional specialisation as for a replacement.
+        InForceStates states = new Closure()
+                .open("styleguide:special")
+                .extendable("styleguide:general")
+                .overridesConditionally("styleguide:special", "styleguide:general")
+                .select("styleguide:general", "styleguide:special");
+
+        expect(states, "styleguide:general", State.ACTIVE, Reason.SELECTED);
+        assertThat(states.overrideNotApplied())
+                .containsExactly(new OverrideNotApplied(u("styleguide:general"), List.of(u("styleguide:special"))));
+    }
+
+    @Test
+    void aCycleThroughAConditionalOverrideIsRefused() {
+        Closure closure = new Closure()
+                .open("styleguide:a", "styleguide:b")
+                .overridesConditionally("styleguide:a", "styleguide:b")
+                .overrides("styleguide:b", "styleguide:a");
+
+        assertThatThrownBy(() -> closure.select("styleguide:a", "styleguide:b"))
+                .isInstanceOf(CharterRefusal.class)
+                .hasMessageContaining("override_cycle");
+    }
+
+    @Test
+    void anOverriderFiledAsBothKindsIsRefusedAndTheSplitFilesByConditions() {
+        Map<Urn, Set<Urn>> one = Map.of(u("styleguide:a"), Set.of(u("styleguide:b")));
+        assertThatThrownBy(() -> new Edges(one, one, Map.of(), Map.of())).isInstanceOf(IllegalArgumentException.class);
+        Edges split = new Edges(
+                        Map.of(
+                                u("styleguide:a"), Set.of(u("styleguide:b")),
+                                u("styleguide:c"), Set.of(u("styleguide:b"))),
+                        Map.of(),
+                        Map.of(),
+                        Map.of())
+                .splitBy(u("styleguide:a")::equals);
+        assertThat(split.overrides()).containsOnlyKeys(u("styleguide:c"));
+        assertThat(split.conditionalOverrides()).containsOnlyKeys(u("styleguide:a"));
     }
 }

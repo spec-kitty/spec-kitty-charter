@@ -1293,14 +1293,10 @@ public class EffectiveReadService {
         EffectiveArtifactRead read = session.effectiveArtifact(kind, artifactId, depth, query)
                 .orElseThrow(() -> new IllegalStateException(
                         "The merged closure holds " + ref.urn() + ", and the session read no winner of it."));
-        EffectiveArtifactAnswer answer = answerOf(stored, session, merged, ref, query, read, profileRoute);
+        EffectiveSet set = EffectiveSet.of(stored.document(), closure, merged, session.inForce(query));
+        EffectiveArtifactAnswer answer = answerOf(stored, session, set, ref, query, read, profileRoute);
         Optional<Applicability> mark = answer.winner().state() == State.ACTIVE
-                ? Optional.of(session.conditions(ref, answer.winner().packId()))
-                        .filter(conditions -> !conditions.isEmpty())
-                        .map(conditions -> Applicability.evaluate(
-                                conditions,
-                                StatedEnvironment.of(stored.document().facts(), requested, closure.facets()),
-                                closure.facets()))
+                ? EnvironmentMarking.markOne(ref, markingInputs(stored, session, inForce(set), requested))
                 : Optional.empty();
         return new Read.Found<>(
                 new EffectiveArtifactAnswer(
@@ -1364,7 +1360,16 @@ public class EffectiveReadService {
         if (EntityTags.noneMatch(ifNoneMatch, etag)) {
             return new Read.NotModified<>(etag);
         }
-        return new Read.Found<>(answerOf(stored, session, merged, ref, query, read, false), etag);
+        return new Read.Found<>(
+                answerOf(
+                        stored,
+                        session,
+                        EffectiveSet.of(stored.document(), session.snapshot(), merged, session.inForce(query)),
+                        ref,
+                        query,
+                        read,
+                        false),
+                etag);
     }
 
     /**
@@ -1374,13 +1379,12 @@ public class EffectiveReadService {
     private static EffectiveArtifactAnswer answerOf(
             StoredActivation stored,
             PacksSession session,
-            MergedSnapshot merged,
+            EffectiveSet set,
             ArtifactRef ref,
             InForceQuery query,
             EffectiveArtifactRead read,
             boolean profileRoute) {
         ClosureSnapshot closure = session.snapshot();
-        EffectiveSet set = EffectiveSet.of(stored.document(), closure, merged, session.inForce(query));
         Map<ArtifactRef, EffectiveArtifact> byRef = new HashMap<>();
         set.artifacts().forEach(artifact -> byRef.put(artifact.ref(), artifact));
         // The profiles slice's route answers the effective profile (R8): composed after the effective set, so a
@@ -1459,24 +1463,43 @@ public class EffectiveReadService {
 
     /**
      * The marking of a read (I-1): the in-force items, each with the conditions its winner writes, evaluated in the
-     * environment the activation establishes and the request states. It runs after the set is resolved and never
-     * changes it (D4).
+     * environment the activation establishes and the request states, and each conditionally overridden one judged with
+     * its overriders (L22). It runs after the set is resolved and never changes it (D4).
      */
     private static EnvironmentMarking marking(
             StoredActivation stored,
             PacksSession session,
             EffectiveSet set,
             Map<String, ? extends Collection<String>> requested) {
-        ClosureSnapshot closure = session.snapshot();
-        StatedEnvironment environment = StatedEnvironment.of(stored.document().facts(), requested, closure.facets());
-        Map<ArtifactRef, String> holders = new LinkedHashMap<>();
+        Map<ArtifactRef, EffectiveArtifact> inForce = inForce(set);
+        return EnvironmentMarking.of(List.copyOf(inForce.keySet()), markingInputs(stored, session, inForce, requested));
+    }
+
+    /** The in-force items of a set, by reference, in the set's order. */
+    private static Map<ArtifactRef, EffectiveArtifact> inForce(EffectiveSet set) {
+        Map<ArtifactRef, EffectiveArtifact> inForce = new LinkedHashMap<>();
         set.artifacts().stream()
                 .filter(item -> item.state() == State.ACTIVE)
-                .forEach(item -> holders.put(item.ref(), item.packId()));
-        return EnvironmentMarking.of(
-                List.copyOf(holders.keySet()),
-                ref -> session.conditions(ref, Objects.requireNonNull(holders.get(ref), "holder")),
-                environment,
+                .forEach(item -> inForce.put(item.ref(), item));
+        return inForce;
+    }
+
+    /** What the marking reads of the in-force items: their conditions and their overriders with conditions. */
+    private static EnvironmentMarking.Inputs markingInputs(
+            StoredActivation stored,
+            PacksSession session,
+            Map<ArtifactRef, EffectiveArtifact> inForce,
+            Map<String, ? extends Collection<String>> requested) {
+        ClosureSnapshot closure = session.snapshot();
+        return new EnvironmentMarking.Inputs(
+                ref -> session.conditions(
+                        ref,
+                        Objects.requireNonNull(inForce.get(ref), "an in-force item")
+                                .packId()),
+                ref -> Optional.ofNullable(inForce.get(ref))
+                        .map(EffectiveArtifact::conditionallyOverriddenBy)
+                        .orElse(List.of()),
+                StatedEnvironment.of(stored.document().facts(), requested, closure.facets()),
                 closure.facets());
     }
 

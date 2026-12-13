@@ -68,6 +68,11 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
         REQUIRED,
         /** In force because a pack locks it. */
         LOCKED,
+        /**
+         * In force, and overridden by an artifact in force that writes conditions (L22): the marking of a read decides
+         * whether the overrider replaces it there.
+         */
+        CONDITIONALLY_OVERRIDDEN,
         /** Out of force because the document denies it. */
         DEACTIVATED,
         /** Out of force because the document does not select it. */
@@ -152,6 +157,9 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
      * @param satisfiedBy every artifact in force that overrides a required artifact that is out of force, by the level of
      *     its winning pack and then by URN (operator ruling of 2026-11-12 on #439); empty otherwise, and never an
      *     enhancer
+     * @param conditionallyOverriddenBy every overrider in force that writes conditions and names it, in the order the
+     *     resolution gives (the level of its winning pack, then its URN); non-empty exactly for the reason
+     *     {@link Reason#CONDITIONALLY_OVERRIDDEN} (L22)
      * @param policy the mutability level of the version in force
      * @param reason the rule that decided the state
      * @param suggestion present only for an artifact reached only through a {@code suggests} edge of an artifact in
@@ -164,6 +172,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
             State state,
             boolean required,
             List<ArtifactRef> satisfiedBy,
+            List<ArtifactRef> conditionallyOverriddenBy,
             Policy policy,
             Reason reason,
             Optional<Suggestion> suggestion) {
@@ -177,6 +186,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
          * @param state the state
          * @param required whether it is required or locked
          * @param satisfiedBy what satisfies its requirement
+         * @param conditionallyOverriddenBy its overriders with conditions in force
          * @param policy the mutability level
          * @param reason the rule that decided
          * @param suggestion the edge that suggests it
@@ -187,6 +197,8 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
             Objects.requireNonNull(level, "level");
             Objects.requireNonNull(state, "state");
             satisfiedBy = List.copyOf(Objects.requireNonNull(satisfiedBy, "satisfiedBy"));
+            conditionallyOverriddenBy =
+                    List.copyOf(Objects.requireNonNull(conditionallyOverriddenBy, "conditionallyOverriddenBy"));
             Objects.requireNonNull(policy, "policy");
             Objects.requireNonNull(reason, "reason");
             Objects.requireNonNull(suggestion, "suggestion");
@@ -284,6 +296,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
                         artifact.state(),
                         artifact.required(),
                         artifact.satisfiedBy(),
+                        artifact.conditionallyOverriddenBy(),
                         artifact.policy(),
                         artifact.reason(),
                         Optional.of(new Suggestion(when, reason))));
@@ -349,6 +362,7 @@ public record EffectiveSet(List<EffectiveArtifact> artifacts, EffectiveSkippedRe
                         state.state(),
                         state.required(),
                         state.satisfiedBy(),
+                        state.reason() == Reason.CONDITIONALLY_OVERRIDDEN ? state.overriddenBy() : List.of(),
                         winner.policy(),
                         state.reason(),
                         Optional.ofNullable(suggestions.get(state.ref()))));

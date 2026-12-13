@@ -122,6 +122,23 @@ properties:
         E5, E9), sorted by the level of their winning pack, then by URN.
       inputs:
       - schemas/ActivationConfig.yaml
+  conditionallyOverriddenBy:
+    type: array
+    minItems: 1
+    items:
+      $ref: ArtifactReference.yaml
+    description: >-
+      Present exactly when the reason is conditionally_overridden (L22): every active artifact that writes
+      applicability conditions and overrides this one directly, so the reason names its overriders (D3: nothing is
+      dropped silently). Sorted by the level of the pack that holds the version in force of each (built-in, then org,
+      then project), then by full URN in Unicode code point order (#439); absent otherwise. Whether one replaces this
+      artifact in the read's environment is the applicability mark's (replacedBy, replacementUndetermined).
+    x-derived:
+      rule: >-
+        The active artifacts with applicability conditions whose own overrides edge names the artifact (rules E4, E9 as
+        amended for L22), sorted by the level of their winning pack, then by URN.
+      inputs:
+      - schemas/ActivationConfig.yaml
   suggestion:
     $ref: EffectiveArtifactSuggestion.yaml
   policy:

@@ -123,6 +123,11 @@ public class EffectiveGlossaryBodies {
             wire.setSatisfiedBy(
                     facts.satisfiedBy().stream().map(EffectiveBodies::reference).toList());
         }
+        if (!facts.conditionallyOverriddenBy().isEmpty()) {
+            wire.setConditionallyOverriddenBy(facts.conditionallyOverriddenBy().stream()
+                    .map(EffectiveBodies::reference)
+                    .toList());
+        }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
         return wire;
     }
@@ -160,6 +165,11 @@ public class EffectiveGlossaryBodies {
         if (!facts.satisfiedBy().isEmpty()) {
             wire.setSatisfiedBy(
                     facts.satisfiedBy().stream().map(EffectiveBodies::reference).toList());
+        }
+        if (!facts.conditionallyOverriddenBy().isEmpty()) {
+            wire.setConditionallyOverriddenBy(facts.conditionallyOverriddenBy().stream()
+                    .map(EffectiveBodies::reference)
+                    .toList());
         }
         facts.suggestion().map(EffectiveBodies::suggestion).ifPresent(wire::setSuggestion);
         return wire;

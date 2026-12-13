@@ -169,8 +169,9 @@ public record MergedSnapshot(Map<ArtifactRef, Winner> winners, List<Edge> edges,
      * @param required whether a governing preset requires it or a pack locks it
      * @param satisfiedBy every artifact in force that satisfies the requirement of a required artifact that is out of
      *     force, in the order the resolution gives (the level of its winning pack, then its URN; #439)
-     * @param overriddenBy every artifact in force that hides it, in the same order; non-empty exactly for the reason
-     *     {@link Reason#OVERRIDDEN}
+     * @param overriddenBy every artifact in force that hides it, for the reason {@link Reason#OVERRIDDEN}, or every
+     *     overrider with conditions in force that names it, for {@link Reason#CONDITIONALLY_OVERRIDDEN} (L22); in the
+     *     same order, and non-empty exactly for those two reasons
      * @param bucket the skipped-report bucket, present only for an artifact the document names that is not in force
      */
     public record ArtifactState(

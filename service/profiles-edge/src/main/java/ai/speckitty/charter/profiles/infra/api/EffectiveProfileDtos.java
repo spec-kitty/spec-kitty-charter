@@ -87,6 +87,7 @@ public class EffectiveProfileDtos {
                 read.governance().stream().map(entry -> entry(entry, read)).toList(),
                 links(read, depth));
         references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        references(winner.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         winner.suggestion().map(EffectiveProfileDtos::suggestion).ifPresent(wire::setSuggestion);
         return wire;
     }
@@ -151,6 +152,7 @@ public class EffectiveProfileDtos {
                 ProfileDtos.edge(entry.edge()),
                 links);
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         return wire;
     }
 
@@ -192,6 +194,7 @@ public class EffectiveProfileDtos {
                 links);
         wire.setTermId(termId);
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         return wire;
     }
 

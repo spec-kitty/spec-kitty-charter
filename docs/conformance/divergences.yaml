@@ -2362,7 +2362,7 @@
   core: >-
     The service's understanding of core, to be confirmed against core: it has no git source.
   service: >-
-    The service runs the system git, 2.50.1 or later, on the PATH or at charter.pack-
+    The service runs the system git, 2.43.0 or later, on the PATH or at charter.pack-
     sources.git.executable, into a bare work repository; there is no JGit and no work tree. It
     checks the version at every start. An old or missing git makes the git kind answer 503
     pack_source_unavailable while the other kinds work. It accepts https only, follows no redirect,

@@ -187,7 +187,7 @@ description: >-
   commit_mismatch, the first word of the problem's
   detail; a filesystem source refuses every path it will not read with the same path_refused, so the answer does
   not reveal what exists. pack_source_unavailable (503): registration, or the source kind, is switched
-  off, or the system git is missing or older than 2.50.1. override_not_permitted, enhances_cycle, conflicting_relations,
+  off, or the system git is missing or older than 2.43.0. override_not_permitted, enhances_cycle, conflicting_relations,
   self_override and override_cycle: a relation the registration impact check refuses, naming the root pack of the
   closure and the packs involved (IC-15): an overrides edge onto a target that is not open, or an enhancement of a step
   whose mission type is locked (a step takes its mission type's level, OD-2), an enhances cycle or an enhancer with no
@@ -957,7 +957,7 @@ x-refusal:
     status: 503
     retryable: false
     raised: true
-    description: registration or the source kind is switched off, or the system git is missing or older than 2.50.1
+    description: registration or the source kind is switched off, or the system git is missing or older than 2.43.0
   override_not_permitted:
     status: 500
     retryable: false

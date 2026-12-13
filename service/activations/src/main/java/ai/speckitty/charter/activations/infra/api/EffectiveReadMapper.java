@@ -408,16 +408,18 @@ public class EffectiveReadMapper {
                 ai.speckitty.charter.api.model.EffectiveArtifact.ReasonEnum.fromValue(
                         artifact.reason().token()));
         references(artifact.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        references(artifact.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         suggestion(artifact).ifPresent(wire::setSuggestion);
         itemLinks(id, artifact, served).ifPresent(wire::setLinks);
         return wire;
     }
 
     /**
-     * The overriders of a {@code satisfiedBy} as the wire spells them, in the order the resolution gives; absent when
-     * there is none, since the member is absent rather than empty ({@code minItems: 1}).
+     * The overriders of a {@code satisfiedBy} or a {@code conditionallyOverriddenBy} as the wire spells them, in the
+     * order the resolution gives; absent when there is none, since the member is absent rather than empty
+     * ({@code minItems: 1}).
      *
-     * @param overriders the artifacts in force that satisfy a requirement
+     * @param overriders the artifacts in force that satisfy a requirement, or override conditionally
      * @return their references; empty when there is none
      */
     static Optional<List<ArtifactReference>> references(List<ArtifactRef> overriders) {
@@ -464,6 +466,7 @@ public class EffectiveReadMapper {
                 EffectiveContextArtifact.AppliesThroughEnum.fromValue(
                         item.appliesThrough().token()));
         references(artifact.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        references(artifact.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         suggestion(artifact).ifPresent(wire::setSuggestion);
         itemLinks(id, artifact, served).ifPresent(wire::setLinks);
         return wire;

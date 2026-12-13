@@ -156,7 +156,7 @@ public enum RefusalCode {
      */
     PACK_SOURCE_REFUSED("pack_source_refused"),
     /**
-     * Registration or the source kind is switched off, or the system git is missing or older than 2.50.1 (ADR-0065
+     * Registration or the source kind is switched off, or the system git is missing or older than 2.43.0 (ADR-0065
      * D10, NFR-011). Answered as 503.
      */
     PACK_SOURCE_UNAVAILABLE("pack_source_unavailable"),

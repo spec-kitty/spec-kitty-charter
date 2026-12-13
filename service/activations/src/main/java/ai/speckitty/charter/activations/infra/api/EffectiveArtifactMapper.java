@@ -81,6 +81,8 @@ public class EffectiveArtifactMapper {
                 EffectiveArtifactRead.ReasonEnum.fromValue(winner.reason().token()),
                 links(activationId, winner, depth, lens));
         EffectiveReadMapper.references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
+        EffectiveReadMapper.references(winner.conditionallyOverriddenBy())
+                .ifPresent(wire::setConditionallyOverriddenBy);
         winner.suggestion().ifPresent(suggestion -> {
             EffectiveArtifactSuggestion carrier = new EffectiveArtifactSuggestion();
             suggestion.when().ifPresent(carrier::setWhen);

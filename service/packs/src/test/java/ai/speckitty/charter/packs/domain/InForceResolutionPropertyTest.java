@@ -76,6 +76,7 @@ class InForceResolutionPropertyTest {
         assertThat(shapes.getOrDefault(PUT_IN_FORCE, 0)).as(tally).isGreaterThanOrEqualTo(MIN_SHAPE);
         assertThat(shapes.getOrDefault(SATISFIED, 0)).as(tally).isGreaterThanOrEqualTo(MIN_SHAPE);
         assertThat(shapes.getOrDefault(PRUNED_BY_BINDING, 0)).as(tally).isGreaterThanOrEqualTo(MIN_SHAPE);
+        assertThat(shapes.getOrDefault(CONDITIONALLY_OVERRIDDEN, 0)).as(tally).isGreaterThanOrEqualTo(MIN_SHAPE);
     }
 
     private static final String IN_FORCE = "somethingInForce";
@@ -83,6 +84,7 @@ class InForceResolutionPropertyTest {
     private static final String PUT_IN_FORCE = "requiredPutInForce";
     private static final String SATISFIED = "requiredSatisfiedByAnOverrider";
     private static final String PRUNED_BY_BINDING = "prunedByAnExplicitBinding";
+    private static final String CONDITIONALLY_OVERRIDDEN = "conditionallyOverridden";
 
     /** The fewest answers of each shape the generator must reach, so that no invariant above is vacuous. */
     private static final int MIN_SHAPE = 200;
@@ -137,6 +139,9 @@ class InForceResolutionPropertyTest {
             }
             if (!state.satisfiedBy().isEmpty()) {
                 shapes.add(SATISFIED);
+            }
+            if (state.reason() == Reason.CONDITIONALLY_OVERRIDDEN) {
+                shapes.add(CONDITIONALLY_OVERRIDDEN);
             }
             if (state.reason() == Reason.MISSION_TYPE_NOT_IN_FORCE
                     && generated.edges().bindings().containsKey(urn)) {
@@ -266,6 +271,7 @@ class InForceResolutionPropertyTest {
      */
     private static Set<Urn> hiddenBy(Case generated, Map<Urn, Set<Urn>> direct, Urn overrider) {
         Set<Urn> hidden = new HashSet<>();
+        Map<Urn, Set<Urn>> takenOver = conditionalOverrides(generated);
         List<Urn> todo = new ArrayList<>(direct.getOrDefault(overrider, Set.of()));
         while (!todo.isEmpty()) {
             Urn next = todo.removeLast();
@@ -273,6 +279,7 @@ class InForceResolutionPropertyTest {
                     && bindingOf(generated.edges(), next).isEmpty();
             if (hidden.add(next) && unprunable) {
                 todo.addAll(direct.getOrDefault(next, Set.of()));
+                todo.addAll(takenOver.getOrDefault(next, Set.of()));
             }
         }
         return hidden;
@@ -317,34 +324,59 @@ class InForceResolutionPropertyTest {
 
     /** The open targets each overrider names directly, over every edge of the case. */
     private static Map<Urn, Set<Urn>> directOverrides(Case generated) {
+        return applying(generated, generated.edges().overrides());
+    }
+
+    /** The open targets each conditional overrider names: what a replacement that hides it takes over (L22). */
+    private static Map<Urn, Set<Urn>> conditionalOverrides(Case generated) {
+        return applying(generated, generated.edges().conditionalOverrides());
+    }
+
+    /** Every edge onto an open target, the conditional specialisations' included: what the cycle refusal walks. */
+    private static Map<Urn, Set<Urn>> everyOverride(Case generated) {
+        Map<Urn, Set<Urn>> every = applying(generated, generated.edges().overrides());
+        applying(generated, generated.edges().conditionalOverrides())
+                .forEach((source, targets) ->
+                        every.computeIfAbsent(source, k -> new HashSet<>()).addAll(targets));
+        return every;
+    }
+
+    private static Map<Urn, Set<Urn>> applying(Case generated, Map<Urn, Set<Urn>> edges) {
         Map<Urn, Set<Urn>> direct = new HashMap<>();
-        generated
-                .edges()
-                .overrides()
-                .forEach((source, targets) -> targets.stream()
-                        .filter(target -> overridable(generated.closure(), target))
-                        .forEach(target -> direct.computeIfAbsent(source, k -> new HashSet<>())
-                                .add(target)));
+        edges.forEach((source, targets) -> targets.stream()
+                .filter(target -> overridable(generated.closure(), target))
+                .forEach(target ->
+                        direct.computeIfAbsent(source, k -> new HashSet<>()).add(target)));
         return direct;
     }
 
     /** The chains of overrides over every edge of the case: an upper bound of what any overrider in force hides. */
     private static Map<Urn, Set<Urn>> reachOf(Case generated) {
         Map<Urn, Set<Urn>> direct = directOverrides(generated);
+        Map<Urn, Set<Urn>> takenOver = conditionalOverrides(generated);
         Map<Urn, Set<Urn>> reach = new HashMap<>();
         for (Urn source : generated.closure().winners().keySet()) {
-            reach.put(source, descendants(direct, source));
+            reach.put(source, descendants(direct, takenOver, source));
         }
         return reach;
     }
 
     private static Set<Urn> descendants(Map<Urn, Set<Urn>> direct, Urn source) {
+        return descendants(direct, Map.of(), source);
+    }
+
+    /**
+     * What a source reaches: its edges, those of every artifact it reaches, and the conditional edges of every
+     * artifact it reaches, which a replacement that hides a conditional overrider takes over (L22).
+     */
+    private static Set<Urn> descendants(Map<Urn, Set<Urn>> direct, Map<Urn, Set<Urn>> takenOver, Urn source) {
         Set<Urn> seen = new HashSet<>();
         List<Urn> todo = new ArrayList<>(direct.getOrDefault(source, Set.of()));
         while (!todo.isEmpty()) {
             Urn next = todo.removeLast();
             if (seen.add(next)) {
                 todo.addAll(direct.getOrDefault(next, Set.of()));
+                todo.addAll(takenOver.getOrDefault(next, Set.of()));
             }
         }
         return seen;
@@ -356,7 +388,7 @@ class InForceResolutionPropertyTest {
 
     /** Whether an override cycle is reachable from the candidate set or the floor, judged on the generated edges. */
     private static boolean hasReachableCycle(Case generated) {
-        Map<Urn, Set<Urn>> direct = directOverrides(generated);
+        Map<Urn, Set<Urn>> direct = everyOverride(generated);
         Set<Urn> roots = new HashSet<>();
         generated.closure().winners().forEach((urn, winner) -> {
             boolean candidate = generated.request().selected().contains(urn)
@@ -380,6 +412,7 @@ class InForceResolutionPropertyTest {
         Map<Urn, Set<Urn>> overrides = new LinkedHashMap<>();
         Map<Urn, Set<Urn>> enhances = new LinkedHashMap<>();
         boolean cyclic = edges(random, urns, overrides, enhances);
+        Map<Urn, Set<Urn>> conditional = conditional(random, overrides);
         Map<Urn, Urn> bindings = bindings(random, urns);
         boolean bound = overrides.keySet().stream()
                 .anyMatch(source -> source.kind() == NodeKind.ACTION
@@ -389,7 +422,19 @@ class InForceResolutionPropertyTest {
         Map<Urn, List<String>> unheld = new LinkedHashMap<>();
         floor(random, urns, required, unheld);
         MergedClosure closure = new MergedClosure(winners, List.of(), Map.of(), new RequiredFloor(required, unheld));
-        return new Case(closure, new Edges(overrides, enhances, bindings), request(random, urns), cyclic, bound);
+        return new Case(
+                closure, new Edges(overrides, conditional, enhances, bindings), request(random, urns), cyclic, bound);
+    }
+
+    /** Moves some overriders, at random, from the replacements to the conditional specialisations (L22). */
+    private static Map<Urn, Set<Urn>> conditional(Random random, Map<Urn, Set<Urn>> overrides) {
+        Map<Urn, Set<Urn>> conditional = new LinkedHashMap<>();
+        for (Urn source : List.copyOf(overrides.keySet())) {
+            if (random.nextInt(3) == 0) {
+                conditional.put(source, overrides.remove(source));
+            }
+        }
+        return conditional;
     }
 
     private static List<Urn> urnsOf(Random random) {
@@ -494,7 +539,11 @@ class InForceResolutionPropertyTest {
         Collections.shuffle(bindings, random);
         Map<Urn, Urn> boundIn = new LinkedHashMap<>();
         bindings.forEach(binding -> boundIn.put(binding.getKey(), binding.getValue()));
-        return new Edges(shuffled(edges.overrides(), random), shuffled(edges.enhances(), random), boundIn);
+        return new Edges(
+                shuffled(edges.overrides(), random),
+                shuffled(edges.conditionalOverrides(), random),
+                shuffled(edges.enhances(), random),
+                boundIn);
     }
 
     /** The same closure with its winners and floor in another order. */

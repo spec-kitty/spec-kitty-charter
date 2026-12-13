@@ -32,7 +32,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Composes the sources of a pack registration (FR-004, IC-05, IC-18): which kinds are switched on, from
  * {@code charter.pack-sources.<kind>.enabled}; the fetcher of each kind that is built (the https archive, the local
- * path and the git source over the host git, which the stagers leave unbuilt on a host with no git of 2.50.1 or later,
+ * path and the git source over the host git, which the stagers leave unbuilt on a host with no git of 2.43.0 or later,
  * NFR-011); and the intake that joins them to the inbound adapter. The ports and adapters are the
  * packs slice's, and only the composition root names both sides.
  *
@@ -128,7 +128,7 @@ public class PackSourceWiring {
     /**
      * The git the git source may use, resolved once and reported to the operator (NFR-011): the binary is
      * {@code charter.pack-sources.git.executable} or {@code git} on the {@code PATH}, and the source is available only
-     * when it is 2.50.1 or later. The service starts without it; a git source then answers
+     * when it is 2.43.0 or later. The service starts without it; a git source then answers
      * {@code 503 pack_source_unavailable}.
      *
      * @param properties the bound source configuration
@@ -144,7 +144,7 @@ public class PackSourceWiring {
     }
 
     /**
-     * The git source, over the host git. It is built whatever the version, and says it is not available below 2.50.1 or
+     * The git source, over the host git. It is built whatever the version, and says it is not available below 2.43.0 or
      * without a binary, so the stagers leave the kind unbuilt; the other kinds are not affected. A test or a deployment
      * that fetches from somewhere else supplies its own {@link GitRemote} and {@link GitHostResolver}.
      *

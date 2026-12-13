@@ -192,6 +192,7 @@ class EffectiveSetTest {
                         State.ACTIVE,
                         true,
                         List.of(),
+                        List.of(),
                         Policy.LOCKED,
                         Reason.LOCKED,
                         Optional.empty()));

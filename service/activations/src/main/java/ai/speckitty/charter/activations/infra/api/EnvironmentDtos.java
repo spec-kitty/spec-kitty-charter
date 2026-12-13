@@ -6,6 +6,8 @@ import ai.speckitty.charter.activations.domain.StatedEnvironment;
 import ai.speckitty.charter.api.model.ApplicabilityExpectation;
 import ai.speckitty.charter.api.model.ApplicabilityFailure;
 import ai.speckitty.charter.api.model.ApplicabilityOpen;
+import ai.speckitty.charter.api.model.ApplicabilityPendingReplacement;
+import ai.speckitty.charter.api.model.ApplicabilityReplacement;
 import ai.speckitty.charter.api.model.Considerations;
 import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EnvironmentFact;
@@ -127,7 +129,7 @@ final class EnvironmentDtos {
      * @return its wire form
      */
     static EffectiveApplicability applicability(Applicability mark) {
-        return new EffectiveApplicability(
+        EffectiveApplicability wire = new EffectiveApplicability(
                 EffectiveApplicability.OutcomeEnum.fromValue(mark.outcome().token()),
                 mark.failed().stream()
                         .map(failed -> new ApplicabilityFailure(
@@ -140,12 +142,29 @@ final class EnvironmentDtos {
                                 ApplicabilityFailure.OriginEnum.fromValue(
                                         failed.origin().token())))
                         .toList(),
-                mark.open().stream()
-                        .map(open -> new ApplicabilityOpen(
-                                open.facet(),
-                                ApplicabilityOpen.ReasonEnum.fromValue(
-                                        open.reason().token()),
-                                open.values()))
-                        .toList());
+                open(mark.open()));
+        mark.replacedBy()
+                .map(overrider -> new ApplicabilityReplacement(
+                        ApplicabilityReplacement.KindEnum.fromValue(
+                                overrider.kind().token()),
+                        overrider.id()))
+                .ifPresent(wire::setReplacedBy);
+        mark.replacementUndetermined()
+                .map(pending -> new ApplicabilityPendingReplacement(
+                        ApplicabilityPendingReplacement.KindEnum.fromValue(
+                                pending.overrider().kind().token()),
+                        pending.overrider().id(),
+                        open(pending.open())))
+                .ifPresent(wire::setReplacementUndetermined);
+        return wire;
+    }
+
+    private static List<ApplicabilityOpen> open(List<Applicability.Open> open) {
+        return open.stream()
+                .map(each -> new ApplicabilityOpen(
+                        each.facet(),
+                        ApplicabilityOpen.ReasonEnum.fromValue(each.reason().token()),
+                        each.values()))
+                .toList();
     }
 }
