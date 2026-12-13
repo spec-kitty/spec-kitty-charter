@@ -21,6 +21,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -72,6 +73,20 @@ class ActivationServiceTest {
 
     private StoredActivation stored(ActivationDocument.Built built) {
         return repository.create(ID, built.document()).orElseThrow();
+    }
+
+    // ---- list (#723)
+
+    @Test
+    void theListIsInIdOrderAndNamesAnUnreadableDocumentByItsIdOnly() {
+        repository.create(new ActivationId("b-2"), selecting("D2").document());
+        repository.create(ID, selecting("D1").document());
+        repository.putStoredBytes(new ActivationId("broken"), "not an activation".getBytes(StandardCharsets.UTF_8));
+
+        ActivationService.Listed listed = service.list();
+
+        assertThat(listed.readable()).extracting(stored -> stored.id().value()).containsExactly("a-1", "b-2");
+        assertThat(listed.unreadable()).containsExactly(new ActivationId("broken"));
     }
 
     // ---- a stored document that does not read (#738)

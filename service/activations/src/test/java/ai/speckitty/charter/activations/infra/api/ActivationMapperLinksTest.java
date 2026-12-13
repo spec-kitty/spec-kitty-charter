@@ -46,6 +46,7 @@ class ActivationMapperLinksTest {
                         entry -> entry.getValue().getTemplated())
                 .containsExactly(
                         tuple("self", SELF, null, null),
+                        tuple("collection", "/api/v1/activations", null, null),
                         tuple("artifacts", SELF + "/artifacts{?kind,state}", null, true),
                         tuple("offering", "/api/v1/offering", null, null),
                         tuple("edit", SELF, "PUT", null),
