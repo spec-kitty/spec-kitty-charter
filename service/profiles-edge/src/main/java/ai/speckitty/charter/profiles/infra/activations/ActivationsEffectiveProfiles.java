@@ -4,9 +4,11 @@ import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSet.Suggestion;
+import ai.speckitty.charter.activations.domain.EnvironmentLens;
 import ai.speckitty.charter.activations.domain.GovernanceFacts;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.NodeKind;
@@ -20,8 +22,10 @@ import ai.speckitty.charter.profiles.domain.AgentProfile;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -57,9 +61,15 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
     }
 
     @Override
-    public Outcome read(String activationId, String profileId, int depth, @Nullable String ifNoneMatch) {
+    public Outcome read(
+            String activationId, String profileId, int depth, List<String> env, @Nullable String ifNoneMatch) {
         Read<EffectiveArtifactAnswer> read = effective.artifact(
-                new ActivationId(activationId), ArtifactKind.AGENT_PROFILE, profileId, depth, ifNoneMatch);
+                new ActivationId(activationId),
+                ArtifactKind.AGENT_PROFILE,
+                profileId,
+                depth,
+                EnvironmentLens.of(env, Set.of()),
+                ifNoneMatch);
         return switch (read) {
             case Read.NotModified<EffectiveArtifactAnswer> notModified -> new Outcome.NotModified(notModified.etag());
             case Read.Found<EffectiveArtifactAnswer> found -> new Outcome.Found(read(found.value()), found.etag());
@@ -79,8 +89,8 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
                 answer.stored().revision().token(),
                 answer.governanceFingerprint(),
                 answer.sourceFingerprint(),
-                facts(answer.winner()),
-                entries(governance),
+                facts(answer.winner(), answer.winner().suggestion(), answer.applicability()),
+                entries(governance, answer.entryMarks()),
                 effective.listedKinds(),
                 governance.lineage().stream()
                         .map(link -> new EffectiveProfileRead.Lineage(link.id(), link.pack(), link.depth()))
@@ -88,10 +98,14 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
                 governance.enhances());
     }
 
-    private static List<EffectiveProfileRead.Entry> entries(EffectiveArtifactAnswer.Governance governance) {
+    private static List<EffectiveProfileRead.Entry> entries(
+            EffectiveArtifactAnswer.Governance governance, Map<ArtifactRef, Applicability> marks) {
         List<EffectiveProfileRead.Entry> entries = new ArrayList<>();
         for (EffectiveArtifactAnswer.Entry entry : governance.entries()) {
-            EffectiveProfileRead.Facts facts = facts(entry.artifact(), Optional.empty());
+            EffectiveProfileRead.Facts facts = facts(
+                    entry.artifact(),
+                    Optional.empty(),
+                    Optional.ofNullable(marks.get(entry.artifact().ref())));
             entries.add(new EffectiveProfileRead.Entry(
                     entry.termId()
                             .map(termId -> facts.of(termUrn(entry.artifact().ref(), termId)))
@@ -103,7 +117,7 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
         }
         for (EffectiveArtifactAnswer.Suggested suggested : governance.suggested()) {
             entries.add(new EffectiveProfileRead.Entry(
-                    facts(suggested.artifact(), Optional.empty()),
+                    facts(suggested.artifact(), Optional.empty(), Optional.empty()),
                     GovernanceEntry.Step.SUGGESTS,
                     urn(suggested.via()),
                     suggested.hops(),
@@ -117,15 +131,13 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
         return new EdgeWords(words.when(), words.reason());
     }
 
-    private static EffectiveProfileRead.Facts facts(EffectiveArtifact artifact) {
-        return facts(artifact, artifact.suggestion());
-    }
-
     /**
      * The facts of an artifact with the effective-set suggestion it has. The winner keeps its own; an entry leaves it
      * empty, since the words of the edge that listed an entry are the entry's {@link EffectiveProfileRead.Entry#edge()}.
+     * The mark is the artifact's in the read's environment, when it carries one (I-1, D1).
      */
-    private static EffectiveProfileRead.Facts facts(EffectiveArtifact artifact, Optional<Suggestion> suggestion) {
+    private static EffectiveProfileRead.Facts facts(
+            EffectiveArtifact artifact, Optional<Suggestion> suggestion, Optional<Applicability> mark) {
         return new EffectiveProfileRead.Facts(
                 urn(artifact.ref()),
                 new PackIdentifier(artifact.packId()),
@@ -141,7 +153,38 @@ public final class ActivationsEffectiveProfiles implements EffectiveProfiles {
                         .map(ActivationsEffectiveProfiles::urn)
                         .toList(),
                 suggestion.map(words -> new EdgeWords(words.when(), words.reason())),
-                artifact.enforcement());
+                artifact.enforcement(),
+                mark.map(ActivationsEffectiveProfiles::mark));
+    }
+
+    /** A mark in the contract's spelling, the profiles slice's own (I-1, D1). */
+    private static EffectiveProfileRead.Mark mark(Applicability mark) {
+        return new EffectiveProfileRead.Mark(
+                mark.outcome().token(),
+                mark.failed().stream()
+                        .map(failed -> new EffectiveProfileRead.Mark.Failed(
+                                failed.facet(),
+                                failed.expected().mode().token(),
+                                failed.expected().values(),
+                                List.copyOf(failed.stated()),
+                                failed.origin().token()))
+                        .toList(),
+                open(mark.open()),
+                mark.replacedBy().map(ActivationsEffectiveProfiles::overrider),
+                mark.replacementUndetermined()
+                        .map(pending -> new EffectiveProfileRead.Mark.PendingReplacement(
+                                overrider(pending.overrider()), open(pending.open()))));
+    }
+
+    private static List<EffectiveProfileRead.Mark.Open> open(List<Applicability.Open> open) {
+        return open.stream()
+                .map(each -> new EffectiveProfileRead.Mark.Open(
+                        each.facet(), each.reason().token(), each.values()))
+                .toList();
+    }
+
+    private static EffectiveProfileRead.Mark.Overrider overrider(ArtifactRef ref) {
+        return new EffectiveProfileRead.Mark.Overrider(ref.kind().token(), ref.id());
     }
 
     /** The address of a term of the glossary context {@code context}: {@code term:<context-id>/<term-id>}. */

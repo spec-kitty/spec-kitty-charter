@@ -81,8 +81,8 @@ class EffectiveAgentProfilesControllerTest {
     }
 
     private EffectiveProfiles port() {
-        return (activationId, profileId, depth, ifNoneMatch) -> {
-            asked.add(activationId + "/" + profileId + "/" + depth + "/" + ifNoneMatch);
+        return (activationId, profileId, depth, env, ifNoneMatch) -> {
+            asked.add(activationId + "/" + profileId + "/" + depth + "/" + env + "/" + ifNoneMatch);
             return "\"t-1\"".equals(ifNoneMatch)
                     ? new EffectiveProfiles.Outcome.NotModified("t-1")
                     : new EffectiveProfiles.Outcome.Found(
@@ -106,7 +106,7 @@ class EffectiveAgentProfilesControllerTest {
                 .andExpect(jsonPath("$.governance[0]._links.artifact.href")
                         .value("/api/v1/packs/main/artifacts/directive/D"))
                 .andExpect(jsonPath("$._links.up.href").value("/api/v1/activations/a-1"));
-        assertThat(asked).containsExactly("a-1/P/0/null");
+        assertThat(asked).containsExactly("a-1/P/0/[]/null");
     }
 
     @Test
@@ -119,7 +119,7 @@ class EffectiveAgentProfilesControllerTest {
                 .andExpect(header().string("ETag", "\"t-1\""))
                 .andExpect(header().doesNotExist("Charter-Source-Fingerprint"))
                 .andExpect(content().string(""));
-        assertThat(asked).containsExactly("a-1/P/0/\"t-1\"");
+        assertThat(asked).containsExactly("a-1/P/0/[]/\"t-1\"");
     }
 
     @Test
@@ -130,7 +130,31 @@ class EffectiveAgentProfilesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.self.href")
                         .value("/api/v1/activations/a-1/artifacts/agent_profile/P?depth=1"));
-        assertThat(asked).containsExactly("a-1/P/1/null");
+        assertThat(asked).containsExactly("a-1/P/1/[]/null");
+    }
+
+    @Test
+    void anEnvEntryIsKeptWholeWithItsCommaJoinedValues() throws Exception {
+        mvc(port())
+                .perform(get("/api/v1/activations/a-1/artifacts/agent_profile/P?env=language:java,python")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.self.href")
+                        .value("/api/v1/activations/a-1/artifacts/agent_profile/P?env=language:java,python"));
+        assertThat(asked).containsExactly("a-1/P/0/[language:java,python]/null");
+    }
+
+    @Test
+    void theEnvTheRequestStatedIsReadAndRepeatedInSelfBeforeTheDepth() throws Exception {
+        mvc(port())
+                .perform(get("/api/v1/activations/a-1/artifacts/agent_profile/P?depth=1&env=language:java"
+                                + "&env=activity:review")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.self.href")
+                        .value("/api/v1/activations/a-1/artifacts/agent_profile/P"
+                                + "?env=language:java&env=activity:review&depth=1"));
+        assertThat(asked).containsExactly("a-1/P/1/[language:java, activity:review]/null");
     }
 
     @Test
@@ -143,7 +167,7 @@ class EffectiveAgentProfilesControllerTest {
 
     @Test
     void aRefusalOfTheReadIsLeftToTheSharedHandler() {
-        EffectiveProfiles refusing = (activationId, profileId, depth, ifNoneMatch) -> {
+        EffectiveProfiles refusing = (activationId, profileId, depth, env, ifNoneMatch) -> {
             throw new CharterRefusal(RefusalCode.ACTIVATION_NOT_FOUND, "Activation nope was not found.");
         };
 

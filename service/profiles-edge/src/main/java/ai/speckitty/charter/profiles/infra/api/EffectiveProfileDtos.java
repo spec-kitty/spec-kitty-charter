@@ -1,7 +1,13 @@
 package ai.speckitty.charter.profiles.infra.api;
 
+import ai.speckitty.charter.api.model.ApplicabilityExpectation;
+import ai.speckitty.charter.api.model.ApplicabilityFailure;
+import ai.speckitty.charter.api.model.ApplicabilityOpen;
+import ai.speckitty.charter.api.model.ApplicabilityPendingReplacement;
+import ai.speckitty.charter.api.model.ApplicabilityReplacement;
 import ai.speckitty.charter.api.model.ArtifactReference;
 import ai.speckitty.charter.api.model.EffectiveAgentProfileRead;
+import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.EffectiveGovernanceEntry;
 import ai.speckitty.charter.api.model.LineageLink;
@@ -10,6 +16,7 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.profiles.application.EffectiveProfileRead;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,8 +37,8 @@ import org.springframework.web.util.UriUtils;
  * adapter: the links are built under the base path the controllers are mapped under, the way {@link ProfileDtos} and the
  * activations mappers build theirs.
  *
- * <p>The links of the answer are {@code self} (the request that was made: the {@code depth} is repeated only when the
- * request sent one), {@code artifact} (the pack-scoped read of the profile in the pack that holds the version in force,
+ * <p>The links of the answer are {@code self} (the request that was made: the {@code env} it stated, then the
+ * {@code depth}, repeated only when the request sent one), {@code artifact} (the pack-scoped read of the profile in the pack that holds the version in force,
  * the stored body), {@code up} (the activation) and, for a profile that enhances another agent profile, {@code enhances}
  * (the read under the activation of the profile it enhances, the first by id). An entry links
  * {@code effective-artifact}, its winner's read under the activation, and {@code artifact}, the pack-scoped read of its
@@ -44,6 +51,7 @@ public class EffectiveProfileDtos {
     private static final String PACKS = "packs";
     private static final String ARTIFACTS = "artifacts";
     private static final String DEPTH = "depth";
+    private static final String ENV = "env";
     private static final String PROFILE = ArtifactKind.AGENT_PROFILE.token();
 
     private final String basePath;
@@ -64,9 +72,10 @@ public class EffectiveProfileDtos {
      * @param read what the application ring read
      * @param depth the depth the request named; empty when it named none, so that {@code self} is the request that was
      *     made
-     * @return the profile with the facts of its winner and its governance
+     * @param env the request's {@code env} entries, verbatim, repeated by {@code self}
+     * @return the profile with the facts of its winner, its mark and its governance with the mark of each entry
      */
-    public EffectiveAgentProfileRead read(EffectiveProfileRead read, OptionalInt depth) {
+    public EffectiveAgentProfileRead read(EffectiveProfileRead read, OptionalInt depth, List<String> env) {
         EffectiveProfileRead.Facts winner = read.winner();
         EffectiveAgentProfileRead wire = new EffectiveAgentProfileRead(
                 read.activationId(),
@@ -85,18 +94,56 @@ public class EffectiveProfileDtos {
                         .map(link -> new LineageLink(link.id(), link.pack(), link.depth()))
                         .toList(),
                 read.governance().stream().map(entry -> entry(entry, read)).toList(),
-                links(read, depth));
+                links(read, depth, env));
         references(winner.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(winner.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         winner.suggestion().map(EffectiveProfileDtos::suggestion).ifPresent(wire::setSuggestion);
+        winner.applicability().map(EffectiveProfileDtos::applicability).ifPresent(wire::setApplicability);
         return wire;
     }
 
-    private Map<String, Link> links(EffectiveProfileRead read, OptionalInt depth) {
+    /** A mark's wire form, as the effective reads answer an item's (I-1, D1). */
+    static EffectiveApplicability applicability(EffectiveProfileRead.Mark mark) {
+        EffectiveApplicability wire = new EffectiveApplicability(
+                EffectiveApplicability.OutcomeEnum.fromValue(mark.outcome()),
+                mark.failed().stream()
+                        .map(failed -> new ApplicabilityFailure(
+                                failed.facet(),
+                                new ApplicabilityExpectation(
+                                        ApplicabilityExpectation.ModeEnum.fromValue(failed.mode()), failed.expected()),
+                                failed.stated(),
+                                ApplicabilityFailure.OriginEnum.fromValue(failed.origin())))
+                        .toList(),
+                open(mark.open()));
+        mark.replacedBy()
+                .map(overrider -> new ApplicabilityReplacement(
+                        ApplicabilityReplacement.KindEnum.fromValue(overrider.kind()), overrider.id()))
+                .ifPresent(wire::setReplacedBy);
+        mark.replacementUndetermined()
+                .map(pending -> new ApplicabilityPendingReplacement(
+                        ApplicabilityPendingReplacement.KindEnum.fromValue(
+                                pending.overrider().kind()),
+                        pending.overrider().id(),
+                        open(pending.open())))
+                .ifPresent(wire::setReplacementUndetermined);
+        return wire;
+    }
+
+    private static List<ApplicabilityOpen> open(List<EffectiveProfileRead.Mark.Open> open) {
+        return open.stream()
+                .map(each -> new ApplicabilityOpen(
+                        each.facet(), ApplicabilityOpen.ReasonEnum.fromValue(each.reason()), each.values()))
+                .toList();
+    }
+
+    private Map<String, Link> links(EffectiveProfileRead read, OptionalInt depth, List<String> env) {
         String id = read.winner().urn().id();
         String self = href(ACTIVATIONS, read.activationId(), ARTIFACTS, PROFILE, id);
+        List<String> query = new ArrayList<>();
+        env.forEach(entry -> query.add(ENV + "=" + UriUtils.encodeQueryParam(entry, StandardCharsets.UTF_8)));
+        depth.ifPresent(asked -> query.add(DEPTH + "=" + asked));
         Map<String, Link> links = new LinkedHashMap<>();
-        links.put("self", new Link(depth.isPresent() ? self + "?" + DEPTH + "=" + depth.getAsInt() : self));
+        links.put("self", new Link(query.isEmpty() ? self : self + "?" + String.join("&", query)));
         links.put("artifact", new Link(href(PACKS, read.winner().pack().value(), ARTIFACTS, PROFILE, id)));
         links.put("up", new Link(href(ACTIVATIONS, read.activationId())));
         if (!read.enhances().isEmpty()) {
@@ -154,6 +201,7 @@ public class EffectiveProfileDtos {
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
         facts.enforcement().ifPresent(wire::setEnforcement);
+        facts.applicability().map(EffectiveProfileDtos::applicability).ifPresent(wire::setApplicability);
         return wire;
     }
 
@@ -196,6 +244,7 @@ public class EffectiveProfileDtos {
         wire.setTermId(termId);
         references(facts.satisfiedBy()).ifPresent(wire::setSatisfiedBy);
         references(facts.conditionallyOverriddenBy()).ifPresent(wire::setConditionallyOverriddenBy);
+        facts.applicability().map(EffectiveProfileDtos::applicability).ifPresent(wire::setApplicability);
         return wire;
     }
 

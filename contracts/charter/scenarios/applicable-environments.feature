@@ -6,7 +6,8 @@
 
 @contract @activations
 Feature: An effective read marks what applies in the environment it is asked in, and never changes what is in force
-  The effective list, the effective item and the action context take env=<facet>:<value>[,<value>]. Each in-force item
+  The effective list, the effective item, the action context and the read of an agent profile take
+  env=<facet>:<value>[,<value>]. Each in-force item
   that writes conditions is marked applicable, inapplicable or undetermined; the list adds the read's environment and
   an index of the inapplicable items. A statement the closure cannot resolve is 422 validation_failed, naming its code.
 
@@ -180,3 +181,70 @@ Feature: An effective read marks what applies in the environment it is asked in,
     When I GET "/activations/a-4/artifacts?kind=directive&env=activity:analysis"
     Then the response status is 200
     And the field at "/inapplicable/0/artifactId" is "ORG_RELEASE_GATE"
+
+  Scenario: a profile's governance marks each entry: a required directive it lists reads in force, required and inapplicable
+    D1 (#752), the Architect's direction of 2026-12-13: the read of an agent profile takes env, and every entry in force
+    carries its mark beside its adoption and its force, as the item read marks the item. The project's release-guard
+    requires org-base's ORG_RELEASE_GATE, which pertains to implementation and review: during analysis the entry is
+    active, required and inapplicable, with the deciding fact; read for implementation in Java it applies; read with
+    no env, the established facts alone decide, and the unstated facets leave it undetermined. The mark changes neither
+    the adoption nor the force, and is no exemption.
+    Given the example pack "org-base" of the charter
+    And the project pack "gate" with the file "pack.yaml":
+      """
+      pack_id: 01M9D1G0000000000000000GT1
+      pack_version: 1.0.0
+      parent_pack: null
+      name: gate
+      pack_level: project
+      pack_drg: drg/fragment.yaml
+      depends_on:
+        - pack_id: 01M6Y9ACNAAD96XPNQS0XWP2FF
+          range: '>=1.0,<2'
+      """
+    And the project pack "gate" with the file "drg/fragment.yaml":
+      """
+      nodes: []
+      edges:
+      - source: agent_profile:release-guard
+        target: org-base::directive:ORG_RELEASE_GATE
+        relation: requires
+      """
+    And the project pack "gate" with the file "agent_profiles/release-guard.agent.yaml":
+      """
+      profile-id: release-guard
+      name: Release Guard
+      role: reviewer
+      purpose: Hold the project's releases to the organisation's gate.
+      specialization:
+        primary-focus: Release readiness
+      """
+    And the activation "g" holds:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "gate"}], "selected": {"agent_profile": ["release-guard"], "directive": ["ORG_RELEASE_GATE"]}}
+      """
+    When I GET "/activations/g/artifacts/agent_profile/release-guard?env=activity:analysis"
+    Then the response status is 200
+    And the field at "/governance/0/artifactId" is "ORG_RELEASE_GATE"
+    And the field at "/governance/0/state" is "active"
+    And the field at "/governance/0/enforcement" is "required"
+    And the field at "/governance/0/applicability/outcome" is "inapplicable"
+    And the field at "/governance/0/applicability/failed/0/facet" is "built-in::activity"
+    And the field at "/governance/0/applicability/failed/0/stated/0" is "analysis"
+    And the field at "/governance/0/applicability/failed/0/origin" is "request"
+    And the field at "/applicability" is absent
+    And the field at "/_links/self/href" is "/api/v1/activations/g/artifacts/agent_profile/release-guard?env=activity:analysis"
+    When I GET "/activations/g/artifacts/agent_profile/release-guard?env=activity:implementation&env=language:java,python"
+    Then the response status is 200
+    And the field at "/_links/self/href" is "/api/v1/activations/g/artifacts/agent_profile/release-guard?env=activity:implementation&env=language:java,python"
+    And the field at "/governance/0/enforcement" is "required"
+    And the field at "/governance/0/applicability/outcome" is "applicable"
+    When I GET "/activations/g/artifacts/agent_profile/release-guard"
+    Then the response status is 200
+    And the field at "/governance/0/state" is "active"
+    And the field at "/governance/0/applicability/outcome" is "undetermined"
+    And the field at "/governance/0/applicability/open/0/facet" is "built-in::activity"
+    When I GET "/activations/g/artifacts/agent_profile/release-guard?env=activity:nowhere"
+    Then the response status is 422
+    And the problem code is "validation_failed"
+    And the field at "/violations/0/code" is "environment_value_unknown"

@@ -627,7 +627,21 @@ public record EffectiveTag(String token) {
      * @return the tag
      */
     public static EffectiveTag profile(Revision revision, ClosureSnapshot closure, ArtifactQuery query) {
-        return of(Read.PROFILE, revision, closure, query.normalized());
+        return profile(revision, closure, query, NO_LENS);
+    }
+
+    /**
+     * The tag of the read of one agent profile with its governance under a lens (I-1): the marks of the profile and of
+     * its entries follow the read's environment, so the tag names it.
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the kind, the id and the depth
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag profile(Revision revision, ClosureSnapshot closure, ArtifactQuery query, String lens) {
+        return of(Read.PROFILE, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**

@@ -14,7 +14,7 @@ import java.util.Optional;
 public final class ProfileFixtures {
 
     /** A port for tests of the pack-scoped read: asked, it is a fault, because no such test reads under an activation. */
-    public static final EffectiveProfiles NO_ACTIVATIONS = (activationId, profileId, depth, ifNoneMatch) -> {
+    public static final EffectiveProfiles NO_ACTIVATIONS = (activationId, profileId, depth, env, ifNoneMatch) -> {
         throw new AssertionError("the pack-scoped read does not ask the activations port");
     };
 
@@ -99,6 +99,7 @@ public final class ProfileFixtures {
                 "selected",
                 List.of(),
                 List.of(),
+                Optional.empty(),
                 Optional.empty(),
                 Optional.empty());
     }

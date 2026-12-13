@@ -1389,6 +1389,8 @@ nothing), so one tag never serves two environments. Both changes move the domain
 overrides, I-1 spec §3.2) rides the same unreleased `v5`: the target of an overrider with conditions stays in force as
 `conditionally_overridden`, and its mark may carry `replacedBy` or `replacementUndetermined`, another body for the same
 inputs that no released tag served.
+The read of an agent profile rides it too (#752, D1): it takes `env`, marks the profile and each governance entry in
+force, and its `query` gains the same lens, so its env-less tag moves once with the domain.
 J5 (the context-read request count) rides it too: `include` is repeatable, `considerations` and `body`, and `body`
 serves each tactic, directive, styleguide, paradigm, toolguide and procedure item the envelope its `artifact` link
 answers. The lens line digests every value asked (`include=considerations,body`, in that order, or `-`), so a read

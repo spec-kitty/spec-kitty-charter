@@ -9,6 +9,8 @@ import ai.speckitty.charter.profiles.application.EffectiveProfiles;
 import ai.speckitty.charter.profiles.application.ProfileReadService;
 import ai.speckitty.charter.profiles.application.ProfileSelectionService;
 import ai.speckitty.charter.profiles.domain.selection.SelectionContext;
+import ai.speckitty.charter.web.WholeQueryValues;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -16,6 +18,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -66,10 +70,26 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
         this.selectionDtos = Objects.requireNonNull(selectionDtos, "selectionDtos");
     }
 
+    /**
+     * Keeps each {@code env} entry whole (I-1), as the activations edge does: the default conversion of one query value
+     * to a list splits at every comma, so {@code env=language:java,python} would be refused 400.
+     *
+     * @param binder the binder of this controller's requests
+     */
+    @InitBinder
+    void keepListValuesWhole(WebDataBinder binder) {
+        WholeQueryValues.register(binder);
+    }
+
     @Override
     public ResponseEntity<EffectiveAgentProfileRead> getEffectiveAgentProfile(
-            String activationId, String artifactId, @Nullable String ifNoneMatch, Integer depth) {
-        return switch (profiles.underActivation(activationId, artifactId, depth, ifNoneMatch)) {
+            String activationId,
+            String artifactId,
+            @Nullable String ifNoneMatch,
+            Integer depth,
+            @Nullable List<String> env) {
+        List<String> stated = env == null ? List.of() : env;
+        return switch (profiles.underActivation(activationId, artifactId, depth, stated, ifNoneMatch)) {
             case EffectiveProfiles.Outcome.NotModified notModified ->
                 ResponseEntity.status(HttpStatus.NOT_MODIFIED)
                         .eTag(EntityTags.quote(notModified.etag()))
@@ -78,7 +98,8 @@ public class EffectiveAgentProfilesController implements EffectiveAgentProfilesA
                 ResponseEntity.ok()
                         .eTag(EntityTags.quote(found.etag()))
                         .header(HeaderNames.SOURCE_FINGERPRINT, found.read().sourceFingerprint())
-                        .body(dtos.read(found.read(), depthGiven() ? OptionalInt.of(depth) : OptionalInt.empty()));
+                        .body(dtos.read(
+                                found.read(), depthGiven() ? OptionalInt.of(depth) : OptionalInt.empty(), stated));
         };
     }
 

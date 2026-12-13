@@ -89,6 +89,7 @@ class EffectiveArtifactMapperTest {
                 entity,
                 Optional.empty(),
                 Optional.empty(),
+                Map.of(),
                 includes);
     }
 

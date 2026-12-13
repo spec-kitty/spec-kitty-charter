@@ -7,7 +7,10 @@ import static ai.speckitty.charter.profiles.application.ProfileFixtures.urn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import ai.speckitty.charter.api.model.ApplicabilityExpectation;
+import ai.speckitty.charter.api.model.ApplicabilityFailure;
 import ai.speckitty.charter.api.model.EffectiveAgentProfileRead;
+import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EffectiveGovernanceEntry;
 import ai.speckitty.charter.api.model.GovernanceEdgeWords;
 import ai.speckitty.charter.api.model.LineageLink;
@@ -57,6 +60,7 @@ class EffectiveProfileDtosTest {
                 satisfiedBy.stream().map(ProfileFixtures::urn).toList(),
                 List.of(),
                 suggestion,
+                Optional.empty(),
                 Optional.empty());
     }
 
@@ -83,7 +87,8 @@ class EffectiveProfileDtosTest {
                         List.of(),
                         List.of(),
                         List.of()),
-                OptionalInt.empty());
+                OptionalInt.empty(),
+                List.of());
 
         assertThat(wire.getActivationId()).isEqualTo("a-1");
         assertThat(wire.getRevision()).isEqualTo("sha256:rev");
@@ -120,7 +125,8 @@ class EffectiveProfileDtosTest {
                                 new EffectiveProfileRead.Lineage("parent", "main", 1),
                                 new EffectiveProfileRead.Lineage("root", "built-in", 2)),
                         List.of()),
-                OptionalInt.empty());
+                OptionalInt.empty(),
+                List.of());
 
         assertThat(wire.getLineage())
                 .extracting(LineageLink::getId, LineageLink::getPack, LineageLink::getDepth)
@@ -142,7 +148,8 @@ class EffectiveProfileDtosTest {
                         List.of(),
                         List.of(),
                         List.of("P", "Q")),
-                OptionalInt.empty());
+                OptionalInt.empty(),
+                List.of());
 
         assertThat(wire.getLinks().keySet()).containsExactly("self", "artifact", "up", "enhances");
         assertThat(wire.getLinks().get("enhances").getHref())
@@ -151,7 +158,7 @@ class EffectiveProfileDtosTest {
 
     @Test
     void theLinksAreSelfTheWinnersPackScopedReadAndTheActivation() {
-        EffectiveAgentProfileRead wire = dtos.read(effectiveRead(), OptionalInt.empty());
+        EffectiveAgentProfileRead wire = dtos.read(effectiveRead(), OptionalInt.empty(), List.of());
 
         assertThat(wire.getLinks().keySet()).containsExactly("self", "artifact", "up");
         assertThat(wire.getLinks().get("self").getHref())
@@ -162,12 +169,12 @@ class EffectiveProfileDtosTest {
 
     @Test
     void selfRepeatsTheDepthOnlyWhenTheRequestNamedIt() {
-        assertThat(dtos.read(effectiveRead(), OptionalInt.of(0))
+        assertThat(dtos.read(effectiveRead(), OptionalInt.of(0), List.of())
                         .getLinks()
                         .get("self")
                         .getHref())
                 .isEqualTo("/api/v1/activations/a-1/artifacts/agent_profile/P?depth=0");
-        assertThat(dtos.read(effectiveRead(), OptionalInt.of(1))
+        assertThat(dtos.read(effectiveRead(), OptionalInt.of(1), List.of())
                         .getLinks()
                         .get("self")
                         .getHref())
@@ -189,7 +196,8 @@ class EffectiveProfileDtosTest {
                                 List.of(),
                                 List.of(),
                                 List.of()),
-                        OptionalInt.empty());
+                        OptionalInt.empty(),
+                        List.of());
 
         assertThat(wire.getLinks().get("self").getHref())
                 .isEqualTo("/charter/activations/act%201/artifacts/agent_profile/P%20Q");
@@ -216,7 +224,8 @@ class EffectiveProfileDtosTest {
                         urn("directive:S"),
                         2,
                         EdgeWords.NONE)),
-                OptionalInt.empty());
+                OptionalInt.empty(),
+                List.of());
 
         EffectiveGovernanceEntry entry = wire.getGovernance().getFirst();
         assertThat(entry.getKind()).isEqualTo(EffectiveGovernanceEntry.KindEnum.DIRECTIVE);
@@ -247,11 +256,66 @@ class EffectiveProfileDtosTest {
     @Test
     void anEntryOfAKindWithNoPackScopedReadIsListedWithoutALink() {
         EffectiveAgentProfileRead wire =
-                dtos.read(effectiveRead(effectiveRequires("procedure:Q", "main")), OptionalInt.empty());
+                dtos.read(effectiveRead(effectiveRequires("procedure:Q", "main")), OptionalInt.empty(), List.of());
 
         EffectiveGovernanceEntry entry = wire.getGovernance().getFirst();
         assertThat(entry.getKind()).isEqualTo(EffectiveGovernanceEntry.KindEnum.PROCEDURE);
         assertThat(entry.getLinks()).isEmpty();
+    }
+
+    /**
+     * The three facts of an entry are served apart (I-1, D1, the Architect's direction on #752): a required directive in
+     * the governance that is inapplicable here is in force (state), required (enforcement) and inapplicable (its mark);
+     * an entry without a mark carries none, and the profile carries its own.
+     */
+    @Test
+    void anEntryCarriesItsAdoptionItsForceAndItsMarkApartAndTheProfileItsOwnMark() {
+        EffectiveProfileRead.Mark inapplicable = new EffectiveProfileRead.Mark(
+                "inapplicable",
+                List.of(new EffectiveProfileRead.Mark.Failed(
+                        "built-in::activity", "any_of", List.of("implementation"), List.of("analysis"), "request")),
+                List.of(),
+                Optional.empty(),
+                Optional.empty());
+        EffectiveProfileRead.Facts active = active("directive:GATE", "org");
+        EffectiveProfileRead.Facts gate = new EffectiveProfileRead.Facts(
+                active.urn(),
+                active.pack(),
+                active.level(),
+                active.state(),
+                active.required(),
+                active.policy(),
+                active.reason(),
+                List.of(),
+                List.of(),
+                Optional.empty(),
+                Optional.of("required"),
+                Optional.of(inapplicable));
+        EffectiveProfileRead read = effectiveRead(
+                new EffectiveProfileRead.Entry(
+                        gate, GovernanceEntry.Step.REQUIRES, urn("agent_profile:P"), 1, EdgeWords.NONE),
+                effectiveRequires("styleguide:S", "main"));
+        EffectiveProfileRead marked = withWinnerMark(
+                read,
+                new EffectiveProfileRead.Mark("applicable", List.of(), List.of(), Optional.empty(), Optional.empty()));
+
+        EffectiveAgentProfileRead wire = dtos.read(marked, OptionalInt.empty(), List.of("activity:analysis"));
+
+        EffectiveGovernanceEntry entry = wire.getGovernance().getFirst();
+        assertThat(entry.getArtifactId()).isEqualTo("GATE");
+        assertThat(entry.getState()).isEqualTo(EffectiveGovernanceEntry.StateEnum.ACTIVE);
+        assertThat(entry.getEnforcement()).isEqualTo("required");
+        assertThat(entry.getApplicability().getOutcome()).isEqualTo(EffectiveApplicability.OutcomeEnum.INAPPLICABLE);
+        assertThat(entry.getApplicability().getFailed()).singleElement().satisfies(failed -> {
+            assertThat(failed.getFacet()).isEqualTo("built-in::activity");
+            assertThat(failed.getExpected().getMode()).isEqualTo(ApplicabilityExpectation.ModeEnum.ANY_OF);
+            assertThat(failed.getStated()).containsExactly("analysis");
+            assertThat(failed.getOrigin()).isEqualTo(ApplicabilityFailure.OriginEnum.REQUEST);
+        });
+        assertThat(wire.getGovernance().get(1).getApplicability()).isNull();
+        assertThat(wire.getApplicability().getOutcome()).isEqualTo(EffectiveApplicability.OutcomeEnum.APPLICABLE);
+        assertThat(wire.getLinks().get("self").getHref())
+                .isEqualTo("/api/v1/activations/a-1/artifacts/agent_profile/P?env=activity:analysis");
     }
 
     /**
@@ -267,8 +331,8 @@ class EffectiveProfileDtosTest {
                 urn("agent_profile:P"),
                 1,
                 EdgeWords.NONE);
-        EffectiveAgentProfileRead wire =
-                dtos.read(effectiveRead(effectiveRequires("directive:D", "main"), term), OptionalInt.empty());
+        EffectiveAgentProfileRead wire = dtos.read(
+                effectiveRead(effectiveRequires("directive:D", "main"), term), OptionalInt.empty(), List.of());
 
         EffectiveGovernanceEntry entry = wire.getGovernance().get(1);
         assertThat(entry.getKind()).isEqualTo(EffectiveGovernanceEntry.KindEnum.GLOSSARY);
@@ -326,7 +390,8 @@ class EffectiveProfileDtosTest {
                                 1,
                                 EdgeWords.NONE),
                         suggestedOfP("directive:G", new EdgeWords(Optional.empty(), Optional.of("only why")))),
-                OptionalInt.empty());
+                OptionalInt.empty(),
+                List.of());
 
         EffectiveGovernanceEntry suggested = wire.getGovernance().get(0);
         assertThat(suggested.getEdge()).isInstanceOf(GovernanceEdgeWords.class);
@@ -366,7 +431,8 @@ class EffectiveProfileDtosTest {
                         List.of(),
                         List.of(),
                         List.of()),
-                OptionalInt.empty());
+                OptionalInt.empty(),
+                List.of());
 
         assertThat(wire.getSatisfiedBy())
                 .extracting(reference -> reference.getKind().getValue() + ":" + reference.getArtifactId())
@@ -379,7 +445,8 @@ class EffectiveProfileDtosTest {
     void theJsonOmitsTheAbsentMembersAndWritesTheEmptyLinksOfAnEntryWithoutALink() throws Exception {
         JsonNode written = JSON.valueToTree(dtos.read(
                 effectiveRead(effectiveRequires("directive:D", "main"), effectiveRequires("procedure:Q", "main")),
-                OptionalInt.empty()));
+                OptionalInt.empty(),
+                List.of()));
 
         assertThat(written.has("satisfiedBy")).isFalse();
         assertThat(written.has("suggestion")).isFalse();
@@ -435,7 +502,8 @@ class EffectiveProfileDtosTest {
                                 urn("agent_profile:P"),
                                 1,
                                 EdgeWords.NONE)),
-                OptionalInt.empty()));
+                OptionalInt.empty(),
+                List.of()));
 
         JsonNode required = written.get("governance").get(0);
         assertThat(required.get("state").asString()).isEqualTo("active");
@@ -448,5 +516,33 @@ class EffectiveProfileDtosTest {
                 .isTrue();
         assertThat(suggested.get("edge").size()).isZero();
         assertThat(suggested.has("suggestion")).isFalse();
+    }
+
+    /** The read with the winner's mark set, everything else unchanged. */
+    private static EffectiveProfileRead withWinnerMark(EffectiveProfileRead read, EffectiveProfileRead.Mark mark) {
+        EffectiveProfileRead.Facts winner = read.winner();
+        return new EffectiveProfileRead(
+                read.profile(),
+                read.activationId(),
+                read.revision(),
+                read.governanceFingerprint(),
+                read.sourceFingerprint(),
+                new EffectiveProfileRead.Facts(
+                        winner.urn(),
+                        winner.pack(),
+                        winner.level(),
+                        winner.state(),
+                        winner.required(),
+                        winner.policy(),
+                        winner.reason(),
+                        winner.satisfiedBy(),
+                        winner.conditionallyOverriddenBy(),
+                        winner.suggestion(),
+                        winner.enforcement(),
+                        Optional.of(mark)),
+                read.governance(),
+                read.linkableKinds(),
+                read.lineage(),
+                read.enhances());
     }
 }

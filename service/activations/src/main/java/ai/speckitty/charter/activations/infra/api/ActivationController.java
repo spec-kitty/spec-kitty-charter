@@ -34,9 +34,9 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.transport.EntityTags;
 import ai.speckitty.charter.kernel.transport.HeaderNames;
 import ai.speckitty.charter.web.InvalidParameter;
+import ai.speckitty.charter.web.WholeQueryValues;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -320,25 +320,7 @@ public class ActivationController implements ActivationApi {
      */
     @InitBinder
     void keepListValuesWhole(WebDataBinder binder) {
-        binder.registerCustomEditor(List.class, new WholeValues());
-    }
-
-    /** A list of the query's values for one parameter, each value as written. */
-    private static final class WholeValues extends java.beans.PropertyEditorSupport {
-
-        @Override
-        public void setAsText(String text) {
-            setValue(new ArrayList<>(List.of(text)));
-        }
-
-        @Override
-        public void setValue(@Nullable Object value) {
-            if (value instanceof String[] values) {
-                super.setValue(new ArrayList<>(List.of(values)));
-            } else {
-                super.setValue(value);
-            }
-        }
+        WholeQueryValues.register(binder);
     }
 
     /**
