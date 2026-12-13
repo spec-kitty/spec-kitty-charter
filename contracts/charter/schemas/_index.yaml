@@ -68,7 +68,6 @@ files:
   - ActivationTensions.yaml
   - TensionFinding.yaml
   - ExclusionRequest.yaml
-  - LanguageToken.yaml
   - LayerOverride.yaml
   - LayerOverrideSide.yaml
   - NodeReference.yaml
@@ -109,7 +108,8 @@ files:
   - LineageLink.yaml
   - ProfileSelectionRead.yaml
   - ProfileSelectionCandidate.yaml
-  - ProfileSelectionContext.yaml
+  - ProfileSelectionConsidered.yaml
+  - ProfileSelectionPin.yaml
   - EffectiveArtifactRead.yaml
   - EffectiveGovernanceEntry.yaml
   - MissionExpectedArtifact.yaml

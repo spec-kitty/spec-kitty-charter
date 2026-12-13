@@ -248,11 +248,9 @@ class ProfileCorpusTest {
                 .toList();
     }
 
-    /** Null when the file declares no context, and when it declares one with six empty lists. */
+    /** Null when the file declares no context, and when it declares one with four empty lists. */
     private static Object expectedContext(Map<String, Object> context) {
         Map<String, Object> wire = new LinkedHashMap<>();
-        wire.put("languages", list(context, "languages"));
-        wire.put("frameworks", list(context, "frameworks"));
         wire.put("filePatterns", list(context, "file-patterns"));
         wire.put("domainKeywords", list(context, "domain-keywords"));
         wire.put("writingStyle", list(context, "writing-style"));
