@@ -110,8 +110,8 @@ class ProfileReadServiceTest {
         final List<String> asked = new ArrayList<>();
 
         @Override
-        public Outcome read(String activationId, String profileId, int depth, String ifNoneMatch) {
-            asked.add(activationId + "/" + profileId + "/" + depth + "/" + ifNoneMatch);
+        public Outcome read(String activationId, String profileId, int depth, List<String> env, String ifNoneMatch) {
+            asked.add(activationId + "/" + profileId + "/" + depth + "/" + env + "/" + ifNoneMatch);
             return "match".equals(ifNoneMatch)
                     ? new Outcome.NotModified("tag")
                     : new Outcome.Found(ProfileFixtures.effectiveRead(), "tag");
@@ -126,9 +126,10 @@ class ProfileReadServiceTest {
     void aReadUnderAnActivationIsThePortsAnswerForTheProfileAskedFor() {
         RecordingActivations activations = new RecordingActivations();
 
-        EffectiveProfiles.Outcome outcome = under(activations).underActivation("a-1", "P", 1, null);
+        EffectiveProfiles.Outcome outcome =
+                under(activations).underActivation("a-1", "P", 1, List.of("language:java"), null);
 
-        assertThat(activations.asked).containsExactly("a-1/P/1/null");
+        assertThat(activations.asked).containsExactly("a-1/P/1/[language:java]/null");
         assertThat(outcome).isInstanceOfSatisfying(EffectiveProfiles.Outcome.Found.class, found -> {
             assertThat(found.etag()).isEqualTo("tag");
             assertThat(found.read().profile().localId()).isEqualTo("P");
@@ -137,7 +138,8 @@ class ProfileReadServiceTest {
 
     @Test
     void aMatchingIfNoneMatchIsThePortsNotModified() {
-        EffectiveProfiles.Outcome outcome = under(new RecordingActivations()).underActivation("a-1", "P", 0, "match");
+        EffectiveProfiles.Outcome outcome =
+                under(new RecordingActivations()).underActivation("a-1", "P", 0, List.of(), "match");
 
         assertThat(outcome).isEqualTo(new EffectiveProfiles.Outcome.NotModified("tag"));
     }
@@ -147,23 +149,23 @@ class ProfileReadServiceTest {
         RecordingActivations activations = new RecordingActivations();
         ProfileReadService service = under(activations);
 
-        service.underActivation("a-1", "P", 0, null);
-        service.underActivation("a-1", "P", ProfileReadService.MAX_DEPTH, null);
-        assertThatThrownBy(() -> service.underActivation("a-1", "P", -1, null))
+        service.underActivation("a-1", "P", 0, List.of(), null);
+        service.underActivation("a-1", "P", ProfileReadService.MAX_DEPTH, List.of(), null);
+        assertThatThrownBy(() -> service.underActivation("a-1", "P", -1, List.of(), null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.underActivation("a-1", "P", 2, null))
+        assertThatThrownBy(() -> service.underActivation("a-1", "P", 2, List.of(), null))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        assertThat(activations.asked).containsExactly("a-1/P/0/null", "a-1/P/1/null");
+        assertThat(activations.asked).containsExactly("a-1/P/0/[]/null", "a-1/P/1/[]/null");
     }
 
     @Test
     void aRefusalOfThePortIsTheServicesRefusalUnchanged() {
-        EffectiveProfiles refusing = (activationId, profileId, depth, ifNoneMatch) -> {
+        EffectiveProfiles refusing = (activationId, profileId, depth, env, ifNoneMatch) -> {
             throw new CharterRefusal(RefusalCode.ACTIVATION_NOT_FOUND, "no such activation");
         };
 
-        assertThatThrownBy(() -> under(refusing).underActivation("a-1", "P", 0, null))
+        assertThatThrownBy(() -> under(refusing).underActivation("a-1", "P", 0, List.of(), null))
                 .isInstanceOfSatisfying(CharterRefusal.class, refusal -> {
                     assertThat(refusal.code()).isEqualTo(RefusalCode.ACTIVATION_NOT_FOUND);
                     assertThat(refusal.getMessage()).isEqualTo("no such activation");
@@ -172,31 +174,32 @@ class ProfileReadServiceTest {
 
     @Test
     void aPortThatAnswersAnotherProfileIsAFaultNotAnAnswer() {
-        EffectiveProfiles wrong = (activationId, profileId, depth, ifNoneMatch) -> new EffectiveProfiles.Outcome.Found(
-                new EffectiveProfileRead(
-                        leanProfile("main", "other"),
-                        "a-1",
-                        "r",
-                        "g",
-                        "s",
-                        ProfileFixtures.active("agent_profile:other", "main"),
-                        List.of(),
-                        List.of(),
-                        List.of(),
-                        List.of()),
-                "tag");
+        EffectiveProfiles wrong =
+                (activationId, profileId, depth, env, ifNoneMatch) -> new EffectiveProfiles.Outcome.Found(
+                        new EffectiveProfileRead(
+                                leanProfile("main", "other"),
+                                "a-1",
+                                "r",
+                                "g",
+                                "s",
+                                ProfileFixtures.active("agent_profile:other", "main"),
+                                List.of(),
+                                List.of(),
+                                List.of(),
+                                List.of()),
+                        "tag");
 
-        assertThatThrownBy(() -> under(wrong).underActivation("a-1", "P", 0, null))
+        assertThatThrownBy(() -> under(wrong).underActivation("a-1", "P", 0, List.of(), null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("asked for the profile P and answered other");
     }
 
     @Test
     void aPortThatAnswersAnotherActivationIsAFaultNotAnAnswer() {
-        EffectiveProfiles wrong = (activationId, profileId, depth, ifNoneMatch) ->
+        EffectiveProfiles wrong = (activationId, profileId, depth, env, ifNoneMatch) ->
                 new EffectiveProfiles.Outcome.Found(ProfileFixtures.effectiveRead(), "tag");
 
-        assertThatThrownBy(() -> under(wrong).underActivation("a-2", "P", 0, null))
+        assertThatThrownBy(() -> under(wrong).underActivation("a-2", "P", 0, List.of(), null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("asked for the activation a-2 and answered a-1");
     }
@@ -205,8 +208,11 @@ class ProfileReadServiceTest {
     void theArgumentsUnderAnActivationAreRequired() {
         ProfileReadService service = under(new RecordingActivations());
 
-        assertThatThrownBy(() -> service.underActivation(null, "P", 0, null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> service.underActivation("a-1", null, 0, null))
+        assertThatThrownBy(() -> service.underActivation(null, "P", 0, List.of(), null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> service.underActivation("a-1", "P", 0, null, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> service.underActivation("a-1", null, 0, List.of(), null))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new ProfileReadService(new RecordingSource(), null))
                 .isInstanceOf(NullPointerException.class);

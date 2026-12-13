@@ -2,6 +2,7 @@ package ai.speckitty.charter.profiles.application;
 
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +74,8 @@ public final class ProfileReadService {
      * @param activationId the activation's id, exactly as the request names it
      * @param profileId the profile's id, exactly as declared
      * @param depth the number of {@code suggests} hops of the governance walk, 0 or {@value #MAX_DEPTH}
+     * @param env the request's {@code env} entries, verbatim: the environment the profile and the entries of its
+     *     governance are marked in, beside the activation's established facts (I-1, D1)
      * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
      * @return the profile read, or that the client holds the current representation
      * @throws IllegalArgumentException when {@code depth} is outside 0 to {@value #MAX_DEPTH}; nothing is read. The
@@ -83,13 +86,14 @@ public final class ProfileReadService {
      * @throws IllegalStateException when the port answers another profile or activation than the one asked for
      */
     public EffectiveProfiles.Outcome underActivation(
-            String activationId, String profileId, int depth, @Nullable String ifNoneMatch) {
+            String activationId, String profileId, int depth, List<String> env, @Nullable String ifNoneMatch) {
         Objects.requireNonNull(activationId, "activationId");
         Objects.requireNonNull(profileId, "profileId");
+        Objects.requireNonNull(env, "env");
         if (depth < 0 || depth > MAX_DEPTH) {
             throw new IllegalArgumentException("depth is 0 to " + MAX_DEPTH + ": " + depth);
         }
-        EffectiveProfiles.Outcome outcome = activations.read(activationId, profileId, depth, ifNoneMatch);
+        EffectiveProfiles.Outcome outcome = activations.read(activationId, profileId, depth, env, ifNoneMatch);
         if (outcome instanceof EffectiveProfiles.Outcome.Found found) {
             if (!found.read().profile().localId().equals(profileId)) {
                 throw new IllegalStateException("asked for the profile " + profileId + " and answered "

@@ -344,11 +344,13 @@ jobs:
 
   # The release paths of contract-release.yml and packs-contract-release.yml, each run on a synthetic release in a
   # throwaway clone with no remote: an unreleased commit is refused, a released one yields its assets. Nothing is tagged
-  # on this repository and nothing is published. Skipped when the docs site calls this workflow.
+  # on this repository and nothing is published. Skipped when the docs site calls this workflow. The clone builds cold:
+  # validating and generating the charter contract alone takes about eight minutes, and the whole rehearsal took 14 to
+  # 20 minutes in December 2026, so the limit leaves headroom for the contract's growth.
   release-rehearsal:
     if: github.workflow != 'Docs site'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Check out
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
