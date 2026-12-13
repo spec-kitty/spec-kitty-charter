@@ -33,7 +33,7 @@ class RegistrationJobsUpstreamTest {
 
     private static final Origin ORIGIN = new Origin(
             "worktree-1",
-            Credential.WORKTREE_TOKEN,
+            Credential.token("publisher", java.util.List.of("offering:publish")),
             "registerPackFromSource",
             "https_archive",
             "https://packs.example.org/acme.tar.gz",

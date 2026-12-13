@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/AssetOrSkillId.yaml
 get:
   operationId: getEffectiveAssetPayload
+  security:
+  - charterToken:
+    - activation:read
   summary: Read the payload of an asset in force under an activation, the bytes of the copy the layer merge keeps.
   description: >-
     The payload of the asset under an activation (FR-009, research R15), byte for byte: the bytes the pack that holds

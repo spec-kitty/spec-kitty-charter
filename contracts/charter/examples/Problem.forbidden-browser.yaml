@@ -1,0 +1,4 @@
+summary: A browser request, or a host the service does not accept.
+value:
+  title: Forbidden
+  status: 403

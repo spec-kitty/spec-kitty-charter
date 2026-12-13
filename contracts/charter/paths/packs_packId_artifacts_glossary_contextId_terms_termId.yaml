@@ -1,5 +1,8 @@
 get:
   operationId: getPackGlossaryTerm
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one term of a glossary context of a Charter Pack.
   description: >-
     One term of one glossary context of one pack (#106, ADR-0049 decision 3, ADR-0074 decision 11): the term as its

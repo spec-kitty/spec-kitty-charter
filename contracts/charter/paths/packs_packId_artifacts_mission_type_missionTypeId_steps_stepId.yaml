@@ -1,5 +1,8 @@
 get:
   operationId: getPackMissionStep
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one step of a mission type of a Charter Pack.
   description: >-
     One step of a mission type, from its steps or its on-demand steps: its stored fields, its prompt and guidelines

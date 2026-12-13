@@ -11,7 +11,7 @@ info:
 servers:
   - url: /api/v1
 security:
-  - charterWorktreeToken: []
+  - charterToken: []
 tags:
   - name: Service
     description: What the service says about itself, and the API root a client starts from.
@@ -289,24 +289,36 @@ paths:
     $ref: paths/activations_activationId_taskTypes_taskType_model-recommendation.yaml
 components:
   securitySchemes:
-    charterWorktreeToken:
+    charterToken:
       type: http
       scheme: bearer
       description: >-
-        The per-worktree token that proves the client to the service (ADR-0011). There is one token
-        per worktree service. The launcher (issue #70) generates it, passes it to the service in the
-        environment and to its one client in the Authorization header as Bearer <token>; the scheme
-        name is matched without regard to case. It is never put in a URL, a command line or a log. Every operation requires it, the
-        info operation included. A request without it, or with a malformed or wrong one, is a 401.
-        A request a browser made, or one that names a host the service does not accept, is a 403 whatever
-        it carries: it has an Origin, Sec-Fetch-Site or Sec-Fetch-Mode header, or a Host whose name is not
-        localhost, 127.0.0.1 or [::1] (the port is not judged), which is how DNS rebinding reaches a loopback
-        service. A containerized deployment compares the Host name with its configured list of host names
-        instead, and refuses an HTTP/1.0 request without a Host header (the servlet container answers an
-        HTTP/1.1 request without one with a 400). The token proves the
-        client to the service, not the service to the client: no answer, the info operation's
-        included, is an identity proof of the server. Both refusals are answered before the request is
-        routed, so an unknown path is a 401 and not a 404, and before any pack file is read. The
-        guard does not cover the servlet container: container-level 400s, a malformed request the
-        connector rejects before the service sees it (a bad path encoding, an oversized header, a
-        missing Host), answer before the guard and carry no Charter header.
+        A bearer token that proves the client to the service and holds scopes (ADR-0087). The client sends it in the
+        Authorization header as Bearer <token>; the scheme name is matched without regard to case. It is never put in a
+        URL, a command line or a log. Every operation declares one security requirement on this scheme: either no
+        scope, which any valid token meets (getApiRoot, getServiceInfo and getOpenApiDocument), or exactly one of the
+        role names offering:read (read the offering and any pack's content), offering:publish (register, change or
+        remove pack content, dry runs included, and poll a registration), activation:read (read an activation and the
+        governance in force under it), activation:compose (create, replace or delete an activation, which chooses the
+        packs it is built on; a replace always needs it, since its body carries packs) and activation:modify (select,
+        unselect, deactivate or reactivate an artifact of an activation, or apply a preset, within the closure the
+        activation's packs establish). The scopes are role names on an http scheme: the service decides which a token
+        holds, from its configuration, and no client asks for them. The checks run in this order, before the request is
+        routed and before any pack file or activation is read. First, a request a browser made, or one that names a
+        host the service does not accept, is a 403 whatever it carries: it has an Origin, Sec-Fetch-Site or
+        Sec-Fetch-Mode header, or a Host whose name is not localhost, 127.0.0.1 or [::1] (the port is not judged),
+        which is how DNS rebinding reaches a loopback service; a containerized deployment compares the Host name with
+        its configured list of host names instead, and refuses an HTTP/1.0 request without a Host header (the servlet
+        container answers an HTTP/1.1 request without one with a 400). Second, a request without a token, or with a
+        malformed or unknown one, is a 401. Third, a token that does not hold the operation's scope is a 403 with the
+        code scope_missing and WWW-Authenticate Bearer error="insufficient_scope" naming the scope (RFC 6750, section
+        3.1): it comes before any lookup, so it says nothing about whether a pack or an activation exists, and before
+        the 503 of switched-off registration. An unknown path is a 401 before it is a 404, and a path no operation has
+        requires every scope. Trust boundary: a scope is granted per operation, not per resource. A token that holds
+        activation:read reads every activation the service stores, and one that holds activation:compose or
+        activation:modify writes any of them; per-activation entitlement, which would answer 404 activation_not_found
+        for an activation a token may not see, is deferred (ADR-0087). The token proves the client to the service, not
+        the service to the client: no answer, the info operation's included, is an identity proof of the server. The
+        guard does not cover the servlet container: container-level 400s, a malformed request the connector rejects
+        before the service sees it (a bad path encoding, an oversized header, a missing Host), answer before the guard
+        and carry no Charter header.

@@ -3,9 +3,9 @@
 spring:
   config:
     # Required, without the optional: prefix (ADR-0041 decision 3): a container started without its secrets directory
-    # fails the start, naming it. One file per property, named in dot form (<dir>/charter.worktree-token); an empty
-    # directory is valid. An env var (CHARTER_WORKTREE_TOKEN) is the alternative and outranks the file, so an empty one
-    # hides it. The directory is /run/secrets unless charter.container.secrets-dir (env CHARTER_CONTAINER_SECRETS_DIR)
+    # fails the start, naming it. One file per property, named in dot form (<dir>/charter.token, and
+    # <dir>/charter.scoped-tokens for the scoped tokens of ADR-0087); an empty directory is valid. An env var
+    # (CHARTER_TOKEN, CHARTER_SCOPED_TOKENS) is the alternative and outranks the file, so an empty one hides it. The directory is /run/secrets unless charter.container.secrets-dir (env CHARTER_CONTAINER_SECRETS_DIR)
     # names another: an absolute path; a trailing slash is not needed.
     import: configtree:${charter.container.secrets-dir:/run/secrets}/
 server:

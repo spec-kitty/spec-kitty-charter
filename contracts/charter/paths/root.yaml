@@ -1,5 +1,7 @@
 get:
   operationId: getApiRoot
+  security:
+  - charterToken: []
   summary: Read the API root, the links a client starts from.
   description: >-
     The one known place a client starts from (ADR-0019 D2 and D4): links to itself, to the service
@@ -9,8 +11,8 @@ get:
     (service-desc, RFC 8631). The root is /api/v1/, with the trailing slash; /api/v1 without it is
     no operation and answers 308 Permanent Redirect with Location /api/v1/ and no body, after the token is
     checked, so a client that drops the slash still reaches the root. The root reads no pack
-    file, so it never carries Charter-Source-Fingerprint and cannot be refused for a pack. Like every
-    operation it needs the worktree token.
+    file, so it never carries Charter-Source-Fingerprint and cannot be refused for a pack. It needs a valid
+    token, whatever its scopes, and so does the redirect.
   tags:
     - Service
   responses:

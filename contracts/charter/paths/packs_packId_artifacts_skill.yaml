@@ -1,5 +1,8 @@
 get:
   operationId: listPackSkills
+  security:
+  - charterToken:
+    - offering:read
   summary: List the skills of a Charter Pack.
   description: >-
     Every skill the pack holds (skills/<id>.skill.yaml, URN skill:<id>; #107), each with its id, its title, when it

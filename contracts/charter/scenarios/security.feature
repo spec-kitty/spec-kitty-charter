@@ -1,11 +1,11 @@
 @contract
-Feature: The worktree token and the refusal of browsers
-  The service answers one client, the launcher's core process of one worktree, which holds the
-  worktree token (ADR-0011, DM D9). A request without that token is a 401. A request a browser
-  makes is a 403, whatever it carries: an Origin or Sec-Fetch header, or a Host whose name is not
-  a loopback name, which is how DNS rebinding reaches a loopback service. Both refusals are the
-  shared Problem without a charter code, carry the contract version and the worktree and never
-  the source fingerprint, and are answered before any pack file is read.
+Feature: The token and the refusal of browsers
+  The service answers the holders of the tokens it is configured with (ADR-0011, DM D9; ADR-0087). A request
+  without a token it accepts is a 401. A request a browser makes is a 403, whatever it carries: an Origin or
+  Sec-Fetch header, or a Host whose name is not a loopback name, which is how DNS rebinding reaches a loopback
+  service. Both refusals are the shared Problem without a charter code, carry the contract version and the worktree
+  and never the source fingerprint, and are answered before any pack file is read. What a valid token may call is
+  its scopes' (scopes.feature).
   The steps send the suite's token unless the scenario says otherwise; "{token}" in a header
   value stands for it.
 
@@ -25,7 +25,7 @@ Feature: The worktree token and the refusal of browsers
       """
 
   Scenario: A request without a token is a 401 that asks for a bearer token
-    When I GET "/info" without the worktree token
+    When I GET "/info" without a token
     Then the response status is 401
     And the response header "WWW-Authenticate" is "Bearer"
     And the response body is:
@@ -37,12 +37,12 @@ Feature: The worktree token and the refusal of browsers
     And the response has no "Charter-Source-Fingerprint" header
 
   Scenario: The info operation needs the token too
-    When I GET "/info" without the worktree token
+    When I GET "/info" without a token
     Then the response status is 401
     And the response has no "Charter-Source-Fingerprint" header
 
   Scenario: A wrong token is a 401
-    When I GET "/info" with the Authorization "Bearer not-the-worktree-token-not-the-worktree-token"
+    When I GET "/info" with the Authorization "Bearer not-the-charter-token-not-the-charter-token-0"
     Then the response status is 401
     And the response header "WWW-Authenticate" is "Bearer"
     And the response has no "Charter-Source-Fingerprint" header
@@ -77,7 +77,7 @@ Feature: The worktree token and the refusal of browsers
 
   Scenario: An unknown path is a 401 before it is a 404
     The routes of the service are not disclosed to a client that holds no token.
-    When I GET "/no-such-path" without the worktree token
+    When I GET "/no-such-path" without a token
     Then the response status is 401
     And the response header "WWW-Authenticate" is "Bearer"
 
@@ -143,7 +143,7 @@ Feature: The worktree token and the refusal of browsers
 
   Scenario: The browser refusal comes before the token check
     A browser request without a token is a 403, not a 401: it is not told that a token would let it in.
-    When I GET "/info" without the worktree token and with the header "Origin": "https://evil.example"
+    When I GET "/info" without a token and with the header "Origin": "https://evil.example"
     Then the response status is 403
     And the response has no "WWW-Authenticate" header
 

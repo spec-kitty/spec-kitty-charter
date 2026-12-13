@@ -3,12 +3,12 @@
 Feature: Journey 10 — a team lead hosts the charter service centrally
   A team lead runs the service for the whole team instead of one per worktree. Callers present a token,
   the service fails closed, and the active charter is written through; on a cold start the local copy
-  wins and says so. The worktree token guard is in the contract; the
+  wins and says so. The token guard is in the contract; the
   service half of the write-through is bound but stays @WIP (it passed in the 2026-12-12 qualification run, not in
   the suite), and hosting and a login token are not run.
 
   Scenario: A request without the token is refused
-    When I GET "/info" without the worktree token
+    When I GET "/info" without a token
     Then the response status is 401
     And the response has no "Charter-Source-Fingerprint" header
 

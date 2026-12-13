@@ -58,7 +58,7 @@ class ProfileDefaultsTest {
         try (var context = new SpringApplicationBuilder(CharterServiceApplication.class)
                 .web(WebApplicationType.NONE)
                 .environment(clean())
-                .properties(Map.of("charter.worktree-token", TOKEN))
+                .properties(Map.of("charter.token", TOKEN))
                 .run(CharterServiceApplication.CONFIG_ROOT_OPTION + "=" + root)) {
             assertThat(context.getEnvironment().matchesProfiles(ContainerProperties.PROFILE))
                     .isFalse();
@@ -87,15 +87,15 @@ class ProfileDefaultsTest {
         Path secrets = Files.createDirectories(dir.resolve("secrets"));
         Path root = Files.createDirectories(dir.resolve("root"));
         assertThatThrownBy(() -> container().run(arguments(secrets, root)))
-                .hasStackTraceContaining("charter.worktree-token is required under the container profile")
-                .hasStackTraceContaining("CHARTER_WORKTREE_TOKEN")
-                .hasStackTraceContaining(secrets + "/charter.worktree-token");
+                .hasStackTraceContaining("charter.token is required under the container profile")
+                .hasStackTraceContaining("CHARTER_TOKEN")
+                .hasStackTraceContaining(secrets + "/charter.token");
     }
 
     @Test
     void underTheContainerProfileTheSameStartWithTheTokenFileStarts(@TempDir Path dir) throws IOException {
         Path secrets = Files.createDirectories(dir.resolve("secrets"));
-        Files.writeString(secrets.resolve("charter.worktree-token"), TOKEN, StandardCharsets.UTF_8);
+        Files.writeString(secrets.resolve("charter.token"), TOKEN, StandardCharsets.UTF_8);
         Path root = Files.createDirectories(dir.resolve("root"));
         try (var context = container().run(arguments(secrets, root))) {
             assertThat(context.getEnvironment().matchesProfiles(ContainerProperties.PROFILE))

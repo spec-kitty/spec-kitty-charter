@@ -63,7 +63,7 @@ class WiringRoundTripTest {
                 steps:
                   - title: Only step
                 """);
-        registry.add("charter.worktree-token", () -> TOKEN);
+        registry.add("charter.token", () -> TOKEN);
         registry.add("charter.config-root", () -> packs.getParent().toString());
     }
 

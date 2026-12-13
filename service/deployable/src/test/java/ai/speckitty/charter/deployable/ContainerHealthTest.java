@@ -137,7 +137,7 @@ class ContainerHealthTest {
 
     private static ConfigurableApplicationContext container(Path dir, int port, String... more) throws IOException {
         Path secrets = Files.createDirectories(dir.resolve("secrets"));
-        Files.writeString(secrets.resolve("charter.worktree-token"), TOKEN, StandardCharsets.UTF_8);
+        Files.writeString(secrets.resolve("charter.token"), TOKEN, StandardCharsets.UTF_8);
         Path root = Files.createDirectories(dir.resolve("root"));
         String[] base = {
             "--server.port=" + port,
@@ -161,7 +161,7 @@ class ContainerHealthTest {
         return new SpringApplicationBuilder(CharterServiceApplication.class)
                 .web(WebApplicationType.SERVLET)
                 .environment(clean())
-                .properties(Map.of("charter.worktree-token", TOKEN))
+                .properties(Map.of("charter.token", TOKEN))
                 .run(CharterServiceApplication.CONFIG_ROOT_OPTION + "=" + root);
     }
 

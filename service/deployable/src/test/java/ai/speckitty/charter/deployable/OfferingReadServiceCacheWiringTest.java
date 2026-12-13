@@ -19,9 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Spring path (IC-07, #416, hand-off N3 of the WP21 review): the bean Spring wires through its autowired constructor is
  * the one with the cache, so a second read of an unchanged pack is answered by the cache and reads no pack store.
  */
-@SpringBootTest(
-        classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ActivationTestWiring.TOKEN)
+@SpringBootTest(classes = CharterServiceApplication.class, properties = "charter.token=" + ActivationTestWiring.TOKEN)
 @AutoConfigureMockMvc
 @Import(ConfigRootTestConfiguration.class)
 class OfferingReadServiceCacheWiringTest {

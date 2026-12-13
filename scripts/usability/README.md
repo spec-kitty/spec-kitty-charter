@@ -46,7 +46,7 @@ JAVA_HOME=<your JDK 25 home> scripts/usability/service-usability-run.sh \
 | `--keep` | Leave the service running and the temporary directory in place. The output says how to stop it. |
 | `--packs <a,b>` | The open-packs directories to register through `POST /packs`. Default `internal,qa`. |
 | `--strict` | Treat selections no registered pack holds as a failure instead of a named workaround. |
-| `--attach <base-url>` | Walk a service that is already running and provisioned. The token comes from `CHARTER_WORKTREE_TOKEN`. |
+| `--attach <base-url>` | Walk a service that is already running and provisioned. The token comes from `CHARTER_TOKEN`. |
 | `--self-check` | Run the pure parts of the client without a service (`expand`, href resolution, option parsing, the mission type walk's set checks, and `charter-to-activation.py --self-test`). Exit 0 or 1. |
 
 An option that takes a value (`--open-packs`, `--profile`, `--jar`, `--packs`, `--attach`) and gets none, or gets
@@ -171,6 +171,17 @@ only when `--jar` is not given.
 `governance.charter.selected_directives` of `.kittify/charter/charter.yaml` and requires each id to be a value of the
 table and to appear in the translated document. A wrong id in the table fails it; it would otherwise reach the service
 as a 422 `unknown_artifact` and look like a pack gap. `service-usability-run.sh --self-check` runs it among its own.
+
+## Scoped tokens demo
+
+`b2-scoped-tokens-demo.sh [--jar <path>] [--keep]` shows the scoped tokens of ADR-0087 against the built jar. It
+starts the service over the example packs `built-in` and `org-base` with `CHARTER_TOKEN` and three scoped tokens in
+`CHARTER_SCOPED_TOKENS` (a consumer without `offering:publish`, a publisher and a modify-only token), then checks that
+the consumer is refused a registration with `403 scope_missing` and `WWW-Authenticate: Bearer
+error="insufficient_scope", scope="offering:publish"`, that the publisher registers a pack and polls it, that the
+consumer reads the offering, the pack and an activation, and that the modify-only token selects an artifact but cannot
+re-point the activation's packs. The last line is a summary; it exits 0 only when every check holds. It needs `bash`
+4, `curl`, `jq`, `tar`, `sha256sum` and a JDK 25.
 
 ## Context walk latency
 

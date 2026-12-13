@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.MvcResult;
  */
 @SpringBootTest(
         classes = CharterServiceApplication.class,
-        properties = "charter.worktree-token=" + ProfileProblemParityTest.TOKEN)
+        properties = "charter.token=" + ProfileProblemParityTest.TOKEN)
 @AutoConfigureMockMvc
 class ProfileProblemParityTest {
 

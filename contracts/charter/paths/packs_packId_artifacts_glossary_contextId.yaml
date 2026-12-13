@@ -1,5 +1,8 @@
 get:
   operationId: getPackGlossaryContext
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one glossary context of a Charter Pack, with every term.
   description: >-
     One glossary context of one pack in the Artifact envelope (#106, ADR-0049, ADR-0074 decisions 3 and 10): kind

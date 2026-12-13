@@ -1,19 +1,30 @@
 description: >-
-  A browser made the request, or the request named a host the service does not accept. It is refused
-  with 403 whatever token it carries and before the request is routed: it has an Origin, Sec-Fetch-Site
-  or Sec-Fetch-Mode header, or a Host whose name is not localhost, 127.0.0.1 or [::1]. A containerized
-  deployment compares the Host name with its configured list of host names instead, and refuses an
-  HTTP/1.0 request without a Host header (the servlet container answers an HTTP/1.1 request without one
-  with a 400). The browser check comes before the token check, so a browser is not told whether its
-  token would have been accepted. The body is the shared Problem without a code: it is a transport failure,
-  not a charter refusal. The answer carries the contract version and the worktree, without WWW-Authenticate,
-  and never carries the source fingerprint header: it reads no pack file.
+  The request is refused with 403 before it is routed, for one of two reasons. First, a browser made the request, or
+  it named a host the service does not accept, whatever token it carries: it has an Origin, Sec-Fetch-Site or
+  Sec-Fetch-Mode header, or a Host whose name is not localhost, 127.0.0.1 or [::1]. A containerized deployment compares
+  the Host name with its configured list of host names instead, and refuses an HTTP/1.0 request without a Host header
+  (the servlet container answers an HTTP/1.1 request without one with a 400). This check comes before the token check,
+  so a browser is not told whether its token would have been accepted. Its body is the shared Problem without a code,
+  a transport failure, and it carries no WWW-Authenticate. Second, the token is valid but does not hold the scope the
+  operation requires (ADR-0087): the body is a Problem with the code scope_missing, a CharterRefusalCode, and a detail
+  naming the scope, and WWW-Authenticate is Bearer error="insufficient_scope", scope="<the scope>" (RFC 6750, section
+  3.1). The scope is judged from the method and the path alone, after the token and before anything is looked up, so a
+  scope refusal says nothing about whether a pack or an activation exists, and it comes before the 503 of
+  switched-off registration. Either answer carries the contract version and the worktree and never carries the source
+  fingerprint header: it reads no pack file.
 headers:
   Charter-Contract-Version:
     $ref: ../headers/CharterContractVersion.yaml
   Charter-Worktree:
     $ref: ../headers/CharterWorktree.yaml
+  WWW-Authenticate:
+    $ref: ../headers/WwwAuthenticateInsufficientScope.yaml
 content:
   application/problem+json:
     schema:
       $ref: ../../_shared/schemas/Problem.yaml
+    examples:
+      browser:
+        $ref: ../examples/Problem.forbidden-browser.yaml
+      scope-missing:
+        $ref: ../examples/CharterRefusal.scope-missing.yaml

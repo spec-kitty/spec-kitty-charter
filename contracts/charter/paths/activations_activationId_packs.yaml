@@ -2,6 +2,9 @@ parameters:
 - $ref: ../parameters/ActivationId.yaml
 get:
   operationId: listActivationPacks
+  security:
+  - charterToken:
+    - activation:read
   summary: List the packs an activation builds on.
   description: >-
     The composition closure of the activation: the depends_on and parent_pack closure rooted at the packs its document names,
@@ -14,7 +17,7 @@ get:
     names that is no longer configured, since the request names only the activation), one of the composition codes
     (pack_dependency_out_of_range, pack_reference_pack_missing among them) or stale_input. The ETag covers the
     activation's revision and the closure's packs; a request whose If-None-Match matches it is answered 304 without
-    a body. Like every operation it needs the worktree token.
+    a body. It needs a token that holds activation:read.
   tags:
   - Activation
   parameters:

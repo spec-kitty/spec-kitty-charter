@@ -1,5 +1,8 @@
 get:
   operationId: listPackRoutingCatalogs
+  security:
+  - charterToken:
+    - offering:read
   summary: List the routing catalogs of a Charter Pack.
   description: >-
     Every routing catalog the pack holds (routing_catalogs/<id>.routing-catalog.yaml, URN routing_catalog:<id>;

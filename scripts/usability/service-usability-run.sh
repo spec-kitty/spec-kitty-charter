@@ -432,7 +432,7 @@ start_service() {
     printf 'header = "Authorization: Bearer %s"\n' "$token" >"$CURL_CFG"
     chmod 600 "$CURL_CFG"
     say "== start the service ($JAR)"
-    CHARTER_WORKTREE_TOKEN=$token "$JAVA" -jar "$JAR" \
+    CHARTER_TOKEN=$token "$JAVA" -jar "$JAR" \
         --configRootLocation="$CONFIG" --server.port=0 \
         --charter.registration.enabled=true \
         --charter.pack-sources.filesystem.enabled=true \
@@ -1077,8 +1077,8 @@ main() {
     fi
     if [[ -n $ATTACH ]]; then
         BASE=${ATTACH%/}
-        [[ -n ${CHARTER_WORKTREE_TOKEN:-} ]] || die 2 "--attach needs the service's token in CHARTER_WORKTREE_TOKEN"
-        printf 'header = "Authorization: Bearer %s"\n' "$CHARTER_WORKTREE_TOKEN" >"$CURL_CFG"
+        [[ -n ${CHARTER_TOKEN:-} ]] || die 2 "--attach needs the service's token in CHARTER_TOKEN"
+        printf 'header = "Authorization: Bearer %s"\n' "$CHARTER_TOKEN" >"$CURL_CFG"
         chmod 600 "$CURL_CFG"
     else
         provision

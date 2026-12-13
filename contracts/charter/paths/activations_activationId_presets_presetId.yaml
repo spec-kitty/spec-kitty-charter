@@ -3,6 +3,9 @@ parameters:
 - $ref: ../parameters/PresetId.yaml
 put:
   operationId: applyActivationPreset
+  security:
+  - charterToken:
+    - activation:modify
   summary: Apply a preset.
   description: >-
     Applies one preset the activation's closure holds (ADR-0059 D6). A preset may name any kind (one kind model,

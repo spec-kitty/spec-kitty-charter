@@ -8,6 +8,7 @@ import ai.speckitty.charter.web.ProblemJson;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,7 +33,7 @@ class WorktreeGuardTest {
     private final ObjectMapper mapper = JsonMapper.builder()
             .addModule(new ProblemJson().problemJsonModule())
             .build();
-    private final WorktreeGuard guard = new WorktreeGuard(WorktreeToken.of(TOKEN), info, () -> mapper);
+    private final WorktreeGuard guard = new WorktreeGuard(AccessTokens.local(TOKEN), info, () -> mapper);
 
     private MockHttpServletRequest request() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/info");
@@ -312,7 +313,7 @@ class WorktreeGuardTest {
     private static final String HEALTH = "/actuator/health";
 
     private final WorktreeGuard named = new WorktreeGuard(
-            WorktreeToken.of(TOKEN),
+            AccessTokens.local(TOKEN),
             GuardPolicy.named(List.of("charter.internal")).withTokenExemptGet(HEALTH),
             info,
             () -> mapper);
@@ -451,7 +452,7 @@ class WorktreeGuardTest {
     private final java.util.List<ai.speckitty.charter.packs.application.AuditLog.Entry> audited =
             new java.util.ArrayList<>();
     private final WorktreeGuard auditing = new WorktreeGuard(
-            WorktreeToken.of(TOKEN), GuardPolicy.loopback(), info, () -> mapper, audited::add, "/api/v1");
+            AccessTokens.local(TOKEN), GuardPolicy.loopback(), info, () -> mapper, audited::add, "/api/v1");
 
     private MockHttpServletRequest attempt(String method, String uri) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
@@ -533,7 +534,14 @@ class WorktreeGuardTest {
                 .as("the audit filter and the job enter an accepted attempt, not the guard")
                 .isEmpty();
         assertThat(request.getAttribute("ai.speckitty.charter.credential"))
-                .isEqualTo(ai.speckitty.charter.packs.application.AuditLog.Credential.WORKTREE_TOKEN);
+                .isEqualTo(ai.speckitty.charter.packs.application.AuditLog.Credential.token(
+                        "charter-token",
+                        List.of(
+                                "offering:read",
+                                "offering:publish",
+                                "activation:read",
+                                "activation:compose",
+                                "activation:modify")));
     }
 
     @Test
@@ -546,5 +554,95 @@ class WorktreeGuardTest {
 
         assertThat(request.getAttribute("ai.speckitty.charter.credential"))
                 .isEqualTo(ai.speckitty.charter.packs.application.AuditLog.Credential.NONE);
+    }
+
+    // --- scopes (ADR-0087) ----------------------------------------------------------------------------------------
+
+    private static final String READER = "reader-token-reader-token-reader-token-01";
+
+    private final WorktreeGuard scoped = new WorktreeGuard(
+            AccessTokens.of(List.of(
+                    AccessTokens.localToken(TOKEN),
+                    AccessToken.ofSecret(
+                            "reader", READER, Set.of(AccessScope.OFFERING_READ, AccessScope.ACTIVATION_READ)))),
+            GuardPolicy.loopback(),
+            info,
+            () -> mapper,
+            audited::add,
+            "/api/v1");
+
+    private MockHttpServletRequest asReader(String method, String uri) {
+        MockHttpServletRequest request = attempt(method, uri);
+        request.addHeader("Authorization", "Bearer " + READER);
+        return request;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/info", "/api/v1/offering", "/api/v1/packs/acme", "/api/v1/activations/a1/packs"})
+    void aTokenThatHoldsTheScopePassesTheRequestOn(String uri) throws Exception {
+        assertThat(run(scoped, asReader("GET", uri)).passed()).isTrue();
+    }
+
+    @Test
+    void aTokenThatLacksTheScopeIsAScopeRefusalThatNamesTheScope() throws Exception {
+        Outcome outcome = run(scoped, asReader("PUT", "/api/v1/activations/a1/selections/directive/D1"));
+
+        MockHttpServletResponse response = outcome.response();
+        assertThat(outcome.passed())
+                .as("the chain is never called on a refusal")
+                .isFalse();
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getHeaders("WWW-Authenticate"))
+                .containsExactly("Bearer error=\"insufficient_scope\", scope=\"activation:modify\"");
+        assertThat(response.getContentType()).isEqualTo("application/problem+json");
+        assertThat(mapper.readTree(response.getContentAsString()))
+                .isEqualTo(
+                        mapper.readTree(
+                                "{\"title\":\"Forbidden\",\"status\":403,\"detail\":\"The token does"
+                                        + " not hold the scope this operation requires: activation:modify.\",\"code\":\"scope_missing\"}"));
+        assertCharterHeadersWithoutFingerprint(response);
+    }
+
+    @Test
+    void aPathNoOperationHasNeedsEveryScopeSoTheRefusalNamesThemAll() throws Exception {
+        MockHttpServletResponse response =
+                run(scoped, asReader("GET", "/api/v1/nowhere")).response();
+
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getHeaders("WWW-Authenticate"))
+                .containsExactly("Bearer error=\"insufficient_scope\", scope=\"offering:read offering:publish"
+                        + " activation:read activation:compose activation:modify\"");
+    }
+
+    @Test
+    void theLocalTokenHoldsEveryScope() throws Exception {
+        MockHttpServletRequest request = attempt("PUT", "/api/v1/activations/a1/selections/directive/D1");
+        request.addHeader("Authorization", "Bearer " + TOKEN);
+
+        assertThat(run(scoped, request).passed()).isTrue();
+    }
+
+    @Test
+    void theBrowserAndTheTokenChecksComeBeforeTheScope() throws Exception {
+        MockHttpServletRequest browser = asReader("PUT", "/api/v1/packs/acme");
+        browser.addHeader("Origin", "https://evil.example");
+        assertForbidden(run(scoped, browser));
+
+        MockHttpServletRequest unknown = attempt("PUT", "/api/v1/packs/acme");
+        unknown.addHeader("Authorization", "Bearer " + READER + "x");
+        assertUnauthorized(run(scoped, unknown));
+    }
+
+    @Test
+    void aScopeRefusalOfARegistrationIsEnteredAsRefusedAndNamesTheToken() throws Exception {
+        run(scoped, asReader("PUT", "/api/v1/packs/acme"));
+
+        assertThat(audited).singleElement().satisfies(entry -> {
+            assertThat(entry.outcome()).isEqualTo("refused:403");
+            assertThat(entry.operation()).isEqualTo("registerPackFromArchive");
+            assertThat(entry.credential())
+                    .isEqualTo(ai.speckitty.charter.packs.application.AuditLog.Credential.token(
+                            "reader", List.of("offering:read", "activation:read")));
+        });
     }
 }

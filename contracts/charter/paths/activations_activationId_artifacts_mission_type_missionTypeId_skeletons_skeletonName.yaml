@@ -1,5 +1,8 @@
 get:
   operationId: getEffectiveMissionSkeleton
+  security:
+  - charterToken:
+    - activation:read
   summary: Get one skeleton of the mission type that wins the layer merge under an activation.
   description: >-
     It answers a skeleton of the pack that holds the layer-merge winner of the mission type, as getPackMissionSkeleton does

@@ -1,5 +1,8 @@
 get:
   operationId: getPackMissionSkeleton
+  security:
+  - charterToken:
+    - offering:read
   summary: Get one skeleton of a mission type of a Charter Pack.
   description: >-
     One skeleton of a mission type: a stored file under missions/<type>/templates/, the starting shape of a document a

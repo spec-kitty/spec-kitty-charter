@@ -3,7 +3,7 @@ title: "ADR-0020: The offering and activations are separate resources, and the s
 description: Proposes /offering for what can be used and /activations for active charters the service stores, activation writes reserved before 1.0.0, and a hosted-first contract.
 doc_status: active
 updated: 2026-12-12T00:00:00Z
-decision_status: Accepted; superseded in part by ADR-0033 (2026-10-26); amended 2026-10-31 (#125); the `packs` row and amendment ruling 7 superseded in part by ADR-0048, and `missionTypes` and the amendment's mission-type rules by ADR-0050 (2026-11-02); open questions 4 to 7 ruled, and the cascade relations settled, by ADR-0059 (2026-11-04); the activation document's kind model amended 2026-11-07 (`activatedKinds` and `missionTypes` removed, `schemaVersion` 2); D6's `If-Match` takes either tag, amended 2026-11-08
+decision_status: Accepted; superseded in part by ADR-0033 (2026-10-26); amended 2026-10-31 (#125); the `packs` row and amendment ruling 7 superseded in part by ADR-0048, and `missionTypes` and the amendment's mission-type rules by ADR-0050 (2026-11-02); open questions 4 to 7 ruled, and the cascade relations settled, by ADR-0059 (2026-11-04); the activation document's kind model amended 2026-11-07 (`activatedKinds` and `missionTypes` removed, `schemaVersion` 2); D6's `If-Match` takes either tag, amended 2026-11-08; D12's security scheme and per-activation authorization superseded by ADR-0087 (2026-12-12)
 decision_date: '2026-10-24'
 type: ADR
 kind: ADR
@@ -66,6 +66,8 @@ This record supersedes or amends, point by point:
   contract behavior) and decision 10's "200 is the only success status" (D9, D12).
 - [ADR-0019](/adr/0019-packs-resource-model-and-hypermedia/) decision 1's `/charter` resource,
   which this record splits into `/offering` and `/activations`.
+
+Superseded in part by [ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/) (2026-12-12): D12's "Security scheme" and "Per-activation authorization" bullets. The scheme is a plain bearer, `charterToken`, with five role-name scopes, and per-activation authorization is deferred. D12's other bullets stand.
 
 Superseded in part by [ADR-0033](/adr/0033-local-active-charter-is-source-of-truth/) (2026-10-26): local `activation.yaml` wins visibly on a cold-start divergence (D5).
 
@@ -451,6 +453,11 @@ holds choices, never content. Rejected: uploading project content inside the doc
 packs and activations.
 
 ### D12. The contract becomes hosted-first before 1.0.0 (default)
+
+*Superseded in part by [ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/) (2026-12-12): the
+"Security scheme" bullet (a plain `http` bearer, `charterToken`, with the scopes `offering:read`, `offering:publish`,
+`activation:read`, `activation:compose` and `activation:modify`) and the "Per-activation authorization" bullet
+(deferred; a scope covers every activation). The other three bullets stand as written.*
 
 Every place the contract assumes a per-worktree daemon that reads project files is reshaped
 before 1.0.0, in a 0.x minor:
