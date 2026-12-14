@@ -27,6 +27,7 @@ import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.Template;
 import ai.speckitty.charter.packs.domain.TemplateIdentifier;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -206,7 +207,11 @@ class PacksMissionTypesTest {
             }
         };
         return new MissionTypeHoldingRead(
-                id -> pack, descriptors, new ConsistentRead(() -> FINGERPRINT), files, id -> REVISION);
+                NodelessPacks.of(id -> pack),
+                descriptors,
+                new ConsistentRead(() -> FINGERPRINT),
+                files,
+                id -> REVISION);
     }
 
     private static PackDescriptor descriptor() {

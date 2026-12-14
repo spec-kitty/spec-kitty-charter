@@ -12,10 +12,10 @@ import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.Template;
 import ai.speckitty.charter.packs.domain.TemplateIdentifier;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -155,7 +155,7 @@ class MissionTypeHoldingReadTest {
     }
 
     private MissionTypeHoldingRead read(ai.speckitty.charter.packs.domain.PackSources sources) {
-        PackRepository packs = pack -> {
+        NodelessPacks packs = pack -> {
             if (pack.equals(PACK)) {
                 return main;
             }

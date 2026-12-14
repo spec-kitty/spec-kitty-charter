@@ -28,11 +28,10 @@ import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
-import ai.speckitty.charter.packs.domain.PackNodeRepository;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.fixtures.CompositionFacts;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.profiles.application.EdgeWords;
 import ai.speckitty.charter.profiles.application.GovernanceEntry;
 import ai.speckitty.charter.profiles.application.ProfileFixtures;
@@ -145,15 +144,9 @@ class PacksProfileSourceTest {
         PackCatalogRepository catalog = () -> List.copyOf(configured);
         OfferingReadService offering =
                 new OfferingReadService(catalog, repository, pack -> facts.get(pack.value()), read);
-        PackRepository packs = pack -> stored.get(pack.value());
+        NodelessPacks packs = pack -> stored.get(pack.value());
         PackRevisions revisions = pack -> PackRevision.compute(List.of(pack.value()));
-        ClosureQueries queries = new ClosureQueries(
-                offering,
-                catalog,
-                read,
-                packs,
-                (pack, type) -> Map.of(),
-                (node, shards) -> PackNodeRepository.Declarations.NONE);
+        ClosureQueries queries = new ClosureQueries(offering, catalog, read, packs, (pack, type) -> Map.of());
         return new PacksProfileSource(
                 new ForeignArtifactRead(packs, repository, catalog, read, revisions, new ProfileGovernance(queries)));
     }

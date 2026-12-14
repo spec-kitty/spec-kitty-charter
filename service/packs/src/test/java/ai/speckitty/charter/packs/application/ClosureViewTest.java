@@ -34,13 +34,13 @@ import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
-import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PromptFacts;
 import ai.speckitty.charter.packs.examples.ExamplePacks;
 import ai.speckitty.charter.packs.fixtures.CompositionFacts;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import ai.speckitty.charter.packs.infra.storage.DomainRepositoryService;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.packs.infra.storage.PackLocation;
 import ai.speckitty.charter.packs.infra.storage.YamlSerializationStrategy;
 import java.io.IOException;
@@ -724,7 +724,7 @@ class ClosureViewTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> "sha256:" + "a".repeat(64));
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        return new ClosureQueries(offering, store, read, store, store, store)
+        return new ClosureQueries(offering, store, read, store, store)
                 .snapshot(store.configured().stream().map(ConfiguredPack::id).toList());
     }
 
@@ -843,12 +843,7 @@ class ClosureViewTest {
                                 Optional.of(Payload.of(text.getBytes(StandardCharsets.UTF_8))), Optional.empty())))
                 .orElse(Map.of());
         return new ClosureQueries(
-                        offering,
-                        catalog,
-                        read,
-                        pack -> stored.get(pack.value()),
-                        companions,
-                        (node, shards) -> PackNodeRepository.Declarations.NONE)
+                        offering, catalog, read, NodelessPacks.of(pack -> stored.get(pack.value())), companions)
                 .snapshot(everyPack());
     }
 

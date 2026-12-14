@@ -12,9 +12,9 @@ import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
 import ai.speckitty.charter.packs.domain.MutabilityCheck;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -134,7 +134,7 @@ class ParadigmRegistrationServiceTest {
     }
 
     /** One fake that realizes both the load port and the write-path port, recording what a commit persisted. */
-    private static final class FakeStore implements PackRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, PackWriteStore {
         private final Map<PackIdentifier, Pack> packs = new HashMap<>(
                 Map.of(PACK, Pack.builder().id(PACK).descriptor(descriptor()).build()));
         private final Map<PackIdentifier, List<Relationship>> edges = new HashMap<>();

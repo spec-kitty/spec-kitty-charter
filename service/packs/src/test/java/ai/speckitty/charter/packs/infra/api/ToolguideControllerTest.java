@@ -22,11 +22,11 @@ import ai.speckitty.charter.packs.application.PackWriteStore.Change;
 import ai.speckitty.charter.packs.application.ToolguideRegistrationService;
 import ai.speckitty.charter.packs.domain.Guide;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.ToolguideIdentifier;
 import ai.speckitty.charter.packs.domain.ToolguideRepository;
 import ai.speckitty.charter.packs.infra.storage.MarkdownGuideFormat;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.web.RefusalHandler;
 import java.net.URI;
 import java.util.ArrayList;
@@ -545,7 +545,7 @@ class ToolguideControllerTest {
     }
 
     /** One fake backing the read port, the toolguide port and the write-path port over a mutable pack. */
-    private static final class FakeStore implements PackRepository, ToolguideRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, ToolguideRepository, PackWriteStore {
         private Pack pack = Pack.builder()
                 .id(PACK)
                 .descriptor(new PackDescriptor(

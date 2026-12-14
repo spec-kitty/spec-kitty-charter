@@ -441,17 +441,20 @@ public final class DomainRepositoryService
      */
     @Override
     public PackNodeRepository.Declarations declared(PackIdentifier pack, PackNodeRepository.Unreadable unreadable) {
-        return reading(pack, resolved -> {
-            FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
-            if (graphs.violations().isEmpty()) {
-                return new PackNodeRepository.Declarations(declaredNodes(graphs), List.of());
-            }
-            if (unreadable == PackNodeRepository.Unreadable.REFUSES) {
-                throw graphs.unreadable(pack);
-            }
-            return PackNodeRepository.Declarations.unreadable(
-                    graphs.violations().stream().map(PackElementViolation::file).toList());
-        });
+        return reading(pack, resolved -> declarations(pack, resolved.store.readGraphs(resolved.key), unreadable));
+    }
+
+    /** The nodes of {@link #declared}, from graph documents already read: the one place its rules live. */
+    private static PackNodeRepository.Declarations declarations(
+            PackIdentifier pack, FilesystemPackStore.GraphRead graphs, PackNodeRepository.Unreadable unreadable) {
+        if (graphs.violations().isEmpty()) {
+            return new PackNodeRepository.Declarations(declaredNodes(graphs), List.of());
+        }
+        if (unreadable == PackNodeRepository.Unreadable.REFUSES) {
+            throw graphs.unreadable(pack);
+        }
+        return PackNodeRepository.Declarations.unreadable(
+                graphs.violations().stream().map(PackElementViolation::file).toList());
     }
 
     private static Map<Urn, NodeAttribution> declaredNodes(FilesystemPackStore.GraphRead graphs) {
@@ -582,7 +585,22 @@ public final class DomainRepositoryService
 
     @Override
     public Pack load(PackIdentifier pack) {
-        return reading(pack, resolved -> assemble(pack, resolved));
+        return reading(pack, resolved -> assemble(pack, resolved, resolved.store.readGraphs(resolved.key)));
+    }
+
+    /**
+     * The pack and its nodes from one read of its graph documents (#769): the lenient assembly of {@link #load} and
+     * the nodes of {@link #declared}, both from the same {@link FilesystemPackStore#readGraphs}. The nodes are taken
+     * from the documents read, never from the assembled pack, so a faulty document the assembly drops still decides
+     * them as {@code declared} does.
+     */
+    @Override
+    public Loaded loadDeclared(PackIdentifier pack, PackNodeRepository.Unreadable unreadable) {
+        return reading(pack, resolved -> {
+            FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
+            PackNodeRepository.Declarations declarations = declarations(pack, graphs, unreadable);
+            return new Loaded(assemble(pack, resolved, graphs), declarations);
+        });
     }
 
     @Override
@@ -626,11 +644,10 @@ public final class DomainRepositoryService
         store.write(key, kind, kind.dsoOf(artifact));
     }
 
-    private static Pack assemble(PackIdentifier pack, Resolved resolved) {
+    private static Pack assemble(PackIdentifier pack, Resolved resolved, FilesystemPackStore.GraphRead graphs) {
         // The lenient load: a graph document the store refuses (a schema fault, a body_path escape, or an edge
         // endpoint whose qualifier is no pack id, #582) is left out, and its violation is not carried. A removal still
         // fails closed: it reads the pack's authored edges too, and that read refuses such a pack (authored()).
-        FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
         // One walk, shared with the store's read, so the load records each link and special file as StoreRead.of does.
         PackFileSet.Walk walk = PackFileSet.walk(resolved.directory, pack.value());
         // No read serves the warnings in phase 1: the list is filled and dropped.

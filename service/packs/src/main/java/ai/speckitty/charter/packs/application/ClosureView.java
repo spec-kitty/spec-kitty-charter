@@ -337,12 +337,13 @@ public record ClosureView(
         default Map<Urn, WinningEntity> readAll(Map<Urn, PackIdentifier> holders, boolean withNodes) {
             Map<Urn, WinningEntity> found = new LinkedHashMap<>();
             holders.forEach((urn, pack) -> {
-                // The node first, as effectiveArtifact reads it: the entity's read checks the closure after it.
-                NodeAttribution node = withNodes ? node(pack, urn) : NodeAttribution.NONE;
                 urn.kind()
                         .artifactKind()
-                        .flatMap(kind -> read(pack, kind, urn.id()))
-                        .ifPresent(artifact -> found.put(urn, new WinningEntity(artifact, node)));
+                        .flatMap(kind -> withNodes
+                                ? readWithNode(pack, kind, urn.id())
+                                : read(pack, kind, urn.id())
+                                        .map(artifact -> new WinningEntity(artifact, NodeAttribution.NONE)))
+                        .ifPresent(entity -> found.put(urn, entity));
             });
             return found;
         }
@@ -372,15 +373,18 @@ public record ClosureView(
         }
 
         /**
-         * Reads the provenance and tags one pack's graph documents declare for a node (ADR-0045 decision 3), served on
-         * the effective read of an artifact from the pack that holds the version in force. A view reads it before the
-         * winner's entity ({@link #read}), whose check of the closure covers both.
+         * Reads one artifact of a pack and the provenance and tags the pack's graph documents declare for its node
+         * (ADR-0045 decision 3), served on the effective read of an artifact from the pack that holds the version in
+         * force: a source over the pack store reads the pack's graph documents once for both and checks the closure
+         * digest after that read, so the entity and the node are of the state the check verifies (#769).
          *
          * @param pack the configured pack that holds the version in force
-         * @param urn the node's bare URN
-         * @return the node's provenance and tags; {@link NodeAttribution#NONE} when the pack's shards declare neither
+         * @param kind the artifact's kind
+         * @param id the artifact's id
+         * @return the entity and its node ({@link NodeAttribution#NONE} when the pack's shards declare neither); empty
+         *     when the pack holds no readable artifact of that kind and id
          */
-        NodeAttribution node(PackIdentifier pack, Urn urn);
+        Optional<WinningEntity> readWithNode(PackIdentifier pack, ArtifactKind kind, String id);
 
         /**
          * A source for a view built without the closure's packs: it has nothing to read from, so a read is a wiring fault
@@ -397,9 +401,8 @@ public record ClosureView(
                 }
 
                 @Override
-                public NodeAttribution node(PackIdentifier pack, Urn urn) {
-                    throw new IllegalStateException("this view was built without a pack store and cannot read the"
-                            + " node of " + urn + " in pack " + pack.value());
+                public Optional<WinningEntity> readWithNode(PackIdentifier pack, ArtifactKind kind, String id) {
+                    return read(pack, kind, id).map(artifact -> new WinningEntity(artifact, NodeAttribution.NONE));
                 }
             };
         }
@@ -966,19 +969,18 @@ public record ClosureView(
             return Optional.empty();
         }
         MergedClosure.Winner won = winner.get();
-        // The node first: the entity's read checks the closure unchanged after it, so the check covers both.
-        NodeAttribution node = mergeInputs.winners().node(won.packId(), won.urn());
-        CharterArtifact artifact = mergeInputs
+        // The entity and its node from one read, which checks the closure unchanged after it, so the check covers both.
+        WinningEntity entity = mergeInputs
                 .winners()
-                .read(won.packId(), kind, id)
+                .readWithNode(won.packId(), kind, id)
                 .orElseThrow(() -> new CharterRefusal(
                         RefusalCode.PACK_UNREADABLE,
                         "pack `" + won.packId().value() + "` holds " + won.urn() + " and cannot read it"));
         Optional<ProfileGovernance.Governance> governance = kind == ArtifactKind.AGENT_PROFILE
                 ? Optional.of(governance(won.urn(), depth, states))
                 : Optional.empty();
-        return Optional.of(
-                new EffectiveArtifactView(artifact, new Holder(won.packId(), won.level()), governance, node));
+        return Optional.of(new EffectiveArtifactView(
+                entity.artifact(), new Holder(won.packId(), won.level()), governance, entity.node()));
     }
 
     /**

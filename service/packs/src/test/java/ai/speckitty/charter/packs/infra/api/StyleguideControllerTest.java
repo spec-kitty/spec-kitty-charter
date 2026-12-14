@@ -19,11 +19,11 @@ import ai.speckitty.charter.packs.application.PackWriteStore;
 import ai.speckitty.charter.packs.application.PackWriteStore.Change;
 import ai.speckitty.charter.packs.application.StyleguideRegistrationService;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Styleguide;
 import ai.speckitty.charter.packs.domain.StyleguideIdentifier;
 import ai.speckitty.charter.packs.domain.StyleguideRepository;
 import ai.speckitty.charter.packs.domain.StyleguideScope;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.web.RefusalHandler;
 import java.util.List;
 import java.util.Optional;
@@ -217,7 +217,7 @@ class StyleguideControllerTest {
     }
 
     /** One fake backing the read port, the styleguide port and the write-path port over a mutable pack. */
-    private static final class FakeStore implements PackRepository, StyleguideRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, StyleguideRepository, PackWriteStore {
         private Pack pack = Pack.builder()
                 .id(PACK)
                 .descriptor(new PackDescriptor(

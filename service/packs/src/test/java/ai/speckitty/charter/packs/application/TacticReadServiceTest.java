@@ -7,12 +7,12 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Tactic;
 import ai.speckitty.charter.packs.domain.TacticIdentifier;
 import ai.speckitty.charter.packs.domain.TacticRepository;
 import ai.speckitty.charter.packs.domain.TacticStep;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -169,7 +169,7 @@ class TacticReadServiceTest {
     }
 
     /** Point read only: assembling the aggregate fails the test, so the service cannot regress to it. */
-    private final class InMemoryPacks implements PackRepository {
+    private final class InMemoryPacks implements NodelessPacks {
         @Override
         public Pack load(PackIdentifier pack) {
             throw new AssertionError("the read must not assemble the whole aggregate");

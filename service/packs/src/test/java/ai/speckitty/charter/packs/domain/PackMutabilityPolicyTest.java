@@ -25,6 +25,7 @@ import ai.speckitty.charter.packs.application.PackWriteStore.Change;
 import ai.speckitty.charter.packs.domain.MutabilityCheck.Operation;
 import ai.speckitty.charter.packs.fixtures.CompositionFacts;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -423,7 +424,7 @@ class PackMutabilityPolicyTest {
     }
 
     /** A minimal store realizing both the load port and the write-path port, counting commits. */
-    private static final class FakeStore implements PackRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, PackWriteStore {
         private final Map<PackIdentifier, Pack> packs = new HashMap<>(
                 Map.of(PACK, Pack.builder().id(PACK).descriptor(descriptor()).build()));
         private final Map<PackIdentifier, List<Relationship>> edges = new HashMap<>();

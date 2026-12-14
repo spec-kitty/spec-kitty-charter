@@ -19,10 +19,10 @@ import ai.speckitty.charter.packs.application.PackWriteStore;
 import ai.speckitty.charter.packs.application.PackWriteStore.Change;
 import ai.speckitty.charter.packs.application.ParadigmRegistrationService;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
 import ai.speckitty.charter.packs.domain.ParadigmRepository;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.web.RefusalHandler;
 import java.util.List;
 import java.util.Optional;
@@ -154,7 +154,7 @@ class ParadigmControllerTest {
     }
 
     /** One fake backing the read port, the paradigm port and the write-path port over a mutable pack. */
-    private static final class FakeStore implements PackRepository, ParadigmRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, ParadigmRepository, PackWriteStore {
         private Pack pack = Pack.builder()
                 .id(PACK)
                 .descriptor(new PackDescriptor(
