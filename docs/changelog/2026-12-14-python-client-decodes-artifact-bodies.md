@@ -30,13 +30,15 @@ consumer does.**
   declare their members and add a `oneOf` saying which one is present.
 - **The fix is in the recipe.** Generate with `--openapi-normalizer REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true`.
   `:client-java:generatePythonClient` uses it, and `HowToTest` holds the guide's command to it. If you generated a
-  Python client from the guide before today, regenerate it.
+  Python client from the guide before today, regenerate it. Regenerating also changes two signatures: the toolguide
+  write's body parameter becomes required, and `to_dict()` of the three effective models no longer writes an explicit
+  `"body": null` ([#770](https://github.com/spec-kitty/spec-kitty-charter/pull/770)).
+- **The guide says how to read failures**: a body by its `kind` member, status 0, timeouts and retries.
 - **What CI now reads.** `scripts/ci/generated-client/exercise.py` reads one artifact with its body by pack and under
   an activation, the effective list with and without bodies, the bodies of an action context, an id no pack holds
-  (`404 artifact_not_found`), and a refused connection. The four reads that carry a body fail without the rule:
-  `getPackArtifact`, and `getEffectiveArtifact`, `listEffectiveArtifacts` and `getEffectiveActionContext` with
-  `include=body`.
+  (`404 artifact_not_found`), a refused connection and a stalled one. The four reads that carry a body fail without
+  the rule: `getPackArtifact`, and `getEffectiveArtifact`, `listEffectiveArtifacts` and `getEffectiveActionContext`
+  with `include=body`.
 
-The contract and the service are unchanged, and nothing Python is published. The Java client is not changed here.
-It decodes these answers; its `Artifact` and `ToolguideRegistration` models show the same generator fault in a milder
-form (each member is also listed in `getAdditionalProperties()`), and no test here decodes an `Artifact` with it.
+The contract, the service and the Java client are unchanged, and nothing Python is published. The Java client
+decodes these answers; [the guide](/guides/generate-a-client/#the-options-and-why) says how it differs.
