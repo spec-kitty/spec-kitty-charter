@@ -1,6 +1,7 @@
 package ai.speckitty.charter.packs.infra.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -36,6 +37,7 @@ import ai.speckitty.charter.packs.domain.PackArtifactRepository;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
@@ -150,6 +152,10 @@ class ArtifactControllerTest {
     }
 
     private ArtifactController controller(ConsistentRead read, PackRevisions revisions) {
+        return controller(read, revisions, (node, shards) -> PackNodeRepository.Declarations.NONE);
+    }
+
+    private ArtifactController controller(ConsistentRead read, PackRevisions revisions, PackNodeRepository nodes) {
         InMemoryStore store = new InMemoryStore();
         ArtifactReadService reads = new ArtifactReadService(
                 store,
@@ -164,7 +170,7 @@ class ArtifactControllerTest {
                 new OfferingReadService(store, store, store, read),
                 new CompositeComponentResolver(),
                 pack -> List.of(),
-                (node, shards) -> Map.of());
+                nodes);
         return new ArtifactController(reads, new Hypermedia("/api/v1"), new MarkdownGuideFormat());
     }
 
@@ -213,6 +219,26 @@ class ArtifactControllerTest {
                 .andExpect(jsonPath("$.tactic").doesNotExist())
                 .andExpect(jsonPath("$._links.self.href").value(BASE + "/" + kind + "/" + id))
                 .andExpect(jsonPath("$._links.collection.href").value(BASE + "?kind=" + kind));
+    }
+
+    @Test
+    void anItemWhoseNodeCannotBeKnownCarriesNoNodeAndTheDiagnosticThatSaysWhy() throws Exception {
+        MockMvc indeterminate = MockMvcBuilders.standaloneSetup(controller(
+                        new ConsistentRead(() -> DIGEST),
+                        ignored -> REVISION,
+                        (node, shards) -> PackNodeRepository.Declarations.unreadable(List.of("b.graph.yaml"))))
+                .build();
+
+        indeterminate
+                .perform(get(BASE + "/directive/GUARD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.node").doesNotExist())
+                .andExpect(jsonPath("$.diagnostics.length()").value(1))
+                .andExpect(jsonPath("$.diagnostics[0].code").value("node_attribution_indeterminate"))
+                .andExpect(jsonPath("$.diagnostics[0].detail").value(startsWith("b.graph.yaml cannot be read")));
+        mvc.perform(get(BASE + "/directive/GUARD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diagnostics").doesNotExist());
     }
 
     /** FR-004: a tactic item whose inputs change during the read is refused {@code stale_input} with no ETag. */

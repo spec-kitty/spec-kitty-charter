@@ -20,6 +20,7 @@ import ai.speckitty.charter.packs.domain.Asset;
 import ai.speckitty.charter.packs.domain.AssetFile;
 import ai.speckitty.charter.packs.domain.AssetIdentifier;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
+import ai.speckitty.charter.packs.domain.Diagnostic;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.DirectiveRepository;
@@ -185,12 +186,13 @@ class ArtifactReadServiceTest {
                 pack -> edges.getOrDefault(pack, List.of()),
                 (pack, unreadable) -> {
                     if (!unreadableGraphs.contains(pack)) {
-                        return declaredNodes.getOrDefault(pack, Map.of());
+                        return new PackNodeRepository.Declarations(
+                                declaredNodes.getOrDefault(pack, Map.of()), List.of());
                     }
                     if (unreadable == PackNodeRepository.Unreadable.REFUSES) {
                         throw new CharterRefusal(RefusalCode.PACK_UNREADABLE, "a graph document cannot be read");
                     }
-                    return Map.of();
+                    return PackNodeRepository.Declarations.unreadable(List.of("z.graph.yaml", "a.graph.yaml"));
                 });
     }
 
@@ -942,16 +944,31 @@ class ArtifactReadServiceTest {
         declaredNodes.put(SIBLING, Map.of(own1, new NodeAttribution(Optional.of("another pack's"), List.of())));
         declaredNodes.put(PACK, Map.of(own1, new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha"))));
 
-        assertThat(service.itemWithNode(PACK, "directive", "OWN_1").value().node())
-                .isEqualTo(new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha")));
-        assertThat(service.itemWithNode(PACK, "directive", "OWN_2").value().node())
+        ArtifactReadService.ItemWithNode served =
+                service.itemWithNode(PACK, "directive", "OWN_1").value();
+        assertThat(served.node()).isEqualTo(new NodeAttribution(Optional.of("alpha-origin"), List.of("alpha")));
+        assertThat(served.diagnostics()).isEmpty();
+        ArtifactReadService.ItemWithNode undeclared =
+                service.itemWithNode(PACK, "directive", "OWN_2").value();
+        assertThat(undeclared.node())
                 .as("a node the pack's shards do not declare")
                 .isEqualTo(NodeAttribution.NONE);
+        assertThat(undeclared.diagnostics())
+                .as("every graph document reads, so the absent node is known to declare nothing")
+                .isEmpty();
 
-        // A pack with a graph document that cannot be read: the item read still answers, and carries no node.
+        // A pack with a graph document that cannot be read: the item read still answers, carries no node, and says why,
+        // naming the documents that cannot be read, sorted (operator ruling of 2026-12-13).
         unreadableGraphs.add(PACK);
-        assertThat(service.itemWithNode(PACK, "directive", "OWN_1").value().node())
-                .isEqualTo(NodeAttribution.NONE);
+        ArtifactReadService.ItemWithNode indeterminate =
+                service.itemWithNode(PACK, "directive", "OWN_1").value();
+        assertThat(indeterminate.node()).isEqualTo(NodeAttribution.NONE);
+        assertThat(indeterminate.diagnostics()).singleElement().satisfies(diagnostic -> {
+            assertThat(diagnostic.code()).isEqualTo(Diagnostic.Code.NODE_ATTRIBUTION_INDETERMINATE);
+            assertThat(diagnostic.detail())
+                    .startsWith("a.graph.yaml, z.graph.yaml cannot be read")
+                    .contains("directive:OWN_1");
+        });
     }
 
     @Test

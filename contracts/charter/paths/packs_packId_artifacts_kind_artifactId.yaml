@@ -36,6 +36,11 @@ get:
     path: a writable kind is replaced on its own path, PUT /packs/{packId}/artifacts/<kind>/{artifactId},
     and a PUT to the item of a kind that has no write (a tactic) is a 405 Problem without a code, not
     kind_not_found.
+    The node member, the provenance and tags the pack's graph shards declare for the artifact's node, is served only
+    when every graph document of the pack reads. A graph document that cannot be read does not refuse this read: it
+    answers 200 with no node and with diagnostics holding one node_attribution_indeterminate that names the documents
+    by pack-relative path, because such a document may hold the first declaration (operator rulings of 2026-11-04 and
+    2026-12-13). Without diagnostics, an absent node means the node declares neither field or is not declared.
   tags:
     - Artifacts
   parameters:

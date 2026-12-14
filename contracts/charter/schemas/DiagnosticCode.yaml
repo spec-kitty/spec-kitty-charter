@@ -1,6 +1,6 @@
 title: DiagnosticCode
 description: >-
-  A load finding that does not stop the load. Codes are snake_case on the wire; the integration
+  A finding of a pack's load, or of a read of the pack, that stops neither. Codes are snake_case on the wire; the integration
   seam in core maps them to core's own spellings. pack_level_missing: the pack has no pack.yaml,
   or its pack.yaml has no pack_level; the configured level is used. Core treats it the same way
   during the deprecation window of core ADR 2026-10-11-2; when the window closes it becomes a
@@ -14,13 +14,18 @@ description: >-
   (getEffectiveStepPrompt), once per declared slot of the prompt in force that holds such text. file_not_held: a file of the registered tree that is not pack content (a file-kinds
   exclusion names it, or no pack file kind models it, Markdown or not), so the service does not hold it; the
   diagnostic's detail names the file and the rule's reason, or "no pack file kind models this file", and the stored pack
-  is the registered tree less these files (#451; #554, operator ruling Q1).
+  is the registered tree less these files (#451; #554, operator ruling Q1). node_attribution_indeterminate: a graph
+  document of the pack cannot be read, so the pack item read (getPackArtifact) serves no node (provenance, tags) for the
+  artifact, because the document that cannot be read may hold the first declaration of its URN; the read still answers
+  (operator ruling of 2026-11-04). The detail names the documents that cannot be read by pack-relative path, never a host
+  path (operator ruling of 2026-12-13). It is listed only in the diagnostics of getPackArtifact.
 type: string
 enum:
   - pack_level_missing
   - pack_unknown_key
   - prompt_slot_not_empty
   - file_not_held
+  - node_attribution_indeterminate
 x-source:
   path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/Diagnostic.java
   symbol: Diagnostic.Code

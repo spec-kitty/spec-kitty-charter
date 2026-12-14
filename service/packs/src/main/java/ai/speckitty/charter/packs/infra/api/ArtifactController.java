@@ -102,9 +102,17 @@ public class ArtifactController implements ArtifactsApi {
         ResponseEntity.BodyBuilder answer =
                 ResponseEntity.ok().headers(CharterHeaders.fingerprint(verified.fingerprint()));
         answer.eTag(verified.value().item().revision().token());
-        return answer.body(ArtifactDtos.artifact(
+        Artifact body = ArtifactDtos.artifact(
                         verified.value().item(), guides, ArtifactDtos.itemLinks(kind, packId, artifactId, links))
-                .node(ArtifactDtos.node(verified.value().node())));
+                .node(ArtifactDtos.node(verified.value().node()));
+        // Sent only when the read found something (a node whose attribution is indeterminate): never an empty array.
+        List<ai.speckitty.charter.api.model.Diagnostic> diagnostics = verified.value().diagnostics().stream()
+                .map(PackRegistrationMapper::diagnostic)
+                .toList();
+        if (!diagnostics.isEmpty()) {
+            body.setDiagnostics(diagnostics);
+        }
+        return answer.body(body);
     }
 
     @Override
