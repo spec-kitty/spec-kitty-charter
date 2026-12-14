@@ -39,7 +39,7 @@ def probe(name, fn, expect, code=None):
             detail = {"unparsed_body": (e.body or "")[:200], "parse_error": repr(parse_error)}
     except Exception as e:  # noqa: BLE001
         outcome = "client-error"
-        detail = repr(e)[:300]
+        detail = repr(e).replace("\n", " ")[:300]
     held = outcome == expect and (code is None or answered_code == code)
     results.append(held)
     expected = expect if code is None else f"{expect} {code}"

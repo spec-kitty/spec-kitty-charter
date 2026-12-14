@@ -225,12 +225,12 @@ with charter_client.ApiClient(config) as client:
 An error is a `charter_client.ApiException`; `Problem.from_json(e.body)` reads its Problem. Unknown members are
 dropped, not kept. A `304 Not Modified` is an `ApiException` too (see "Conditional reads: a 304 is an exception"
 in [the caveats](#caveats-for-any-language)). An `ApiException` with status 0 comes from the client, not the service:
-its body is `None` (a TLS error, a request the client cannot encode, or one of the YAML answers below). Do not read a
-Problem from it; report it as "no answer".
+its body is `None` (a request the client cannot encode, or one of the YAML answers below). Do not read a Problem from
+it; report it as "no answer".
 
-A connection that is refused or reset is not an `ApiException`: the client raises a `urllib3.exceptions.HTTPError`
-(`MaxRetryError` for a refused connection). Report it as "no answer". It is never an empty answer, and never "nothing
-applies".
+A connection that is refused or reset, or that fails its TLS handshake, is not an `ApiException`: the client raises a
+`urllib3.exceptions.HTTPError` (`MaxRetryError`, which urllib3 raises around the refusal or the `SSLError`). Report it
+as "no answer". It is never an empty answer, and never "nothing applies".
 
 The client sets no timeout, so a service that accepts the connection and then stalls blocks the call. Pass
 `_request_timeout=` to a call, and set `retries=0` on the `Configuration`: urllib3's default retries a failed request
