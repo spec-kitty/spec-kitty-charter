@@ -5,9 +5,11 @@ Prints one line per probe: name, outcome, detail. Exit 0 when every expected out
 gaps of the generated Python client included (a 304 is raised; application/yaml is not decoded).
 """
 import json
+import socket
 import sys
 
 import charter_client
+import urllib3
 from charter_client.api.service_api import ServiceApi
 from charter_client.api.offering_api import OfferingApi
 from charter_client.api.activation_api import ActivationApi
@@ -18,7 +20,9 @@ base, token = sys.argv[1], open(sys.argv[2]).read().strip()
 results = []
 
 
-def probe(name, fn, expect):
+def probe(name, fn, expect, code=None):
+    """Runs fn and holds its outcome to expect; with code, a refusal must also carry that Problem code."""
+    answered_code = None
     try:
         value = fn()
         outcome = "ok"
@@ -27,6 +31,7 @@ def probe(name, fn, expect):
         outcome = f"http {e.status}"
         try:
             p = Problem.from_json(e.body)
+            answered_code = getattr(p, "code", None)
             detail = {"problem": {"status": p.status, "title": p.title, "code": getattr(p, "code", None)},
                       "ctype": e.headers.get("Content-Type")}
         except Exception as parse_error:  # noqa: BLE001 - report, do not hide
@@ -34,7 +39,7 @@ def probe(name, fn, expect):
     except Exception as e:  # noqa: BLE001
         outcome = "client-error"
         detail = repr(e)[:300]
-    held = outcome == expect
+    held = outcome == expect and (code is None or answered_code == code)
     results.append(held)
     print(f"{'PASS' if held else 'FAIL'} | {name} | {outcome} (expected {expect}) | {detail}")
 
@@ -117,6 +122,47 @@ with client(token) as c:
     probe("getEffectiveStepPrompt specify",
           lambda: at_least(len(act.get_effective_step_prompt(aid, "software-dev", "specify").to_dict().get("prompt") or ""), 0), "ok")
     probe("getActivation unknown", lambda: act.get_activation("does-not-exist").to_dict(), "http 404")
+
+    # What a consumer reads to retrieve governance: one artifact with its body, by pack and under an activation, and
+    # the effective list. The four reads below that carry a body hold the Artifact envelope, which the Python generator
+    # decodes only with the guide's --openapi-normalizer rule; without it they fail with a pydantic ValidationError.
+    BODY_KINDS = {"tactic", "directive", "styleguide", "paradigm", "toolguide", "procedure"}
+    from charter_client.api.artifacts_api import ArtifactsApi
+    held_directive = {}
+    def effective_list():
+        page = act.list_effective_artifacts(aid, kind="directive")
+        at_least(len(page.items), 0)
+        equal(sorted({i.kind.value for i in page.items}), ["directive"])
+        equal([i.artifact_id for i in page.items if i.level.name == "UNKNOWN_DEFAULT_OPEN_API"], [])
+        held_directive["id"], held_directive["pack"] = page.items[0].artifact_id, page.items[0].pack_id
+        return {"items": len(page.items), "first": dict(held_directive), "summary": page.summary.to_dict()}
+    probe("listEffectiveArtifacts kind=directive lists directives only, each at a level this client knows",
+          effective_list, "ok")
+    did, pack = held_directive.get("id", "missing"), held_directive.get("pack", "missing")
+    probe("getPackArtifact carries the artifact's body",
+          lambda: equal(ArtifactsApi(c).get_pack_artifact(pack, "directive", did).directive.id, did), "ok")
+    def effective_body():
+        read = act.get_effective_artifact(aid, "directive", did, include=["body"])
+        equal(read.body.directive.id, did)
+        return {"artifactId": read.artifact_id, "packId": equal(read.pack_id, pack), "level": read.level.value}
+    probe("getEffectiveArtifact include=body carries the body and the pack it came from", effective_body, "ok")
+    def effective_list_bodies():
+        page = act.list_effective_artifacts(aid, kind="directive", include=["body"])
+        at_least(len(page.items), 0)
+        return {"items": len(page.items),
+                "without body": equal([i.artifact_id for i in page.items if i.body is None or i.body.directive is None], [])}
+    probe("listEffectiveArtifacts include=body carries a body for every directive", effective_list_bodies, "ok")
+    def context_bodies():
+        artifacts = act.get_effective_action_context(aid, "software-dev", "specify", include=["body"]).artifacts
+        # include=body serves a body for the six kinds of BODY_KINDS; an item of another kind carries none.
+        with_body_kind = [a for a in artifacts if a.kind.value in BODY_KINDS]
+        at_least(len(with_body_kind), 0)
+        return {"artifacts": len(artifacts), "of a body kind": len(with_body_kind),
+                "without body": equal([a.artifact_id for a in with_body_kind if a.body is None], [])}
+    probe("getEffectiveActionContext include=body carries the bodies in the one answer", context_bodies, "ok")
+    probe("getEffectiveArtifact of an id no pack holds -> 404 artifact_not_found",
+          lambda: act.get_effective_artifact(aid, "directive", "NOT_HELD_BY_ANY_PACK"), "http 404",
+          code="artifact_not_found")
     # Known gap, documented in generate-a-client.md (#710): the Python client cannot decode application/yaml, the
     # answer of getOpenApiDocument and getActivationVocabularyContextive; it raises ApiException(status=0).
     probe("getOpenApiDocument (known gap: application/yaml)", lambda: len(svc.get_open_api_document()), "http 0")
@@ -138,6 +184,21 @@ probe("an unknown member is tolerated (disallowAdditionalPropertiesIfNotPresent=
 
 with client("x" * 40) as c:
     probe("wrong token -> 401 problem", lambda: ServiceApi(c).get_service_info(), "http 401")
+
+# A refused connection is not an ApiException: the client raises urllib3's error, so a consumer can tell "no answer"
+# from an answer, an empty one included. The port stays bound and never listens while the request runs, so the
+# connection is refused and no other process can take the port.
+with socket.socket() as bound:
+    bound.bind(("127.0.0.1", 0))
+    refusing = f"http://127.0.0.1:{bound.getsockname()[1]}"
+    with charter_client.ApiClient(charter_client.Configuration(host=refusing + "/api/v1", access_token=token)) as c:
+        def refused():
+            try:
+                ServiceApi(c).get_service_info()
+            except urllib3.exceptions.HTTPError as transport_error:
+                return type(transport_error).__name__
+            raise AssertionError("the request was answered")
+        probe("a refused connection raises urllib3's error, not an ApiException", refused, "ok")
 
 print(json.dumps({"passed": sum(results), "total": len(results)}))
 sys.exit(0 if all(results) else 1)

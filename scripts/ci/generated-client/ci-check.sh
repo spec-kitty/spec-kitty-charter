@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The service job's check of the generate-a-client guide's Python recipe (PR #716): the Python client the
-# build generates (:client-java:generatePythonClient, the guide's generator, options and enum-template change) answers
-# exercise.py's probes against the jar built from the same commit, over the charter-owned example packs (ADR-0070).
+# build generates (:client-java:generatePythonClient, the guide's generator, options, normalizer rule and enum-template
+# change) answers exercise.py's probes against the jar built from the same commit, over the charter-owned example packs (ADR-0070).
 #
 #   scripts/ci/generated-client/ci-check.sh <service-jar> <generated-client-dir>
 #

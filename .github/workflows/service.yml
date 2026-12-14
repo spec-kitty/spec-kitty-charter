@@ -243,7 +243,8 @@ jobs:
           echo "jar=$jar" >> "$GITHUB_OUTPUT"
 
       # The generate-a-client guide's Python recipe, proven against this jar (#716): the build generates the client
-      # with the guide's generator, options and enum-template change, and exercise.py runs its probes through it.
+      # with the guide's generator, options, normalizer rule and enum-template change, and exercise.py runs its probes
+      # through it.
       # Release runs (service-release.yml calls this workflow via workflow_call) now also need PyPI for the hashed
       # install. The step stays on release runs by decision: the release gate should prove the same check as every
       # other run, and the hashes in requirements.txt guard the integrity of what is installed.

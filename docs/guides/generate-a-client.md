@@ -2,7 +2,7 @@
 title: Generate your own client
 description: Fetch the published charter contract, verify its SHA-256, and generate a Java or Python client with the pinned generator and the options that tolerate additive 0.x changes.
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-14T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -188,9 +188,26 @@ Then generate and install:
 ```bash
 java -jar openapi-generator-cli-7.26.0.jar generate -g python -t templates \
   -i openapi.yaml -o charter-client-python --package-name charter_client \
+  --openapi-normalizer REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true \
   --additional-properties=enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true
 pip install ./charter-client-python
 ```
+
+**Keep the `--openapi-normalizer` rule.** Two schemas, `Artifact` and `ToolguideRegistration`, declare their members
+and add a `oneOf` that only says which one member is present. Without the rule the Python generator writes a
+`from_dict` for them that reads no member, so every operation that answers an `Artifact` fails to decode with a
+pydantic `ValidationError`:
+
+- `get_pack_artifact` and the reads of one kind: `get_pack_agent_profile`, `get_pack_asset`,
+  `get_pack_glossary_context`, `get_pack_mission_type`, `get_pack_routing_catalog`, `get_pack_skill` and
+  `get_effective_mission_type`;
+- the answers of the directive, paradigm, styleguide and toolguide writes (`register_pack_...`, `put_pack_...`): the
+  service applies the write, and the client then raises;
+- `get_effective_artifact`, `list_effective_artifacts` and `get_effective_action_context` with `include=body`.
+
+The rule drops that `oneOf` and keeps the members. It applies to any schema that has properties and a `oneOf` or
+`anyOf` and no `allOf`, whatever the branches hold. Today those two schemas are the only ones. A later schema that
+pairs properties with a `oneOf` of real alternatives would lose the alternatives in the Python client.
 
 ```python
 import charter_client
@@ -204,6 +221,11 @@ with charter_client.ApiClient(config) as client:
 An error is a `charter_client.ApiException`; `Problem.from_json(e.body)` reads its Problem. Unknown members are
 dropped, not kept. A `304 Not Modified` is an `ApiException` too (see "Conditional reads: a 304 is an exception"
 in [the caveats](#caveats-for-any-language)).
+
+A connection that is refused or reset is not an `ApiException`: the client raises a `urllib3.exceptions.HTTPError`
+(`MaxRetryError` for a refused connection). Report it as "no answer". It is never an empty answer, and never "nothing
+applies". The client sets no timeout, so a service that accepts the connection and then stalls blocks the call: pass
+`_request_timeout=` to get the same error from it.
 
 **The two YAML answers cannot be decoded by their generated methods.** Two operations answer `application/yaml`, and
 only that form:
@@ -296,6 +318,7 @@ a `String`. A plain HTTP fetch works in any language (Step 1, "From a running se
 | `enumUnknownDefaultCase=true` | yes | yes, with the template change | An enum value a later minor adds maps to `UNKNOWN_DEFAULT_OPEN_API` |
 | Closed objects opened | the script | not needed | A member a later minor adds does not fail the decode |
 | `disallowAdditionalPropertiesIfNotPresent=false` | yes | yes | An object that declares nothing is open too |
+| `--openapi-normalizer REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true` | not set | yes | Python: `Artifact` and `ToolguideRegistration` decode with their members; without it their `from_dict` reads none. Java decodes the members without it, and also lists each of them in `getAdditionalProperties()` |
 | `openApiNullable=false` | yes | n/a | Nullability comes from the 3.1 type arrays; no extra wrapper library |
 | `containerDefaultToNull=true` | yes | n/a | An absent list stays absent on the round trip: `[]` and absent differ for `packs` |
 | `dateLibrary=java8` | yes | n/a | `java.time` types; the contract has no date-time today |

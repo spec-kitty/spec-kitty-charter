@@ -48,6 +48,9 @@ class HowToTest {
                 .as("--additional-properties in the Python command")
                 .isTrue();
         assertThat(options.group(1)).isEqualTo(System.getProperty("charter.client.python-options"));
+        assertThat(command)
+                .as("--openapi-normalizer in the Python command")
+                .contains("--openapi-normalizer " + System.getProperty("charter.client.python-normalizer") + " ");
         assertThat(command).contains(" -t templates ");
         assertThat(command).contains("--package-name " + System.getProperty("charter.client.python-package") + " ");
     }
