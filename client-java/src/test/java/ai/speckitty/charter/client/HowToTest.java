@@ -50,9 +50,16 @@ class HowToTest {
         assertThat(options.group(1)).isEqualTo(System.getProperty("charter.client.python-options"));
         assertThat(command)
                 .as("--openapi-normalizer in the Python command")
-                .contains("--openapi-normalizer " + System.getProperty("charter.client.python-normalizer") + " ");
+                .contains("--openapi-normalizer " + System.getProperty("charter.client.normalizer") + " ");
         assertThat(command).contains(" -t templates ");
         assertThat(command).contains("--package-name " + System.getProperty("charter.client.python-package") + " ");
+    }
+
+    @Test
+    void theJavaCommandAppliesTheBuildsNormalizerRule() throws IOException {
+        assertThat(command(page(), "generate -g java"))
+                .as("--openapi-normalizer in the Java command")
+                .contains("--openapi-normalizer " + System.getProperty("charter.client.normalizer") + " ");
     }
 
     @Test
@@ -103,10 +110,15 @@ class HowToTest {
 
     /** The `generate -g python` command of the page, its continuation lines (ending in a backslash) joined. */
     private static String pythonCommand(String page) {
-        int start = page.indexOf("generate -g python");
-        assertThat(start).as("a `generate -g python` command on the page").isNotNegative();
+        return command(page, "generate -g python");
+    }
+
+    /** The command that starts with {@code start} on the page, its continued lines joined. */
+    private static String command(String page, String start) {
+        int from = page.indexOf(start);
+        assertThat(from).as("a `%s` command on the page", start).isNotNegative();
         StringBuilder command = new StringBuilder();
-        for (String line : page.substring(start).split("\n", -1)) {
+        for (String line : page.substring(from).split("\n", -1)) {
             boolean continued = line.endsWith("\\");
             command.append(continued ? line.substring(0, line.length() - 1) : line)
                     .append(' ');

@@ -141,6 +141,7 @@ java -jar openapi-generator-cli-7.26.0.jar generate -g java --library okhttp-gso
   -i openapi.client.yaml -o charter-client-java \
   --invoker-package com.example.charter --api-package com.example.charter.api \
   --model-package com.example.charter.model \
+  --openapi-normalizer REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true \
   --additional-properties=enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,openApiNullable=false,containerDefaultToNull=true,dateLibrary=java8,hideGenerationTimestamp=true,useJakartaEe=true
 cd charter-client-java && mvn -q -DskipTests -Dmaven.compiler.release=21 package
 ```
@@ -330,14 +331,14 @@ a `String`. A plain HTTP fetch works in any language (Step 1, "From a running se
 | `enumUnknownDefaultCase=true` | yes | yes, with the template change | An enum value a later minor adds maps to `UNKNOWN_DEFAULT_OPEN_API` |
 | Closed objects opened | the script | not needed | A member a later minor adds does not fail the decode |
 | `disallowAdditionalPropertiesIfNotPresent=false` | yes | yes | An object that declares nothing is open too |
-| `--openapi-normalizer REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true` | not set | yes | Python: `Artifact` and `ToolguideRegistration` decode with their members; without it their `from_dict` reads none. Java decodes the members without it, and also lists each of them in `getAdditionalProperties()` |
+| `--openapi-normalizer REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true` | yes | yes | `Artifact` and `ToolguideRegistration` get their declared members. Without it, Python's `from_dict` reads none of them; Java decodes them but also copies each into `getAdditionalProperties()`, and marks the toolguide registration body as optional |
 | `openApiNullable=false` | yes | n/a | Nullability comes from the 3.1 type arrays; no extra wrapper library |
 | `containerDefaultToNull=true` | yes | n/a | An absent list stays absent on the round trip: `[]` and absent differ for `packs` |
 | `dateLibrary=java8` | yes | n/a | `java.time` types; the contract has no date-time today |
 | `hideGenerationTimestamp=true` | yes | yes | Two generations from one contract are identical |
 
-This repository's own Java client applies the same options in its build, and opens the closed objects with a
-normalizer instead of the script.
+This repository's own Java client applies the same options and normalizer rule in its build, and opens the closed
+objects with a normalizer instead of the script.
 
 The build also generates the Python client of Step 4, with the same generator, options and enum template. Its service
 workflow runs that client against the service it built ([Building the service](/guides/service-build/#the-java-client)),

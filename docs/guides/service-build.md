@@ -749,7 +749,8 @@ The nightly SonarCloud report does not cover `client-java`: `sonar.yml` names th
 - **Tolerance:** a client generated today must read what a later 0.x minor adds. `TolerantClientNormalizer` reads every
   closed object (`additionalProperties: false`) as open, so a member the client does not know lands in the model's
   additional properties instead of failing the decode. `enumUnknownDefaultCase=true` maps an enum value it does not
-  know to `UNKNOWN_DEFAULT_OPEN_API`. The server build keeps the closed objects. Two consequences: a model that
+  know to `UNKNOWN_DEFAULT_OPEN_API`. The rule `REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY` gives `Artifact` and
+  `ToolguideRegistration` their declared members in both clients. The server build keeps the closed objects. Two consequences: a model that
   carries an unknown member serializes it back (a request built from such a model can carry a member an older service
   refuses), and it compares unequal to one without it.
 - **Java 21:** everything compiles with `--release 21` on the Java 25 toolchain; `ClientOutputTest` fails if a class

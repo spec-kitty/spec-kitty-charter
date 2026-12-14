@@ -38,6 +38,17 @@ val bundle = layout.file(
 
 val templates = layout.projectDirectory.dir("templates")
 
+/**
+ * The guide's `--openapi-normalizer` rules, for both clients; HowToTest holds both of the guide's commands to it. The
+ * rule drops a `oneOf` that only says which declared member is present (`Artifact`, `ToolguideRegistration`):
+ * without it Python's `from_dict` reads no member, and Java's models declare no field, so every member also lands in
+ * the additional properties and the toolguide registration body is not required (the guide's options table).
+ */
+val clientNormalizer = "REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true"
+/** `a=1,b=2` as a map, the form the generator's command-line options take. */
+fun keyValues(options: String): Map<String, String> =
+    options.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
+
 /** Generates the client from the bundle into [dir]; the build generates twice to prove the output reproducible. */
 fun GenerateTask.client(dir: Provider<Directory>) {
     group = "build"
@@ -58,7 +69,7 @@ fun GenerateTask.client(dir: Provider<Directory>) {
     generateApiDocumentation = false
     generateModelDocumentation = false
     // Reads every closed object as open, so a member a later 0.x minor adds is kept, not refused; folds #119's copies.
-    openapiNormalizer = mapOf("NORMALIZER_CLASS" to TolerantClientNormalizer::class.java.name)
+    openapiNormalizer = keyValues(clientNormalizer) + ("NORMALIZER_CLASS" to TolerantClientNormalizer::class.java.name)
     configOptions = mapOf(
         "sourceFolder" to "src/main/java",
         // An enum value a later 0.x minor adds decodes to UNKNOWN_DEFAULT_OPEN_API instead of failing the decode.
@@ -140,17 +151,12 @@ val checkClientReproducible = tasks.register<CheckTreesIdentical>("checkClientRe
 // The service job installs it and runs it against the built jar (scripts/ci/generated-client/ci-check.sh).
 /** The guide's `--additional-properties` for the Python client; HowToTest holds the guide to this string. */
 val pythonClientOptions = "enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true"
-/** The guide's `--openapi-normalizer` for the Python client (why: the guide's Step 4); HowToTest holds the guide to it. */
-val pythonClientNormalizer = "REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true"
 /** The guide's `--package-name` for the Python client; HowToTest holds the guide to it. */
 val pythonClientPackage = "charter_client"
 val pythonTemplates = tasks.register<PythonEnumTemplate>("pythonClientTemplates") {
     description = "Writes the Python enum template with the guide's _missing_ method, from the pinned generator."
     templateDir = layout.buildDirectory.dir("python-client-templates")
 }
-/** `a=1,b=2` as a map, the form the generator's command-line options take. */
-fun keyValues(options: String): Map<String, String> =
-    options.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
 tasks.register<GenerateTask>("generatePythonClient") {
     group = "build"
     description = "Generates the Python client as the generate-a-client guide does, for the service job's check."
@@ -166,7 +172,7 @@ tasks.register<GenerateTask>("generatePythonClient") {
     generateApiDocumentation = false
     generateModelDocumentation = false
     additionalProperties = keyValues(pythonClientOptions)
-    openapiNormalizer = keyValues(pythonClientNormalizer)
+    openapiNormalizer = keyValues(clientNormalizer)
 }
 
 /** Hands the generated sources and every class directory of the client to the tests that check them. */
@@ -185,7 +191,7 @@ abstract class ClientOutputArguments : CommandLineArgumentProvider {
 
     @get:Input abstract val pythonOptions: Property<String>
 
-    @get:Input abstract val pythonNormalizer: Property<String>
+    @get:Input abstract val normalizer: Property<String>
 
     @get:Input abstract val pythonPackage: Property<String>
 
@@ -201,7 +207,7 @@ abstract class ClientOutputArguments : CommandLineArgumentProvider {
         "-Dcharter.client.release=" + release.get(),
         "-Dcharter.client.generator-version=" + generatorVersion.get(),
         "-Dcharter.client.python-options=" + pythonOptions.get(),
-        "-Dcharter.client.python-normalizer=" + pythonNormalizer.get(),
+        "-Dcharter.client.normalizer=" + normalizer.get(),
         "-Dcharter.client.python-package=" + pythonPackage.get(),
         "-Dcharter.client.python-enum-patch=" + pythonEnumPatch.get(),
         "-Dcharter.client.how-to=" + howTo.get().asFile.absolutePath,
@@ -214,7 +220,7 @@ tasks.test {
         release = consumerRelease
         generatorVersion = catalog.version("openapi-generator")
         pythonOptions = pythonClientOptions
-        pythonNormalizer = pythonClientNormalizer
+        normalizer = clientNormalizer
         pythonPackage = pythonClientPackage
         // The anchor line and the method the build adds; the guide's script must add the same lines.
         pythonEnumPatch = PythonEnumTemplate.ANCHOR + PythonEnumTemplate.MISSING
