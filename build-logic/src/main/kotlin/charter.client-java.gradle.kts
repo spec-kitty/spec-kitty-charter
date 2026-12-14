@@ -134,17 +134,13 @@ val checkClientReproducible = tasks.register<CheckTreesIdentical>("checkClientRe
 }
 
 // The Python client of "Generate your own client" (Step 4), generated here only so CI can check the recipe works: the
-// same generator, options and enum-template change, from the same bundle. Nothing Python is published (#716).
+// same generator, options, normalizer rule and enum-template change, from the same bundle. Nothing Python is published
+// (#716).
 // It lives in this plugin because it shares the contract bundle and the generator pin with the Java client.
 // The service job installs it and runs it against the built jar (scripts/ci/generated-client/ci-check.sh).
 /** The guide's `--additional-properties` for the Python client; HowToTest holds the guide to this string. */
 val pythonClientOptions = "enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true"
-/**
- * The guide's `--openapi-normalizer` for the Python client; HowToTest holds the guide to this string. Without the rule
- * the Python generator writes an empty `from_dict` for a schema that has properties and a `oneOf` of required-only
- * branches (`Artifact`, `ToolguideRegistration`), so no answer that carries an artifact body can be decoded. The rule
- * clears `oneOf` and `anyOf` on every schema that has properties and no `allOf`; today those two are the only ones.
- */
+/** The guide's `--openapi-normalizer` for the Python client (why: the guide's Step 4); HowToTest holds the guide to it. */
 val pythonClientNormalizer = "REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true"
 /** The guide's `--package-name` for the Python client; HowToTest holds the guide to it. */
 val pythonClientPackage = "charter_client"
@@ -152,6 +148,9 @@ val pythonTemplates = tasks.register<PythonEnumTemplate>("pythonClientTemplates"
     description = "Writes the Python enum template with the guide's _missing_ method, from the pinned generator."
     templateDir = layout.buildDirectory.dir("python-client-templates")
 }
+/** `a=1,b=2` as a map, the form the generator's command-line options take. */
+fun keyValues(options: String): Map<String, String> =
+    options.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
 tasks.register<GenerateTask>("generatePythonClient") {
     group = "build"
     description = "Generates the Python client as the generate-a-client guide does, for the service job's check."
@@ -166,8 +165,8 @@ tasks.register<GenerateTask>("generatePythonClient") {
     generateModelTests = false
     generateApiDocumentation = false
     generateModelDocumentation = false
-    additionalProperties = pythonClientOptions.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
-    openapiNormalizer = pythonClientNormalizer.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
+    additionalProperties = keyValues(pythonClientOptions)
+    openapiNormalizer = keyValues(pythonClientNormalizer)
 }
 
 /** Hands the generated sources and every class directory of the client to the tests that check them. */

@@ -7,6 +7,7 @@ gaps of the generated Python client included (a 304 is raised; application/yaml 
 import json
 import socket
 import sys
+import time
 
 import charter_client
 import urllib3
@@ -38,10 +39,11 @@ def probe(name, fn, expect, code=None):
             detail = {"unparsed_body": (e.body or "")[:200], "parse_error": repr(parse_error)}
     except Exception as e:  # noqa: BLE001
         outcome = "client-error"
-        detail = repr(e)[:300]
+        detail = repr(e).replace("\n", " ")[:300]
     held = outcome == expect and (code is None or answered_code == code)
     results.append(held)
-    print(f"{'PASS' if held else 'FAIL'} | {name} | {outcome} (expected {expect}) | {detail}")
+    expected = expect if code is None else f"{expect} {code}"
+    print(f"{'PASS' if held else 'FAIL'} | {name} | {outcome} (expected {expected}) | {detail}")
 
 
 def equal(value, wanted):
@@ -117,8 +119,9 @@ with client(token) as c:
         return r2.status_code
     # Known gap, documented in generate-a-client.md (#710): the generated client raises the 304 as an ApiException.
     probe("getEffectiveActionContext If-None-Match (known gap: 304 raised)", ctx304, "http 304")
-    probe("getEffectiveActionContext unknown action -> 404",
-          lambda: act.get_effective_action_context(aid, "software-dev", "no-such-action"), "http 404")
+    probe("getEffectiveActionContext unknown action -> 404 action_not_found",
+          lambda: act.get_effective_action_context(aid, "software-dev", "no-such-action"), "http 404",
+          code="action_not_found")
     probe("getEffectiveStepPrompt specify",
           lambda: at_least(len(act.get_effective_step_prompt(aid, "software-dev", "specify").to_dict().get("prompt") or ""), 0), "ok")
     probe("getActivation unknown", lambda: act.get_activation("does-not-exist").to_dict(), "http 404")
@@ -126,7 +129,15 @@ with client(token) as c:
     # What a consumer reads to retrieve governance: one artifact with its body, by pack and under an activation, and
     # the effective list. The four reads below that carry a body hold the Artifact envelope, which the Python generator
     # decodes only with the guide's --openapi-normalizer rule; without it they fail with a pydantic ValidationError.
-    BODY_KINDS = {"tactic", "directive", "styleguide", "paradigm", "toolguide", "procedure"}
+    # Which kinds carry a body is the service's rule, held by the BDD suite (EffectiveReadSteps); these probes hold
+    # that a body the service serves decodes into the member its kind names, as the guide tells a consumer to read it.
+    def decoded(item):
+        """Returns the artifact id when item's body decodes into the member its kind names; otherwise raises."""
+        equal(item.body.kind, item.kind.value)
+        member = getattr(item.body, item.kind.value, None)
+        if member is None:
+            raise AssertionError(f"{item.artifact_id}: its body has no {item.kind.value} member")
+        return equal(member.id, item.artifact_id)
     from charter_client.api.artifacts_api import ArtifactsApi
     held_directive = {}
     def effective_list():
@@ -149,17 +160,16 @@ with client(token) as c:
     def effective_list_bodies():
         page = act.list_effective_artifacts(aid, kind="directive", include=["body"])
         at_least(len(page.items), 0)
-        return {"items": len(page.items),
-                "without body": equal([i.artifact_id for i in page.items if i.body is None or i.body.directive is None], [])}
-    probe("listEffectiveArtifacts include=body carries a body for every directive", effective_list_bodies, "ok")
+        return {"items": len(page.items), "decoded": len([decoded(i) for i in page.items])}
+    probe("listEffectiveArtifacts include=body: every directive's body decodes into its directive member",
+          effective_list_bodies, "ok")
     def context_bodies():
         artifacts = act.get_effective_action_context(aid, "software-dev", "specify", include=["body"]).artifacts
-        # include=body serves a body for the six kinds of BODY_KINDS; an item of another kind carries none.
-        with_body_kind = [a for a in artifacts if a.kind.value in BODY_KINDS]
-        at_least(len(with_body_kind), 0)
-        return {"artifacts": len(artifacts), "of a body kind": len(with_body_kind),
-                "without body": equal([a.artifact_id for a in with_body_kind if a.body is None], [])}
-    probe("getEffectiveActionContext include=body carries the bodies in the one answer", context_bodies, "ok")
+        with_body = [a for a in artifacts if a.body is not None]
+        at_least(len(with_body), 0)
+        return {"artifacts": len(artifacts), "decoded": sorted(f"{a.kind.value}:{decoded(a)}" for a in with_body)}
+    probe("getEffectiveActionContext include=body: each body decodes into the member its kind names",
+          context_bodies, "ok")
     probe("getEffectiveArtifact of an id no pack holds -> 404 artifact_not_found",
           lambda: act.get_effective_artifact(aid, "directive", "NOT_HELD_BY_ANY_PACK"), "http 404",
           code="artifact_not_found")
@@ -196,9 +206,30 @@ with socket.socket() as bound:
             try:
                 ServiceApi(c).get_service_info()
             except urllib3.exceptions.HTTPError as transport_error:
-                return type(transport_error).__name__
+                return equal(type(transport_error).__name__, "MaxRetryError")
             raise AssertionError("the request was answered")
-        probe("a refused connection raises urllib3's error, not an ApiException", refused, "ok")
+        probe("a refused connection raises urllib3's MaxRetryError, not an ApiException", refused, "ok")
+
+# A service that accepts the connection and never answers: the client sets no timeout, so the guide says to pass
+# _request_timeout and to set retries=0, which makes the wait one timeout instead of four (urllib3's default retries).
+# The listening socket's backlog accepts the connection; nothing ever reads or answers it.
+with socket.socket() as stalled:
+    stalled.bind(("127.0.0.1", 0))
+    stalled.listen(4)
+    stalling = f"http://127.0.0.1:{stalled.getsockname()[1]}/api/v1"
+    with charter_client.ApiClient(charter_client.Configuration(host=stalling, access_token=token, retries=0)) as c:
+        def stalls():
+            start = time.monotonic()
+            try:
+                ServiceApi(c).get_service_info(_request_timeout=1)
+            except urllib3.exceptions.HTTPError as transport_error:
+                waited = time.monotonic() - start
+                if waited >= 2.5:
+                    raise AssertionError(f"waited {waited:.1f} s for a 1 s timeout with retries=0")
+                return {"error": equal(type(transport_error).__name__, "MaxRetryError"), "waited s": round(waited, 1)}
+            raise AssertionError("the request was answered")
+        probe("a stalled service with _request_timeout=1 and retries=0 raises MaxRetryError after one timeout",
+              stalls, "ok")
 
 print(json.dumps({"passed": sum(results), "total": len(results)}))
 sys.exit(0 if all(results) else 1)
