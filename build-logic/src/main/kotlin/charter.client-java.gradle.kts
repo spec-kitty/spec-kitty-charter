@@ -139,6 +139,13 @@ val checkClientReproducible = tasks.register<CheckTreesIdentical>("checkClientRe
 // The service job installs it and runs it against the built jar (scripts/ci/generated-client/ci-check.sh).
 /** The guide's `--additional-properties` for the Python client; HowToTest holds the guide to this string. */
 val pythonClientOptions = "enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true"
+/**
+ * The guide's `--openapi-normalizer` for the Python client; HowToTest holds the guide to this string. Without the rule
+ * the Python generator writes an empty `from_dict` for a schema that has properties and a `oneOf` of required-only
+ * branches (`Artifact`, `ToolguideRegistration`), so no answer that carries an artifact body can be decoded. The rule
+ * clears `oneOf` and `anyOf` on every schema that has properties and no `allOf`; today those two are the only ones.
+ */
+val pythonClientNormalizer = "REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true"
 /** The guide's `--package-name` for the Python client; HowToTest holds the guide to it. */
 val pythonClientPackage = "charter_client"
 val pythonTemplates = tasks.register<PythonEnumTemplate>("pythonClientTemplates") {
@@ -160,6 +167,7 @@ tasks.register<GenerateTask>("generatePythonClient") {
     generateApiDocumentation = false
     generateModelDocumentation = false
     additionalProperties = pythonClientOptions.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
+    openapiNormalizer = pythonClientNormalizer.split(",").associate { it.substringBefore("=") to it.substringAfter("=") }
 }
 
 /** Hands the generated sources and every class directory of the client to the tests that check them. */
@@ -178,6 +186,8 @@ abstract class ClientOutputArguments : CommandLineArgumentProvider {
 
     @get:Input abstract val pythonOptions: Property<String>
 
+    @get:Input abstract val pythonNormalizer: Property<String>
+
     @get:Input abstract val pythonPackage: Property<String>
 
     @get:Input abstract val pythonEnumPatch: Property<String>
@@ -192,6 +202,7 @@ abstract class ClientOutputArguments : CommandLineArgumentProvider {
         "-Dcharter.client.release=" + release.get(),
         "-Dcharter.client.generator-version=" + generatorVersion.get(),
         "-Dcharter.client.python-options=" + pythonOptions.get(),
+        "-Dcharter.client.python-normalizer=" + pythonNormalizer.get(),
         "-Dcharter.client.python-package=" + pythonPackage.get(),
         "-Dcharter.client.python-enum-patch=" + pythonEnumPatch.get(),
         "-Dcharter.client.how-to=" + howTo.get().asFile.absolutePath,
@@ -204,6 +215,7 @@ tasks.test {
         release = consumerRelease
         generatorVersion = catalog.version("openapi-generator")
         pythonOptions = pythonClientOptions
+        pythonNormalizer = pythonClientNormalizer
         pythonPackage = pythonClientPackage
         // The anchor line and the method the build adds; the guide's script must add the same lines.
         pythonEnumPatch = PythonEnumTemplate.ANCHOR + PythonEnumTemplate.MISSING

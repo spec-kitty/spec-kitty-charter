@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: For contract consumers
 description: Where the charter and packs contracts are published, which release to pin, how to generate a client, and why core writes declared ids through it.
 doc_status: draft
-updated: 2026-11-26T00:00:00Z
+updated: 2026-12-14T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -127,7 +127,8 @@ a Java or a Python client. The pins and options the guide uses; they match this 
   `enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,openApiNullable=false,containerDefaultToNull=true,dateLibrary=java8,hideGenerationTimestamp=true,useJakartaEe=true`,
   over a copy of the contract whose closed objects are opened.
 - **Python:** `-g python` with `enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true`,
-  and the enum template that maps an unknown value to `UNKNOWN_DEFAULT_OPEN_API`.
+  the normalizer rule `REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true` (without it an answer that carries an artifact
+  body does not decode), and the enum template that maps an unknown value to `UNKNOWN_DEFAULT_OPEN_API`.
 
 The guide's [options table](/guides/generate-a-client/#the-options-and-why) says why each is set.
 
