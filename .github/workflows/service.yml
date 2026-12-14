@@ -123,6 +123,13 @@ jobs:
       - name: Sync and verify the packs
         run: ./gradlew syncPacks -PopenPacksDir="$GITHUB_WORKSPACE/.open-packs"
 
+      # The contract lint first, alone (#775). vacuum times its rules from one shared start against a 60-second limit, and
+      # on a 4-core runner busy with verifyAll's parallel tasks a rule timed out and failed pull requests that change no
+      # contract. Run alone it has the cores to itself; verifyAll then finds it up to date. A rule that times out is still
+      # refused, so this changes only the load the lint runs under, never its verdict.
+      - name: Lint the contract
+        run: ./gradlew :contracts:lintContract
+
       # -PrequireSymlinks=true: the link tests fail, rather than skip, on a runner that cannot make links (#286).
       - name: Verify
         run: ./gradlew verifyAll -PrequireSymlinks=true
