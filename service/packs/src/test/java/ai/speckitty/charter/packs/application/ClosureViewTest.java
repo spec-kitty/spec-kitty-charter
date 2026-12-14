@@ -34,6 +34,7 @@ import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PromptFacts;
 import ai.speckitty.charter.packs.examples.ExamplePacks;
@@ -847,7 +848,7 @@ class ClosureViewTest {
                         read,
                         pack -> stored.get(pack.value()),
                         companions,
-                        (node, shards) -> Map.of())
+                        (node, shards) -> PackNodeRepository.Declarations.NONE)
                 .snapshot(everyPack());
     }
 

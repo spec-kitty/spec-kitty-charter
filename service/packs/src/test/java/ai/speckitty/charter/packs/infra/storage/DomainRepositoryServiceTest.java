@@ -33,6 +33,7 @@ import ai.speckitty.charter.packs.domain.PackCodes;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackContents.FileRead;
 import ai.speckitty.charter.packs.domain.PackElementViolation;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.Tactic;
 import ai.speckitty.charter.packs.domain.TacticIdentifier;
@@ -686,8 +687,8 @@ class DomainRepositoryServiceTest {
         assertThat(nodes.get(new Urn(NodeKind.DIRECTIVE, "TAGGED")))
                 .isEqualTo(new NodeAttribution(Optional.empty(), List.of("confirmed")));
         assertThat(store.nodesWhenAllRead(new PackIdentifier("pack-descriptor-only")))
-                .as("every shard reads, so both reads answer the same")
-                .isEqualTo(nodes);
+                .as("every shard reads, so both reads answer the same, and no document is unreadable")
+                .isEqualTo(new PackNodeRepository.Declarations(nodes, List.of()));
     }
 
     @Test
@@ -716,9 +717,14 @@ class DomainRepositoryServiceTest {
                 .isInstanceOfSatisfying(
                         CharterRefusal.class,
                         refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.PACK_UNREADABLE));
-        assertThat(store.nodesWhenAllRead(id))
+        PackNodeRepository.Declarations lenient = store.nodesWhenAllRead(id);
+        assertThat(lenient.nodes())
                 .as("the unreadable shard holds D1's first declaration, so the later shard's is not served: no node is")
                 .isEmpty();
+        assertThat(lenient.unreadable())
+                .as("the same read names the document that cannot be read, by its pack-relative path")
+                .containsExactly("a-broken.graph.yaml");
+        assertThat(lenient.indeterminate()).isTrue();
     }
 
     // ---- the typed edges -----------------------------------------------------------------------------

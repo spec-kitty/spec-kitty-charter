@@ -241,7 +241,8 @@ class ClosureViewGovernanceTest {
                             .as("a composed read judges every graph document")
                             .isEqualTo(PackNodeRepository.Unreadable.REFUSES);
                     nodeReads.incrementAndGet();
-                    return declaredNodes.getOrDefault(pack.value(), Map.of());
+                    return new PackNodeRepository.Declarations(
+                            declaredNodes.getOrDefault(pack.value(), Map.of()), List.of());
                 })
                 : new ClosureQueries(offering, catalog, read);
     }

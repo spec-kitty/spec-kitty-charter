@@ -29,6 +29,7 @@ import ai.speckitty.charter.packs.domain.PackDocumentRepository;
 import ai.speckitty.charter.packs.domain.PackDocumentText;
 import ai.speckitty.charter.packs.domain.PackEdge;
 import ai.speckitty.charter.packs.domain.PackEdgeRepository;
+import ai.speckitty.charter.packs.domain.PackElementViolation;
 import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
@@ -428,26 +429,28 @@ public final class DomainRepositoryService
      * neither field, as {@code DoctrineGraph} keeps the first node of a URN (ADR-0045 decision 7). A fragment node
      * declares neither; a blank provenance and a blank tag count as none; a node of a kind no graph document may
      * declare is no node, as {@code GraphBinding} binds none. When a graph document cannot be read, the read is
-     * refused or, over {@link PackNodeRepository.Unreadable#DECLARES_NOTHING}, answers no node at all, so the
-     * pack-scoped item read still answers and never serves a later shard's declaration in place of the first.
+     * refused or, over {@link PackNodeRepository.Unreadable#DECLARES_NOTHING}, answers no node at all and names the
+     * documents that cannot be read, from the same read, so the pack-scoped item read still answers, says why it serves
+     * no node, and never serves a later shard's declaration in place of the first.
      *
      * @param pack the pack
      * @param unreadable whether a graph document that cannot be read refuses the read or leaves it without nodes
-     * @return the nodes that declare a provenance or tags; none when a graph document cannot be read and the read is
-     *     not refused
+     * @return the nodes that declare a provenance or tags; when a graph document cannot be read and the read is not
+     *     refused, none, and the pack-relative paths of the documents that cannot be read
      * @throws CharterRefusal {@code PACK_UNREADABLE} when a graph document cannot be read and that refuses the read
      */
     @Override
-    public Map<Urn, NodeAttribution> declared(PackIdentifier pack, PackNodeRepository.Unreadable unreadable) {
+    public PackNodeRepository.Declarations declared(PackIdentifier pack, PackNodeRepository.Unreadable unreadable) {
         return reading(pack, resolved -> {
             FilesystemPackStore.GraphRead graphs = resolved.store.readGraphs(resolved.key);
             if (graphs.violations().isEmpty()) {
-                return declaredNodes(graphs);
+                return new PackNodeRepository.Declarations(declaredNodes(graphs), List.of());
             }
             if (unreadable == PackNodeRepository.Unreadable.REFUSES) {
                 throw graphs.unreadable(pack);
             }
-            return Map.of();
+            return PackNodeRepository.Declarations.unreadable(
+                    graphs.violations().stream().map(PackElementViolation::file).toList());
         });
     }
 

@@ -127,8 +127,14 @@ final class PackRegistrationMapper {
         return body;
     }
 
-    /** A load warning on the wire: its code token and its detail, which names pack-relative paths only. */
-    private static ai.speckitty.charter.api.model.Diagnostic diagnostic(Diagnostic warning) {
+    /**
+     * A diagnostic on the wire: its code token and its detail, which names pack-relative paths only. The one mapping of
+     * the pack domain's {@link Diagnostic}: a registration's load warnings and the pack item read's finding alike.
+     *
+     * @param warning the diagnostic
+     * @return its wire form
+     */
+    static ai.speckitty.charter.api.model.Diagnostic diagnostic(Diagnostic warning) {
         return new ai.speckitty.charter.api.model.Diagnostic(
                 ai.speckitty.charter.api.model.Diagnostic.CodeEnum.fromValue(
                         warning.code().token()),

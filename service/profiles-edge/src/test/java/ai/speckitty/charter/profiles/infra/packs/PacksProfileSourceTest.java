@@ -28,6 +28,7 @@ import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
+import ai.speckitty.charter.packs.domain.PackNodeRepository;
 import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.fixtures.CompositionFacts;
@@ -147,7 +148,12 @@ class PacksProfileSourceTest {
         PackRepository packs = pack -> stored.get(pack.value());
         PackRevisions revisions = pack -> PackRevision.compute(List.of(pack.value()));
         ClosureQueries queries = new ClosureQueries(
-                offering, catalog, read, packs, (pack, type) -> Map.of(), (node, shards) -> Map.of());
+                offering,
+                catalog,
+                read,
+                packs,
+                (pack, type) -> Map.of(),
+                (node, shards) -> PackNodeRepository.Declarations.NONE);
         return new PacksProfileSource(
                 new ForeignArtifactRead(packs, repository, catalog, read, revisions, new ProfileGovernance(queries)));
     }

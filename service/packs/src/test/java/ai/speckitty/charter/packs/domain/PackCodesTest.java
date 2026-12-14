@@ -24,6 +24,12 @@ class PackCodesTest {
             Set.of("pack_level_missing", "pack_level_mismatch", "org_fragment_missing");
 
     /**
+     * The finding a read raises, not a load: the pack item read's {@code node_attribution_indeterminate} (operator ruling of 2026-12-13). No
+     * ruleset emits it, so no table builds it; its token is built once, in {@link Diagnostic.Code}.
+     */
+    private static final Set<String> READ_FINDINGS = Set.of("node_attribution_indeterminate");
+
+    /**
      * Every constant of the two tables, each once: {@code StorageCodes} names two of {@code PackCodes}' constants
      * ({@code pack_unreadable} and {@code validation_failed}, #556), which is one constant named twice, not a token
      * built twice.
@@ -65,7 +71,8 @@ class PackCodesTest {
     }
 
     @Test
-    @DisplayName("every diagnostic code has a constant in one table, apart from the placement tokens")
+    @DisplayName(
+            "every diagnostic code has a constant in one table, apart from the placement tokens and a read's finding")
     void everyDiagnosticCodeHasAConstant() {
         Set<String> warnings = new HashSet<>();
         bothTables().stream()
@@ -74,9 +81,18 @@ class PackCodesTest {
 
         assertThat(Arrays.stream(Diagnostic.Code.values())
                         .map(Diagnostic.Code::token)
-                        .filter(token -> !PLACEMENT.contains(token)))
+                        .filter(token -> !PLACEMENT.contains(token))
+                        .filter(token -> !READ_FINDINGS.contains(token)))
                 .isNotEmpty()
                 .allSatisfy(token -> assertThat(warnings).contains(token));
+    }
+
+    @Test
+    @DisplayName("no table builds a read's finding: it is no load warning")
+    void noTableBuildsAReadFinding() {
+        assertThat(bothTables()).noneSatisfy(code -> assertThat(READ_FINDINGS).contains(code.value()));
+        assertThat(Arrays.stream(Diagnostic.Code.values()).map(Diagnostic.Code::token))
+                .containsAll(READ_FINDINGS);
     }
 
     @Test

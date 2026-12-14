@@ -19,8 +19,9 @@
   - **An unreadable graph document:** `getPackArtifact` judges only the artifact it names (operator ruling,
     2026-11-04), so a graph document of the pack that cannot be read does not refuse it; it then serves no `node`,
     whatever the shards that can be read declare, because the document that cannot be read may hold the first
-    declaration. The `node` is served only when every graph document of the pack reads. The references reads and the effective reads refuse such a pack
-    with `pack_unreadable`, as before.
+    declaration. The `node` is served only when every graph document of the pack reads; otherwise the read says why
+    it serves none, in a `node_attribution_indeterminate` diagnostic (`2026-12-13-node-attribution-indeterminate.md`).
+    The references reads and the effective reads refuse such a pack with `pack_unreadable`, as before.
 
   A client can attribute an artifact, for example a statement to the interview it came from, without reading the
   pack's files. No existing member changes.

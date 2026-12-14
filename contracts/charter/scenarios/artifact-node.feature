@@ -3,7 +3,8 @@ Feature: The item and references reads serve the provenance and tags a node decl
   A graph shard node may declare where it came from (provenance) and tags (ADR-0045 decision 3). The item reads, in a
   pack and under an activation, and the references reads serve them as node, so a client attributes an artifact
   without reading the pack's files. A node that declares neither, and an artifact no shard declares, have no node
-  member. The first declaration in the pack's shards, by file name, is the one served.
+  member. The first declaration in the pack's shards, by file name, is the one served. When a graph document of the
+  pack cannot be read, the pack item read serves no node and says why in a node_attribution_indeterminate diagnostic.
 
   Background:
     Given the org pack "qa" with the file "pack.yaml":
@@ -69,11 +70,15 @@ Feature: The item and references reads serve the provenance and tags a node decl
       interviewee
       confirmed
       """
+    And the response body has no field at "/diagnostics"
 
   Scenario: A node that declares neither has no node member
+    Every graph document of the pack reads, so the absent node means the node declares neither field: the read
+    carries no diagnostics.
     When I GET "/packs/qa/artifacts/directive/PLAIN"
     Then the response status is 200
     And the response body has no field at "/node"
+    And the response body has no field at "/diagnostics"
 
   Scenario: The pack references read serves the target's node
     When I GET "/packs/qa/artifacts/directive/PLAIN/references"
@@ -101,9 +106,11 @@ Feature: The item and references reads serve the provenance and tags a node decl
     Then the response status is 200
     And the field at "/items/0/node/provenance" is "interview/2026-12-12#statement-3"
 
-  Scenario: A graph document that cannot be read does not refuse the pack item read, which then serves no node
+  Scenario: A graph document that cannot be read does not refuse the pack item read, which then serves no node and says why
     Operator ruling of 2026-11-04: a read scoped to a pack judges only the artifact it names. The node is served only
-    when every graph document of the pack reads; the references read, a composed read, refuses the pack.
+    when every graph document of the pack reads; otherwise the read names the documents that cannot be read in a
+    node_attribution_indeterminate diagnostic, so a client tells an attribution it cannot know from a node that
+    declares nothing. The references read, a composed read, refuses the pack.
     Given the org pack "qa" with the file "c-broken.graph.yaml":
       """
       schema_version: '1.0'
@@ -121,16 +128,23 @@ Feature: The item and references reads serve the provenance and tags a node decl
     When I GET "/packs/qa/artifacts/directive/SOURCED"
     Then the response status is 200
     And the response body has no field at "/node"
+    And the field at "/diagnostics" holds exactly 1 item
+    And the field at "/diagnostics/0/code" is "node_attribution_indeterminate"
+    And the field at "/diagnostics/0/detail" contains "c-broken.graph.yaml"
     When I GET "/packs/qa/artifacts/directive/PLAIN"
     Then the response status is 200
     And the response body has no field at "/node"
+    And the field at "/diagnostics" holds exactly 1 item
+    And the field at "/diagnostics/0/code" is "node_attribution_indeterminate"
+    And the field at "/diagnostics/0/detail" contains "c-broken.graph.yaml"
     When I GET "/packs/qa/artifacts/directive/PLAIN/references"
     Then the response status is 500
     And the problem code is "pack_unreadable"
 
   Scenario: When the shard that holds the first declaration cannot be read, a later shard's node is not served in its place
     The first declaration of SOURCED is in a-nodes, which cannot be read; b-nodes declares SOURCED too and reads. Its
-    provenance is not the artifact's attribution, so the pack item read serves no node.
+    provenance is not the artifact's attribution, so the pack item read serves no node, and its diagnostic names
+    a-nodes.
     Given the org pack "qa" with the file "a-nodes.graph.yaml":
       """
       schema_version: '1.0'
@@ -152,6 +166,9 @@ Feature: The item and references reads serve the provenance and tags a node decl
     When I GET "/packs/qa/artifacts/directive/SOURCED"
     Then the response status is 200
     And the response body has no field at "/node"
+    And the field at "/diagnostics" holds exactly 1 item
+    And the field at "/diagnostics/0/code" is "node_attribution_indeterminate"
+    And the field at "/diagnostics/0/detail" contains "a-nodes.graph.yaml"
     When I GET "/packs/qa/artifacts/directive/SOURCED/references"
     Then the response status is 500
     And the problem code is "pack_unreadable"

@@ -12,6 +12,7 @@ import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.TermHolder;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.kernel.validation.ConstraintBreachException;
+import ai.speckitty.charter.packs.domain.Diagnostic;
 import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.NodeAttribution;
@@ -436,19 +437,50 @@ public final class ArtifactReadService {
      * read inside the same verified read as the artifact, so both come from one state of the pack.
      *
      * @param item the artifact read, typed by its kind
-     * @param node what its node declares; {@link NodeAttribution#NONE} when nothing
+     * @param node what its node declares; {@link NodeAttribution#NONE} when nothing, or when it cannot be known
+     * @param diagnostics a {@link Diagnostic.Code#NODE_ATTRIBUTION_INDETERMINATE} naming the graph documents that cannot
+     *     be read when the node cannot be known (operator ruling of 2026-12-13); empty otherwise
      */
-    public record ItemWithNode(Item item, NodeAttribution node) {
+    public record ItemWithNode(Item item, NodeAttribution node, List<Diagnostic> diagnostics) {
 
         /**
-         * Requires both.
+         * Requires all three and copies the diagnostics.
          *
          * @param item the artifact
          * @param node its node
+         * @param diagnostics the findings of the read
+         * @throws IllegalArgumentException when a diagnostic stands beside a node: an indeterminate node is never served
          */
         public ItemWithNode {
             Objects.requireNonNull(item, "item");
             Objects.requireNonNull(node, "node");
+            diagnostics = List.copyOf(Objects.requireNonNull(diagnostics, "diagnostics"));
+            if (!node.isEmpty() && !diagnostics.isEmpty()) {
+                throw new IllegalArgumentException("a node whose attribution is indeterminate is not served");
+            }
+        }
+
+        /**
+         * The item, its node and the read's findings, from one read of its pack's graph documents.
+         *
+         * @param item the artifact
+         * @param urn the artifact's bare URN
+         * @param declarations what the read of its pack's graph documents declares
+         * @return the item with its node, or with no node and the diagnostic that says why
+         */
+        static ItemWithNode of(Item item, Urn urn, PackNodeRepository.Declarations declarations) {
+            if (!declarations.indeterminate()) {
+                return new ItemWithNode(item, declarations.of(urn), List.of());
+            }
+            return new ItemWithNode(
+                    item,
+                    NodeAttribution.NONE,
+                    List.of(new Diagnostic(
+                            Diagnostic.Code.NODE_ATTRIBUTION_INDETERMINATE,
+                            String.join(", ", declarations.unreadable())
+                                    + " cannot be read, so the node (provenance, tags) of " + urn
+                                    + " is not served: it is served only when every graph document of the pack"
+                                    + " reads")));
         }
     }
 
@@ -460,9 +492,10 @@ public final class ArtifactReadService {
      * @param id the artifact's id
      * @return the artifact and its node, with the digest both were read at
      * @throws CharterRefusal as {@link #item} refuses, and no more: a graph document of the pack that cannot be read does
-     *     not refuse the read, and the read then carries no node: the node is served only when every graph document of
-     *     the pack reads ({@link PackNodeRepository#nodesWhenAllRead}; operator ruling of 2026-11-04, a read scoped to
-     *     a pack judges only the artifact it names)
+     *     not refuse the read, and the read then carries no node and a
+     *     {@link Diagnostic.Code#NODE_ATTRIBUTION_INDETERMINATE} that names the documents: the node is served only when
+     *     every graph document of the pack reads ({@link PackNodeRepository#nodesWhenAllRead}; operator ruling of
+     *     2026-11-04, a read scoped to a pack judges only the artifact it names; operator ruling of 2026-12-13)
      */
     public ConsistentRead.Verified<ItemWithNode> itemWithNode(PackIdentifier pack, String kindToken, String id) {
         return verifiedItem(pack, kindToken, id, true);
@@ -520,10 +553,10 @@ public final class ArtifactReadService {
             judgeDescriptor(pack);
             ConsistentRead.Verified<Item> item = servedItem(pack, served, id);
             CharterArtifact artifact = item.value().artifact();
-            NodeAttribution node = withNode
-                    ? nodes.nodesWhenAllRead(artifact.packId()).getOrDefault(artifact.urn(), NodeAttribution.NONE)
-                    : NodeAttribution.NONE;
-            return new ConsistentRead.Verified<>(new ItemWithNode(item.value(), node), item.fingerprint());
+            ItemWithNode answered = withNode
+                    ? ItemWithNode.of(item.value(), artifact.urn(), nodes.nodesWhenAllRead(artifact.packId()))
+                    : new ItemWithNode(item.value(), NodeAttribution.NONE, List.of());
+            return new ConsistentRead.Verified<>(answered, item.fingerprint());
         });
         if (!judged.fingerprint().equals(judged.value().fingerprint())) {
             throw new CharterRefusal(RefusalCode.STALE_INPUT, stale);
