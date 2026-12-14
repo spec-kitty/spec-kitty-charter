@@ -125,7 +125,8 @@ a Java or a Python client. The pins and options the guide uses; they match this 
   `openapi-generator-cli-7.26.0.jar` from Maven Central, checked against its SHA-1.
 - **Java:** `-g java --library okhttp-gson` with
   `enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,openApiNullable=false,containerDefaultToNull=true,dateLibrary=java8,hideGenerationTimestamp=true,useJakartaEe=true`,
-  over a copy of the contract whose closed objects are opened.
+  the normalizer rule `REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true`, over a copy of the contract whose closed
+  objects are opened.
 - **Python:** `-g python` with `enumUnknownDefaultCase=true,disallowAdditionalPropertiesIfNotPresent=false,hideGenerationTimestamp=true`,
   the normalizer rule `REMOVE_ANYOF_ONEOF_AND_KEEP_PROPERTIES_ONLY=true` (without it an answer that carries an artifact
   body does not decode), and the enum template that maps an unknown value to `UNKNOWN_DEFAULT_OPEN_API`.
