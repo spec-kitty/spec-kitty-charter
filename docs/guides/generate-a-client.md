@@ -209,6 +209,10 @@ The rule drops that `oneOf` and keeps the members. It applies to any schema that
 `anyOf` and no `allOf`, whatever the branches hold. Today those two schemas are the only ones. A later schema that
 pairs properties with a `oneOf` of real alternatives would lose the alternatives in the Python client.
 
+Read an artifact's body from the member its `kind` names (`body.directive` for a directive). With the `oneOf`
+dropped and unknown members ignored, an artifact of a kind a later minor adds decodes with `kind` set and every
+member `None`: treat `None` in the named member as a kind newer than your client, not as an empty artifact.
+
 ```python
 import charter_client
 from charter_client.api.service_api import ServiceApi
@@ -220,12 +224,20 @@ with charter_client.ApiClient(config) as client:
 
 An error is a `charter_client.ApiException`; `Problem.from_json(e.body)` reads its Problem. Unknown members are
 dropped, not kept. A `304 Not Modified` is an `ApiException` too (see "Conditional reads: a 304 is an exception"
-in [the caveats](#caveats-for-any-language)).
+in [the caveats](#caveats-for-any-language)). An `ApiException` with status 0 comes from the client, not the service:
+its body is `None` (a TLS error, a request the client cannot encode, or one of the YAML answers below). Do not read a
+Problem from it; report it as "no answer".
 
 A connection that is refused or reset is not an `ApiException`: the client raises a `urllib3.exceptions.HTTPError`
 (`MaxRetryError` for a refused connection). Report it as "no answer". It is never an empty answer, and never "nothing
-applies". The client sets no timeout, so a service that accepts the connection and then stalls blocks the call: pass
-`_request_timeout=` to get the same error from it.
+applies".
+
+The client sets no timeout, so a service that accepts the connection and then stalls blocks the call. Pass
+`_request_timeout=` to a call, and set `retries=0` on the `Configuration`: urllib3's default retries a failed request
+up to three more times, each with its own timeout, so a 1 s timeout otherwise waits about 4 s over four connections.
+With `retries=0` the call raises `MaxRetryError`, a `urllib3.exceptions.HTTPError` too, after one timeout. The default
+also re-sends a `PUT` or `DELETE` after a read timeout or reset, so a write the service already applied can be sent
+again. "No answer" to a write means its outcome is unknown: read the resource again before you retry it.
 
 **The two YAML answers cannot be decoded by their generated methods.** Two operations answer `application/yaml`, and
 only that form:
