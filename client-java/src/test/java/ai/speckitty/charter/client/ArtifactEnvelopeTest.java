@@ -3,13 +3,15 @@ package ai.speckitty.charter.client;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.speckitty.charter.client.model.Artifact;
+import ai.speckitty.charter.client.model.ToolguideRegistration;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 /**
- * The artifact envelope decodes into its declared members, which stay out of the additional properties; a member a
- * later minor adds is still kept there. The contract's {@code oneOf} only says which member is present, and without the
- * build's normalizer rule the generator declared no field for the envelope.
+ * The artifact envelope and the toolguide registration decode into their declared members, which stay out of the
+ * additional properties; a member a later minor adds is still kept there. The contract's {@code oneOf} only says which
+ * member is present, and without the build's normalizer rule the generator listed none of the members in
+ * {@code openapiFields}, so each was also copied into the additional properties.
  */
 class ArtifactEnvelopeTest {
 
@@ -32,5 +34,15 @@ class ArtifactEnvelopeTest {
 
         assertThat(artifact.getDirective().getId()).isEqualTo("DIRECTIVE_001");
         assertThat(artifact.getAdditionalProperties()).containsOnlyKeys("addedLater");
+    }
+
+    @Test
+    void aToolguideRegistrationKeepsItsDeclaredMembersOutOfTheAdditionalProperties() throws IOException {
+        ToolguideRegistration registration = ToolguideRegistration.fromJson("""
+                {"schemaVersion": "1.0", "tool": "git", "title": "How to use git", "summary": "Git basics.",
+                 "guide": "Use git."}""");
+
+        assertThat(registration.getTool()).isEqualTo("git");
+        assertThat(registration.getAdditionalProperties()).isNullOrEmpty();
     }
 }

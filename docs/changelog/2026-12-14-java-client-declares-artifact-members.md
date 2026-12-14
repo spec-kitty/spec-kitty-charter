@@ -22,14 +22,15 @@ audience:
 both clients** (`clientNormalizer` in the client build; the guide's Steps 3 and 4).
 
 - **What Java did.** `Artifact` and `ToolguideRegistration` declare their members and add a `oneOf` saying which one
-  is present. From those schemas the generator declared no field. An answer still decoded, but every member was also
-  copied into `getAdditionalProperties()` as an untyped map, and the toolguide write's body was marked optional.
+  is present. From those schemas the generator listed none of the members in `openapiFields`. An answer still decoded
+  into the typed members, but every member was also copied into `getAdditionalProperties()` as an untyped map, and the
+  toolguide writes' body was marked optional.
 - **What changes.** Both models declare their fields, an `Artifact`'s additional properties hold only members a later
-  minor adds, and `putPackToolguide` takes a required body. The rule's effect on the generated sources is limited to
-  these two models, `ToolguidesApi` and three effective models (`body` is no longer checked a second time by its
-  parent; `Artifact` checks itself when it is read). A caller that read an envelope member from
-  `getAdditionalProperties()` reads its getter instead.
-- **Checked.** `ArtifactEnvelopeTest` decodes the service's answer for `DIRECTIVE_001` and fails without the rule.
-  `HowToTest` holds the guide's Java and Python commands to the build's rule.
+  minor adds, and `registerPackToolguide` and `putPackToolguide` take a required body. The rule's effect on the
+  generated sources is limited to these two models, `ToolguidesApi` and three effective models (`body` is no longer
+  checked a second time by its parent; `Artifact` checks itself when it is read). A caller that read an envelope
+  member from `getAdditionalProperties()` reads its getter instead.
+- **Checked.** `ArtifactEnvelopeTest` decodes the service's answer for `DIRECTIVE_001` and fails without the rule; it
+  also decodes a `ToolguideRegistration`. `HowToTest` holds the guide's Java and Python commands to the build's rule.
 
 The contract and the service are unchanged, and no client is published.
