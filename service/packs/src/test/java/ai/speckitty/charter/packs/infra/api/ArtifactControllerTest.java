@@ -38,7 +38,6 @@ import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
 import ai.speckitty.charter.packs.domain.PackNodeRepository;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
 import ai.speckitty.charter.packs.domain.ParadigmRepository;
@@ -57,6 +56,7 @@ import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.ToolguideIdentifier;
 import ai.speckitty.charter.packs.domain.ToolguideRepository;
 import ai.speckitty.charter.packs.infra.storage.MarkdownGuideFormat;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Specialization;
@@ -442,7 +442,7 @@ class ArtifactControllerTest {
 
     /** Every port the reads ask, over the one pack; another pack is not found, as storage refuses it. */
     private final class InMemoryStore
-            implements PackRepository,
+            implements NodelessPacks,
                     TacticRepository,
                     DirectiveRepository,
                     StyleguideRepository,

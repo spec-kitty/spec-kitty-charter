@@ -28,6 +28,7 @@ dependencies {
     implementation(catalog.lib("jackson-databind"))
 
     testImplementation(catalog.lib("spring-boot-starter-test"))
+    testImplementation(testFixtures(project(":packs")))
 }
 
 // The weekly mutation floor (#239): one group for the whole module, at the floor of :activations (85) until the first

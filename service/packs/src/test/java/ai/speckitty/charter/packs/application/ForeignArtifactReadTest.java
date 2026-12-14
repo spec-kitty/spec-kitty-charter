@@ -28,13 +28,12 @@ import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompositionFacts;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
-import ai.speckitty.charter.packs.domain.PackNodeRepository;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.TermIdentifier;
 import ai.speckitty.charter.packs.domain.TermStatus;
 import ai.speckitty.charter.packs.fixtures.CompositionFacts;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.profiles.domain.AgentProfile;
 import ai.speckitty.charter.profiles.domain.AgentProfileIdentifier;
 import ai.speckitty.charter.profiles.domain.Specialization;
@@ -188,18 +187,12 @@ class ForeignArtifactReadTest {
         };
         PackCatalogRepository catalog = () -> List.copyOf(configured);
         offering = new OfferingReadService(catalog, repository, pack -> facts.get(pack.value()), read);
-        PackRepository packs = pack -> stored.get(nameOf(pack));
+        NodelessPacks packs = pack -> stored.get(nameOf(pack));
         PackRevisions revisions = pack -> {
             revisionReads.incrementAndGet();
             return PackRevision.compute(List.of(pack.value(), digest));
         };
-        ClosureQueries queries = new ClosureQueries(
-                offering,
-                catalog,
-                read,
-                packs,
-                (pack, type) -> Map.of(),
-                (node, shards) -> PackNodeRepository.Declarations.NONE);
+        ClosureQueries queries = new ClosureQueries(offering, catalog, read, packs, (pack, type) -> Map.of());
         return new ForeignArtifactRead(packs, repository, catalog, read, revisions, new ProfileGovernance(queries));
     }
 
@@ -353,18 +346,12 @@ class ForeignArtifactReadTest {
         PackCatalogRepository catalog = () -> List.copyOf(configured);
         OfferingReadService composing =
                 new OfferingReadService(catalog, repository, pack -> facts.get(pack.value()), read);
-        PackRepository packs = pack -> {
+        NodelessPacks packs = pack -> {
             Pack found = stored.get(pack.value());
             digest = "2";
             return found;
         };
-        ClosureQueries queries = new ClosureQueries(
-                composing,
-                catalog,
-                read,
-                packs,
-                (pack, type) -> Map.of(),
-                (node, shards) -> PackNodeRepository.Declarations.NONE);
+        ClosureQueries queries = new ClosureQueries(composing, catalog, read, packs, (pack, type) -> Map.of());
         return new ForeignArtifactRead(
                 packs,
                 repository,

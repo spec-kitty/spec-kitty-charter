@@ -22,7 +22,7 @@ import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.Enforcement;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.web.RefusalHandler;
 import java.util.List;
 import java.util.Optional;
@@ -270,7 +270,7 @@ class DirectiveControllerTest {
 
     /** One fake backing the read port, the directive port and the write-path port over a mutable pack. */
     private static final class FakeStore
-            implements PackRepository, ai.speckitty.charter.packs.domain.DirectiveRepository, PackWriteStore {
+            implements NodelessPacks, ai.speckitty.charter.packs.domain.DirectiveRepository, PackWriteStore {
         private Pack pack = Pack.builder()
                 .id(PACK)
                 .descriptor(new PackDescriptor(

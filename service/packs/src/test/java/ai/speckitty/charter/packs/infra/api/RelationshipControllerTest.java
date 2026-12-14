@@ -22,8 +22,8 @@ import ai.speckitty.charter.packs.domain.Directive;
 import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.Enforcement;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.web.RefusalHandler;
 import java.util.ArrayList;
 import java.util.List;
@@ -219,7 +219,7 @@ class RelationshipControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
-    private static final class FakeStore implements PackRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, PackWriteStore {
         private final List<Relationship> edges = new ArrayList<>();
         private int commits;
         private final Pack pack = Pack.builder()

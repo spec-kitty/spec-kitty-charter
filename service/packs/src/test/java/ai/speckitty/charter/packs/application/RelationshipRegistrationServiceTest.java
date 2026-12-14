@@ -25,7 +25,6 @@ import ai.speckitty.charter.packs.domain.MutabilityCheck;
 import ai.speckitty.charter.packs.domain.MutabilityLevel;
 import ai.speckitty.charter.packs.domain.MutabilityPolicySource;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.domain.PromptFragment;
 import ai.speckitty.charter.packs.domain.StepEnhancement;
@@ -34,6 +33,7 @@ import ai.speckitty.charter.packs.domain.markdown.MarkdownDocument;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
 import ai.speckitty.charter.packs.infra.storage.CommitStorePackWriteStore;
 import ai.speckitty.charter.packs.infra.storage.DomainRepositoryService;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import ai.speckitty.charter.packs.infra.storage.PackCommitStore;
 import ai.speckitty.charter.packs.infra.storage.StorageRootLocations;
 import ai.speckitty.charter.packs.infra.storage.YamlSerializationStrategy;
@@ -1028,7 +1028,7 @@ class RelationshipRegistrationServiceTest {
     }
 
     /** One fake that realizes both the load port and the write-path port, recording what a commit persisted. */
-    private static final class FakeStore implements PackRepository, PackWriteStore {
+    private static final class FakeStore implements NodelessPacks, PackWriteStore {
         private final Map<PackIdentifier, Pack> packs = new HashMap<>(
                 Map.of(PACK, Pack.builder().id(PACK).descriptor(descriptor()).build()));
         private final Map<PackIdentifier, List<Relationship>> edges = new HashMap<>();

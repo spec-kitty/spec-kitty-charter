@@ -228,22 +228,30 @@ class ClosureViewGovernanceTest {
         PackCatalogRepository catalog = () -> List.copyOf(configured);
         OfferingReadService offering =
                 new OfferingReadService(catalog, repository, pack -> facts.get(pack.value()), read);
-        PackRepository packs = pack -> {
-            loads.incrementAndGet();
-            return stored.get(pack.value());
+        PackRepository packs = new PackRepository() {
+            @Override
+            public Pack load(PackIdentifier pack) {
+                loads.incrementAndGet();
+                return stored.get(pack.value());
+            }
+
+            @Override
+            public Loaded loadDeclared(PackIdentifier pack, PackNodeRepository.Unreadable unreadable) {
+                assertThat(unreadable)
+                        .as("a composed read judges every graph document")
+                        .isEqualTo(PackNodeRepository.Unreadable.REFUSES);
+                nodeReads.incrementAndGet();
+                return new Loaded(
+                        load(pack),
+                        new PackNodeRepository.Declarations(
+                                declaredNodes.getOrDefault(pack.value(), Map.of()), List.of()));
+            }
         };
         PackCompanionFiles companions = (pack, type) -> type.kind() == ArtifactKind.MISSION_TYPE
                 ? stepFiles.getOrDefault(pack.value() + " " + type.localId(), Map.of())
                 : Map.of();
         return withPackStore
-                ? new ClosureQueries(offering, catalog, read, packs, companions, (pack, unreadable) -> {
-                    assertThat(unreadable)
-                            .as("a composed read judges every graph document")
-                            .isEqualTo(PackNodeRepository.Unreadable.REFUSES);
-                    nodeReads.incrementAndGet();
-                    return new PackNodeRepository.Declarations(
-                            declaredNodes.getOrDefault(pack.value(), Map.of()), List.of());
-                })
+                ? new ClosureQueries(offering, catalog, read, packs, companions)
                 : new ClosureQueries(offering, catalog, read);
     }
 

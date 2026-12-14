@@ -8,13 +8,13 @@ import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Styleguide;
 import ai.speckitty.charter.packs.domain.StyleguideIdentifier;
 import ai.speckitty.charter.packs.domain.StyleguideRepository;
 import ai.speckitty.charter.packs.domain.StyleguideScope;
 import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -203,7 +203,7 @@ class StyleguideReadServiceTest {
         return found;
     }
 
-    private final class InMemoryPacks implements PackRepository {
+    private final class InMemoryPacks implements NodelessPacks {
         @Override
         public Pack load(PackIdentifier pack) {
             Pack.Builder builder = Pack.builder().id(pack).descriptor(descriptor(pack));

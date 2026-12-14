@@ -63,7 +63,7 @@ class ExampleVocabularyInForceTest {
         DomainRepositoryService store = new DomainRepositoryService(() -> locations, new YamlSerializationStrategy());
         ConsistentRead read = new ConsistentRead(() -> FINGERPRINT);
         OfferingReadService offering = new OfferingReadService(store, store, store, read);
-        ClosureQueries queries = new ClosureQueries(offering, store, read, store, store, store);
+        ClosureQueries queries = new ClosureQueries(offering, store, read, store, store);
         return new ForeignArtifactRead(
                 store,
                 store,

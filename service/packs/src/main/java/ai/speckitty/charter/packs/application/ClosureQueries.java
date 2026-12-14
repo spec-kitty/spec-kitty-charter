@@ -4,12 +4,12 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.Fingerprint;
+import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.PackUlid;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.Urn;
 import ai.speckitty.charter.packs.domain.ConfiguredPack;
-import ai.speckitty.charter.packs.domain.NodeAttribution;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackCatalogRepository;
 import ai.speckitty.charter.packs.domain.PackCompanionFiles;
@@ -82,10 +82,7 @@ public final class ClosureQueries {
      * effective agent profile with, when it has one.
      */
     private record Stores(
-            PackRepository packs,
-            PackCompanionFiles companions,
-            Optional<ProfileEnhancementGateway> profiles,
-            PackNodeRepository nodes) {}
+            PackRepository packs, PackCompanionFiles companions, Optional<ProfileEnhancementGateway> profiles) {}
 
     /**
      * Queries over the offering's compose, whose views read no winner entity.
@@ -105,26 +102,17 @@ public final class ClosureQueries {
      * @param offering the service that composes a closure and maps it to the offering's shape
      * @param catalog the configured packs, the roots are checked against before the compose
      * @param read the verifier that digests the inputs before and after the read
-     * @param packs the port a view reads the entity of a winning artifact through ({@link ClosureView#effectiveArtifact})
+     * @param packs the port a view reads the entity of a winning artifact and its node through
+     *     ({@link ClosureView#effectiveArtifact}, one read of the pack for both)
      * @param companions the port a view reads the stored prompt of a step through
-     * @param nodes the port a view reads the provenance and tags of a winner's node through
      */
     public ClosureQueries(
             OfferingReadService offering,
             PackCatalogRepository catalog,
             ConsistentRead read,
             PackRepository packs,
-            PackCompanionFiles companions,
-            PackNodeRepository nodes) {
-        this(
-                offering,
-                catalog,
-                read,
-                packs,
-                companions,
-                Optional.empty(),
-                Objects.requireNonNull(nodes, "nodes"),
-                false);
+            PackCompanionFiles companions) {
+        this(offering, catalog, read, packs, companions, Optional.empty(), false);
     }
 
     /**
@@ -136,11 +124,10 @@ public final class ClosureQueries {
      * @param offering the service that composes a closure and maps it to the offering's shape
      * @param catalog the configured packs, the roots are checked against before the compose
      * @param read the verifier that digests the inputs before and after the read
-     * @param packs the port a view reads the entity of a winning artifact through ({@link ClosureView#effectiveArtifact})
+     * @param packs the port a view reads the entity of a winning artifact and its node through
+     *     ({@link ClosureView#effectiveArtifact}, one read of the pack for both)
      * @param companions the port a view reads the stored prompt of a step through
      * @param profiles the profile enhancement merge and inheritance (rulings D5 to D7)
-     * @param nodes the port a view reads the provenance and tags of a winner's node through
-     *     ({@link ClosureView#effectiveArtifact})
      * @see #remembering
      */
     @Autowired
@@ -150,8 +137,7 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            ProfileEnhancementGateway profiles,
-            PackNodeRepository nodes) {
+            ProfileEnhancementGateway profiles) {
         this(
                 offering,
                 catalog,
@@ -159,7 +145,6 @@ public final class ClosureQueries {
                 packs,
                 companions,
                 Optional.of(Objects.requireNonNull(profiles, "profiles")),
-                Objects.requireNonNull(nodes, "nodes"),
                 true);
     }
 
@@ -170,10 +155,9 @@ public final class ClosureQueries {
      * @param offering the service that composes a closure and maps it to the offering's shape
      * @param catalog the configured packs, the roots are checked against before the compose
      * @param read the verifier that digests the inputs before and after the read
-     * @param packs the port a view reads the entity of a winning artifact through
+     * @param packs the port a view reads the entity of a winning artifact and its node through
      * @param companions the port a view reads the stored prompt of a step through
      * @param profiles the profile enhancement merge and inheritance
-     * @param nodes the port a view reads the provenance and tags of a winner's node through
      * @return queries that remember a verified compose by its digest
      */
     public static ClosureQueries remembering(
@@ -182,9 +166,8 @@ public final class ClosureQueries {
             ConsistentRead read,
             PackRepository packs,
             PackCompanionFiles companions,
-            ProfileEnhancementGateway profiles,
-            PackNodeRepository nodes) {
-        return new ClosureQueries(offering, catalog, read, packs, companions, profiles, nodes);
+            ProfileEnhancementGateway profiles) {
+        return new ClosureQueries(offering, catalog, read, packs, companions, profiles);
     }
 
     private ClosureQueries(
@@ -194,7 +177,6 @@ public final class ClosureQueries {
             PackRepository packs,
             PackCompanionFiles companions,
             Optional<ProfileEnhancementGateway> profiles,
-            PackNodeRepository nodes,
             boolean remembers) {
         this(
                 offering,
@@ -203,8 +185,7 @@ public final class ClosureQueries {
                 Optional.of(new Stores(
                         Objects.requireNonNull(packs, "packs"),
                         Objects.requireNonNull(companions, "companions"),
-                        profiles,
-                        nodes)),
+                        profiles)),
                 remembers);
     }
 
@@ -397,12 +378,16 @@ public final class ClosureQueries {
         PackRepository repository = stores.get().packs();
         PackCompanionFiles companions = stores.get().companions();
         Optional<ProfileEnhancementGateway> profiles = stores.get().profiles();
-        PackNodeRepository nodes = stores.get().nodes();
         return new ClosureView.WinnerSource() {
             @Override
-            public NodeAttribution node(PackIdentifier pack, Urn urn) {
-                // Unchecked: the view reads the node before the winner's entity, whose check covers both.
-                return nodes.node(pack, urn);
+            public Optional<ClosureView.WinningEntity> readWithNode(PackIdentifier pack, ArtifactKind kind, String id) {
+                // One read of the pack's graph documents serves the entity and its node, before the check (#769).
+                PackRepository.Loaded loaded = repository.loadDeclared(pack, PackNodeRepository.Unreadable.REFUSES);
+                Optional<ClosureView.WinningEntity> found = held(loaded.pack(), kind, id)
+                        .map(artifact -> new ClosureView.WinningEntity(
+                                artifact, loaded.declarations().of(new Urn(NodeKind.of(kind), id))));
+                checkUnchanged(closure, closureFingerprint);
+                return found;
             }
 
             @Override
@@ -419,25 +404,24 @@ public final class ClosureQueries {
 
             @Override
             public Map<Urn, ClosureView.WinningEntity> readAll(Map<Urn, PackIdentifier> holders, boolean withNodes) {
-                Map<PackIdentifier, Pack> loaded = new HashMap<>();
-                // The graph documents of each holding pack, read only when the nodes are asked, once per batch and
-                // before the check below, so every node is of the state the check verifies. The load keeps no graph
-                // document (a Pack holds no doctrine graph), so this is a second read of them.
-                Map<PackIdentifier, Map<Urn, NodeAttribution>> declared = new HashMap<>();
+                // Each holding pack loaded once per batch, before the check below, so every entity and node is of the
+                // state the check verifies; with the nodes, the load and the nodes come from one read of the pack's
+                // graph documents (#769), and without them no node is read nor refuses the read.
+                Map<PackIdentifier, PackRepository.Loaded> loaded = new HashMap<>();
                 Map<Urn, ClosureView.WinningEntity> found = new LinkedHashMap<>();
-                holders.forEach((urn, pack) -> urn.kind()
-                        .artifactKind()
-                        .flatMap(kind -> loaded.computeIfAbsent(pack, repository::load).artifacts(kind).stream()
-                                .filter(artifact -> artifact.localId().equals(urn.id()))
-                                .findFirst())
-                        .ifPresent(artifact -> found.put(
-                                urn,
-                                new ClosureView.WinningEntity(
-                                        artifact,
-                                        withNodes
-                                                ? declared.computeIfAbsent(pack, nodes::nodes)
-                                                        .getOrDefault(urn, NodeAttribution.NONE)
-                                                : NodeAttribution.NONE))));
+                holders.forEach((urn, pack) -> urn.kind().artifactKind().ifPresent(kind -> {
+                    PackRepository.Loaded read = loaded.computeIfAbsent(
+                            pack,
+                            held -> withNodes
+                                    ? repository.loadDeclared(held, PackNodeRepository.Unreadable.REFUSES)
+                                    : new PackRepository.Loaded(
+                                            repository.load(held), PackNodeRepository.Declarations.NONE));
+                    held(read.pack(), kind, urn.id())
+                            .ifPresent(artifact -> found.put(
+                                    urn,
+                                    new ClosureView.WinningEntity(
+                                            artifact, read.declarations().of(urn))));
+                }));
                 checkUnchanged(closure, closureFingerprint);
                 return found;
             }
@@ -458,7 +442,11 @@ public final class ClosureQueries {
 
     private static Optional<CharterArtifact> artifact(
             PackRepository repository, PackIdentifier pack, ArtifactKind kind, String id) {
-        return repository.load(pack).artifacts(kind).stream()
+        return held(repository.load(pack), kind, id);
+    }
+
+    private static Optional<CharterArtifact> held(Pack pack, ArtifactKind kind, String id) {
+        return pack.artifacts(kind).stream()
                 .filter(artifact -> artifact.localId().equals(id))
                 .findFirst();
     }

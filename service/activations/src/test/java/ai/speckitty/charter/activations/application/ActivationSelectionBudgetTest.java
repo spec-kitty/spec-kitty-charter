@@ -111,7 +111,10 @@ class ActivationSelectionBudgetTest {
         for (int i = 0; i < ARTIFACTS; i++) {
             ids[i] = "t" + i;
         }
-        return ClosureSnapshots.snapshot().held(ArtifactKind.TACTIC, ids).build();
+        return ClosureSnapshots.snapshot()
+                .pack("main", "1.0.0")
+                .held(ArtifactKind.TACTIC, ids)
+                .build();
     }
 
     /** Each tactic {@code i} requires {@code (i * k + 1) mod 500} for k from 2 to 6: cycles and shared targets. */

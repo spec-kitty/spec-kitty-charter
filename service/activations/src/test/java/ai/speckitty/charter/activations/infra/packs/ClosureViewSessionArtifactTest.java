@@ -13,6 +13,7 @@ import ai.speckitty.charter.activations.domain.MergedSnapshot.InForceQuery;
 import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterArtifact;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
+import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackDependency;
 import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
@@ -470,8 +471,13 @@ class ClosureViewSessionArtifactTest {
                         }
 
                         @Override
-                        public NodeAttribution node(PackIdentifier pack, Urn urn) {
-                            return nodes.getOrDefault(pack.value() + " " + urn, NodeAttribution.NONE);
+                        public Optional<ClosureView.WinningEntity> readWithNode(
+                                PackIdentifier pack, ArtifactKind kind, String id) {
+                            Urn urn = new Urn(NodeKind.of(kind), id);
+                            return read(pack, kind, id)
+                                    .map(artifact -> new ClosureView.WinningEntity(
+                                            artifact,
+                                            nodes.getOrDefault(pack.value() + " " + urn, NodeAttribution.NONE)));
                         }
                     }),
                     "sha256:merged");

@@ -11,12 +11,12 @@ import ai.speckitty.charter.packs.domain.Guide;
 import ai.speckitty.charter.packs.domain.GuideBlock;
 import ai.speckitty.charter.packs.domain.GuideSection;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Toolguide;
 import ai.speckitty.charter.packs.domain.ToolguideIdentifier;
 import ai.speckitty.charter.packs.domain.ToolguideRepository;
 import ai.speckitty.charter.packs.fixtures.LanguageApplicability;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -201,7 +201,7 @@ class ToolguideReadServiceTest {
         return found;
     }
 
-    private final class InMemoryPacks implements PackRepository {
+    private final class InMemoryPacks implements NodelessPacks {
         @Override
         public Pack load(PackIdentifier pack) {
             Pack.Builder builder = Pack.builder().id(pack).descriptor(descriptor(pack));

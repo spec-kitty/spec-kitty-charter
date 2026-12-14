@@ -11,10 +11,10 @@ import ai.speckitty.charter.kernel.domain.PackPaths;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.Preset;
 import ai.speckitty.charter.packs.domain.PresetItem;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,7 +93,7 @@ class PresetReadServiceTest {
                 throw new UnsupportedOperationException("a read never writes");
             }
         };
-        PackRepository packs = pack -> stored.get(pack.value());
+        NodelessPacks packs = pack -> stored.get(pack.value());
         PackRevisions revisions = pack -> PackRevision.compute(List.of(pack.value()));
         ConsistentRead read = new ConsistentRead(() -> {
             digests.incrementAndGet();

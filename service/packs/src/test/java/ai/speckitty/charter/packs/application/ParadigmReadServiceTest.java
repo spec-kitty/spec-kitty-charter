@@ -8,11 +8,11 @@ import ai.speckitty.charter.kernel.domain.PackDescriptor;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.packs.domain.Pack;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Paradigm;
 import ai.speckitty.charter.packs.domain.ParadigmIdentifier;
 import ai.speckitty.charter.packs.domain.ParadigmRepository;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -184,7 +184,7 @@ class ParadigmReadServiceTest {
         return found;
     }
 
-    private final class InMemoryPacks implements PackRepository {
+    private final class InMemoryPacks implements NodelessPacks {
         @Override
         public Pack load(PackIdentifier pack) {
             Pack.Builder builder = Pack.builder().id(pack).descriptor(descriptor(pack));

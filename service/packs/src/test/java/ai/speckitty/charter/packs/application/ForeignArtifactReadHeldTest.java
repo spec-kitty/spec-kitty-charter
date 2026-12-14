@@ -21,10 +21,10 @@ import ai.speckitty.charter.packs.domain.DirectiveIdentifier;
 import ai.speckitty.charter.packs.domain.Enforcement;
 import ai.speckitty.charter.packs.domain.Pack;
 import ai.speckitty.charter.packs.domain.PackDescriptorRepository;
-import ai.speckitty.charter.packs.domain.PackRepository;
 import ai.speckitty.charter.packs.domain.PackSources;
 import ai.speckitty.charter.packs.domain.Payload;
 import ai.speckitty.charter.packs.fixtures.FixtureUlids;
+import ai.speckitty.charter.packs.infra.storage.NodelessPacks;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -104,7 +104,7 @@ class ForeignArtifactReadHeldTest {
             }
         };
         Map<String, Pack> stored = Map.of("qa", qa());
-        PackRepository packs = pack -> Optional.ofNullable(stored.get(pack.value()))
+        NodelessPacks packs = pack -> Optional.ofNullable(stored.get(pack.value()))
                 .orElseThrow(() ->
                         new CharterRefusal(RefusalCode.PACK_NOT_FOUND, "Pack " + pack.value() + " was not found."));
         PackDescriptorRepository descriptors = new PackDescriptorRepository() {
