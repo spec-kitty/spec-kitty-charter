@@ -112,8 +112,8 @@ digests, never tokens, so it is no secret; hand each token to its client alone. 
 | `offering:read` | Read the offering and any pack's content |
 | `offering:publish` | Register, change or remove pack content (dry runs too), and poll a registration |
 | `activation:read` | Read an activation and the governance in force under it |
-| `activation:compose` | Create, replace or delete an activation: choose the packs it is built on |
-| `activation:modify` | Select, unselect, deactivate or reactivate an artifact of an activation, or apply a preset |
+| `activation:compose` | Create, replace or delete an activation (choose the packs it is built on), and undo what it established: unselect, deactivate or reactivate an artifact of it, or apply a replacing preset |
+| `activation:modify` | Select an artifact of an activation, or apply a preset, adding to what it established; a write whose effect would undo or undermine an established choice also needs `activation:compose` |
 
 `GET /`, `GET /info` and `GET /openapi.yaml` answer any valid token. A token without an operation's scope gets
 `403 scope_missing`, with `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope>"`. A scope

@@ -137,8 +137,9 @@ A path names a resource, never an action. Every resource is one of four archetyp
   token without the operation's scope is a 403 `scope_missing`. All answer before the request is routed. A new
   operation declares its scope in its `security`, and the guard's `OperationScopes` must agree
   (`OperationScopesContractTest`); the scope must also fit the operation's governance effect, not only agree between
-  guard and contract (the prefix mapping gives `activation:modify` to any future write under
-  `selections`, `exclusions` or `presets`).
+  guard and contract (the mapping gives `activation:modify` only to a `PUT` on `selections` or `presets`, and
+  `activation:compose` to every other activation write, so a future write under them that undoes an established
+  choice falls under `activation:compose`; ADR-0087's amendment of 2026-12-13).
 - **Still proposed for the hosted-first reshape** (ADR-0020 D12, before 1.0.0): `Charter-Worktree` becomes
   `Charter-Instance`; the fingerprint covers pack files only.
 

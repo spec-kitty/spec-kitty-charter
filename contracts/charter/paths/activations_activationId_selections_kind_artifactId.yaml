@@ -9,6 +9,20 @@ put:
     - activation:modify
   summary: Select an artifact, or a mission type, optionally with a cascade.
   description: >-
+    The compose guarantee (B2-3, ADR-0087 amendment of 2026-12-13, approved by the Architect): a token that holds
+    activation:modify and not activation:compose may add to what the activation has established, never undo or
+    undermine it. Judged by its effect, a write that would clear an exclusion (the target's own, or one
+    includeDeactivated clears), leave an artifact in force before it overridden (an overrider with conditions
+    included) or out of force, put an artifact in
+    force in a tension that nothing in force reconciles with one in force before it (whatever condition the tension
+    states), or put in force an agent profile that can take a role an agent profile in force before it can take
+    (primary or alt-role, whatever their conditions) or deepen such a profile's in-force specializes_from chain while
+    it shares a role with another established profile, is refused 403 scope_missing
+    naming activation:compose, with WWW-Authenticate Bearer error="insufficient_scope" and a detail naming each
+    choice it would undermine; nothing is stored. It is judged once the activation is loaded and the change
+    computed, after the preconditions and after the 422 and 409 of the content; a token that holds
+    activation:compose is not judged so. A write that only adds, a dropped stale id or unheld pin included, stays
+    allowed.
     Adds the artifact to selected and clears its own exclusion, as charter activate does (ADR-0013 D3); kind
     mission_type is a kind like any other (one kind model, IC-20): the mission type joins selected.mission_type, and a
     cascade from it reaches the steps it holds (a mission type M holds the step action:M/s when a pack of the closure
@@ -92,9 +106,12 @@ delete:
   operationId: unselectActivationArtifact
   security:
   - charterToken:
-    - activation:modify
+    - activation:compose
   summary: Unselect an artifact or a mission type.
   description: >-
+    The scope is activation:compose (B2-3, ADR-0087 amendment of 2026-12-13, approved by the Architect): an unselect
+    undoes a selection the activation has established, which is composing, so a token that holds activation:modify
+    alone is refused 403 scope_missing naming activation:compose before anything is looked up.
     Removes the artifact from selected (a mission type from selected.mission_type) and changes nothing else; applied
     lists it and cleared is empty. Requires If-Match (ADR-0020 D6), the quoted revision or the current getActivation tag (a closure tag that no longer matches is 412; the answer keeps the revision as its ETag). Absent means none: when selected holds no list
     for the kind, nothing of the kind is selected, so there is nothing to remove. A write that changes nothing (the

@@ -11,6 +11,8 @@ import ai.speckitty.charter.activations.domain.CascadeScope;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.DocumentRules;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
+import ai.speckitty.charter.activations.domain.EstablishedChoices;
+import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.Reach;
 import ai.speckitty.charter.activations.domain.ReachPlan;
 import ai.speckitty.charter.activations.domain.StaleIds;
@@ -19,11 +21,16 @@ import ai.speckitty.charter.kernel.domain.ArtifactKind;
 import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.RefusalViolation;
+import ai.speckitty.charter.kernel.domain.RoleBearer;
 import ai.speckitty.charter.kernel.transport.PreconditionException;
+import ai.speckitty.charter.kernel.transport.ScopeMissingException;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -71,19 +78,26 @@ public class ActivationWrites {
     private static final String KIND_POINTER = "/kind";
     private static final String ARTIFACT_ID_POINTER = "/artifactId";
     private static final String WHOLE_REQUEST = "";
+    /**
+     * The scope of A2, composition and establishment, which undoing or undermining an established choice needs; the
+     * inbound adapter's {@code RequestWriteAuthority} reads it too.
+     */
+    public static final String COMPOSE_SCOPE = "activation:compose";
 
     private final ActivationRepository repository;
     private final AvailablePacks packs;
     private final WriteCoordination coordination;
+    private final WriteAuthority authority;
 
     /**
-     * The shared flow over the register and the packs, with no coordination with pack registrations.
+     * The shared flow over the register and the packs, with no coordination with pack registrations, for a caller that
+     * holds composing authority.
      *
      * @param repository the activation register
      * @param packs the packs, asked once per write
      */
     public ActivationWrites(ActivationRepository repository, AvailablePacks packs) {
-        this(repository, packs, WriteCoordination.NONE);
+        this(repository, packs, WriteCoordination.NONE, WriteAuthority.COMPOSING);
     }
 
     /**
@@ -92,12 +106,19 @@ public class ActivationWrites {
      * @param repository the activation register
      * @param packs the packs, asked once per write
      * @param coordination what makes a write exclude a pack registration
+     * @param authority whether the caller holds composing authority; a write of one that does not is judged by its
+     *     effect
      */
     @Autowired
-    public ActivationWrites(ActivationRepository repository, AvailablePacks packs, WriteCoordination coordination) {
+    public ActivationWrites(
+            ActivationRepository repository,
+            AvailablePacks packs,
+            WriteCoordination coordination,
+            WriteAuthority authority) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.packs = Objects.requireNonNull(packs, "packs");
         this.coordination = Objects.requireNonNull(coordination, "coordination");
+        this.authority = Objects.requireNonNull(authority, "authority");
     }
 
     /**
@@ -374,11 +395,14 @@ public class ActivationWrites {
      * @throws CharterRefusal when the computed document breaks its closure, or with {@code prompt_slot_missing} when
      *     it would put a step enhancement in force without its slot ({@link PacksSession#requireComposable}, asked of
      *     the document before it is stored)
+     * @throws ScopeMissingException naming {@code activation:compose} when the caller does not hold it and the write
+     *     would undo or undermine an established choice ({@link EstablishedChoices})
      * @throws PreconditionException ({@code STALE}) when another writer came in between
      */
     Outcome commit(StoredActivation loaded, ActivationChange computed, PacksSession session) {
         ClosureSnapshot snapshot = session.snapshot();
-        ActivationChange change = computed.withDropped(StaleIds.drop(loaded.document(), snapshot));
+        StaleIds.Dropped drops = StaleIds.drop(loaded.document(), snapshot);
+        ActivationChange change = computed.withDropped(drops);
         ActivationDocument after = change.after();
         if (after.equals(loaded.document())
                 && change.dropped().isEmpty()
@@ -391,12 +415,47 @@ public class ActivationWrites {
                     throw refusal;
                 });
         session.requireComposable(EffectiveSet.queryOf(after));
+        requireEstablishedKept(drops.document(), change, session);
         ActivationChange reported = warned(change, loaded.document(), session);
         CasResult result = repository.replace(loaded.id(), Optional.of(loaded.revision()), after);
         return switch (result) {
             case CasResult.Written(StoredActivation stored, boolean _) -> new Outcome(stored, reported);
             case CasResult.Stale _, CasResult.Missing _ -> throw stale(loaded.id());
         };
+    }
+
+    /**
+     * The compose guarantee (B2-3): a caller without composing authority may not undo or undermine a choice the
+     * activation has established. Judged after the rules, once the write is known to be storable, so a write that would
+     * be refused for its content is refused for that whatever the token.
+     */
+    private void requireEstablishedKept(ActivationDocument before, ActivationChange change, PacksSession session) {
+        if (authority.composes()) {
+            return;
+        }
+        List<EstablishedChoices.Undermining> undermined = EstablishedChoices.undermined(
+                before, change, session::inForce, session::tensions, query -> profileRoles(session, query));
+        if (!undermined.isEmpty()) {
+            throw new ScopeMissingException(COMPOSE_SCOPE, EstablishedChoices.reason(undermined));
+        }
+    }
+
+    /**
+     * The roles each agent profile in force under a request can take, primary and alt-roles, with its in-force
+     * ancestors, read from the write's session.
+     */
+    private static Map<String, EstablishedChoices.ProfileRoles> profileRoles(
+            PacksSession session, MergedSnapshot.InForceQuery query) {
+        Map<String, EstablishedChoices.ProfileRoles> roles = new TreeMap<>();
+        for (ProfileCandidates.Candidate candidate :
+                session.profileCandidates(Optional.empty(), query).candidates()) {
+            if (candidate.profile() instanceof RoleBearer bearer) {
+                Set<String> taken = new TreeSet<>(bearer.altRoles());
+                taken.add(bearer.role());
+                roles.put(candidate.id(), new EstablishedChoices.ProfileRoles(taken, candidate.ancestors()));
+            }
+        }
+        return roles;
     }
 
     /**

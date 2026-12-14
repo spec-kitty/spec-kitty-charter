@@ -12,11 +12,13 @@ import java.util.stream.Collectors;
  * <ul>
  *   <li>{@code reader}: {@code offering:read activation:read}, an agent that reads guidance;
  *   <li>{@code publisher}: {@code offering:read offering:publish}, a pack publisher such as open-packs CI;
- *   <li>{@code modifier}: {@code activation:read activation:modify}, a client that changes selections only;
+ *   <li>{@code modifier}: {@code activation:read activation:modify}, a client that only adds selections, never
+ *       undoing or undermining an established choice (B2-3, ADR-0087 amendment of 2026-12-13);
  *   <li>{@code composer}: {@code offering:read activation:read activation:compose}, a client that establishes
- *       activations;
+ *       activations and undoes what they established (unselect, exclude, re-activate);
  *   <li>{@code curator}: {@code activation:read activation:compose activation:modify}, a client that both establishes
- *       and modifies, so it may apply a preset with {@code replace: true} (ADR-0087 amendment of 2026-12-13).
+ *       and modifies, so it may apply a preset with {@code replace: true} and make a write whose effect undermines an
+ *       established choice.
  * </ul>
  */
 public final class ScenarioTokens {

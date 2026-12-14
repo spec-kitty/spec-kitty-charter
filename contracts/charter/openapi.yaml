@@ -300,9 +300,11 @@ components:
         role names offering:read (read the offering and any pack's content), offering:publish (register, change or
         remove pack content, dry runs included, and poll a registration), activation:read (read an activation and the
         governance in force under it), activation:compose (create, replace or delete an activation, which chooses the
-        packs it is built on; a replace always needs it, since its body carries packs) and activation:modify (select,
-        unselect, deactivate or reactivate an artifact of an activation, or apply a preset, within the closure the
-        activation's packs establish). The scopes are role names on an http scheme: the service decides which a token
+        packs it is built on, a replace always, since its body carries packs; and undo what an activation has
+        established: unselect, deactivate or reactivate an artifact of it) and activation:modify (select an artifact of
+        an activation, or apply a preset, within the closure the activation's packs establish, adding to what it has
+        established and never undoing or undermining it: a write whose effect would is refused 403 scope_missing naming
+        activation:compose, B2-3). The scopes are role names on an http scheme: the service decides which a token
         holds, from its configuration, and no client asks for them. The checks run in this order, before the request is
         routed and before any pack file or activation is read. First, a request a browser made, or one that names a
         host the service does not accept, is a 403 whatever it carries: it has an Origin, Sec-Fetch-Site or

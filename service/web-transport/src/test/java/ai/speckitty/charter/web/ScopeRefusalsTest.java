@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ai.speckitty.charter.api.model.Problem;
+import ai.speckitty.charter.kernel.transport.ScopeMissingException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -58,5 +59,29 @@ class ScopeRefusalsTest {
         assertThat(answer.getBody()).isNotNull();
         assertThat(answer.getBody().getCode()).isEqualTo("scope_missing");
         assertThat(answer.getBody().getDetail()).contains("activation:compose");
+    }
+
+    @Test
+    void aRefusalTheEffectCallsForHasItsOwnDetail() {
+        ResponseEntity<Problem> answer = new RefusalHandler()
+                .scopeMissing(new ScopeMissingException(
+                        "activation:compose", "This write needs activation:compose: it would override directive:T."));
+
+        assertThat(answer.getHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE))
+                .isEqualTo("Bearer error=\"insufficient_scope\", scope=\"activation:compose\"");
+        assertThat(answer.getBody()).isNotNull();
+        assertThat(answer.getBody().getDetail())
+                .isEqualTo("This write needs activation:compose: it would override directive:T.");
+    }
+
+    @Test
+    void holdsAnswersWhetherTheGuardRecordedTheScope() {
+        assertThat(ScopeRefusals.holds(holding(List.of("activation:compose")), "activation:compose"))
+                .isTrue();
+        assertThat(ScopeRefusals.holds(holding(List.of("activation:modify")), "activation:compose"))
+                .isFalse();
+        assertThat(ScopeRefusals.holds(
+                        new ServletRequestAttributes(new MockHttpServletRequest()), "activation:compose"))
+                .isFalse();
     }
 }

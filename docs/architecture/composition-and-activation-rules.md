@@ -771,7 +771,10 @@ resolution of the document as it will be stored.
 **W7 Precondition order (per-artifact and preset writes).** `400` (malformed `If-Match`) → `428` (no `If-Match`) →
 `404 activation_not_found` → `412` (stale `If-Match`) → `422` (body, path kind, `cascade`) → one snapshot (W9) →
 path id (W10: `422 ambiguous_artifact`, then `404 artifact_not_found`, `mission_type_not_found` or `preset_not_found`) →
-W11 → the change → `422` or `409` (W5, W25) → compare-and-set (W30).
+W11 → the change → `422` or `409` (W5, W25) → for a token without `activation:compose`, the compose guarantee's
+`403 scope_missing` (W17, ADR-0087 amendment of 2026-12-13) → compare-and-set (W30). A scope the guard judges from the
+method and the path (an unselect, a deactivate, a re-activate need `activation:compose`), and a replacing preset's,
+come before all of these.
 Preconditions are judged before content, and no pack is read before them, except that an `If-Match` that is a closure tag
 reads the closure to judge the `412` (DIV-234).
 *Source:* ADR-0020 D6, D9; RFC 9110 §13.2.2; activation mission FR-010, finding F6; `ActivationWrites`.
@@ -837,7 +840,13 @@ A preset adds to each kind list it names by default and replaces it only when th
 also needs `activation:compose`); any kind included; `force` clears only the deny entries of its members. A preset no
 longer sets a kind gate or a separate mission-type list.
 *Amended 2026-12-13 (journey J3, ADR-0087 amendment of that date):* the default became additive, and each `applied`
-entry of the change says whether the write added or removed it.
+entry of the change says whether the write added or removed it. Under the compose guarantee of the same amendment
+(B2-3, approved by the Architect), an additive preset by a token without `activation:compose` is also judged by its
+effect: when it would clear a deny entry (`force`), leave an artifact in force before it overridden or out of force,
+put an artifact in force in an unreconciled tension with one in force before it, or put in force an agent profile that
+can take a role an agent profile in force before it can take, it is refused `403 scope_missing`
+naming `activation:compose`, and nothing is stored. The same judgement applies to W13's select; W14 to W16 require
+`activation:compose` outright.
 *Source:* ADR-0059 D6; ADR-0020 D6; activation mission FR-016, open review item 4; `PresetRules.apply`; A7, decisions
 `DM-01M6RA8BJ0FZV9BHFJ1MV4SVJY`, `DM-01M6RCY40CQQTHC130RWF43W0D`. **Built (PR A0)** in the uniform form: every kind a preset names, `skill`, `glossary_pack` (`glossary` since #106) and `mission_type`
 included; the kind gate (`kinds' = π.kinds`) and `mts' = π.mts` are gone.
@@ -1625,7 +1634,7 @@ activations it affects (G20), and every stored deny entry that the floor overrid
 | W14 Unselect | ADR-0020 D6 | Built |
 | W15 Deactivate | ADR-0013 d3; ADR-0020 D6 | Built |
 | W16 Re-activate | ADR-0013 d3; ADR-0020 D6 | Built |
-| W17 Apply a preset | ADR-0059 D6; ADR-0020 D6; A7 | Built (PR A0) |
+| W17 Apply a preset | ADR-0059 D6; ADR-0020 D6; A7; ADR-0087 amendment 2026-12-13 (J3, B2-3) | Built (PR A0); additive default and the compose guarantee built (2026-12-13) |
 | W18 A preset walks nothing | ADR-0013 d2 | Built |
 | W19 Cascade relations | ADR-0059 D2, A4; DIV-207 | Built |
 | W20 Reach as a least fixed point | ADR-0059 D2.1, D2.3, D2.4; DIV-206; A7 Q1; OD-9 `01M7037V93` | Built; the step term built (PR A0); held steps only (PR C, DIV-242) |

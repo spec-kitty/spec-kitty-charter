@@ -79,7 +79,10 @@ class HexagonalArchitectureTest {
     private static final String GENERATED_API = ROOT + ".api..";
     /** The shared web transport (problems, refusals, body guard): an adapter ring of every slice's inbound adapter. */
     private static final String WEB = ROOT + ".web..";
-    /** The kernel's transport vocabulary (preconditions, entity tags, body limit, the reserved-operation marker). */
+    /**
+     * The kernel's transport vocabulary (preconditions, the refusal of a scope beyond the operation's, entity tags, body
+     * limit, the reserved-operation marker).
+     */
     private static final String KERNEL_TRANSPORT = ROOT + ".kernel.transport..";
 
     private static final String DEPLOYABLE = ROOT + ".deployable..";

@@ -6,9 +6,12 @@ put:
   operationId: deactivateActivationArtifact
   security:
   - charterToken:
-    - activation:modify
+    - activation:compose
   summary: Deactivate an artifact, optionally with a cascade.
   description: >-
+    The scope is activation:compose (B2-3, ADR-0087 amendment of 2026-12-13, approved by the Architect): excluding
+    an artifact undoes what the activation has established, which is composing, so a token that holds
+    activation:modify alone is refused 403 scope_missing naming activation:compose before anything is looked up.
     Adds the artifact to deactivated and removes it from selected, as charter deactivate does. With cascade, walks as a
     cascading select does, the specializes_from lineage included (ADR-0059 amendment of 2026-11-06), removes the reached
     artifacts from selected, records a deny entry only for the named artifact, and keeps an artifact another active one
@@ -106,9 +109,12 @@ delete:
   operationId: reactivateActivationArtifact
   security:
   - charterToken:
-    - activation:modify
+    - activation:compose
   summary: Re-activate an artifact.
   description: >-
+    The scope is activation:compose (B2-3, ADR-0087 amendment of 2026-12-13, approved by the Architect): an
+    exclusion is a composed choice like a selection, and a re-activate undoes it, so a token that holds
+    activation:modify alone is refused 403 scope_missing naming activation:compose before anything is looked up.
     Removes the artifact from deactivated and changes nothing else; the key is left out when its list empties. The
     id is in cleared and in applied (removed from deactivated). Requires If-Match (ADR-0020 D6), the quoted revision or the current getActivation tag (a closure tag that no longer matches is 412; the answer keeps the revision as its ETag). A write that
     changes nothing (the id is not in the list) answers 200 with the same revision and an empty applied and

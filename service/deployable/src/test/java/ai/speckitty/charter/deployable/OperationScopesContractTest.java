@@ -63,8 +63,8 @@ class OperationScopesContractTest {
                         "offering:read", 23,
                         "offering:publish", 15,
                         "activation:read", 31,
-                        "activation:compose", 3,
-                        "activation:modify", 5));
+                        "activation:compose", 6,
+                        "activation:modify", 2));
     }
 
     /** The scope of the operation's one requirement; fails the test when it has another shape. */

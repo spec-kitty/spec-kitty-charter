@@ -343,7 +343,11 @@ from ready to held, is a breaking change of the contract.
 - `scopes.feature`: the scoped tokens (ADR-0087): each scoped token of the suite calls the operations its scopes
   cover and is refused every other with `403 scope_missing` and `WWW-Authenticate: Bearer error="insufficient_scope"`,
   before anything is looked up and before the `503` of switched-off registration; a modify-only token cannot re-point
-  an activation's packs; the three operations that say what the service is answer any valid token.
+  an activation's packs; the compose guarantee (B2-3): a modify-only token is refused the direct routes that undo an
+  established choice (unselect, deactivate, reactivate) and, judged by effect, a select or additive preset that would
+  undermine one (an override, under conditions too, a conflict, a cleared exclusion, a role competitor or a deeper
+  chain of an established profile), each taken by a curator; the three operations that say what the service is answer
+  any valid token.
 - `root.feature`: the API root, `GET /` (`/api/v1/`, with the trailing slash), its links and that each one resolves
   (FR-001). The server prefix without the slash, `/api/v1`, is no operation: it answers `308 Permanent Redirect` to
   `/api/v1/`, without a body, and no second mapping of the root is added for it.
