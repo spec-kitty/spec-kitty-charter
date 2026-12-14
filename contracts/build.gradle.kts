@@ -421,7 +421,8 @@ abstract class LintContract : ContractToolTask() {
         // timeout bounds the whole lint, not one rule. The lint costs about 10 CPU-seconds (3.5 s on 32 idle cores,
         // more than 20 s on a busy 4-core runner) and grows with the contract: after the mission-type reads (#472),
         // 20 seconds skipped a different rule on each main run. 60 seconds gives about three times the failing point;
-        // if the contract keeps growing, run the lint without competing tasks rather than raising this again.
+        // if the contract keeps growing, run the lint without competing tasks rather than raising this again. CI does
+        // that: service.yml lints the contract in its own step before verifyAll (#775).
         // A rule that times out is skipped, which the ERR check below refuses, so a longer timeout never lets one pass.
         // The JSONPath lookup timeout (vacuum's default 500 ms) is worse: a lookup that times out is silently treated
         // as "not found", so under load resource-property-cited reported every resource schema as uncited (and a rule
