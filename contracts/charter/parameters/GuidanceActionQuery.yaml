@@ -1,0 +1,10 @@
+name: action
+in: query
+required: false
+description: >-
+  The action of the stated mission type, by id, when the work is one step of a mission. It needs missionType: an action
+  without one is a 400 Problem without a code, since an action is named within its mission type
+  (action:<missionType>/<action>). Stated, it adds the action's own walk (appliesThrough action) and the enhancers in
+  force of its step. An action the merged closure does not hold for the mission type is 404 action_not_found.
+schema:
+  $ref: ../schemas/Slug.yaml

@@ -23,6 +23,8 @@ audience:
   changing the contract or a dependency.
 - [Run the service](/guides/run-the-service/) — from the jar to a running service with packs and an activation, and
   the effective guidance it puts in force; packs placed at the start or registered at run time.
+- [Consult a charter without a mission](/guides/consult-a-charter-without-a-mission/) — ask an activation what
+  governs a piece of work by profile, activity or mission step, none required, and read what is not reached.
 - [Run the service in a container](/guides/run-in-a-container/) — the `container` profile under
   docker compose, with its secrets mounted and none committed, and one
   container per configuration root.

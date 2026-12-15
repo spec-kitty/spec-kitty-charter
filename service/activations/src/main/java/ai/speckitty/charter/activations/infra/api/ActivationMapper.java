@@ -119,7 +119,7 @@ public class ActivationMapper {
 
     /**
      * The links of an activation answer (#409, ruling {@code DM-01M78RKM6Q23PA9QAC80QJKQFF}): its reads ({@code self},
-     * {@code collection}, the list of activations it belongs to, {@code artifacts}, {@code packs}, {@code graph}, {@code skipped}, {@code tensions}, {@code effective-context}, the
+     * {@code collection}, the list of activations it belongs to, {@code artifacts}, {@code packs}, {@code graph}, {@code skipped}, {@code tensions}, {@code effective-context}, {@code guidance}, the
      * held assets,
      * skills and glossary contexts: {@code assets}, the templated {@code asset}, {@code skills} and {@code glossaries},
      * and the vocabulary: {@code vocabulary-terms}, {@code vocabulary-contextive} and {@code vocabulary-taboos}), the
@@ -165,6 +165,10 @@ public class ActivationMapper {
         links.put(
                 "effective-context",
                 templated(under(ActivationApi.PATH_GET_EFFECTIVE_ACTION_CONTEXT, activationId) + "{?depth}"));
+        links.put(
+                "guidance",
+                templated(under(ActivationApi.PATH_GET_EFFECTIVE_GUIDANCE, activationId)
+                        + "{?missionType,action,profile,depth}"));
         links.put("assets", link(under(EffectiveAssetsApi.PATH_LIST_EFFECTIVE_ASSETS, activationId)));
         links.put("asset", templated(under(EffectiveAssetsApi.PATH_GET_EFFECTIVE_ASSET, activationId)));
         links.put("skills", link(under(EffectiveSkillsApi.PATH_LIST_EFFECTIVE_SKILLS, activationId)));

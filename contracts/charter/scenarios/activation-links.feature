@@ -2,7 +2,7 @@
 Feature: An activation is discoverable by links
   A client that knows only the root reaches an activation's reads and writes by links (#409, decision
   DM-01M78RKM6Q23PA9QAC80QJKQFF, FR-013 and FR-014). The root's activations link is followed with POST to create one;
-  the activation answers self, artifacts, offering, packs, graph, skipped, tensions, the templated effective-context, its held
+  the activation answers self, artifacts, offering, packs, graph, skipped, tensions, the templated effective-context and guidance, its held
   assets, skills, routing catalogs and glossary contexts (assets, the templated asset, skills, routing-catalogs,
   glossaries), its vocabulary
   (vocabulary-terms, vocabulary-contextive, vocabulary-taboos), and its writes with their methods: edit (PUT) and delete
@@ -138,6 +138,22 @@ Feature: An activation is discoverable by links
       | depth       | 0            |
     Then the response status is 200
     And the field at "/missionType" is "software-dev"
+
+  Scenario: The templated guidance of an activation answers with no mission stated
+    The consultation's variables are all optional (ADR-0088): expanded with none of them, it answers what the activation
+    establishes project-wide.
+    When I GET "/"
+    And I follow the link "activations" with its method and the body:
+      """
+      {"schemaVersion": 2, "packs": [{"packId": "main"}]}
+      """
+    Then the response status is 201
+    When I follow the templated link "guidance" with:
+      | depth | 0 |
+    Then the response status is 200
+    And the field at "/notInForce" holds exactly 0 items
+    When I follow the link "up"
+    Then the response status is 200
 
   Scenario: A guard runner reads an asset under an activation by links only
     When I GET "/"

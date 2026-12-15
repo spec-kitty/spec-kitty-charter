@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -100,6 +101,12 @@ public record EffectiveTag(String token) {
         GRAPH,
         /** {@code getEffectiveActionContext}. */
         CONTEXT,
+        /**
+         * {@code getEffectiveGuidance}: a consultation (ADR-0088). Its query names the stated mission type, action and
+         * profile, the artifacts asked by name and the depth, so it never shares a tag with the action context of the
+         * same action.
+         */
+        GUIDANCE,
         /**
          * {@code getEffectiveArtifact}: the winner of one artifact, of any kind, an agent profile included, so the generic
          * route never shares a tag with {@code getEffectiveAgentProfile}.
@@ -255,6 +262,50 @@ public record EffectiveTag(String token) {
 
         private String normalized() {
             return "missionType=" + missionType + "\naction=" + action + "\ndepth=" + depth;
+        }
+    }
+
+    /**
+     * The query of {@code getEffectiveGuidance}, as it selects a representation (ADR-0088): the stated mission type,
+     * action and profile, each when stated, the artifacts asked by name as the request writes them, and the depth. The
+     * lens ({@code env} and {@code include}) is digested beside it, as on the action context.
+     *
+     * @param missionType the stated mission type, if any
+     * @param action the stated action, if any
+     * @param profile the stated agent profile's id, if any
+     * @param consulted the artifacts asked by name, as the request repeats them (its {@code self} repeats them)
+     * @param depth the number of {@code suggests} hops the request resolved to, its default when it sent none
+     */
+    public record GuidanceQuery(
+            Optional<String> missionType,
+            Optional<String> action,
+            Optional<String> profile,
+            List<ArtifactRef> consulted,
+            int depth) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param missionType the mission type
+         * @param action the action
+         * @param profile the profile
+         * @param consulted the artifacts asked
+         * @param depth the depth
+         */
+        public GuidanceQuery {
+            Objects.requireNonNull(missionType, "missionType");
+            Objects.requireNonNull(action, "action");
+            Objects.requireNonNull(profile, "profile");
+            consulted = List.copyOf(Objects.requireNonNull(consulted, "consulted"));
+        }
+
+        private String normalized() {
+            return "missionType=" + missionType.orElse("")
+                    + "\naction=" + action.orElse("")
+                    + "\nprofile=" + profile.orElse("")
+                    + "\nconsult="
+                    + String.join(",", consulted.stream().map(ArtifactRef::urn).toList())
+                    + "\ndepth=" + depth;
         }
     }
 
@@ -526,6 +577,19 @@ public record EffectiveTag(String token) {
      */
     public static EffectiveTag context(Revision revision, ClosureSnapshot closure, ContextQuery query, String lens) {
         return of(Read.CONTEXT, revision, closure, query.normalized() + "\n" + lens);
+    }
+
+    /**
+     * The tag of one consultation under a lens (ADR-0088).
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the stated dimensions, the artifacts asked and the depth
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag guidance(Revision revision, ClosureSnapshot closure, GuidanceQuery query, String lens) {
+        return of(Read.GUIDANCE, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**

@@ -3,11 +3,13 @@ package ai.speckitty.charter.activations.infra.api;
 import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.application.EffectiveReadService.ContextRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.GraphRead;
+import ai.speckitty.charter.activations.application.EffectiveReadService.GuidanceRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.Page;
 import ai.speckitty.charter.activations.application.EffectiveReadService.PageQuery;
 import ai.speckitty.charter.activations.application.EffectiveReadService.PromptRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.Report;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveContext;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
@@ -15,10 +17,12 @@ import ai.speckitty.charter.activations.domain.EffectiveSet.EffectiveArtifact;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
 import ai.speckitty.charter.activations.domain.EnvironmentLens;
+import ai.speckitty.charter.activations.domain.EnvironmentMarking;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
 import ai.speckitty.charter.activations.domain.MergedSnapshot;
 import ai.speckitty.charter.activations.domain.NodeRef;
 import ai.speckitty.charter.activations.domain.TensionSnapshot;
+import ai.speckitty.charter.activations.domain.WinningEntity;
 import ai.speckitty.charter.api.model.ActionEnhancement;
 import ai.speckitty.charter.api.model.ActivationSkippedReport;
 import ai.speckitty.charter.api.model.ActivationSummary;
@@ -33,10 +37,15 @@ import ai.speckitty.charter.api.model.EffectiveContextArtifact;
 import ai.speckitty.charter.api.model.EffectiveGraph;
 import ai.speckitty.charter.api.model.EffectiveGraphEdge;
 import ai.speckitty.charter.api.model.EffectiveGraphNode;
+import ai.speckitty.charter.api.model.EffectiveGuidance;
 import ai.speckitty.charter.api.model.EffectivePromptFragment;
 import ai.speckitty.charter.api.model.EffectivePromptSlot;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.EnhancerWithoutTarget;
+import ai.speckitty.charter.api.model.GuidanceConsultation;
+import ai.speckitty.charter.api.model.GuidanceScopedElsewhere;
+import ai.speckitty.charter.api.model.GuidanceStatement;
+import ai.speckitty.charter.api.model.GuidanceUnadoptedRequirement;
 import ai.speckitty.charter.api.model.LayerOverride;
 import ai.speckitty.charter.api.model.LayerOverrideSide;
 import ai.speckitty.charter.api.model.Link;
@@ -244,7 +253,7 @@ public class EffectiveReadMapper {
                 read.query().missionType(),
                 read.query().action(),
                 context.artifacts().stream()
-                        .map(item -> includedContextItem(id, item, served, read, lens))
+                        .map(item -> includedContextItem(id, item, served, read.marking(), read.entities(), lens))
                         .toList(),
                 context.enhancements().stream()
                         .map(enhancement -> new ActionEnhancement(
@@ -261,6 +270,111 @@ public class EffectiveReadMapper {
                                 .anyMatch(item -> item.artifact().ref().equals(ref)))
                         .toList()),
                 links);
+    }
+
+    /**
+     * A consultation (ADR-0088): the listing as the action context answers its items, enhancements and tensions; the
+     * stated dimensions; the reports of what the stated context does not reach; and the marking. Its links: {@code self},
+     * this request with every parameter it named; {@code up}, the activation; and, when an action was walked,
+     * {@code effective-context}, the action context of the same action. A consulted artifact the closure holds links its
+     * effective read.
+     *
+     * @param read the read
+     * @param depthGiven whether the request named a {@code depth}
+     * @param lens the read's lens
+     * @return the wire answer
+     */
+    public EffectiveGuidance toGuidance(GuidanceRead read, boolean depthGiven, EnvironmentLens lens) {
+        String id = read.stored().id().value();
+        EffectiveTag.GuidanceQuery query = read.query();
+        List<ArtifactKind> served = linkedKinds.get();
+        EffectiveContext listing = read.listing();
+        Map<String, Link> links = new LinkedHashMap<>();
+        links.put("self", guidanceLink(id, query, depthGiven, lens));
+        links.put("up", new Link(activations.self(id)));
+        if (query.action().isPresent() && !read.consultation().missionTypeOutOfForce()) {
+            links.put(
+                    "effective-context",
+                    new Link(activations.effectiveContext(
+                            id,
+                            query.missionType().orElseThrow(),
+                            query.action().orElseThrow())));
+        }
+        GuidanceStatement stated = new GuidanceStatement();
+        query.missionType().ifPresent(stated::setMissionType);
+        query.action().ifPresent(stated::setAction);
+        query.profile().ifPresent(stated::setProfile);
+        return new EffectiveGuidance(
+                id,
+                read.stored().revision().token(),
+                read.governanceFingerprint(),
+                stated,
+                listing.artifacts().stream()
+                        .map(item -> includedContextItem(id, item, served, read.marking(), read.entities(), lens))
+                        .toList(),
+                listing.enhancements().stream()
+                        .map(enhancement -> new ActionEnhancement(
+                                node(enhancement.target()),
+                                ActivationChangeMapper.references(enhancement.enhancedBy())))
+                        .toList(),
+                listing.tensions().stream()
+                        .map(EffectiveReadMapper::contextTension)
+                        .toList(),
+                read.consultation().scopedElsewhere().stream()
+                        .map(root -> new GuidanceScopedElsewhere(
+                                GuidanceScopedElsewhere.KindEnum.fromValue(
+                                        root.ref().kind().token()),
+                                root.ref().id(),
+                                root.scopedBy()))
+                        .toList(),
+                ActivationChangeMapper.references(read.consultation().notInForce()),
+                read.consultation().unadopted().stream()
+                        .map(required -> new GuidanceUnadoptedRequirement(
+                                GuidanceUnadoptedRequirement.KindEnum.fromValue(
+                                        required.ref().kind().token()),
+                                required.ref().id(),
+                                required.requiredBy()))
+                        .toList(),
+                read.consulted().stream()
+                        .map(asked -> consulted(id, asked, served))
+                        .toList(),
+                EnvironmentDtos.environment(read.marking().environment()),
+                EnvironmentDtos.inapplicable(read.marking().inapplicable().stream()
+                        .filter(ref -> listing.artifacts().stream()
+                                .anyMatch(item -> item.artifact().ref().equals(ref)))
+                        .toList()),
+                links);
+    }
+
+    private GuidanceConsultation consulted(String id, EffectiveReadService.Consulted asked, List<ArtifactKind> served) {
+        GuidanceConsultation wire = new GuidanceConsultation(
+                GuidanceConsultation.KindEnum.fromValue(asked.ref().kind().token()),
+                asked.ref().id(),
+                GuidanceConsultation.StandingEnum.fromValue(asked.standing().token()));
+        if (asked.standing() != Consultation.Standing.NOT_HELD
+                && served.contains(asked.ref().kind())) {
+            Map<String, Link> links = new LinkedHashMap<>();
+            links.put(
+                    "effective-artifact",
+                    new Link(activations.effectiveArtifact(
+                            id, asked.ref().kind().token(), asked.ref().id())));
+            wire.setLinks(links);
+        }
+        return wire;
+    }
+
+    /** The consultation's own request: each stated dimension, each artifact asked, the lens and, when named, the depth. */
+    private Link guidanceLink(String id, EffectiveTag.GuidanceQuery query, boolean depthGiven, EnvironmentLens lens) {
+        UriComponentsBuilder href = UriComponentsBuilder.fromPath(activations.self(id) + "/guidance");
+        query.missionType().ifPresent(value -> href.queryParam("missionType", value));
+        query.action().ifPresent(value -> href.queryParam("action", value));
+        query.profile().ifPresent(value -> href.queryParam("profile", value));
+        query.consulted().forEach(ref -> href.queryParam("consult", ref.urn()));
+        lens.writeTo(href::queryParam);
+        if (depthGiven) {
+            href.queryParam("depth", query.depth());
+        }
+        return new Link(href.build().encode().toUriString());
     }
 
     /**
@@ -442,17 +556,21 @@ public class EffectiveReadMapper {
      * considerations and allowances, its body (I-1, J5).
      */
     private EffectiveContextArtifact includedContextItem(
-            String id, EffectiveContext.Item item, List<ArtifactKind> served, ContextRead read, EnvironmentLens lens) {
+            String id,
+            EffectiveContext.Item item,
+            List<ArtifactKind> served,
+            EnvironmentMarking marking,
+            Map<ArtifactRef, WinningEntity> entities,
+            EnvironmentLens lens) {
         EffectiveContextArtifact wire = contextItem(id, item, served);
         item.artifact().enforcement().ifPresent(wire::setEnforcement);
-        read.marking()
-                .markOf(item.artifact().ref())
+        marking.markOf(item.artifact().ref())
                 .map(EnvironmentDtos::applicability)
                 .ifPresent(wire::setApplicability);
         includes.serve(
                 lens.includes(),
                 item.artifact().packId(),
-                read.entities().get(item.artifact().ref()),
+                entities.get(item.artifact().ref()),
                 new ItemIncludes.Setters(wire::setConsiderations, wire::setExplicitAllowances, wire::setBody));
         return wire;
     }

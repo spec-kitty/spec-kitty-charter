@@ -121,6 +121,7 @@ Feature: An unexpected failure is refused with internal_error on every operation
       | listActivationVocabularyTaboos    | /activations/a-1/vocabulary/taboos                          |
       | getEffectiveGraph                 | /activations/a-1/graph                                      |
       | getEffectiveActionContext         | /activations/a-1/mission-types/m/actions/s/context          |
+      | getEffectiveGuidance              | /activations/a-1/guidance                                   |
       | getEffectiveStepPrompt            | /activations/a-1/mission-types/m/actions/s/prompt           |
       | selectAgentProfile                | /activations/a-1/roles/reviewer/profile-selection           |
       | selectAgentProfileForStep         | /activations/a-1/mission-types/m/actions/s/profile-selection |

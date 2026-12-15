@@ -27,8 +27,8 @@ public record ActionContext(
     private static final ActionContext NOT_IN_FORCE = new ActionContext(false, List.of(), List.of(), List.of());
 
     /**
-     * The part of the ownership rule that lists an artifact for the action (research R1 and R3, operator ruling of
-     * 2026-11-12): the first that reaches it, in declaration order. It mirrors the walk's passes, which the packs slice
+     * The part of the ownership rule that lists an artifact for the action or the consultation (research R1 and R3,
+     * operator ruling of 2026-11-12; ADR-0088): the first that reaches it, in declaration order. It mirrors the walk's passes, which the packs slice
      * names; the adapter maps one to the other.
      */
     public enum AppliesThrough {
@@ -36,6 +36,11 @@ public record ActionContext(
         ACTION("action"),
         /** The walk from the directives, tactics and paradigms in force that the action's mission type scopes. */
         MISSION_TYPE("mission_type"),
+        /**
+         * The walk from a stated agent profile and its in-force ancestors: a consultation's profile part (ADR-0088). The
+         * action context states no profile, so it never lists through it.
+         */
+        PROFILE("profile"),
         /** The walk from the directives, tactics and paradigms in force that no action and no mission type scopes. */
         PROJECT("project");
 

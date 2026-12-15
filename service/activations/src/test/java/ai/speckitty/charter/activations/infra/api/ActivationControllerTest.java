@@ -58,6 +58,7 @@ class ActivationControllerTest {
             "getActivationTensions",
             "getEffectiveGraph",
             "getEffectiveActionContext",
+            "getEffectiveGuidance",
             "getEffectiveArtifact",
             "getEffectiveStepPrompt");
 
@@ -71,8 +72,8 @@ class ActivationControllerTest {
     }
 
     @Test
-    void everyOneOfTheEighteenOperationsIsOverriddenAndNoneIsMarkedReserved() throws NoSuchMethodException {
-        assertThat(operations()).hasSize(18);
+    void everyOneOfTheNineteenOperationsIsOverriddenAndNoneIsMarkedReserved() throws NoSuchMethodException {
+        assertThat(operations()).hasSize(19);
         assertThat(operations()).extracting(Method::getName).containsExactlyInAnyOrderElementsOf(BUILT);
         for (Method operation : operations()) {
             Method overridden =

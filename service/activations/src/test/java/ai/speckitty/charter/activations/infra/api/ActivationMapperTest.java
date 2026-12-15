@@ -163,6 +163,7 @@ class ActivationMapperTest {
                         "skipped",
                         "tensions",
                         "effective-context",
+                        "guidance",
                         "assets",
                         "asset",
                         "skills",

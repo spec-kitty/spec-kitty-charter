@@ -1,0 +1,11 @@
+name: missionType
+in: query
+required: false
+description: >-
+  The mission type of the work, by id, when the work takes part in one (Operation Open Door). Optional: a consultation
+  without it is answered from the other dimensions and the project-wide governance, never refused for want of a mission.
+  Stated, it adds the directives, tactics and paradigms in force that the mission type scopes (appliesThrough
+  mission_type). A mission type the activation's merged closure does not hold is 404 mission_type_not_found; one it
+  holds and does not put in force lists nothing through it and is named in notInForce.
+schema:
+  $ref: ../schemas/Slug.yaml

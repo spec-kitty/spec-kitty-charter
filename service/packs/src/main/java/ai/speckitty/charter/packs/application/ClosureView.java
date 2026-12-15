@@ -888,6 +888,33 @@ public record ClosureView(
     }
 
     /**
+     * A consultation over the merged closure (ADR-0088): {@link ActionContextWalk#walkGuidance} with the effective set as
+     * the predicate, as {@link #actionContext} walks an action.
+     *
+     * @param statement what the consultation states
+     * @param depth the number of {@code suggests} hops, at least 0
+     * @param states what {@link #inForce} answered for the request
+     * @return the consultation's listing and reports
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal as {@link ActionContextWalk#walkGuidance} refuses the
+     *     names, or as {@link #merged()} does
+     */
+    public ActionContextWalk.Guidance guidance(ActionContextWalk.Statement statement, int depth, InForceStates states) {
+        return new ActionContextWalk(merged().edges()).walkGuidance(statement, depth, effective(states));
+    }
+
+    /**
+     * Judges the names a consultation states on the merged closure and walks nothing: the same refusals as
+     * {@link #guidance}, without an in-force resolution.
+     *
+     * @param statement what the consultation states
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal as {@link ActionContextWalk#requireStatement} refuses,
+     *     or as {@link #merged()} does
+     */
+    public void requireGuidance(ActionContextWalk.Statement statement) {
+        new ActionContextWalk(merged().edges()).requireStatement(statement);
+    }
+
+    /**
      * Judges the names of an action context on the merged closure and walks nothing: the same refusals as
      * {@link #actionContext}, without an in-force resolution.
      *

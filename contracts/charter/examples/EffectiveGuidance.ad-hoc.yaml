@@ -1,0 +1,101 @@
+summary: >-
+  An engineer corrects a defect without a mission: it states the profile it works as, its activity and asks about one
+  directive by name, with depth 1 so that suggestions are followed. The project-wide directive applies (project); the profile and the tactic its governance requires
+  apply through the profile; a tactic that directive suggests and the activation does not adopt is material, listed as a
+  suggestion. A directive the implement step scopes is not listed: it is named in scopedElsewhere, and asking for it by
+  name answers scoped_elsewhere, not listed. No action is stated, so there is no effective-context link.
+value:
+  activationId: a-1
+  revision: sha256:3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
+  governanceFingerprint: sha256:9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a0f9e8d
+  stated:
+    profile: implementer-ivan
+  artifacts:
+    - kind: agent_profile
+      artifactId: implementer-ivan
+      packId: main
+      level: org
+      state: active
+      required: false
+      policy: open
+      reason: selected
+      appliesThrough: profile
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/a-1/artifacts/agent_profile/implementer-ivan
+        artifact:
+          href: /api/v1/packs/main/artifacts/agent_profile/implementer-ivan
+    - kind: directive
+      artifactId: DIRECTIVE_032
+      packId: main
+      level: org
+      state: active
+      required: false
+      policy: open
+      reason: selected
+      enforcement: required
+      appliesThrough: project
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/a-1/artifacts/directive/DIRECTIVE_032
+        artifact:
+          href: /api/v1/packs/main/artifacts/directive/DIRECTIVE_032
+    - kind: tactic
+      artifactId: acceptance-test-first
+      packId: main
+      level: org
+      state: inactive
+      required: false
+      policy: open
+      reason: not_selected
+      appliesThrough: project
+      suggestion:
+        when: the change has no test yet
+        reason: a failing test shows the change is needed
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/a-1/artifacts/tactic/acceptance-test-first
+        artifact:
+          href: /api/v1/packs/main/artifacts/tactic/acceptance-test-first
+    - kind: tactic
+      artifactId: reproduce-before-fixing
+      packId: main
+      level: org
+      state: active
+      required: false
+      policy: open
+      reason: selected
+      appliesThrough: profile
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/a-1/artifacts/tactic/reproduce-before-fixing
+        artifact:
+          href: /api/v1/packs/main/artifacts/tactic/reproduce-before-fixing
+  enhancements: []
+  tensions: []
+  scopedElsewhere:
+    - kind: directive
+      artifactId: DIRECTIVE_030
+      scopedBy:
+        - action:software-dev/implement
+  notInForce: []
+  unadoptedRequirements: []
+  consulted:
+    - kind: directive
+      artifactId: DIRECTIVE_030
+      standing: scoped_elsewhere
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/a-1/artifacts/directive/DIRECTIVE_030
+  environment:
+    - facet: main::activity
+      values:
+        - implementation
+      origin: request
+      classification: supplement
+  inapplicable: []
+  _links:
+    self:
+      href: /api/v1/activations/a-1/guidance?profile=implementer-ivan&consult=directive:DIRECTIVE_030&env=activity:implementation&depth=1
+    up:
+      href: /api/v1/activations/a-1

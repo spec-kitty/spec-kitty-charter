@@ -14,6 +14,8 @@ import ai.speckitty.charter.api.model.EffectiveGraphEdge;
 import ai.speckitty.charter.api.model.EffectiveGraphNode;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.ExclusionRequest;
+import ai.speckitty.charter.api.model.GuidanceConsultation;
+import ai.speckitty.charter.api.model.GuidanceStatement;
 import ai.speckitty.charter.api.model.PackPin;
 import ai.speckitty.charter.api.model.PresetApplication;
 import ai.speckitty.charter.api.model.SelectedArtifacts;
@@ -70,6 +72,8 @@ public class ActivationJson {
                 .setMixInAnnotation(EffectiveGraphNode.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ContextTension.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveStepPrompt.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(GuidanceStatement.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(GuidanceConsultation.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(SkippedReport.class, OmitAbsentMembers.class);
     }
 

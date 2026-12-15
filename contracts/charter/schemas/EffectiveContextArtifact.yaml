@@ -1,9 +1,10 @@
 title: EffectiveContextArtifact
 description: >-
-  One artifact of an effective action context (getEffectiveActionContext): the members of EffectiveArtifact, copied, the
+  One artifact of an effective action context (getEffectiveActionContext) or of a consultation (getEffectiveGuidance,
+  ADR-0088): the members of EffectiveArtifact, copied, the
   same facts as the artifact's item in the effective list under the same activation, and appliesThrough, the part of the
-  ownership rule that lists it for this action (operator ruling of 2026-11-12, Decision Moment
-  01M774HQ8N5EVYDRTP16MBJCN3). appliesThrough is about one action, so the activation-wide listing does not carry it. The
+  ownership rule that lists it for this action or consultation (operator ruling of 2026-11-12, Decision Moment
+  01M774HQ8N5EVYDRTP16MBJCN3). appliesThrough is about one stated context, so the activation-wide listing does not carry it. The
   schema is closed and carries no allOf of EffectiveArtifact; the two are kept equal by a parity test. _links is the
   item's: effective-artifact and artifact, only for a kind the pack-scoped artifact routes serve. On include=body, an
   item of a kind the templated pack read answers (tactic, directive, styleguide, paradigm, toolguide, procedure) carries
@@ -155,19 +156,25 @@ properties:
     enum:
     - action
     - mission_type
+    - profile
     - project
     description: >-
-      The part of the ownership rule that lists the artifact for this action, the first that reaches it, in this order:
-      action, the action's own walk (ADR-0018's five steps from the action's step); mission_type, the walk from the
-      directives, tactics and paradigms in force that the action's mission type scopes; project, the walk from the
-      directives, tactics and paradigms in force that no action and no mission type scopes. What one of those reaches by
-      ADR-0018's steps 2 to 5 is listed with the same value, and a suggestion carries the value of the entry whose
-      suggests edge reached it.
+      The part of the ownership rule that lists the artifact, the first that reaches it, in this order: action, the
+      action's own walk (ADR-0018's five steps from the action's step); mission_type, the walk from the directives,
+      tactics and paradigms in force that the action's mission type scopes; profile, the stated agent profile and its
+      in-force ancestors and what their governance walk reaches (getEffectiveGuidance only, ADR-0088); project, the walk
+      from the directives, tactics and paradigms in force that no action and no mission type scopes. What one of those
+      reaches by ADR-0018's steps 2 to 5 is listed with the same value, and a suggestion carries the value of the entry
+      whose suggests edge reached it. The action context states no profile, so it never answers profile.
     x-derived:
       rule: >-
-        The first pass of the effective action-context walk that lists the artifact: the action's walk, then the mission
-        type's scoped roots, then the project-wide roots (ADR-0018 D5 as amended 2026-11-12, rule E16).
+        The first pass of the effective walk that lists the artifact: the action's walk, then the mission type's scoped
+        roots, then the stated profile's roots, then the project-wide roots (ADR-0018 D5 as amended 2026-11-12, rule
+        E16, ADR-0088).
       inputs:
       - schemas/ActivationConfig.yaml
       - parameters/MissionTypePath.yaml
       - parameters/ActionPath.yaml
+      - parameters/GuidanceMissionTypeQuery.yaml
+      - parameters/GuidanceActionQuery.yaml
+      - parameters/GuidanceProfileQuery.yaml

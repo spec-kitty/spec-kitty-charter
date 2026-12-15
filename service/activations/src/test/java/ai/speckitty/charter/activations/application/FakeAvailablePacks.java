@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
@@ -53,6 +54,7 @@ public final class FakeAvailablePacks implements AvailablePacks {
     private final List<InForceQuery> queries = new ArrayList<>();
     private Function<InForceQuery, GraphSnapshot> graphAnswer = query -> GraphSnapshot.empty();
     private Function<ContextAsk, ActionContext> contextAnswer = ask -> ActionContext.notInForce();
+    private Consultation guidanceAnswer = Consultation.empty();
     private final List<ContextAsk> contextAsks = new ArrayList<>();
     private int graphReads;
     private Function<InForceQuery, List<TensionSnapshot>> tensionsAnswer = query -> List.of();
@@ -220,6 +222,15 @@ public final class FakeAvailablePacks implements AvailablePacks {
      */
     public void contexts(Function<ContextAsk, ActionContext> next) {
         this.contextAnswer = next;
+    }
+
+    /**
+     * Answers every consultation of a session with this walk from now on (ADR-0088).
+     *
+     * @param next the answer of {@link PacksSession#guidance}
+     */
+    public void guidance(Consultation next) {
+        this.guidanceAnswer = next;
     }
 
     /**
@@ -547,6 +558,16 @@ public final class FakeAvailablePacks implements AvailablePacks {
             nameChecks.add(missionType + "/" + action);
             java.util.Objects.requireNonNull(contextAnswer.apply(
                     new ContextAsk(missionType, action, 0, new InForceQuery(Set.of(), Set.of(), Map.of()))));
+        }
+
+        @Override
+        public Consultation guidance(Consultation.Statement statement, int depth, InForceQuery query) {
+            return guidanceAnswer;
+        }
+
+        @Override
+        public void requireGuidance(Consultation.Statement statement) {
+            // the fake judges no name
         }
 
         @Override

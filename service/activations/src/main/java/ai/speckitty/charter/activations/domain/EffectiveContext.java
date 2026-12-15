@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -111,6 +112,33 @@ public record EffectiveContext(
             return new EffectiveContext(
                     List.of(), List.of(), List.of(), set.skipped().withMissionTypeNotInForce(List.of(missionType)));
         }
+        return listing(set, walked, Optional.of(step), inForce, set.skipped().withMissionTypeNotInForce(List.of()));
+    }
+
+    /**
+     * The listing of a consultation (ADR-0088): the items, enhancements and tensions of the stated context, as
+     * {@link #of} answers them for an action, from a walk that always lists, since its project part always runs. The
+     * skipped report is the activation's, unchanged; the consultation reports its stated dimensions out of force itself.
+     *
+     * @param set the effective set of the activation
+     * @param walked what the consultation's walk reached
+     * @param step the stated action's step, when an action was walked; its enhancers in force are the walk's
+     * @param inForce the tensions in force of the activation, in (source, target) order
+     * @return the listing
+     * @throws IllegalStateException when the walk lists an artifact the set does not hold
+     */
+    public static EffectiveContext ofConsultation(
+            EffectiveSet set, ActionContext walked, Optional<NodeRef> step, List<TensionSnapshot> inForce) {
+        Objects.requireNonNull(inForce, "inForce");
+        return listing(set, walked, step, inForce, set.skipped());
+    }
+
+    private static EffectiveContext listing(
+            EffectiveSet set,
+            ActionContext walked,
+            Optional<NodeRef> step,
+            List<TensionSnapshot> inForce,
+            EffectiveSkippedReport skipped) {
         Map<ArtifactRef, EffectiveArtifact> byRef = new HashMap<>();
         set.artifacts().forEach(artifact -> byRef.put(artifact.ref(), artifact));
         List<Item> artifacts = Stream.concat(
@@ -131,8 +159,7 @@ public record EffectiveContext(
                 .collect(Collectors.toSet());
         List<TensionSnapshot> tensions =
                 inForce.stream().filter(tension -> tension.between(active)).toList();
-        return new EffectiveContext(
-                artifacts, enhancements(walked, step), tensions, set.skipped().withMissionTypeNotInForce(List.of()));
+        return new EffectiveContext(artifacts, enhancements(walked, step), tensions, skipped);
     }
 
     private static EffectiveArtifact inForce(Map<ArtifactRef, EffectiveArtifact> byRef, ArtifactRef ref) {
@@ -144,8 +171,8 @@ public record EffectiveContext(
     }
 
     /** The enhancers in force of the step and of each listed artifact that has one, by node. */
-    private static List<Enhancement> enhancements(ActionContext walked, NodeRef step) {
-        Stream<Enhancement> ofStep = Stream.of(new Enhancement(step, walked.stepEnhancedBy()));
+    private static List<Enhancement> enhancements(ActionContext walked, Optional<NodeRef> step) {
+        Stream<Enhancement> ofStep = step.map(node -> new Enhancement(node, walked.stepEnhancedBy())).stream();
         Stream<Enhancement> ofArtifacts =
                 walked.entries().stream().map(entry -> new Enhancement(NodeRef.of(entry.ref()), entry.enhancedBy()));
         return Stream.concat(ofStep, ofArtifacts)

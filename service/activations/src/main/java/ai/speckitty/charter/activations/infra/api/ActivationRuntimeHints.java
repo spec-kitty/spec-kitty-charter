@@ -15,10 +15,15 @@ import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
 import ai.speckitty.charter.api.model.EffectiveContextArtifact;
 import ai.speckitty.charter.api.model.EffectiveGraphEdge;
 import ai.speckitty.charter.api.model.EffectiveGraphNode;
+import ai.speckitty.charter.api.model.EffectiveGuidance;
 import ai.speckitty.charter.api.model.EffectivePromptFragment;
 import ai.speckitty.charter.api.model.EffectivePromptSlot;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.ExclusionRequest;
+import ai.speckitty.charter.api.model.GuidanceConsultation;
+import ai.speckitty.charter.api.model.GuidanceScopedElsewhere;
+import ai.speckitty.charter.api.model.GuidanceStatement;
+import ai.speckitty.charter.api.model.GuidanceUnadoptedRequirement;
 import ai.speckitty.charter.api.model.Link;
 import ai.speckitty.charter.api.model.PackPin;
 import ai.speckitty.charter.api.model.PresetApplication;
@@ -69,6 +74,11 @@ public class ActivationRuntimeHints implements RuntimeHintsRegistrar {
                         EffectiveGraphNode.class,
                         ContextTension.class,
                         EffectiveStepPrompt.class,
+                        EffectiveGuidance.class,
+                        GuidanceStatement.class,
+                        GuidanceScopedElsewhere.class,
+                        GuidanceConsultation.class,
+                        GuidanceUnadoptedRequirement.class,
                         EffectivePromptSlot.class,
                         EffectivePromptFragment.class,
                         Diagnostic.class,

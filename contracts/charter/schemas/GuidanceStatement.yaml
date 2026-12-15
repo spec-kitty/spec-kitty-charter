@@ -1,0 +1,37 @@
+title: GuidanceStatement
+description: >-
+  The contextual dimensions a consultation stated (getEffectiveGuidance), echoed: each present exactly when the request
+  named it. The environment it stated is answered in environment, beside it.
+type: object
+additionalProperties: false
+properties:
+  missionType:
+    allOf:
+    - $ref: Slug.yaml
+    description: The stated mission type.
+    x-derived:
+      rule: The missionType query parameter, when given.
+      inputs:
+      - parameters/GuidanceMissionTypeQuery.yaml
+  action:
+    allOf:
+    - $ref: Slug.yaml
+    description: The stated action of the mission type.
+    x-derived:
+      rule: The action query parameter, when given.
+      inputs:
+      - parameters/GuidanceActionQuery.yaml
+  profile:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The stated agent profile, by the id the request wrote.
+    x-derived:
+      rule: The profile query parameter, when given.
+      inputs:
+      - parameters/GuidanceProfileQuery.yaml
+x-derived:
+  rule: The contextual query parameters of the consultation.
+  inputs:
+  - parameters/GuidanceMissionTypeQuery.yaml
+  - parameters/GuidanceActionQuery.yaml
+  - parameters/GuidanceProfileQuery.yaml

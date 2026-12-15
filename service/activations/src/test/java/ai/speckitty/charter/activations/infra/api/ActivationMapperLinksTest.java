@@ -63,6 +63,7 @@ class ActivationMapperLinksTest {
                                 SELF + "/mission-types/{missionType}/actions/{action}/context{?depth}",
                                 null,
                                 true),
+                        tuple("guidance", SELF + "/guidance{?missionType,action,profile,depth}", null, true),
                         tuple("assets", SELF + "/artifacts/asset", null, null),
                         tuple("asset", SELF + "/artifacts/asset/{artifactId}", null, true),
                         tuple("skills", SELF + "/artifacts/skill", null, null),

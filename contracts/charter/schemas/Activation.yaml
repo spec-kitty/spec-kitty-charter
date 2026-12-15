@@ -18,7 +18,9 @@ description: >-
   (getActivationSkippedReport); tensions, its tensions in force and the findings of the unreconciled ones
   (getActivationTensions); and effective-context, the action context as a template
   (/api/v1/activations/{activationId}/mission-types/{missionType}/actions/{action}/context{?depth}, templated true;
-  getEffectiveActionContext); assets, the assets its closure holds (listEffectiveAssets); asset, one of them as a
+  getEffectiveActionContext); guidance, the mission-independent consultation as a template
+  (/api/v1/activations/{activationId}/guidance{?missionType,action,profile,depth}, templated true; getEffectiveGuidance);
+  assets, the assets its closure holds (listEffectiveAssets); asset, one of them as a
   template (/api/v1/activations/{activationId}/artifacts/asset/{artifactId}, templated true; getEffectiveAsset), which a
   guard runner (asset:<id>) expands with the asset's id; skills, the skills its closure holds
   (listEffectiveSkills); routing-catalogs, the routing catalogs its closure holds (listEffectiveRoutingCatalogs);

@@ -9,6 +9,7 @@ import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.application.TensionReadService;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
@@ -27,6 +28,7 @@ import ai.speckitty.charter.api.model.EffectiveActionContext;
 import ai.speckitty.charter.api.model.EffectiveArtifactList;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveGraph;
+import ai.speckitty.charter.api.model.EffectiveGuidance;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.ExclusionRequest;
 import ai.speckitty.charter.api.model.PresetApplication;
@@ -39,6 +41,7 @@ import ai.speckitty.charter.web.ScopeRefusals;
 import ai.speckitty.charter.web.WholeListValues;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -254,6 +257,60 @@ public class ActivationController implements ActivationApi {
                         ifNoneMatch),
                 EffectiveReadService.ContextRead::sourceFingerprint,
                 read -> reads.toContext(read, depthGiven, lens));
+    }
+
+    @Override
+    public ResponseEntity<EffectiveGuidance> getEffectiveGuidance(
+            String activationId,
+            @Nullable String ifNoneMatch,
+            @Nullable String missionType,
+            @Nullable String action,
+            @Nullable String profile,
+            @Nullable List<String> consult,
+            @Nullable List<String> env,
+            @Nullable Set<String> include,
+            Integer depth) {
+        if (action != null && missionType == null) {
+            throw new InvalidParameter(
+                    InvalidParameter.In.QUERY,
+                    "action",
+                    action,
+                    "without missionType; an action is named within its mission type, so state both");
+        }
+        boolean depthGiven = queryParamGiven("depth");
+        EnvironmentLens lens = lens(env);
+        EffectiveTag.GuidanceQuery query = new EffectiveTag.GuidanceQuery(
+                Optional.ofNullable(missionType),
+                Optional.ofNullable(action),
+                Optional.ofNullable(profile),
+                consulted(consult),
+                depth);
+        return verified(
+                effective.guidance(new ActivationId(activationId), query, lens, ifNoneMatch),
+                EffectiveReadService.GuidanceRead::sourceFingerprint,
+                read -> reads.toGuidance(read, depthGiven, lens));
+    }
+
+    /**
+     * The artifacts a consultation asks by name, as the request repeats them: the answer judges each once and its
+     * {@code self} repeats the request. The contract's pattern has checked the form {@code <kind>:<id>}; a kind that is
+     * not an activatable kind is a {@code 400} problem without a code.
+     */
+    private static List<ArtifactRef> consulted(@Nullable List<String> consult) {
+        List<ArtifactRef> asked = new ArrayList<>();
+        for (String value : consult == null ? List.<String>of() : consult) {
+            int colon = value.indexOf(':');
+            String kind = value.substring(0, colon);
+            ArtifactKind parsed = ArtifactKind.fromToken(kind)
+                    .filter(ArtifactKind::activatable)
+                    .orElseThrow(() -> new InvalidParameter(
+                            InvalidParameter.In.QUERY,
+                            "consult",
+                            value,
+                            "whose kind `" + kind + "` is not an activatable kind; write <kind>:<id>"));
+            asked.add(new ArtifactRef(parsed, value.substring(colon + 1)));
+        }
+        return List.copyOf(asked);
     }
 
     @Override

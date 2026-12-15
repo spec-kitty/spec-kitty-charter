@@ -39,6 +39,7 @@ operations:
   getEffectiveAssetPayload: {switch: ready}
   getEffectiveGlossaryContext: {switch: ready}
   getEffectiveGlossaryTerm: {switch: ready}
+  getEffectiveGuidance: {switch: ready}
   getEffectiveGraph: {switch: ready}
   getEffectiveMissionSkeleton: {switch: ready}
   getEffectiveMissionStep: {switch: ready}

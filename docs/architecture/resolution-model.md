@@ -2,11 +2,12 @@
 title: Resolution model
 description: What the charter domain computes (layer merge, activation, cascade, action-scoped context, profile resolution) and the fail-loud rules it inherits.
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
   - adr/0018-action-context-read-and-seam-access-surface
+  - adr/0088-mission-independent-consultation
   - context/domain
   - architecture/contract-and-dtos
   - adr/0012-pack-mutability-policy
@@ -137,6 +138,17 @@ What applies in one project (activation, exclusions, selection roots) is a later
 (#103). The rules and the reasons are in
 [ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/); the differences from core are
 in the [divergence register](/conformance/divergence-register/).
+
+### Consultation without a mission
+
+The ownership rule is not tied to a mission. `getEffectiveGuidance` runs it with each part optional and one part added
+([ADR-0088](/adr/0088-mission-independent-consultation/)): the stated action's walk, the stated mission type's scoped
+roots, the stated profile and its in-force ancestors as roots (`appliesThrough: profile`, the profile's governance walk
+in one listing), and the project-wide roots always. Mission types and steps are contextual inputs, never
+prerequisites: a consultation that states nothing answers the project-wide governance in force. What the stated context
+does not reach is reported beside the listing and never listed (`scopedElsewhere`, `notInForce`, the standing of each
+asked artifact), and an environment fact, an activity among them, only marks applicability, as on every effective
+read.
 
 ## The layer merge
 

@@ -1,0 +1,60 @@
+title: GuidanceConsultation
+description: >-
+  One artifact a consultation asked about by name (consult), and its standing toward the consultation. The standing
+  says what the actor may take it for: listed is governance in force that the stated context reaches (its item in
+  artifacts carries state, enforcement and applicability, so whether it pertains in the stated environment is read
+  there); suggested is material a listed artifact suggests and the activation does
+  not adopt; scoped_elsewhere is governance in force for actions or mission types not stated; in_force_unreached is in
+  force and reached by no part of the stated context; not_in_force is held by the activation's closure and not adopted,
+  so it is available material and binds nothing; not_held is held by no pack of the closure, so it is not available
+  under this activation at all. None of them is a verdict on the work. The stated mission type is the context, not an
+  item: consulted by name it reads in_force_unreached when in force. _links holds effective-artifact, the artifact's
+  read under the activation, when the closure holds it and its kind has that read; it is absent for not_held.
+type: object
+additionalProperties: false
+required:
+- kind
+- artifactId
+- standing
+properties:
+  kind:
+    allOf:
+    - $ref: ActivatableKind.yaml
+    description: The kind the request asked.
+    x-derived:
+      rule: The kind of the consult value.
+      inputs:
+      - parameters/ConsultQuery.yaml
+  artifactId:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The id the request asked.
+    x-derived:
+      rule: The id of the consult value.
+      inputs:
+      - parameters/ConsultQuery.yaml
+  standing:
+    type: string
+    enum:
+    - listed
+    - suggested
+    - scoped_elsewhere
+    - in_force_unreached
+    - not_in_force
+    - not_held
+    description: >-
+      The first that holds, in this order: listed, the answer lists it in force; suggested, the answer lists it as a
+      suggestion; scoped_elsewhere, scopedElsewhere names it; in_force_unreached, it is in force and nothing above holds;
+      not_in_force, the closure holds it and the activation does not put it in force; not_held, the merged closure holds
+      no artifact of that kind and id.
+    x-derived:
+      rule: The artifact judged against the listing, scopedElsewhere and the effective set, in that order.
+      inputs:
+      - schemas/ActivationConfig.yaml
+      - parameters/ConsultQuery.yaml
+  _links:
+    $ref: Links.yaml
+x-derived:
+  rule: A consult value and its standing.
+  inputs:
+  - parameters/ConsultQuery.yaml

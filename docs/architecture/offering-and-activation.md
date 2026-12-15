@@ -2,10 +2,11 @@
 title: Offering and activation
 description: "The /offering tree, the activation document, its closure read, the per-artifact writes and their cascade, the two ways core builds one, and how each maps onto the service."
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
+  - adr/0088-mission-independent-consultation
   - adr/0020-offering-and-activations
   - adr/0019-packs-resource-model-and-hypermedia
   - adr/0013-persistent-deactivation
@@ -474,7 +475,7 @@ an active artifact, with the edge's `when` and its `rationale` as `reason`. No o
 
 ### The graph and the action context
 
-Both are built in `packs` over the merged closure and the in-force states of the request, resolved once for the set,
+These two reads, and the consultation beside them, are built in `packs` over the merged closure and the in-force states of the request, resolved once for the set,
 the graph and the walk (NFR-007). They answer from one rule for what a node is.
 
 **The node predicate** (rules E15 and E16; decisions `01M702A71YF7WNDTG2AA89K8ZA`, `01M7037ZNKJ6JTRKGD7G695ZV1`). `Eff`,
@@ -525,6 +526,26 @@ counts (`StepHolding`, [DIV-243](/conformance/divergence-register/)).
   `404`. A known name with a matching tag answers `304` without computing the resolution.
 - The `ETag` covers the revision, the closure digest, the mission type, the action and the depth. `self` carries
   `?depth=` only when the request named one.
+
+**`getEffectiveGuidance`** (mission-independent consultation, [ADR-0088](/adr/0088-mission-independent-consultation/)).
+
+- Every dimension is optional: `missionType`, `action` (which needs `missionType`, else `400`), `profile`, the repeatable
+  `consult=<kind>:<id>`, `env`, `include` and `depth`. The walk is the action context's ownership rule with each part
+  run only for a stated dimension, in order over one listing: the stated action's five steps, the stated mission type's
+  scoped roots, the stated profile and its in-force `specializes_from` ancestors as roots (then steps 2 to 5 from
+  them), and always the project-wide roots. `appliesThrough` is `action`, `mission_type`, `profile` or `project`. A
+  mission type in force and an action, with no profile, list exactly the items of their action context.
+- A stated mission type or profile that the activation holds and does not put in force runs no part and is named in
+  `notInForce`; the project part still answers. An unknown mission type, action or profile is `404`
+  `mission_type_not_found`, `action_not_found` or `artifact_not_found`, before the `304`.
+- `scopedElsewhere`: the in-force directives, tactics and paradigms that no part lists and that an action or a mission
+  type scopes, each with its owners (`scopedBy`). `consulted`: each asked artifact with its standing (`listed`,
+  `suggested`, `scoped_elsewhere`, `in_force_unreached`, `not_in_force`, `not_held`).
+- Items, enhancements, tensions, the environment, the `inapplicable` index and `include` are answered as on the action
+  context. The `ETag` covers the revision, the closure digest, the stated dimensions, the asked artifacts, the depth and
+  the lens; the walk runs before the tag, so a `304` pays for it, as the prompt read pays for its composition. `self`
+  repeats every parameter named, `up` is the activation, and `effective-context` is the action context of a walked
+  action.
 
 `NodeReference {kind, id}` is the one carrier for a node that may not be an activatable artifact (`EnhancerWithoutTarget.targets`,
 the context's `enhancements`); `ArtifactReference` stays activatable-only and `Urn` names a graph identity.

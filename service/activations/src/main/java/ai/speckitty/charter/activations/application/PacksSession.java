@@ -4,6 +4,7 @@ import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
@@ -125,6 +126,31 @@ public interface PacksSession {
      *     mission type is in force, or as {@link #inForce} does
      */
     ActionContext actionContext(String missionType, String action, int depth, InForceQuery query);
+
+    /**
+     * What a consultation lists for the context it states, none of its dimensions required (ADR-0088): the ownership
+     * rule of {@link #actionContext} with each part run only for a stated dimension, a profile part, and the project
+     * part always, with the stated dimensions out of force and the roots in force that are scoped only elsewhere.
+     *
+     * @param statement the stated mission type, action and profile
+     * @param depth the number of {@code suggests} hops to follow, at least 0
+     * @param query what the document selects, denies and filters
+     * @return what the consultation lists and reports
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal with {@code mission_type_not_found} or
+     *     {@code action_not_found} when the merged closure holds no stated mission type or action, with
+     *     {@code artifact_not_found} when it holds no stated profile, or as {@link #inForce} does
+     */
+    Consultation guidance(Consultation.Statement statement, int depth, InForceQuery query);
+
+    /**
+     * Judges the names a consultation states on the merged closure and walks nothing (ADR-0088): the same refusals as
+     * {@link #guidance}, without an in-force resolution, as {@link #requireAction} judges an action context's.
+     *
+     * @param statement the stated mission type, action and profile
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal with {@code mission_type_not_found},
+     *     {@code action_not_found} or {@code artifact_not_found}, or as the merge refuses
+     */
+    void requireGuidance(Consultation.Statement statement);
 
     /**
      * The winning copy of one artifact under a document's request (FR-007): the entity of the version the layer merge

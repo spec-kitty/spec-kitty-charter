@@ -93,6 +93,7 @@ Feature: The guard answers in front of every operation
       | listActivationVocabularyTaboos    | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/taboos                                     |
       | getEffectiveGraph                 | GET    | /activations/01ARWG13C000000000000000AC/graph                                                 |
       | getEffectiveActionContext         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/context  |
+      | getEffectiveGuidance              | GET    | /activations/01ARWG13C000000000000000AC/guidance                                              |
       | getEffectiveStepPrompt            | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/prompt   |
       | selectAgentProfile                | GET    | /activations/01ARWG13C000000000000000AC/roles/reviewer/profile-selection                      |
       | selectAgentProfileForStep         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/review/profile-selection |
@@ -182,6 +183,7 @@ Feature: The guard answers in front of every operation
       | listActivationVocabularyTaboos    | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/taboos                                     |
       | getEffectiveGraph                 | GET    | /activations/01ARWG13C000000000000000AC/graph                                                 |
       | getEffectiveActionContext         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/context  |
+      | getEffectiveGuidance              | GET    | /activations/01ARWG13C000000000000000AC/guidance                                              |
       | getEffectiveStepPrompt            | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/prompt   |
       | selectAgentProfile                | GET    | /activations/01ARWG13C000000000000000AC/roles/reviewer/profile-selection                      |
       | selectAgentProfileForStep         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/review/profile-selection |
@@ -271,6 +273,7 @@ Feature: The guard answers in front of every operation
       | listActivationVocabularyTaboos    | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/taboos                                              | publisher | activation:read    |
       | getEffectiveGraph                 | GET    | /activations/01ARWG13C000000000000000AC/graph                                                          | publisher | activation:read    |
       | getEffectiveActionContext         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/context           | publisher | activation:read    |
+      | getEffectiveGuidance              | GET    | /activations/01ARWG13C000000000000000AC/guidance                                                       | publisher | activation:read    |
       | getEffectiveStepPrompt            | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/prompt            | publisher | activation:read    |
       | selectAgentProfile                | GET    | /activations/01ARWG13C000000000000000AC/roles/reviewer/profile-selection                               | publisher | activation:read    |
       | selectAgentProfileForStep         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/review/profile-selection    | publisher | activation:read    |

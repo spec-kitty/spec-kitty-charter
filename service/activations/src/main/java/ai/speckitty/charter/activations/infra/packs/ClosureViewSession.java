@@ -8,6 +8,7 @@ import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
@@ -151,6 +152,44 @@ final class ClosureViewSession implements PacksSession {
     @Override
     public ActionContext actionContext(String missionType, String action, int depth, InForceQuery query) {
         return contextOf(view.actionContext(missionType, action, depth, statesOf(query)));
+    }
+
+    @Override
+    public Consultation guidance(Consultation.Statement statement, int depth, InForceQuery query) {
+        ActionContextWalk.Guidance walked = view.guidance(statementOf(statement), depth, statesOf(query));
+        return new Consultation(
+                contextOf(walked.context()),
+                walked.notInForce().stream()
+                        .flatMap(urn -> activatable(urn).stream())
+                        .toList(),
+                walked.scopedElsewhere().stream()
+                        .flatMap(root -> activatable(root.urn()).stream()
+                                .map(ref -> new Consultation.ScopedElsewhere(
+                                        ref,
+                                        root.owners().stream()
+                                                .map(Urn::toString)
+                                                .toList())))
+                        .toList(),
+                walked.unadopted().stream()
+                        .flatMap(required -> activatable(required.urn()).stream()
+                                .map(ref -> new Consultation.UnadoptedRequirement(
+                                        ref,
+                                        required.requiredBy().stream()
+                                                .map(Urn::toString)
+                                                .toList())))
+                        .toList());
+    }
+
+    @Override
+    public void requireGuidance(Consultation.Statement statement) {
+        view.requireGuidance(statementOf(statement));
+    }
+
+    private static ActionContextWalk.Statement statementOf(Consultation.Statement statement) {
+        return new ActionContextWalk.Statement(
+                statement.missionType(),
+                statement.action(),
+                statement.profile().map(id -> new Urn(NodeKind.AGENT_PROFILE, id)));
     }
 
     @Override
@@ -540,8 +579,8 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The activation domain's name for a pass of the effective walk: the same three parts of the ownership rule, in the
-     * same order (research R3).
+     * The activation domain's name for a pass of the effective walk: the same four parts of the ownership rule, in the
+     * same order (research R3, ADR-0088).
      *
      * @param pass the pass that listed an entry or reached a candidate
      * @return its appliesThrough
@@ -550,6 +589,7 @@ final class ClosureViewSession implements PacksSession {
         return switch (pass) {
             case ACTION -> ActionContext.AppliesThrough.ACTION;
             case MISSION_TYPE -> ActionContext.AppliesThrough.MISSION_TYPE;
+            case PROFILE -> ActionContext.AppliesThrough.PROFILE;
             case PROJECT -> ActionContext.AppliesThrough.PROJECT;
         };
     }

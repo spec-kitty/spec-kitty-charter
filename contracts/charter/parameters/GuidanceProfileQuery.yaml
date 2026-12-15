@@ -1,0 +1,11 @@
+name: profile
+in: query
+required: false
+description: >-
+  The agent profile the actor works as, by declared id. Stated, it adds the profile and its in-force specializes_from
+  ancestors, and what their governance walk reaches (appliesThrough profile), as getEffectiveAgentProfile walks it. To
+  work from a role instead, select the profile first (selectAgentProfile) and state the profile it picks. A profile the
+  merged closure does not hold is 404 artifact_not_found; one it holds and the activation does not put in force lists
+  nothing through it and is named in notInForce.
+schema:
+  $ref: ../schemas/ArtifactId.yaml

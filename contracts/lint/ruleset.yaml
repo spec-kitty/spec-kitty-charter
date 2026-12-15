@@ -299,6 +299,7 @@ rules:
               - skipped
               - tensions
               - effective-context
+              - guidance
               - prompt
               - profile-selection
               - select

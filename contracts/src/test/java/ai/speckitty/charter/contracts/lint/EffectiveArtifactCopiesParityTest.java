@@ -32,7 +32,8 @@ import org.snakeyaml.engine.v2.api.LoadSettings;
  *
  * <p>{@code EffectiveContextArtifact}, the item of the effective action context, is a copy of another sort: it is an item
  * too, so it repeats every member of the item, {@code _links} included and optional as the item's, and adds the one
- * member of its own, the required {@code appliesThrough} (mission effective-step-and-action-context, FR-009).
+ * member of its own, the required {@code appliesThrough} (mission effective-step-and-action-context, FR-009), whose
+ * profile part only the consultation answers (ADR-0088).
  */
 class EffectiveArtifactCopiesParityTest {
 
@@ -76,12 +77,12 @@ class EffectiveArtifactCopiesParityTest {
     }
 
     @Test
-    void theAppliesThroughOfTheContextItemIsOneOfTheThreeRulesOfTheOwnershipRule() {
+    void theAppliesThroughOfTheContextItemIsOneOfTheFourPartsOfTheOwnershipRule() {
         Map<?, ?> appliesThrough = (Map<?, ?>) properties(CONTEXT_ITEM).get("appliesThrough");
 
         assertThat(((List<?>) appliesThrough.get("enum"))
                         .stream().map(String::valueOf).toList())
-                .containsExactly("action", "mission_type", "project");
+                .containsExactly("action", "mission_type", "profile", "project");
         assertThat(appliesThrough.containsKey("x-derived"))
                 .as("appliesThrough cites its rule")
                 .isTrue();

@@ -209,7 +209,7 @@ class EffectiveContextTest {
     @Test
     void eachAppliesThroughHasTheTokenTheContractSpells() {
         assertThat(java.util.Arrays.stream(AppliesThrough.values()).map(AppliesThrough::token))
-                .containsExactly("action", "mission_type", "project");
+                .containsExactly("action", "mission_type", "profile", "project");
     }
 
     @Test

@@ -1,0 +1,75 @@
+parameters:
+- $ref: ../parameters/ActivationId.yaml
+get:
+  operationId: getEffectiveGuidance
+  security:
+  - charterToken:
+    - activation:read
+  summary: Consult the governance that applies to work under an activation, with or without a mission.
+  description: >-
+    Mission-independent consultation (Operation Open Door, ADR-0088): what the activation establishes for work stated by
+    any combination of its contextual dimensions, none of them required. The answer is the ownership rule of
+    getEffectiveActionContext with each part optional and one part added: the action's walk when an action is stated,
+    the directives, tactics and paradigms in force that a stated mission type scopes, the profile and its governance walk
+    when a profile is stated, and always the directives, tactics and paradigms in force that no action and no mission
+    type scopes (project). Each item says which part lists it (appliesThrough), and the parts run in that order over one
+    listing, so stating a mission type the activation puts in force and an action, and no profile, answers exactly the
+    items of their action context. The environment
+    (env) marks each item applicable, inapplicable or undetermined as on every effective read, and never changes what is
+    listed: an activity, a language or any other kind of work is an environment fact. What the stated context does not
+    reach is not listed and is never treated as applying: the directives, tactics and paradigms in force that are scoped
+    only to actions or mission types not stated, or stated and out of force, are named in scopedElsewhere with their scope
+    owners, a stated mission type or profile that the activation does not put in force is named in notInForce, what a
+    listed artifact requires and the activation does not adopt is named in unadoptedRequirements, and each artifact
+    asked by name (consult) is answered with its standing. The read is deterministic and judges nothing: the consumer interprets the
+    guidance and decides how to act on it. A mission type or action the merged closure does not hold is 404
+    mission_type_not_found or action_not_found, and a profile it does not hold is 404 artifact_not_found, after
+    activation_not_found and before any 304. The answer carries an ETag over the activation's revision, the packs of its
+    closure, the stated dimensions, the asked artifacts, the depth and the lens, and answers 304 on a matching
+    If-None-Match.
+  tags:
+  - Activation
+  parameters:
+  - $ref: ../parameters/IfNoneMatch.yaml
+  - $ref: ../parameters/GuidanceMissionTypeQuery.yaml
+  - $ref: ../parameters/GuidanceActionQuery.yaml
+  - $ref: ../parameters/GuidanceProfileQuery.yaml
+  - $ref: ../parameters/ConsultQuery.yaml
+  - $ref: ../parameters/EnvQuery.yaml
+  - $ref: ../parameters/IncludeQuery.yaml
+  - $ref: ../parameters/Depth.yaml
+  responses:
+    '200':
+      description: The guidance for the stated context.
+      headers:
+        Charter-Contract-Version:
+          $ref: ../headers/CharterContractVersion.yaml
+        Charter-Worktree:
+          $ref: ../headers/CharterWorktree.yaml
+        Charter-Source-Fingerprint:
+          $ref: ../headers/CharterSourceFingerprint.yaml
+        ETag:
+          $ref: ../headers/EffectiveETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/EffectiveGuidance.yaml
+          examples:
+            ad-hoc-defect-fix:
+              $ref: ../examples/EffectiveGuidance.ad-hoc.yaml
+    '304':
+      $ref: ../responses/NotModified.yaml
+    '400':
+      $ref: ../../_shared/responses/Problem.yaml
+    '401':
+      $ref: ../responses/Unauthorized.yaml
+    '403':
+      $ref: ../responses/Forbidden.yaml
+    '404':
+      $ref: ../responses/ActivationNotFound.yaml
+    '422':
+      $ref: ../responses/EnvironmentInvalid.yaml
+    '500':
+      $ref: ../responses/OfferingUnreadable.yaml
+    default:
+      $ref: ../../_shared/responses/Problem.yaml
