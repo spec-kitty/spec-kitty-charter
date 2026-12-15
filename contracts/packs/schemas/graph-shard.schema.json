@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/graph-shard.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/graph-shard.schema.json",
   "$defs": {
     "DRGEdge": {
       "additionalProperties": false,

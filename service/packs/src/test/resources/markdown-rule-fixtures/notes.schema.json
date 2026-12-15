@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/notes.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/notes.schema.json",
   "title": "Notes (test structure schema)",
   "description": "A test-only structure schema over the parsed Markdown model: an id in the frontmatter, a title, and a Summary section.",
   "type": "object",

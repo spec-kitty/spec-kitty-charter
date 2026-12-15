@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/glossary.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/glossary.schema.json",
   "$defs": {
     "Slug": {
       "description": "A letter-first kebab-case slug of at most 64 characters: lowercase letters and digits joined by single hyphens, starting with a letter (the kernel's IdentifierGrammar, as skill.schema.json pins it).",

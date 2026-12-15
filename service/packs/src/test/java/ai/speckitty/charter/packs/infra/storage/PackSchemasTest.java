@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** FR-006 and NFR-005: the 16 bundled pack schemas load strictly, offline and once. */
 class PackSchemasTest {
 
-    private static final String ID_PREFIX = "https://schemas.spec-kitty.ai/charter/packs/";
+    private static final String ID_PREFIX = "urn:org.open-kitty:schema:charter/packs/";
     private static final String DRAFT = "https://json-schema.org/draft/2020-12/schema";
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
     private static final String PROJECT_CHARTER = "charter";

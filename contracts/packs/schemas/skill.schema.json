@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/skill.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/skill.schema.json",
   "title": "Pack skill",
   "description": "A thin, parameterised pack skill (URN skill:<id>). Mirrors charter.offering.pack_skills.models.PackSkill; form is prompt or wrapper.\n\nImported unchanged in meaning from core's src/charter/offering/schemas/skill.schema.yaml at core 581b5c46da (YAML to JSON); only $schema and $id follow this repository's convention. Closed at every level.",
   "type": "object",

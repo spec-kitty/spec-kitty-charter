@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/routing-catalog.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/routing-catalog.schema.json",
   "title": "Routing catalog",
   "description": "A model-task routing catalog (URN routing_catalog:<id>; ADR-0080 decision 5): the task types, the models with their fit per task type, cost and latency, the routing policy and the sources the content came from. The canonical shape of this repository; core's model-to-task_type catalog is evidence only (ADR-0015, DIV-701 to DIV-703): no schema_version, source_snapshot, override_policy or freshness_policy. Closed at every level. JSON Schema cannot state the cross-references: a task_fit or a tier constraint naming an undeclared task type, a duplicate task type or model id, two fits for one task type in a model and two constraints for one task type are invalid content, refused by the pack's content rules at registration and in validate mode.",
   "type": "object",

@@ -21,6 +21,11 @@ The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after th
 
 ### Breaking
 
+- Schema `$id`s move to `urn:org.open-kitty:schema:` (operator decision, 2026-12-15: the spec-kitty.ai domain is
+  gone). Every bundled schema's `$id` was `https://schemas.spec-kitty.ai/charter/packs/<kind>.schema.json` and is
+  now `urn:org.open-kitty:schema:charter/packs/<kind>.schema.json`; a `$ref` that names another schema by its `$id`
+  uses the URN. The service maps the new prefix onto its bundled copies, so nothing is fetched. A consumer that
+  resolves or compares schemas by `$id` (doc-kitty's vendored snapshot among them) moves with this release.
 - Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; Architect ruling A1
   (revised), 2026-12-12).
   - **Facets:** a pack may hold `facets.yaml` (`facets.schema.json`, file kind `facets`): facets with an id, a

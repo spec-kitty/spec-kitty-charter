@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/directive.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/directive.schema.json",
   "$defs": {
     "Enforcement": {
       "description": "Enforcement level for a directive.\n\nOrdering is rank-driven (:data:`_ENFORCEMENT_RANK`), not the lexical\n``str`` comparison ``StrEnum`` would otherwise inherit -- see\n:meth:`__lt__`. ``==``, hashing, and JSON/str serialization are\nuntouched: only the four ordering dunders are overridden, so\n``Enforcement.REQUIRED == \"required\"`` and\n``json.dumps(Enforcement.REQUIRED)``-style value serialization keep\nworking exactly as before (FR-001).",
