@@ -187,7 +187,9 @@ from charter_client.models.service_info import ServiceInfo
 probe("an unknown enum value decodes to UNKNOWN_DEFAULT_OPEN_API (the enum template's _missing_)",
       lambda: equal(ActivatableKind("a-kind-from-a-later-minor").name, "UNKNOWN_DEFAULT_OPEN_API"), "ok")
 probe("an unknown member is tolerated (disallowAdditionalPropertiesIfNotPresent=false)",
-      lambda: equal(ServiceInfo.from_dict({"contractVersion": "0.2.0", "serviceVersion": "0.1.0", "worktree": "w",
+      lambda: equal(ServiceInfo.from_dict({"contractVersion": "0.2.0", "packsContractVersion": "0.1.0",
+                                           "packSchemaVersions": [{"schema": "directive", "schemaVersion": "1.0"}],
+                                           "serviceVersion": "0.1.0", "worktree": "w",
                                            "sourceFingerprint": "sha256:" + "0" * 64,
                                            "_links": {"self": {"href": "/api/v1/info"}},
                                            "aMemberFromALaterMinor": 1}).contract_version, "0.2.0"), "ok")

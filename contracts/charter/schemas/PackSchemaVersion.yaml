@@ -1,0 +1,26 @@
+title: PackSchemaVersion
+description: >-
+  The schema_version one kind of pack file must declare for the service to read it: a schema of the
+  packs contract the service bundles, and the one version that schema pins.
+type: object
+additionalProperties: false
+required:
+  - schema
+  - schemaVersion
+properties:
+  schema:
+    type: string
+    description: >-
+      The schema's name in the packs contract: its file name under contracts/packs/schemas without
+      .schema.json, for example directive, pack-descriptor or policy.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ContractVersion.java
+      symbol: ContractVersion.packSchemas
+  schemaVersion:
+    type: string
+    description: >-
+      The schema_version the schema pins, as text: 1.0 for most pack files, 1 for the policy file,
+      whose schema_version is an integer.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ContractVersion.java
+      symbol: ContractVersion.packSchemas

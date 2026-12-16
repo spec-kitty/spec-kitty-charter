@@ -223,6 +223,9 @@ jobs:
       - name: Check out
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          # The build resolves the packs contract the service names on GET /info from the contract-packs-v* tags
+          # (PacksContractRelease); a shallow checkout would name a -SNAPSHOT heading instead of its release.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Java 25
@@ -245,8 +248,9 @@ jobs:
           set -euo pipefail
           service="$(awk -F= '$1 == "version" { print $2; exit }' gradle.properties)"
           contract="$(awk '/^  version:/ { sub(/^  version: */, ""); print; exit }' contracts/charter/openapi.yaml)"
+          packs="$(awk -F= '$1 == "packs" { print $2; exit }' service/packs/build/generated/contract-version/ai/speckitty/charter/packs/infra/api/contract-version.properties)"
           jar="service/deployable/build/libs/deployable-${service}.jar"
-          scripts/release/smoke-service.sh "$jar" "$service" "$contract" 60
+          scripts/release/smoke-service.sh "$jar" "$service" "$contract" "$packs" 60
           echo "jar=$jar" >> "$GITHUB_OUTPUT"
 
       # The generate-a-client guide's Python recipe, proven against this jar (#716): the build generates the client
