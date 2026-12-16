@@ -66,10 +66,9 @@ class NoPackCheckSurfaceTest {
             new Kept("kitty-ops/", "Op records are history (C-004)"),
             new Kept("docs/changelog/", "released changelog entries are history (C-004)"),
             new Kept("docs/plans/engineering-notes/", "dated assessments are history (C-004)"),
-            new Kept("contracts/charter/CHANGELOG.md", "released contract history; the rename has its own fragment"),
             new Kept(
-                    "contracts/charter/changes/2026-11-21-pack-doctor.md",
-                    "the change fragment that records the rename names what was renamed; it joins CHANGELOG.md"),
+                    "contracts/charter/CHANGELOG.md",
+                    "released contract history, the entry that records the rename among it"),
             new Kept(".kittify/evidence/", "evidence records are history (C-004)"),
             new Kept(
                     "contracts/packs/conformance/classifier-cases.yaml",
