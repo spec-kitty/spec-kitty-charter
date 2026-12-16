@@ -2,7 +2,7 @@
 title: Run the service
 description: From the service jar to a running charter service with packs and an activation, and the effective guidance of that activation; packs placed at the start or registered at run time.
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-16T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -33,6 +33,10 @@ It needs bash 3.2 or later, Java 25, `curl`, `jq`, `openssl` and `python3`, with
   [Building the service](/guides/service-build/#release-a-service-version) shows, or build it from a checkout with
   `./gradlew :deployable:bootJar`, which writes `service/deployable/build/libs/deployable-<version>.jar`. The examples
   below call it `charter.jar`.
+- **The token variable of your release.** From `service-v0.1.0-rc.4` on, the service reads its token from
+  `CHARTER_TOKEN` (property `charter.token`, [ADR-0087](/adr/0087-scoped-bearer-tokens-and-the-four-authorities/)).
+  `service-v0.1.0-rc.3` and earlier read `CHARTER_WORKTREE_TOKEN` and refuse to start without it; this page describes
+  `0.1.0-rc.4` and later.
 - **Packs.** A built-in pack and, usually, an org pack. The examples use the charter's example packs,
   `service/packs/src/testFixtures/resources/example-packs/built-in` and `org-base`; open-packs content works the same
   way.
@@ -94,20 +98,30 @@ A built-in pack is only ever placed there: registration writes org and project p
    api=http://127.0.0.1:18080/api/v1
    ```
 
-4. Read the API root. Every other resource is linked from it. `/api/v1` without the slash answers
+4. Check which contracts the service implements. `contractVersion` names the operations it serves (the charter
+   contract, released as `contract-charter-v<version>`), and `packsContractVersion` the pack shapes it reads (the packs
+   contract, released as `contract-packs-v<version>`), and `packSchemaVersions` the `schema_version` each kind of pack
+   file must declare. A pack must be written for that packs contract; one written for another version may be refused
+   as `pack_unreadable`.
+
+   ```bash
+   curl -sS -H "$auth" "$api/info" | jq '{serviceVersion, contractVersion, packsContractVersion, packSchemaVersions}'
+   ```
+
+5. Read the API root. Every other resource is linked from it. `/api/v1` without the slash answers
    `308 Permanent Redirect` to it, so `curl -L` follows it.
 
    ```bash
    curl -sS -H "$auth" "$api/" | jq ._links
    ```
 
-5. Check that the offering lists your packs:
+6. Check that the offering lists your packs:
 
    ```bash
    curl -sS -H "$auth" "$api/offering" | jq '[.packs[] | {packId, level}]'
    ```
 
-6. Create an activation: the packs it builds on and what it selects. `org-base` depends on `built-in`, so naming
+7. Create an activation: the packs it builds on and what it selects. `org-base` depends on `built-in`, so naming
    `org-base` brings both:
 
    ```bash
@@ -120,7 +134,7 @@ A built-in pack is only ever placed there: registration writes org and project p
 
    The answer is `201`, with `Location` and the activation's links.
 
-7. Read the effective guidance through the activation's `artifacts` link, a template with `{?kind,state}`:
+8. Read the effective guidance through the activation's `artifacts` link, a template with `{?kind,state}`:
 
    ```bash
    href=$(jq -r '._links.artifacts.href' activation.json)
@@ -178,7 +192,94 @@ The other kinds take the same call with another body:
 `PUT /api/v1/packs/<id>` registers an archive you send as the body. [Compose packs](/guides/compose-packs/#register-a-pack)
 has the version rule, the dry run and the refusals of a registration.
 
+## Start a charter from a preset
+
+An activation puts in force only what it selects, plus what its packs lock. A fresh activation over a large offering
+holds next to nothing in force, and nothing is adopted for you because it happens to be on offer. To start from a
+prepared baseline instead of choosing artifact by artifact, apply a **preset** a pack of the activation holds:
+`PUT /activations/{activationId}/presets/{presetId}`, with `If-Match` on the activation's revision. A preset adds its
+members to the selections, and keeps what is already selected.
+
+With the open-packs `built-in` pack, for example, the `minimal` preset selects five foundational directives, one tactic
+and the `software-dev` mission type, so `implement` of `software-dev` is then consulted with six artifacts:
+
+```bash
+curl -sS -H "$auth" -H 'If-None-Match: *' -H 'Content-Type: application/json' -X PUT "$api/activations/my-project" \
+  -d '{"schemaVersion": 2, "packs": [{"packId": "built-in"}]}' -D created.txt -o /dev/null
+rev=$(tr -d '\r' < created.txt | awk -F': ' 'tolower($1)=="etag" {print $2}')
+curl -sS -H "$auth" -H "If-Match: $rev" -H 'Content-Type: application/json' -X PUT \
+  "$api/activations/my-project/presets/minimal" -d '{}' | jq '[.applied[] | "\(.kind) \(.artifactId)"]'
+curl -sS -H "$auth" "$api/activations/my-project/mission-types/software-dev/actions/implement/context" \
+  | jq '[.artifacts[] | .artifactId]'
+```
+
+A preset selects no agent profile unless it names one, so profile selection answers the pack's fallback profile
+(`generic-agent`, fit `fallback`) until you select the profiles you work with. Select each one, with the activation's
+current revision; it is then the candidate for its role:
+
+```bash
+curl -sS -D sel.txt -o /dev/null -H "$auth" "$api/activations/my-project"
+rev=$(tr -d '\r' < sel.txt | awk -F': ' 'tolower($1)=="etag" {print $2}')
+curl -sS -H "$auth" -H "If-Match: $rev" -H 'Content-Type: application/json' -X PUT \
+  "$api/activations/my-project/selections/agent_profile/implementer-ivan" -d '{}' | jq .applied
+curl -sS -H "$auth" "$api/activations/my-project/mission-types/software-dev/actions/implement/profile-selection" \
+  | jq '[.candidates[] | {id, fit}]'
+```
+
+`GET /packs/{packId}/presets` lists the presets a pack holds. Which preset is a good start is the packs' authors'
+call, not the service's: the service applies what you choose.
+
+## Add your project's own pack
+
+Governance only your project holds goes in a pack of its own at the project level, registered like an org pack. It
+has the same shape as every other pack: a `pack.yaml` with a `pack_id` (a ULID), a `pack_version` and
+`pack_level: project`, the packs it builds on in `depends_on`, and its artifacts in the plural kind directories
+(`directives/`, `tactics/`, ...), each file valid under the packs contract the service reads. For example, a project
+directive that builds on the open-packs `foundation` pack:
+
+```bash
+mkdir -p my-project/directives
+cat > my-project/pack.yaml <<'YAML'
+schema_version: '1.0'
+pack_id: 01MA0E0000P0JECT0CA1PACK00
+pack_version: 0.1.0
+name: my-project
+pack_level: project
+depends_on:
+- pack_id: 01M75HSYR9S9KPA372PHGT0EX3   # foundation's pack_id, from its pack.yaml
+  range: ==3.13.0
+YAML
+cat > my-project/directives/project-001-mission-scope.directive.yaml <<'YAML'
+id: PROJECT_001
+schema_version: '1.0'
+title: Mission Type Scope Directive
+intent: |
+  Define the primary mission scope and core user outcome that this project optimizes for.
+enforcement: required
+validation_criteria:
+- Every feature specification references the mission type.
+YAML
+tar -czf my-project.tgz -C my-project .
+curl -sS -H "$auth" -H 'Content-Type: application/gzip' -X PUT --data-binary @my-project.tgz "$api/packs/my-project"
+```
+
+Poll the registration until it `succeeded`, add `{"packId": "my-project"}` to the activation's packs, and select
+`PROJECT_001`; a consultation then lists it as applying through `project`. [Check packs](/guides/check-packs/) shows how
+to check the pack on your machine before you register it, and [Compose packs](/guides/compose-packs/) how its
+references to other packs are written.
+
+The project pack that Spec Kitty core synthesizes into `.kittify/charter-packs` (4.0.0 release candidates) has an
+older shape: no `pack_version`, singular kind directories, a `graph.yaml` instead of `drg/fragment.yaml`, keys the
+schemas do not declare (`procedures` on a directive) and unqualified references. The service refuses it with
+`validation_failed`, naming each fault. Rewrite it in the shape above; the service has no reader for the older one.
+
 ## When something is refused
+
+- **`500 pack_unreadable` on the offering, or `500` when an activation is created.** A placed pack was written for
+  another version of the packs contract, or breaks it. The `detail` names the file and the fault, for example
+  `unknown relation 'in_tension_with'` in a graph document or `unknown key 'considerations'` in a tactic. Compare the
+  pack's source with the `packsContractVersion` that `GET /info` reports, and take the packs from a release written for
+  it.
 
 - **The offering is empty.** The packs are not where the service looks: compare the `Packs are read from` line of the
   log with where you copied them.
