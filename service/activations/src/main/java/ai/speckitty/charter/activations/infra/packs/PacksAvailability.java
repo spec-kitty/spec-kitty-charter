@@ -7,6 +7,7 @@ import ai.speckitty.charter.activations.domain.ActionContext;
 import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
@@ -142,6 +143,16 @@ public class PacksAvailability implements AvailablePacks {
         @Override
         public ActionContext actionContext(String missionType, String action, int depth, InForceQuery query) {
             return ActionContext.notInForce();
+        }
+
+        @Override
+        public Consultation consultation(Consultation.Statement statement, int depth, InForceQuery query) {
+            return Consultation.empty();
+        }
+
+        @Override
+        public void requireConsultation(Consultation.Statement statement) {
+            // a session that holds no closure judges no name
         }
 
         @Override

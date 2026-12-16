@@ -107,7 +107,7 @@ Governance rule for how semantic conflicts are treated (`warn` vs `block`) under
 
 ## Governance Resolution
 
-The service resolves the project's active charter against an activation context and returns the artifacts that apply to that step (directives, profile, prompts and the rest).
+The service resolves the project's active charter against an activation context and returns the artifacts that apply to the work stated (directives, profile, prompts and the rest). A mission step is one statement among others; none is required (Effective consultation context, ADR-0088).
 
 {#hosted-deployment}
 

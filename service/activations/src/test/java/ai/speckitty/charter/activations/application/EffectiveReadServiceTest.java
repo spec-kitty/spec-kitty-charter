@@ -2,9 +2,11 @@ package ai.speckitty.charter.activations.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import ai.speckitty.charter.activations.application.ActivationService.Read;
 import ai.speckitty.charter.activations.application.EffectiveReadService.After;
+import ai.speckitty.charter.activations.application.EffectiveReadService.ConsultationRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.ContextRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.GraphRead;
 import ai.speckitty.charter.activations.application.EffectiveReadService.Page;
@@ -19,6 +21,7 @@ import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectiveContext;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
@@ -986,5 +989,193 @@ class EffectiveReadServiceTest {
         assertThat(context(IMPLEMENT).missionTypeInForce())
                 .as("a mission type the set does not list is not in force")
                 .isFalse();
+    }
+
+    // ---- getEffectiveConsultationContext (ADR-0088)
+
+    private static final ArtifactRef PROFILE = new ArtifactRef(ArtifactKind.AGENT_PROFILE, "architect");
+    private static final EffectiveTag.ConsultationQuery NO_PROFILE =
+            new EffectiveTag.ConsultationQuery(Optional.empty(), 0);
+    private static final EffectiveTag.ConsultationQuery AS_ARCHITECT =
+            new EffectiveTag.ConsultationQuery(Optional.of("architect"), 0);
+
+    /** The fixture with an agent profile the closure holds, in the given state. */
+    private void holdProfile(State state, Reason reason) {
+        MergedSnapshot base = merged();
+        Map<ArtifactRef, MergedSnapshot.Winner> winners = new LinkedHashMap<>(base.winners());
+        winners.put(PROFILE, new MergedSnapshot.Winner("main", PackLevel.ORG, Policy.OPEN, Optional.empty()));
+        packs.merged(new MergedSnapshot(winners, base.edges(), List.of()));
+        InForceAnswer answer = answer();
+        Map<ArtifactRef, ArtifactState> states = new LinkedHashMap<>(answer.states());
+        states.put(PROFILE, state(PROFILE, state, reason, Optional.empty()));
+        packs.resolves(query -> new InForceAnswer(
+                states, List.of(), answer.denyNotApplied(), List.of(), List.of(), List.of(), Map.of()));
+    }
+
+    private static Consultation consulted(ArtifactRef ref, ActionContext.AppliesThrough through) {
+        return consulted(ref, through, List.of());
+    }
+
+    private static Consultation consulted(
+            ArtifactRef ref, ActionContext.AppliesThrough through, List<Consultation.NotListed> notListed) {
+        return new Consultation(
+                ActionContext.consulted(List.of(new ActionContext.Reached(ref, List.of(), through)), List.of()),
+                true,
+                notListed,
+                List.of(),
+                List.of());
+    }
+
+    private static final Consultation.Statement NOTHING_STATED =
+            new Consultation.Statement(Optional.empty(), Optional.empty(), Optional.empty());
+
+    @Test
+    void aConsultationListsWhatTheSessionReachedAndCarriesWhatItLeftOut() {
+        packs.consultations(ask ->
+                consulted(A, ActionContext.AppliesThrough.PROJECT, List.of(new Consultation.NotListed(T1, List.of()))));
+
+        Read.Found<ConsultationRead> found = found(service.consultation(ID, NO_PROFILE, EnvironmentLens.NONE, null));
+
+        ConsultationRead read = found.value();
+        assertThat(read.context().artifacts())
+                .extracting(item -> item.artifact().ref(), EffectiveContext.Item::appliesThrough)
+                .containsExactly(tuple(A, ActionContext.AppliesThrough.PROJECT));
+        assertThat(read.consultation().notListed())
+                .extracting(Consultation.NotListed::ref, Consultation.NotListed::standing)
+                .containsExactly(tuple(T1, Consultation.Standing.IN_FORCE));
+        assertThat(read.agentProfile()).isEmpty();
+        assertThat(packs.consultationAsks())
+                .extracting(FakeAvailablePacks.ConsultationAsk::statement, FakeAvailablePacks.ConsultationAsk::depth)
+                .containsExactly(tuple(NOTHING_STATED, 0));
+        assertThat(read.governanceFingerprint()).isEqualTo(CLOSURE);
+        assertThat(found.etag())
+                .isEqualTo(EffectiveTag.consultation(
+                                stored.revision(),
+                                closure(CLOSURE),
+                                NO_PROFILE,
+                                EnvironmentLens.normalized(Map.of(), Set.of()))
+                        .token());
+    }
+
+    @Test
+    void aStatedMissionTypeOutOfForceIsNamedInTheSkippedReportAndWalksNoStep() {
+        packs.consultations(ask -> new Consultation(
+                ActionContext.consulted(
+                        List.of(new ActionContext.Reached(A, List.of(), ActionContext.AppliesThrough.PROJECT)),
+                        List.of()),
+                false,
+                List.of(),
+                List.of(),
+                List.of()));
+        EffectiveTag.ConsultationQuery implement = new EffectiveTag.ConsultationQuery(
+                Optional.of("software-dev"), Optional.of("implement"), Optional.empty(), List.of(), false, 0);
+
+        ConsultationRead read = found(service.consultation(ID, implement, EnvironmentLens.NONE, null))
+                .value();
+
+        assertThat(read.context().skipped().missionTypeNotInForce())
+                .containsExactly(new ArtifactRef(ArtifactKind.MISSION_TYPE, "software-dev"));
+        assertThat(read.actionWalked()).isFalse();
+        assertThat(read.context().enhancements()).isEmpty();
+        assertThat(read.context().artifacts())
+                .as("the project part still answers")
+                .extracting(item -> item.artifact().ref())
+                .containsExactly(A);
+    }
+
+    @Test
+    void eachArtifactAskedByNameIsJudgedOnceInTheOrderFirstAsked() {
+        packs.consultations(ask -> consulted(
+                A,
+                ActionContext.AppliesThrough.PROJECT,
+                List.of(new Consultation.NotListed(T1, List.of("action:m/s")))));
+        ArtifactRef unknown = new ArtifactRef(ArtifactKind.DIRECTIVE, "NOWHERE");
+        EffectiveTag.ConsultationQuery asking = new EffectiveTag.ConsultationQuery(
+                Optional.empty(), Optional.empty(), Optional.empty(), List.of(T1, A, unknown, T1), false, 0);
+
+        ConsultationRead read = found(service.consultation(ID, asking, EnvironmentLens.NONE, null))
+                .value();
+
+        assertThat(read.consulted())
+                .extracting(Consultation.Judged::ref, Consultation.Judged::standing, Consultation.Judged::scopedBy)
+                .containsExactly(
+                        tuple(T1, Consultation.Standing.IN_FORCE_ELSEWHERE, List.of("action:m/s")),
+                        tuple(A, Consultation.Standing.APPLICABLE, List.of()),
+                        tuple(unknown, Consultation.Standing.NOT_AVAILABLE, List.of()));
+    }
+
+    @Test
+    void aStatedProfileInForceIsWalkedAndAnsweredWithItsState() {
+        holdProfile(State.ACTIVE, Reason.SELECTED);
+        packs.consultations(ask -> consulted(T1, ActionContext.AppliesThrough.PROFILE));
+
+        ConsultationRead read = found(service.consultation(ID, AS_ARCHITECT, EnvironmentLens.NONE, null))
+                .value();
+
+        assertThat(packs.consultationAsks())
+                .extracting(ask -> ask.statement().profile())
+                .containsExactly(Optional.of("architect"));
+        assertThat(read.agentProfile().map(EffectiveArtifact::state)).contains(State.ACTIVE);
+    }
+
+    @Test
+    void aStatedProfileTheActivationDoesNotPutInForceIsAnsweredWithItsState() {
+        holdProfile(State.INACTIVE, Reason.NOT_SELECTED);
+        packs.consultations(ask -> consulted(A, ActionContext.AppliesThrough.PROJECT));
+
+        ConsultationRead read = found(service.consultation(ID, AS_ARCHITECT, EnvironmentLens.NONE, null))
+                .value();
+
+        assertThat(read.agentProfile().map(EffectiveArtifact::state)).contains(State.INACTIVE);
+        assertThat(read.agentProfile().map(EffectiveArtifact::reason)).contains(Reason.NOT_SELECTED);
+        assertThat(read.context().artifacts())
+                .as("the walk judges the profile out of force and lists nothing through it")
+                .extracting(EffectiveContext.Item::appliesThrough)
+                .doesNotContain(ActionContext.AppliesThrough.PROFILE);
+    }
+
+    @Test
+    void aStatedProfileNoPackHoldsIsRefusedBeforeAnyTagIsCompared() {
+        String tag = EffectiveTag.consultation(
+                        stored.revision(),
+                        closure(CLOSURE),
+                        AS_ARCHITECT,
+                        EnvironmentLens.normalized(Map.of(), Set.of()))
+                .token();
+
+        assertThatThrownBy(() -> service.consultation(ID, AS_ARCHITECT, EnvironmentLens.NONE, EntityTags.quote(tag)))
+                .isInstanceOfSatisfying(
+                        CharterRefusal.class,
+                        refusal -> assertThat(refusal.code()).isEqualTo(RefusalCode.ARTIFACT_NOT_FOUND));
+        assertThat(packs.consultationAsks())
+                .as("an unknown profile is never read as no profile: the names are judged before the walk")
+                .isEmpty();
+    }
+
+    @Test
+    void aConsultationAnswers304ToItsOwnTagForItsOwnProfileAndDepthOnly() {
+        holdProfile(State.ACTIVE, Reason.SELECTED);
+        String tag = found(service.consultation(ID, NO_PROFILE, EnvironmentLens.NONE, null))
+                .etag();
+        int walked = packs.consultationAsks().size();
+
+        assertThat(service.consultation(ID, NO_PROFILE, EnvironmentLens.NONE, EntityTags.quote(tag)))
+                .isEqualTo(new Read.NotModified<ConsultationRead>(tag));
+        assertThat(packs.consultationAsks()).as("a 304 walks nothing").hasSize(walked);
+        assertThat(service.consultation(ID, AS_ARCHITECT, EnvironmentLens.NONE, EntityTags.quote(tag)))
+                .as("a stated profile is another representation")
+                .isInstanceOf(Read.Found.class);
+        assertThat(service.consultation(
+                        ID,
+                        new EffectiveTag.ConsultationQuery(Optional.empty(), 1),
+                        EnvironmentLens.NONE,
+                        EntityTags.quote(tag)))
+                .as("another depth is another representation")
+                .isInstanceOf(Read.Found.class);
+        packs.contexts(ask -> walked());
+        assertThat(found(service.actionContext(ID, IMPLEMENT, EnvironmentLens.NONE, null))
+                        .etag())
+                .as("the consultation never shares a tag with an action context")
+                .isNotEqualTo(tag);
     }
 }

@@ -3,6 +3,7 @@ package ai.speckitty.charter.activations.infra.packs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import ai.speckitty.charter.activations.application.PacksSession;
 import ai.speckitty.charter.activations.domain.ActionContext;
@@ -10,6 +11,7 @@ import ai.speckitty.charter.activations.domain.ActionContext.AppliesThrough;
 import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshots;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.DocumentRules;
 import ai.speckitty.charter.activations.domain.EffectiveSkippedReport;
 import ai.speckitty.charter.activations.domain.GraphSnapshot;
@@ -642,5 +644,86 @@ class ClosureViewSessionStepRefsTest {
                     "sha256:merged");
             return new ClosureViewSession(view, PacksAvailability.snapshotOf(view));
         }
+    }
+
+    // ---- the consultation context (ADR-0088): parts, and a term carried as its glossary context ----
+
+    @Test
+    void aConsultationCarriesATermAsItsGlossaryContextOnceUnderTheEarliestPartAndDropsWhatIsNoArtifact() {
+        ActionContextWalk.Consultation consulted = new ActionContextWalk.Consultation(
+                true,
+                List.of(
+                        listed(STEP, Pass.PROJECT, List.of()),
+                        listed(urn("directive:P"), Pass.PROJECT, List.of(urn("directive:E"))),
+                        listed(urn("glossary_context:core"), Pass.PROJECT, List.of()),
+                        listed(urn("styleguide:S"), Pass.PROFILE, List.of()),
+                        listed(urn("term:core/mission"), Pass.PROFILE, List.of()),
+                        listed(urn("term:core/step"), Pass.PROFILE, List.of())),
+                List.of(new ActionContextWalk.SuggestionCandidate(
+                        urn("tactic:s1"), urn("styleguide:S"), 2, Optional.of("when"), Optional.empty(), Pass.PROFILE)),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of());
+
+        ActionContext context = ClosureViewSession.consultedOf(consulted);
+
+        assertThat(context.entries())
+                .extracting(ActionContext.Reached::ref, ActionContext.Reached::appliesThrough)
+                .as("two terms and their context are one entry, of the profile, which reached it first; a step is none")
+                .containsExactly(
+                        tuple(ref("directive:P"), ActionContext.AppliesThrough.PROJECT),
+                        tuple(new ArtifactRef(ArtifactKind.GLOSSARY, "core"), ActionContext.AppliesThrough.PROFILE),
+                        tuple(ref("styleguide:S"), ActionContext.AppliesThrough.PROFILE));
+        assertThat(context.entries().getFirst().enhancedBy()).containsExactly(ref("directive:E"));
+        assertThat(context.suggestionCandidates())
+                .extracting(ActionContext.SuggestionCandidate::ref, ActionContext.SuggestionCandidate::appliesThrough)
+                .containsExactly(tuple(ref("tactic:s1"), ActionContext.AppliesThrough.PROFILE));
+        assertThat(context.missionTypeInForce()).isTrue();
+        assertThat(context.stepEnhancedBy()).isEmpty();
+    }
+
+    @Test
+    void aGlossaryContextListedThroughItsTermIsNotAlsoLeftOut() {
+        ActionContextWalk.Consultation walked = new ActionContextWalk.Consultation(
+                true,
+                List.of(listed(urn("term:core/mission"), Pass.PROFILE, List.of())),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(
+                        new ActionContextWalk.NotListed(urn("glossary_context:core"), List.of()),
+                        new ActionContextWalk.NotListed(urn("directive:D"), List.of(urn("action:m/s")))),
+                List.of(new ActionContextWalk.NotListed(urn("directive:E"), List.of(urn("action:m/s")))),
+                List.of());
+
+        Consultation consultation = ClosureViewSession.consultationOf(walked);
+
+        assertThat(consultation.listing().entries())
+                .extracting(ActionContext.Reached::ref)
+                .containsExactly(new ArtifactRef(ArtifactKind.GLOSSARY, "core"));
+        assertThat(consultation.notListed())
+                .as("the glossary is an item through its term, so only the step-scoped directive is left out")
+                .extracting(Consultation.NotListed::ref, Consultation.NotListed::scopedBy)
+                .containsExactly(tuple(ref("directive:D"), List.of("action:m/s")));
+        assertThat(consultation.reportedEnhancers())
+                .extracting(Consultation.NotListed::ref, Consultation.NotListed::scopedBy)
+                .containsExactly(tuple(ref("directive:E"), List.of("action:m/s")));
+    }
+
+    /** An entry a part of the consultation lists as its own root, with its enhancers in force. */
+    private static ActionContextWalk.Entry listed(Urn urn, Pass pass, List<Urn> enhancedBy) {
+        return new ActionContextWalk.Entry(
+                urn,
+                ActionContextWalk.Step.SCOPE,
+                urn,
+                0,
+                Optional.empty(),
+                Optional.empty(),
+                enhancedBy,
+                List.of(),
+                pass,
+                Optional.of(urn));
     }
 }

@@ -819,7 +819,9 @@ public class CharterSteps {
         StringBuilder expanded = new StringBuilder();
         while (expression.find()) {
             boolean query = !expression.group(1).isEmpty();
+            // A name may carry the explode modifier (env*): one value expands as the plain form does.
             List<String> named = Arrays.stream(expression.group(2).split(","))
+                    .map(name -> name.endsWith("*") ? name.substring(0, name.length() - 1) : name)
                     .filter(values::containsKey)
                     .toList();
             String replacement = query

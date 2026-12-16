@@ -2,7 +2,7 @@
 title: "ADR-0087: Scoped bearer tokens: four authorities over the service, one scope per operation"
 description: "Accepted 2026-12-12, amended 2026-12-13. Five role-name bearer scopes keep four authorities apart; modification never undoes an established choice."
 doc_status: active
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-12-12'
 type: ADR
@@ -105,14 +105,16 @@ record is their home.
    decides which scopes a token holds from its configuration; no client asks for them. Rejected: D12's `oauth2` with
    `openIdConnect`, which commits to an issuer before ADR-0034 decision 5 is ruled, and needs an issuer or an exemption
    in the local profile.
-3. **Five scopes and the matrix** (B2-3, as amended on 2026-12-13). Over the 80 operations of the contract:
+3. **Five scopes and the matrix** (B2-3, as amended on 2026-12-13). Over the 81 operations of the contract (80 when
+   ruled; `getEffectiveConsultationContext` joined the `activation:read` row on 2026-12-15,
+   [ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)):
 
    | Scope | Authority | Operations | Count |
    | --- | --- | --- | --- |
    | *(any valid token)* | A4 | `getApiRoot`, `getServiceInfo`, `getOpenApiDocument` | 3 |
    | `offering:read` | A4 | `getOffering`, `getKindTaxonomy` and every `GET` under `/packs/{packId}` | 23 |
    | `offering:publish` | A1 | `registerPackFromSource`, `registerPackFromArchive` (a `dryRun` included), `getPackRegistration`, `deletePack`, the eight per-artifact writes, `deletePackArtifact`, `putPackRelationship`, `deletePackRelationship` | 15 |
-   | `activation:read` | A4 | `listActivations`, `getActivation` and every `GET` under `/activations/{activationId}` | 31 |
+   | `activation:read` | A4 | `listActivations`, `getActivation` and every `GET` under `/activations/{activationId}` | 32 |
    | `activation:compose` | A2 | `createActivation`, `replaceActivation`, `deleteActivation`, `unselectActivationArtifact`, `deactivateActivationArtifact`, `reactivateActivationArtifact` | 6 |
    | `activation:modify` | A3 | `selectActivationArtifact`, `applyActivationPreset` | 2 |
 

@@ -32,6 +32,7 @@ files:
   - ActivationTensions.unreconciled.yaml
   - EffectiveActionContext.implement.yaml
   - EffectiveActionContext.tension.yaml
+  - EffectiveConsultationContext.architect.yaml
   - EffectiveAgentProfileRead.java-jenny.yaml
   - ProfileSelectionRead.match.yaml
   - ProfileSelectionRead.tie.yaml

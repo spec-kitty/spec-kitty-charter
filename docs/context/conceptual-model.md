@@ -360,11 +360,16 @@ creed design (epic #77).
 - **One active charter per project.** There is no separate charter per mission run. "For this
   mission, also include X" is done by the client: it temporarily adds X to the active charter it
   registered, or passes X in its activation context.
-- **[Activation context](/glossary/charter/#activation-context)** is what the client is doing right
-  now: project, mission run of a type, step, "working on a Python implementation".
+- **[Activation context](/glossary/charter/#activation-context)** is what the client states of its
+  work right now: project, mission run of a type, step, the profile it acts as, "working on a Python
+  implementation". Every part is optional. Work outside any mission is governed too, and its actor
+  states what it knows.
 - **Resolution.** The service resolves the active charter against the activation context and
-  returns what applies to that step: directives, profile, prompts and the rest
-  ([governance resolution](/glossary/governance/#governance-resolution)).
+  returns what applies to the work stated: directives, profile, prompts and the rest
+  ([governance resolution](/glossary/governance/#governance-resolution)). A mission step is one
+  statement among others, not a prerequisite. What is stated narrows or widens what is listed. It
+  never establishes, revokes or relaxes an obligation, and the service does not verify it
+  ([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)).
 - **Pack versions.** The active charter names the packs it builds on by id, and by version only where it pins one.
 - **[Upgrades](/glossary/governance/#upgrade-pack-version) are live by default; a pin holds a version**
   (ADR [0085](/adr/0085-governance-is-live-a-pack-update-applies-at-once-unless-the-active-charter-pins-a-version/)):

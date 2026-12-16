@@ -5,6 +5,7 @@ import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
@@ -54,6 +55,8 @@ public final class FakeAvailablePacks implements AvailablePacks {
     private Function<InForceQuery, GraphSnapshot> graphAnswer = query -> GraphSnapshot.empty();
     private Function<ContextAsk, ActionContext> contextAnswer = ask -> ActionContext.notInForce();
     private final List<ContextAsk> contextAsks = new ArrayList<>();
+    private Function<ConsultationAsk, Consultation> consultationAnswer = ask -> Consultation.empty();
+    private final List<ConsultationAsk> consultationAsks = new ArrayList<>();
     private int graphReads;
     private Function<InForceQuery, List<TensionSnapshot>> tensionsAnswer = query -> List.of();
     private int tensionReads;
@@ -101,6 +104,15 @@ public final class FakeAvailablePacks implements AvailablePacks {
      * @param query the document's request
      */
     public record ContextAsk(String missionType, String action, int depth, InForceQuery query) {}
+
+    /**
+     * One consultation question a session was asked.
+     *
+     * @param statement the stated mission type, action and agent profile
+     * @param depth the depth
+     * @param query the document's request
+     */
+    public record ConsultationAsk(Consultation.Statement statement, int depth, InForceQuery query) {}
 
     /**
      * What a session was asked of the winner read.
@@ -220,6 +232,24 @@ public final class FakeAvailablePacks implements AvailablePacks {
      */
     public void contexts(Function<ContextAsk, ActionContext> next) {
         this.contextAnswer = next;
+    }
+
+    /**
+     * Answers every consultation question of a session with this walk from now on.
+     *
+     * @param next the answers of {@link PacksSession#consultation}, by question
+     */
+    public void consultations(Function<ConsultationAsk, Consultation> next) {
+        this.consultationAnswer = next;
+    }
+
+    /**
+     * The consultation questions the sessions were asked, in order.
+     *
+     * @return the questions
+     */
+    public List<ConsultationAsk> consultationAsks() {
+        return List.copyOf(consultationAsks);
     }
 
     /**
@@ -626,6 +656,26 @@ public final class FakeAvailablePacks implements AvailablePacks {
             ContextAsk ask = new ContextAsk(missionType, action, depth, query);
             contextAsks.add(ask);
             return contextAnswer.apply(ask);
+        }
+
+        @Override
+        public Consultation consultation(Consultation.Statement statement, int depth, InForceQuery query) {
+            ConsultationAsk ask = new ConsultationAsk(statement, depth, query);
+            consultationAsks.add(ask);
+            return consultationAnswer.apply(ask);
+        }
+
+        @Override
+        public void requireConsultation(Consultation.Statement statement) {
+            // the fake judges the stated profile on the merged winners, as the walk judges it on the merged closure
+            statement
+                    .profile()
+                    .filter(id -> !merged.winners().containsKey(new ArtifactRef(ArtifactKind.AGENT_PROFILE, id)))
+                    .ifPresent(id -> {
+                        throw new ai.speckitty.charter.kernel.domain.CharterRefusal(
+                                ai.speckitty.charter.kernel.domain.RefusalCode.ARTIFACT_NOT_FOUND,
+                                "no pack of the closure holds the agent profile `" + id + "`");
+                    });
         }
     }
 }

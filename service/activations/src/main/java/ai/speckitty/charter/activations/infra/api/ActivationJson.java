@@ -3,17 +3,21 @@ package ai.speckitty.charter.activations.infra.api;
 import ai.speckitty.charter.api.model.Activation;
 import ai.speckitty.charter.api.model.ActivationChange;
 import ai.speckitty.charter.api.model.ActivationConfig;
+import ai.speckitty.charter.api.model.ArtifactStanding;
+import ai.speckitty.charter.api.model.ConsultedAgentProfile;
 import ai.speckitty.charter.api.model.ContextTension;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
 import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EffectiveArtifact;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
+import ai.speckitty.charter.api.model.EffectiveConsultationContext;
 import ai.speckitty.charter.api.model.EffectiveContextArtifact;
 import ai.speckitty.charter.api.model.EffectiveGraphEdge;
 import ai.speckitty.charter.api.model.EffectiveGraphNode;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.ExclusionRequest;
+import ai.speckitty.charter.api.model.NotListedSummary;
 import ai.speckitty.charter.api.model.PackPin;
 import ai.speckitty.charter.api.model.PresetApplication;
 import ai.speckitty.charter.api.model.SelectedArtifacts;
@@ -66,6 +70,10 @@ public class ActivationJson {
                 .setMixInAnnotation(EffectiveArtifactRead.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveArtifactSuggestion.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveContextArtifact.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(EffectiveConsultationContext.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ConsultedAgentProfile.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(ArtifactStanding.class, OmitAbsentMembers.class)
+                .setMixInAnnotation(NotListedSummary.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveGraphEdge.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveGraphNode.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(ContextTension.class, OmitAbsentMembers.class)

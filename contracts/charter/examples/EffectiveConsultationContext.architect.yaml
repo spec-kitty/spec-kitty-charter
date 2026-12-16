@@ -1,0 +1,124 @@
+summary: >-
+  An architect assesses a design outside any mission: the request states the profile architect-alphonso and the
+  activity design-review, and no mission type. The directive and the styleguide the profile requires apply through the
+  profile; a directive in force that no action and no mission type scopes applies project-wide, and its condition on
+  the language is undetermined because no language is stated. TEST_FIRST is in force and scoped by an action of
+  software-dev, so it is not listed: notListed counts it as in force elsewhere (and the mission type, which no stated
+  dimension reaches, as in force), and asked by name it answers in_force_elsewhere with its owner. The stated profile is
+  answered in agentProfile. The request asks for no inventory (include=not_listed), so notListed carries the counts and
+  the not-listed link serves the items.
+value:
+  activationId: desk
+  revision: sha256:3f1b2c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809
+  governanceFingerprint: sha256:9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a0f9e8d
+  agentProfile:
+    artifactId: architect-alphonso
+    packId: team
+    level: org
+    state: active
+    reason: selected
+    _links:
+      effective-artifact:
+        href: /api/v1/activations/desk/artifacts/agent_profile/architect-alphonso
+  artifacts:
+    - kind: directive
+      artifactId: DECISION_RECORDS
+      packId: team
+      level: org
+      state: active
+      required: false
+      policy: open
+      reason: selected
+      enforcement: advisory
+      appliesThrough: profile
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/desk/artifacts/directive/DECISION_RECORDS
+        artifact:
+          href: /api/v1/packs/team/artifacts/directive/DECISION_RECORDS
+    - kind: directive
+      artifactId: JAVA_STYLE
+      packId: team
+      level: org
+      state: active
+      required: false
+      policy: open
+      reason: selected
+      enforcement: required
+      appliesThrough: project
+      applicability:
+        outcome: undetermined
+        failed: []
+        open:
+          - facet: team::language
+            reason: unstated
+            values:
+              - cobol
+              - java
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/desk/artifacts/directive/JAVA_STYLE
+        artifact:
+          href: /api/v1/packs/team/artifacts/directive/JAVA_STYLE
+    - kind: styleguide
+      artifactId: adr-style
+      packId: team
+      level: org
+      state: active
+      required: false
+      policy: open
+      reason: selected
+      appliesThrough: profile
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/desk/artifacts/styleguide/adr-style
+        artifact:
+          href: /api/v1/packs/team/artifacts/styleguide/adr-style
+  enhancements: []
+  tensions: []
+  unadoptedRequirements: []
+  notListed:
+    inForceElsewhere: 1
+    inForce: 1
+  consulted:
+    - kind: directive
+      artifactId: TEST_FIRST
+      standing: in_force_elsewhere
+      scopedBy:
+        - action:software-dev/implement
+      _links:
+        effective-artifact:
+          href: /api/v1/activations/desk/artifacts/directive/TEST_FIRST
+  skipped:
+    skippedByScope: []
+    skippedDeactivated: []
+    unreachedBehindDeactivated: []
+    skippedShared: []
+    staleIds: []
+    denyNotApplied: []
+    overridden: []
+    missionTypeNotInForce: []
+    overrideNotApplied: []
+    enhancedTargetNotInForce: []
+    pinNotHeld: []
+    requiredNotHeld: []
+    requiredNotInForce: []
+  environment:
+    - facet: team::activity
+      values:
+        - design-review
+      origin: request
+      classification: supplement
+  inapplicable: []
+  _links:
+    self:
+      href: /api/v1/activations/desk/context?agentProfile=architect-alphonso&consult=directive:TEST_FIRST&env=activity:design-review
+    up:
+      href: /api/v1/activations/desk
+    artifacts:
+      href: /api/v1/activations/desk/artifacts
+    not-listed:
+      href: /api/v1/activations/desk/context?agentProfile=architect-alphonso&consult=directive:TEST_FIRST&env=activity:design-review&include=not_listed
+    effective-context:
+      href: /api/v1/activations/desk/mission-types/{missionType}/actions/{action}/context{?depth}
+      templated: true

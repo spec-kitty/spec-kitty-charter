@@ -2,7 +2,7 @@
 title: Service contract
 description: The OpenAPI 3.1 contract of the charter service — the built operations, the planned reads and writes, the error model and the transports.
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: API
 kind: Reference
 related:
@@ -366,7 +366,10 @@ does not compute yet (operator ruling 3 on [#126](https://github.com/spec-kitty/
 
 The action-context walk (R1, #95) and its `depth` parameter
 ([ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/)) are served by `getEffectiveActionContext`
-(PR C). The 1.0 surface that is built also holds `ServiceInfo`, the source
+(PR C). What applies with no mission stated, from the activation, an agent profile and the stated environment, is
+served by `getEffectiveConsultationContext`, `GET /activations/{activationId}/context`
+([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/);
+[Consult a Charter without a mission](/guides/consult-a-charter-without-a-mission/)). The 1.0 surface that is built also holds `ServiceInfo`, the source
 fingerprint inputs and the bearer token
 ([#113](https://github.com/spec-kitty/spec-kitty-charter/issues/113)).
 

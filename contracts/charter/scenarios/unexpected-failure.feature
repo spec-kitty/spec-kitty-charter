@@ -120,6 +120,7 @@ Feature: An unexpected failure is refused with internal_error on every operation
       | getActivationVocabularyContextive | /activations/a-1/vocabulary/contextive                      |
       | listActivationVocabularyTaboos    | /activations/a-1/vocabulary/taboos                          |
       | getEffectiveGraph                 | /activations/a-1/graph                                      |
+      | getEffectiveConsultationContext   | /activations/a-1/context                                    |
       | getEffectiveActionContext         | /activations/a-1/mission-types/m/actions/s/context          |
       | getEffectiveStepPrompt            | /activations/a-1/mission-types/m/actions/s/prompt           |
       | selectAgentProfile                | /activations/a-1/roles/reviewer/profile-selection           |

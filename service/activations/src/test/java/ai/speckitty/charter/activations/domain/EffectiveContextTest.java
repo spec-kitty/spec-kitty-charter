@@ -1,6 +1,7 @@
 package ai.speckitty.charter.activations.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import ai.speckitty.charter.activations.domain.ActionContext.AppliesThrough;
 import ai.speckitty.charter.activations.domain.ActionContext.Reached;
@@ -209,7 +210,7 @@ class EffectiveContextTest {
     @Test
     void eachAppliesThroughHasTheTokenTheContractSpells() {
         assertThat(java.util.Arrays.stream(AppliesThrough.values()).map(AppliesThrough::token))
-                .containsExactly("action", "mission_type", "project");
+                .containsExactly("action", "mission_type", "profile", "project");
     }
 
     @Test
@@ -380,5 +381,109 @@ class EffectiveContextTest {
 
         assertThat(notInForce.tensions()).isEmpty();
         assertThat(control.tensions()).containsExactly(inForce);
+    }
+
+    // ---- the consultation context (ADR-0088)
+
+    @Test
+    void aConsultationListsWhatWasReachedWithItsPartAndStartsFromNoStep() {
+        EffectiveSet set = set(
+                artifact("directive:P", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:W", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:BOUND", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:E", State.ACTIVE, Reason.SELECTED),
+                artifact("tactic:S", State.INACTIVE, Reason.NOT_SELECTED));
+
+        EffectiveContext context = EffectiveContext.consulted(
+                set,
+                ActionContext.consulted(
+                        List.of(
+                                reached("directive:W", AppliesThrough.PROJECT, "directive:E"),
+                                reached("directive:P", AppliesThrough.PROFILE)),
+                        List.of(candidate("tactic:S", AppliesThrough.PROFILE))),
+                List.of());
+
+        assertThat(context.artifacts())
+                .extracting(EffectiveContextTest::urnOf, Item::appliesThrough)
+                .as("directive:BOUND and directive:E are in force and not reached: they are not listed")
+                .containsExactly(
+                        tuple("directive:P", AppliesThrough.PROFILE),
+                        tuple("directive:W", AppliesThrough.PROJECT),
+                        tuple("tactic:S", AppliesThrough.PROFILE));
+        assertThat(context.enhancements())
+                .as("no step is enhanced: the consultation starts from none")
+                .extracting(enhancement -> enhancement.target().urn())
+                .containsExactly("directive:W");
+        assertThat(context.listedInForce())
+                .as("a suggestion is listed and is not in force")
+                .containsExactlyInAnyOrder(ref("directive:P"), ref("directive:W"));
+    }
+
+    @Test
+    void aConsultationKeepsTheActivationsSkippedReportAsItIs() {
+        EffectiveSkippedReport report = EffectiveSkippedReport.empty().withMissionTypeNotInForce(List.of(MISSION_TYPE));
+        EffectiveSet set = set(report, artifact("directive:W", State.ACTIVE, Reason.SELECTED));
+
+        EffectiveContext context =
+                EffectiveContext.consulted(set, ActionContext.consulted(List.of(), List.of()), List.of());
+
+        assertThat(context.artifacts()).isEmpty();
+        assertThat(context.skipped())
+                .as("no mission type is asked about, so the report is not rewritten for one")
+                .isEqualTo(report);
+    }
+
+    @Test
+    void aConsultationListsATensionOnlyBetweenTwoArtifactsItListsInForce() {
+        EffectiveSet set = set(
+                artifact("directive:A", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:B", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:BOUND", State.ACTIVE, Reason.SELECTED));
+        TensionSnapshot listed = tension("directive:A", "directive:B");
+        TensionSnapshot halfListed = tension("directive:A", "directive:BOUND");
+
+        EffectiveContext context = EffectiveContext.consulted(
+                set,
+                ActionContext.consulted(
+                        List.of(
+                                reached("directive:A", AppliesThrough.PROJECT),
+                                reached("directive:B", AppliesThrough.PROJECT)),
+                        List.of()),
+                List.of(listed, halfListed));
+
+        assertThat(context.tensions()).containsExactly(listed);
+    }
+
+    // ---- an artifact asked by name (ADR-0088): an enhancer the answer reports is judged as one left out is ----
+
+    @Test
+    void anEnhancerTheAnswerReportsReadsInForceElsewhereWhenAnUnwalkedStepScopesItAndInForceWhenNoneDoes() {
+        EffectiveSet set = set(
+                artifact("directive:W", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:SCOPED", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:FREE", State.ACTIVE, Reason.SELECTED),
+                artifact("directive:LEFT", State.ACTIVE, Reason.SELECTED));
+        ActionContext listing = ActionContext.consulted(
+                List.of(reached("directive:W", AppliesThrough.PROJECT, "directive:SCOPED", "directive:FREE")),
+                List.of());
+        Consultation consultation = new Consultation(
+                listing,
+                true,
+                List.of(new Consultation.NotListed(ref("directive:LEFT"), List.of("action:m/s"))),
+                List.of(
+                        new Consultation.NotListed(ref("directive:FREE"), List.of()),
+                        new Consultation.NotListed(ref("directive:SCOPED"), List.of("action:m/s"))),
+                List.of());
+        EffectiveContext answered = EffectiveContext.consulted(set, listing, List.of());
+
+        assertThat(List.of("directive:SCOPED", "directive:FREE", "directive:LEFT", "directive:W").stream()
+                        .map(urn -> consultation.judge(ref(urn), answered, set, asked -> Optional.empty())))
+                .extracting(Consultation.Judged::standing, Consultation.Judged::scopedBy)
+                .as("the reported enhancer a step scopes reads as the artifact left out does, with the same owner")
+                .containsExactly(
+                        tuple(Consultation.Standing.IN_FORCE_ELSEWHERE, List.of("action:m/s")),
+                        tuple(Consultation.Standing.IN_FORCE, List.of()),
+                        tuple(Consultation.Standing.IN_FORCE_ELSEWHERE, List.of("action:m/s")),
+                        tuple(Consultation.Standing.APPLICABLE, List.of()));
     }
 }

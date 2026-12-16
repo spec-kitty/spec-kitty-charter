@@ -315,3 +315,4 @@ pyyaml
 deprioritizes
 deprioritization
 gitk
+unadopted

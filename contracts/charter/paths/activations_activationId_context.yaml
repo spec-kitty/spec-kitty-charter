@@ -1,0 +1,90 @@
+parameters:
+- $ref: ../parameters/ActivationId.yaml
+get:
+  operationId: getEffectiveConsultationContext
+  security:
+  - charterToken:
+    - activation:read
+  summary: Consult what an activation's governance says for the context an actor states, with or without a mission.
+  description: >-
+    The consultation context of the activation (ADR-0088): one contextual resolution in which the mission type and
+    action (when the work is a step of a mission), the agent profile the actor works as, and the circumstances it states
+    combine, none of them required. It runs the ownership rule of getEffectiveActionContext with each part only for a
+    stated dimension and adds the profile's part: an artifact in force is listed by the first part that reaches it,
+    action, mission_type, profile or project, and appliesThrough says which; the project-wide part always runs, so a
+    consultation that states nothing answers what applies whoever does the work. With a mission type the activation puts
+    in force and an action, and no agentProfile, the items are exactly those of getEffectiveActionContext.
+    EffectiveConsultationContext states the rule. Circumstances (env) mark each item applicable, inapplicable or
+    undetermined and change no item; a declaration never establishes, revokes or relaxes an obligation, and the read
+    verifies none of what it is told. What is in force and not listed is counted in notListed, and listed with its
+    standing on request (include=not_listed); what a listed artifact requires and the activation does not adopt is named
+    in unadoptedRequirements; each artifact asked by name (consult) is answered with its standing, and asking changes
+    no item. A mission type or profile the closure holds and the activation does not put in force adds nothing: the
+    mission type is named in skipped.missionTypeNotInForce, the profile is answered in agentProfile with its state. An
+    unknown mission type, action or profile is 404 mission_type_not_found, action_not_found or artifact_not_found, an
+    action without its mission type is 400, and a closure that cannot merge is 500, each before any 304. The answer
+    carries an ETag over the activation's revision, the packs of its closure, the stated dimensions, the artifacts asked,
+    the depth and the read's lens, and answers 304 on a matching If-None-Match.
+  tags:
+  - Activation
+  parameters:
+  - $ref: ../parameters/IfNoneMatch.yaml
+  - $ref: ../parameters/ConsultedMissionType.yaml
+  - $ref: ../parameters/ConsultedAction.yaml
+  - $ref: ../parameters/ConsultedAgentProfile.yaml
+  - $ref: ../parameters/ConsultQuery.yaml
+  - $ref: ../parameters/EnvQuery.yaml
+  - $ref: ../parameters/ConsultationInclude.yaml
+  - $ref: ../parameters/Depth.yaml
+  responses:
+    '200':
+      description: The consultation context.
+      headers:
+        Charter-Contract-Version:
+          $ref: ../headers/CharterContractVersion.yaml
+        Charter-Worktree:
+          $ref: ../headers/CharterWorktree.yaml
+        Charter-Source-Fingerprint:
+          $ref: ../headers/CharterSourceFingerprint.yaml
+        ETag:
+          $ref: ../headers/EffectiveETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/EffectiveConsultationContext.yaml
+          examples:
+            architect:
+              $ref: ../examples/EffectiveConsultationContext.architect.yaml
+    '304':
+      $ref: ../responses/NotModified.yaml
+    '400':
+      $ref: ../../_shared/responses/Problem.yaml
+    '401':
+      $ref: ../responses/Unauthorized.yaml
+    '403':
+      $ref: ../responses/Forbidden.yaml
+    '404':
+      description: >-
+        What the request names is not there, refused with 404, in this order: the activation (activation_not_found,
+        also for an activation this client may not see, so ids do not leak), then the agent profile the request states
+        when no pack of the activation's closure holds it (artifact_not_found).
+      headers:
+        Charter-Contract-Version:
+          $ref: ../headers/CharterContractVersion.yaml
+        Charter-Worktree:
+          $ref: ../headers/CharterWorktree.yaml
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../schemas/CharterRefusal.yaml
+          examples:
+            activation-not-found:
+              $ref: ../examples/CharterRefusal.activation-not-found.yaml
+            artifact-not-found:
+              $ref: ../examples/CharterRefusal.artifact-not-found.yaml
+    '422':
+      $ref: ../responses/EnvironmentInvalid.yaml
+    '500':
+      $ref: ../responses/OfferingUnreadable.yaml
+    default:
+      $ref: ../../_shared/responses/Problem.yaml

@@ -1,0 +1,15 @@
+name: agentProfile
+in: query
+required: false
+description: >-
+  The agent profile the actor works as, by its id as getEffectiveAgentProfile spells it: one of the dimensions of the
+  read, beside the activation and the stated environment. Stated, the context also lists what the profile's governance
+  walk reaches (appliesThrough profile), when the activation puts the profile in force; a profile it holds and does not
+  put in force adds nothing, and the answer's agentProfile member says so. A profile no pack of the activation's closure
+  holds is a 404 artifact_not_found, as is a value that is no artifact id: an unknown profile is never read as no
+  profile. Left out, the context lists what
+  applies whoever does the work. An empty value is a 400 Problem without a code.
+schema:
+  type: string
+  minLength: 1
+  maxLength: 128

@@ -1,0 +1,73 @@
+title: ConsultedAgentProfile
+description: >-
+  The agent profile a consultation context was asked for (getEffectiveConsultationContext, agentProfile), and how it
+  stands under the activation: the pack and level that hold the version the layer merge keeps, its state and reason as the effective
+  list gives them, and its own mark in the read's environment. Only a profile in force (state active) contributes: the
+  context then lists what its governance walk reaches with appliesThrough profile. A profile the closure holds and the
+  activation does not put in force is answered here with its state and reason, and no item of the context applies
+  through it: a profile that is merely available is never read as establishing governance. That holds whatever the
+  reason, an overridden profile included: its own read names what stands in for it, and the context is asked again
+  with that profile. This differs from getEffectiveAgentProfile, which walks the governance of a profile whatever
+  its state. An inapplicable or
+  undetermined mark changes nothing of what is listed, as for any item (I-1, D4); it is served so that the actor sees
+  that the profile it states does not, or may not, pertain to the circumstances it states. _links holds
+  effective-artifact, the profile's read under the activation (getEffectiveAgentProfile).
+type: object
+additionalProperties: false
+required:
+- artifactId
+- packId
+- level
+- state
+- reason
+- _links
+properties:
+  artifactId:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The profile's declared id, as the request named it.
+    x-derived:
+      rule: The agentProfile query parameter.
+      inputs:
+      - parameters/ConsultedAgentProfile.yaml
+  packId:
+    type: string
+    minLength: 1
+    description: The configured identifier of the pack that holds the version of the profile the layer merge keeps.
+    x-derived:
+      rule: The pack of the winning version of the profile after the layer merge (ADR-0059 D3).
+      inputs:
+      - schemas/ActivationConfig.yaml
+  level:
+    allOf:
+    - $ref: PackLevel.yaml
+    description: The level of that pack.
+    x-derived:
+      rule: The level of the winning pack after the layer merge.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  state:
+    allOf:
+    - $ref: EffectiveArtifactState.yaml
+    description: Whether the activation puts the profile in force; only an active profile contributes to the context.
+    x-derived:
+      rule: The effective-set algebra over config and the merged closure.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  reason:
+    allOf:
+    - $ref: EffectiveArtifactReason.yaml
+    description: Why the profile has its state.
+    x-derived:
+      rule: The rule of the effective-set algebra that decided the state.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  applicability:
+    $ref: EffectiveApplicability.yaml
+  _links:
+    $ref: Links.yaml
+x-derived:
+  rule: The effective list's facts of the agent profile the request names, and its mark in the read's environment.
+  inputs:
+  - schemas/ActivationConfig.yaml
+  - parameters/ConsultedAgentProfile.yaml

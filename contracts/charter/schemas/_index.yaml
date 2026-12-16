@@ -58,6 +58,11 @@ files:
   - EffectiveArtifactReason.yaml
   - EffectiveArtifactState.yaml
   - EffectiveContextArtifact.yaml
+  - EffectiveConsultationContext.yaml
+  - ConsultedAgentProfile.yaml
+  - ArtifactStanding.yaml
+  - NotListedSummary.yaml
+  - UnadoptedRequirement.yaml
   - EffectivePromptFragment.yaml
   - EffectivePromptSlot.yaml
   - EffectiveStepPrompt.yaml

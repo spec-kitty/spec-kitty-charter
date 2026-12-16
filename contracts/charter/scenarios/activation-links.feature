@@ -2,7 +2,8 @@
 Feature: An activation is discoverable by links
   A client that knows only the root reaches an activation's reads and writes by links (#409, decision
   DM-01M78RKM6Q23PA9QAC80QJKQFF, FR-013 and FR-014). The root's activations link is followed with POST to create one;
-  the activation answers self, artifacts, offering, packs, graph, skipped, tensions, the templated effective-context, its held
+  the activation answers self, artifacts, offering, packs, graph, skipped, tensions, the templated effective-context
+  and consultation, its held
   assets, skills, routing catalogs and glossary contexts (assets, the templated asset, skills, routing-catalogs,
   glossaries), its vocabulary
   (vocabulary-terms, vocabulary-contextive, vocabulary-taboos), and its writes with their methods: edit (PUT) and delete

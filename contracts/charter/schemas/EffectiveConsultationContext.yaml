@@ -1,0 +1,205 @@
+title: EffectiveConsultationContext
+description: >-
+  What an activation's governance says to an actor for the context it states (ADR-0088): the consultation context. A
+  Charter is consulted by whoever works in its context, however the work is coordinated, so every dimension is
+  optional. The dimensions are the activation (the organizational, project or repository context whose way of working it
+  establishes), the mission type and action when the work is a step of a mission (missionType, action), the agent
+  profile the actor works as (agentProfile) and the circumstances it states (env: the activity, the language, the medium
+  and any other facet the closure declares). They combine; mission participation is never a prerequisite.
+
+  What is listed is the ownership rule of getEffectiveActionContext with each part run only for a stated dimension and
+  one part added, over one listing; the first part that reaches an artifact lists it, and appliesThrough says which.
+  action: the stated action's walk (ADR-0018's five steps), when its mission type is in force. mission_type: the
+  in-force directives, tactics and paradigms the stated mission type scopes, when it is in force. profile: the walk of
+  the stated profile's governance (the walk of getEffectiveAgentProfile: its in-force specializes_from ancestors, what
+  they and it require, what they suggest up to depth hops, what the suggested require, and one hop of vocabulary, a term
+  listed as its glossary context), when the activation puts the profile in force; the profile itself is answered in
+  agentProfile, not as an item. project: the in-force directives, tactics and paradigms that no action and no mission
+  type scopes, and what steps 2 to 5 reach from them, always. getEffectiveActionContext is this rule with a mission type
+  and an action stated and no profile, and answers the same items. With depth 1, an artifact out of force that a listed
+  artifact suggests is listed as a suggestion: available material, not governance in force.
+
+  Contextual declarations qualify, and never establish, revoke or relax. An environment fact marks each item applicable,
+  inapplicable or undetermined and changes no item; an inapplicable or undetermined item stays listed and in force, and
+  neither is an exemption. A stated mission type or profile that the activation does not put in force adds nothing:
+  available is not established. The read resolves from what it is told and verifies none of it (environment gives each
+  fact its origin).
+
+  What is not listed is never lost. notListed counts the artifacts in force no stated dimension reaches, and lists each
+  with its standing on request (include=not_listed); unadoptedRequirements names what a listed artifact requires and the
+  activation does not adopt; consulted answers the standing of each artifact asked by name. Consulting material is not
+  resolving governance: asking never changes an item.
+
+  Three facts stay apart on every item, as on every effective read: state and reason (adoption), enforcement (a
+  directive's normative force as authored) and applicability. The answer is deterministic for one revision, one
+  governanceFingerprint and one request; interpreting the guidance and doing the work stay the consumer's.
+
+  _links holds self, this request with every parameter it stated; up, the activation; artifacts, the effective list
+  (listEffectiveArtifacts), which answers every artifact with its facts; not-listed, this request with include=not_listed
+  added, unless it asked it; and effective-context: the action context of the stated action when that action was
+  walked, else the mission-keyed read as a template
+  (/api/v1/activations/{activationId}/mission-types/{missionType}/actions/{action}/context{?depth}, templated true).
+type: object
+additionalProperties: false
+required:
+- activationId
+- revision
+- governanceFingerprint
+- artifacts
+- enhancements
+- tensions
+- unadoptedRequirements
+- notListed
+- consulted
+- skipped
+- environment
+- inapplicable
+- _links
+properties:
+  activationId:
+    allOf:
+    - $ref: ActivationId.yaml
+    description: The activation's id.
+    x-derived:
+      rule: The {activationId} path segment, or the ULID the service minted on POST (ADR-0020 D2, D3).
+      inputs:
+      - parameters/ActivationId.yaml
+  revision:
+    allOf:
+    - $ref: Sha256Digest.yaml
+    description: >-
+      The activation's revision: sha256: and the hex SHA-256 of the RFC 8785 (JCS) serialization of its canonical
+      config.
+    x-derived:
+      rule: SHA-256 over the JCS serialization of the canonical ActivationConfig.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  governanceFingerprint:
+    allOf:
+    - $ref: Sha256Digest.yaml
+    description: >-
+      The charter-closure/v1 digest of the packs of the activation's closure alone, taken in the same consistent read as
+      the answer, as EffectiveActionContext carries it. With revision, it ties the answer to both the document and the
+      packs of its closure: a consumer that records what governed a piece of work records the pair.
+    x-derived:
+      rule: sha256 of "charter-closure/v1", the configured id and level of each pack of the activation's closure, and
+        those packs' files; the packs outside the closure are not read into it.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  missionType:
+    allOf:
+    - $ref: Slug.yaml
+    description: The stated mission type, present exactly when the request names one.
+    x-derived:
+      rule: The missionType query parameter, when given.
+      inputs:
+      - parameters/ConsultedMissionType.yaml
+  action:
+    allOf:
+    - $ref: Slug.yaml
+    description: The stated action of the mission type, present exactly when the request names one.
+    x-derived:
+      rule: The action query parameter, when given.
+      inputs:
+      - parameters/ConsultedAction.yaml
+  agentProfile:
+    $ref: ConsultedAgentProfile.yaml
+  artifacts:
+    type: array
+    items:
+      $ref: EffectiveContextArtifact.yaml
+    description: >-
+      The artifacts the stated dimensions reach, sorted by URN whatever part listed them: those in force, and the
+      suggestions (state inactive, with a suggestion), each with its appliesThrough. Empty when nothing stated reaches
+      anything in force; notListed then says what is in force beside it.
+    x-derived:
+      rule: >-
+        The ownership rule over the effective set with each part run for a stated dimension: the stated action's walk,
+        the stated mission type's scoped roots, the stated profile's governance walk, then the project-wide roots, with
+        the suggestions the walks reached; the first part that reaches an artifact lists it.
+      inputs:
+      - schemas/ActivationConfig.yaml
+      - parameters/ConsultedMissionType.yaml
+      - parameters/ConsultedAction.yaml
+      - parameters/ConsultedAgentProfile.yaml
+      - parameters/Depth.yaml
+  enhancements:
+    type: array
+    items:
+      $ref: ActionEnhancement.yaml
+    description: >-
+      The enhancers in force of the walked step and of each artifact the context lists in force, read from the enhanced
+      node's side (rule E12), sorted by node as EffectiveActionContext sorts them. With no action walked, no entry
+      enhances a step.
+    x-derived:
+      rule: The artifacts in force with an enhances edge to a listed artifact.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  tensions:
+    type: array
+    items:
+      $ref: ContextTension.yaml
+    description: >-
+      The tensions in force whose two sides are both among the artifacts this context lists in force (ADR-0045 decision
+      10), sorted by source, then target: a suggestion is never a side.
+    x-derived:
+      rule: The tensions in force of the activation whose source and target the context lists in state active.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  unadoptedRequirements:
+    type: array
+    items:
+      $ref: UnadoptedRequirement.yaml
+    description: >-
+      The artifacts the activation's closure holds and does not put in force that a listed artifact requires, sorted by
+      URN, each with what requires it: material, not governance in force.
+    x-derived:
+      rule: >-
+        The targets of the requires edges of the listed artifacts that the merged closure holds and the effective set
+        holds out of force.
+      inputs:
+      - schemas/ActivationConfig.yaml
+      - parameters/ConsultedMissionType.yaml
+      - parameters/ConsultedAction.yaml
+      - parameters/ConsultedAgentProfile.yaml
+  notListed:
+    $ref: NotListedSummary.yaml
+  consulted:
+    type: array
+    items:
+      $ref: ArtifactStanding.yaml
+    description: >-
+      Each artifact the request asks by name (consult), once, in the order first asked, with its standing. Empty when it
+      asks none.
+    x-derived:
+      rule: The consult values, each judged against the items, the scope owners and the effective set.
+      inputs:
+      - schemas/ActivationConfig.yaml
+      - parameters/ConsultQuery.yaml
+  skipped:
+    $ref: SkippedReport.yaml
+  environment:
+    type: array
+    description: >-
+      Every fact of the environment the context is answered in (I-1, D2): the activation's established facts and the
+      request's env, each with its origin and classification, by facet, the established one first. The read verifies
+      neither: a fact of origin request is the actor's own declaration.
+    items:
+      $ref: EnvironmentFact.yaml
+    x-derived:
+      rule: The activation's environment.facts, re-resolved against the closure, and the request's env, classified.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  inapplicable:
+    type: array
+    description: >-
+      The index of the context's items that the read marks inapplicable, in the order of artifacts. They stay in
+      artifacts: inapplicable never means out of force (D4).
+    items:
+      $ref: InapplicableItem.yaml
+    x-derived:
+      rule: The context items whose applicability outcome is inapplicable in the read's environment.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  _links:
+    $ref: Links.yaml

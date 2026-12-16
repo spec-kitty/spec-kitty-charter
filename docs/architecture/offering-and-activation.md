@@ -2,11 +2,12 @@
 title: Offering and activation
 description: "The /offering tree, the activation document, its closure read, the per-artifact writes and their cascade, the two ways core builds one, and how each maps onto the service."
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
   - adr/0020-offering-and-activations
+  - adr/0088-a-charter-is-consulted-without-a-mission
   - adr/0019-packs-resource-model-and-hypermedia
   - adr/0013-persistent-deactivation
   - adr/0059-switch-gate-cascade-edges-and-activation-rulings
@@ -71,6 +72,7 @@ knows nothing of projects.
         ├── artifacts{?kind,state}             effective: state, policy, reason (built)  R9
         ├── skipped                            the skipped report (built)                R9
         ├── graph                              the activation-filtered graph (built)     R9
+        ├── context{?agentProfile,env,depth}   what applies with no mission (built)      ADR-0088
         └── mission-types/{missionType}/actions/{action}/context{?depth}   effective (built)   R9
 ```
 
@@ -434,8 +436,9 @@ sequenceDiagram
 
 ## The effective reads
 
-Four reads answer what an activation puts in force: the artifact list and the skipped report since PR B (FR-013 to
-FR-017, FR-020, FR-021), the graph and the action context since PR C (FR-018, FR-019, FR-020, FR-021). The rules that
+Five reads answer what an activation puts in force: the artifact list and the skipped report since PR B (FR-013 to
+FR-017, FR-020, FR-021), the graph and the action context since PR C (FR-018, FR-019, FR-020, FR-021), and the
+consultation context since ADR-0088. The rules that
 decide it are in [Resolution model](/architecture/resolution-model/#what-is-in-force) and
 [Composition and activation rules](/architecture/composition-and-activation-rules/) (E1 to E22).
 
@@ -445,11 +448,12 @@ decide it are in [Resolution model](/architecture/resolution-model/#what-is-in-f
 | `getActivationSkippedReport` | `GET /activations/{id}/skipped` | Each artifact not in force once, in the typed bucket of its first deciding rule, with the activation's `revision` |
 | `getEffectiveGraph` | `GET /activations/{id}/graph` | The nodes in force, the merged edges among them and the layer overrides of those nodes (PR C) |
 | `getEffectiveActionContext` | `GET /activations/{id}/mission-types/{mt}/actions/{a}/context{?depth,env,include}` | What ADR-0018's walk reaches from one action's step over the artifacts in force, its suggestions, its `enhancements` and the skipped report (PR C) |
+| `getEffectiveConsultationContext` | `GET /activations/{id}/context{?missionType,action,agentProfile,consult*,env*,include*,depth}` | What applies for any stated context, none required ([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)): the ownership rule with each part optional (`action`, `mission_type`, `profile`, `project`), `notListed` (counts; the items with `include=not_listed`), `unadoptedRequirements`, the standing of each `consult`ed artifact, the stated profile's state in `agentProfile`, and the skipped report |
 
 "In force" is `state=active`; use `state=active` for it. Items are ordered by kind, then id in code-point order, and
 paged by a keyset cursor over `(kind, id)`.
 
-**Applicability.** The list, the item and the action context take a repeatable `env=<facet>:<value>[,<value>]` and
+**Applicability.** The list, the item, the action context and the consultation context take a repeatable `env=<facet>:<value>[,<value>]` and
 `include=considerations`. Each in-force item that writes `applicability` conditions carries `applicability`:
 `applicable`, `inapplicable` (with its failed conditions) or `undetermined` (with its open ones). The list also carries
 the combined `environment`, with each fact's origin (the activation or the request) and its classification against the

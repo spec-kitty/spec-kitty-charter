@@ -40,7 +40,7 @@ final class LinkChecks {
     private static final String HREF = "href";
     private static final int CREATED = 201;
     private static final int ACCEPTED = 202;
-    private static final Pattern FORM_QUERY = Pattern.compile("\\{\\?[A-Za-z0-9_,]+}$");
+    private static final Pattern FORM_QUERY = Pattern.compile("\\{\\?[A-Za-z0-9_]+\\*?(,[A-Za-z0-9_]+\\*?)*}$");
     private static final Pattern SEGMENT_VARIABLE = Pattern.compile("(?<=/)\\{[A-Za-z0-9_]+}(?=/|$)");
 
     /**

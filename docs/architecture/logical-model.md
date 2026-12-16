@@ -544,12 +544,17 @@ record decides it, and no contract path is introduced here.
   that operation's authority only. Built since
   2026-11-05 as `PUT /activations/{activationId}` and `POST /activations`
   ([Offering and activation](/architecture/offering-and-activation/)).
-- **Resolve.** The client passes its activation context (project, mission type, step, work
-  context) and receives what applies to that step: directives, profile, prompts. Open: one large
-  payload, or references with hypermedia links to the contents. Relates to the action-context read
-  ([ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/)) and the effective
-  activation (ADR-0020, R9, #103). The effective action context of one activation, the part of resolve that the
-  activation decides, is built since PR C (`getEffectiveActionContext`).
+- **Resolve.** The client passes its activation context (project, and as much as it knows of mission
+  type, step, agent profile and environment) and receives what applies to that work: directives,
+  profile, prompts. No part of the context is required: work outside a mission is resolved too.
+  Open: one large payload, or references with hypermedia links to the contents. Relates to the
+  action-context read ([ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/)) and the
+  effective activation (ADR-0020, R9, #103). The effective action context of one activation, the part
+  of resolve that the activation decides for one step, is built since PR C (`getEffectiveActionContext`).
+  The effective consultation context (`getEffectiveConsultationContext`,
+  [ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)) answers the same question
+  for any combination of the stated parts, none required, with the same walk: for a stated mission
+  type and action it lists exactly what the action context lists.
 - **Outdated notice.** Where the notice that a newer pack version exists appears in an answer is
   left to a later record (ADR-0033 decision 9).
 
