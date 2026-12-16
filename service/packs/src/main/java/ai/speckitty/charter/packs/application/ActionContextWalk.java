@@ -21,6 +21,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -113,6 +114,12 @@ public final class ActionContextWalk {
         ACTION,
         /** The five steps seeded by the in-force directives, tactics and paradigms the action's mission type scopes. */
         MISSION_TYPE,
+        /**
+         * The stated agent profile's part (ADR-0088): the profile and its in-force ancestors as roots, walked as
+         * {@link GovernanceWalk} walks them. {@link #walkConsultation} runs it after the mission type's part and before
+         * the project-wide one; {@link #walkEffective} states no profile and never runs it.
+         */
+        PROFILE,
         /** The five steps seeded by the in-force directives, tactics and paradigms no action and no mission type scopes. */
         PROJECT
     }
@@ -122,8 +129,9 @@ public final class ActionContextWalk {
      *
      * @param urn the artifact
      * @param step the step that listed it
-     * @param via its parent: the action node for scope, otherwise another entry of the answer
-     * @param hops the length of the path from the action node, {@code hops(via) + 1}
+     * @param via its parent: the action node for scope, otherwise another entry of the answer; a root of
+     *     consultation that walks no action ({@link ActionContextWalk#walkConsultation}) is its own parent
+     * @param hops the length of the path from the action node, {@code hops(via) + 1}; 0 for such a root
      * @param when the {@code when} of the {@code suggests} edge that reached it; empty for any other step, and for an
      *     edge that states none
      * @param reason the {@code reason} of that edge; empty likewise
@@ -439,30 +447,419 @@ public final class ActionContextWalk {
             throw new IllegalArgumentException("depth counts suggests hops and is at least 0: " + depth);
         }
         Urn type = requireKnown(missionType, action);
-        Urn start = Urn.action(missionType, action);
         if (!inForce.test(type)) {
-            return new Context(start, false, List.of(), List.of(), List.of(), List.of());
+            return new Context(Urn.action(missionType, action), false, List.of(), List.of(), List.of(), List.of());
         }
-        Engine<Step> run = new Engine<>(start, inForce, outgoing, merged::visitEdge);
+        // The action context reads the listing alone: the consultation's reports are not computed for it.
+        Consultation walked = walk(
+                new Statement(Optional.of(missionType), Optional.of(action), Optional.empty()),
+                depth,
+                inForce,
+                inForce,
+                false);
+        return new Context(
+                Urn.action(missionType, action),
+                true,
+                walked.entries(),
+                walked.suggestionCandidates(),
+                walked.actionEnhancedBy(),
+                walked.actionEnhances());
+    }
+
+    /**
+     * What a consultation states: any combination of a mission type, an action of it and an agent profile, none
+     * required (ADR-0088). An action is named within its mission type, so it needs one.
+     *
+     * @param missionType the stated mission type, if any
+     * @param action the stated action of the mission type, if any
+     * @param profile the stated agent profile, {@code agent_profile:<id>}, if any
+     */
+    public record Statement(Optional<String> missionType, Optional<String> action, Optional<Urn> profile) {
+
+        /**
+         * Checks the fields.
+         *
+         * @param missionType the mission type
+         * @param action the action
+         * @param profile the profile
+         * @throws IllegalArgumentException when an action is stated without its mission type, or the profile is not an
+         *     agent profile's URN
+         */
+        public Statement {
+            Objects.requireNonNull(missionType, "missionType");
+            Objects.requireNonNull(action, "action");
+            Objects.requireNonNull(profile, "profile");
+            if (action.isPresent() && missionType.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "an action is named within its mission type: state the mission type");
+            }
+            if (profile.filter(urn -> urn.kind() != NodeKind.AGENT_PROFILE).isPresent()) {
+                throw new IllegalArgumentException("the profile is an agent profile: " + profile.get());
+            }
+        }
+    }
+
+    /**
+     * An artifact in force that a consultation does not list, with the actions and mission types whose authored
+     * {@code scope} edges own it ({@link EdgeIndex#scopeOwners()}): none for an artifact that no stated dimension and no
+     * project-wide root reaches, one or more for governance scoped to work the consultation did not state, or stated and
+     * out of force.
+     *
+     * @param urn the artifact
+     * @param owners its scope owners, in URN order; empty when nothing scopes it
+     */
+    public record NotListed(Urn urn, List<Urn> owners) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param urn the artifact
+         * @param owners its scope owners
+         */
+        public NotListed {
+            Objects.requireNonNull(urn, "urn");
+            owners = List.copyOf(Objects.requireNonNull(owners, "owners"));
+        }
+    }
+
+    /**
+     * An artifact the closure holds and the activation does not put in force that a listed artifact requires.
+     *
+     * @param urn the required artifact
+     * @param requiredBy the listed artifacts that require it, in URN order
+     */
+    public record UnadoptedRequirement(Urn urn, List<Urn> requiredBy) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param urn the required artifact
+         * @param requiredBy the listed artifacts that require it
+         */
+        public UnadoptedRequirement {
+            Objects.requireNonNull(urn, "urn");
+            requiredBy = List.copyOf(Objects.requireNonNull(requiredBy, "requiredBy"));
+        }
+    }
+
+    /**
+     * What a consultation answers: the listing of the stated context, every artifact in force it does not list, and the
+     * requirements of the listing the activation does not adopt.
+     *
+     * @param missionTypeInForce false exactly when a stated mission type is out of force, so neither its part nor its
+     *     action's ran
+     * @param entries the listed artifacts, sorted by full URN string
+     * @param suggestionCandidates the out-of-force candidates a {@code suggests} step reached, in URN order
+     * @param actionEnhancedBy the enhancers in force of the stated action's step; empty when no action was walked
+     * @param actionEnhances the artifacts in force that step enhances; empty likewise
+     * @param notListed the held artifacts in force the listing leaves out, in URN order
+     * @param reportedEnhancers the enhancers in force the answer reports beside the listing (of the walked step and of
+     *     the listed artifacts) and does not list, each with the owners the consultation did not walk, in URN order.
+     *     They are not left out, so {@code notListed} does not hold them; asked by name, one that an unwalked action or
+     *     mission type scopes is still governance in force for that work
+     * @param unadopted the held artifacts out of force that a listed artifact requires, in URN order
+     */
+    public record Consultation(
+            boolean missionTypeInForce,
+            List<Entry> entries,
+            List<SuggestionCandidate> suggestionCandidates,
+            List<Urn> actionEnhancedBy,
+            List<Urn> actionEnhances,
+            List<NotListed> notListed,
+            List<NotListed> reportedEnhancers,
+            List<UnadoptedRequirement> unadopted) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param missionTypeInForce whether a stated mission type is in force
+         * @param entries the listed artifacts
+         * @param suggestionCandidates the candidates
+         * @param actionEnhancedBy the step's enhancers
+         * @param actionEnhances what the step enhances
+         * @param notListed the artifacts in force not listed
+         * @param reportedEnhancers the enhancers reported beside the listing
+         * @param unadopted the requirements not adopted
+         */
+        public Consultation {
+            entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
+            suggestionCandidates = List.copyOf(Objects.requireNonNull(suggestionCandidates, "suggestionCandidates"));
+            actionEnhancedBy = List.copyOf(Objects.requireNonNull(actionEnhancedBy, "actionEnhancedBy"));
+            actionEnhances = List.copyOf(Objects.requireNonNull(actionEnhances, "actionEnhances"));
+            notListed = List.copyOf(Objects.requireNonNull(notListed, "notListed"));
+            reportedEnhancers = List.copyOf(Objects.requireNonNull(reportedEnhancers, "reportedEnhancers"));
+            unadopted = List.copyOf(Objects.requireNonNull(unadopted, "unadopted"));
+        }
+    }
+
+    /**
+     * Walks a consultation (ADR-0088): the ownership rule with each part run only for a dimension the statement names,
+     * and a profile part, over one listing, in this order; the first part that reaches an artifact lists it.
+     *
+     * <ol>
+     *   <li>{@link Pass#ACTION}: ADR-0018's five steps from the stated action, when its mission type is in force;
+     *   <li>{@link Pass#MISSION_TYPE}: the in-force directives, tactics and paradigms the stated mission type scopes, when
+     *       it is in force;
+     *   <li>{@link Pass#PROFILE}: the stated profile and its in-force {@code specializes_from} ancestors as roots, when
+     *       the profile is in force, then steps 2 to 5 from them under {@code profileInForce}, the predicate of the
+     *       profile's governance walk ({@link GovernanceWalk}), which also admits a term. The stated profile itself is
+     *       answered beside the listing, never as an entry, as the profile's own read answers it;
+     *   <li>{@link Pass#PROJECT}: the in-force directives, tactics and paradigms that no action and no mission type
+     *       scopes, always.
+     * </ol>
+     *
+     * <p>A stated mission type and action with no profile list exactly what the action context lists; {@link
+     * #walkEffective} is this walk. A walk with no action starts from no node: each part's roots are their own parents,
+     * and nothing stands for a mission or a step. A stated dimension out of force runs no part; the other parts answer
+     * as if it were not stated.
+     *
+     * @param statement what the consultation states
+     * @param depth the number of {@code suggests} hops, at least 0
+     * @param inForce whether an artifact is in force: the effective set
+     * @param profileInForce the profile part's predicate
+     * @return the listing, what in force it leaves out, and the requirements it reaches that are not adopted
+     * @throws CharterRefusal as {@link #requireStatement} refuses the names
+     * @throws IllegalArgumentException when {@code depth} is negative
+     */
+    public Consultation walkConsultation(
+            Statement statement, int depth, Predicate<Urn> inForce, Predicate<Urn> profileInForce) {
+        return walk(statement, depth, inForce, profileInForce, true);
+    }
+
+    /** The consultation walk; {@code reports} false skips {@code notListed} and {@code unadopted} (left empty). */
+    private Consultation walk(
+            Statement statement, int depth, Predicate<Urn> inForce, Predicate<Urn> profileInForce, boolean reports) {
+        Objects.requireNonNull(inForce, "inForce");
+        Objects.requireNonNull(profileInForce, "profileInForce");
+        if (depth < 0) {
+            throw new IllegalArgumentException("depth counts suggests hops and is at least 0: " + depth);
+        }
+        Optional<Urn> type = requireStatement(statement);
+        boolean typeInForce = type.filter(inForce).isPresent();
+        Optional<Urn> action = typeInForce
+                ? statement
+                        .action()
+                        .map(name -> Urn.action(statement.missionType().orElseThrow(), name))
+                : Optional.empty();
+        Engine<Step> run = new Engine<>(action.orElse(null), inForce, outgoing, merged::visitEdge);
+        action.ifPresent(start -> runActionPart(run, start, depth));
+        Optional<Urn> walkedType = type.filter(urn -> typeInForce);
+        List<Urn> typeRoots = new ArrayList<>();
+        List<Urn> projectRoots = new ArrayList<>();
+        sortRoots(walkedType, inForce, typeRoots, projectRoots);
+        if (typeInForce) {
+            runPart(run, Pass.MISSION_TYPE, typeRoots, action.isPresent() ? type : Optional.empty(), depth);
+        }
+        Optional<Urn> profile = statement.profile().filter(inForce);
+        if (profile.isPresent()) {
+            run.usePredicate(profileInForce);
+            runPart(run, Pass.PROFILE, profileRoots(profile.get(), inForce), Optional.empty(), depth);
+            run.usePredicate(inForce);
+        }
+        runPart(run, Pass.PROJECT, projectRoots, action, depth);
+        // The stated profile is the dimension the consultation starts from, answered beside the listing: it is never an
+        // entry, and never an artifact the consultation leaves out.
+        Optional<Urn> stated = statement.profile();
+        Set<Urn> listed = new HashSet<>(run.listedUrns());
+        List<Entry> entries = entriesOf(run, inForce);
+        Reports reported = reports
+                ? reportsOf(listed, entries, stated, walkedType, action, inForce)
+                : new Reports(List.of(), List.of());
+        List<UnadoptedRequirement> unadopted = reports ? unadoptedRequirements(listed, inForce) : List.of();
+        return new Consultation(
+                type.isEmpty() || typeInForce,
+                entries.stream()
+                        .filter(entry -> !stated.equals(Optional.of(entry.urn())))
+                        .toList(),
+                run.suggestions(),
+                action.map(start -> enhancersOf(start, inForce)).orElse(List.of()),
+                action.map(start -> enhancedTargetsOf(start, inForce)).orElse(List.of()),
+                reported.notListed(),
+                reported.enhancers(),
+                unadopted);
+    }
+
+    /** What the listing leaves out, and the enhancers the answer reports beside it, each with its unwalked owners. */
+    private record Reports(List<NotListed> notListed, List<NotListed> enhancers) {}
+
+    /**
+     * The artifacts in force the consultation leaves out, and the enhancers it reports. What the answer reports
+     * elsewhere is not left out: the stated profile, the walked mission type, and the enhancers in force of the walked
+     * step and of the listed artifacts.
+     */
+    private Reports reportsOf(
+            Set<Urn> listed,
+            List<Entry> entries,
+            Optional<Urn> stated,
+            Optional<Urn> walkedType,
+            Optional<Urn> action,
+            Predicate<Urn> inForce) {
+        Set<Urn> walkedOwners = new HashSet<>();
+        walkedType.ifPresent(walkedOwners::add);
+        action.ifPresent(walkedOwners::add);
+        Set<Urn> enhancers = reportedEnhancers(listed, entries, action, inForce);
+        Set<Urn> answered = new HashSet<>(listed);
+        stated.ifPresent(answered::add);
+        walkedType.ifPresent(answered::add);
+        answered.addAll(enhancers);
+        List<NotListed> notListed = withOwners(
+                merged.heldUrns().stream()
+                        .filter(held ->
+                                held.kind() != NodeKind.ACTION && !answered.contains(held) && inForce.test(held)),
+                walkedOwners);
+        return new Reports(notListed, withOwners(enhancers.stream(), walkedOwners));
+    }
+
+    /** The action's own part: ADR-0018's five steps from the stated step (ADR-0018 D2, as built). */
+    private static void runActionPart(Engine<Step> run, Urn start, int depth) {
         List<Urn> scoped = run.expand(List.of(start), Step.SCOPE, 1);
         run.expand(scoped, Step.REQUIRES, Integer.MAX_VALUE);
         List<Urn> suggested = run.expand(scoped, Step.SUGGESTS, depth);
         run.expand(suggested, Step.REQUIRES_OF_SUGGESTED, Integer.MAX_VALUE);
         run.expand(run.listedUrns(), Step.VOCABULARY, 1);
-        List<Urn> typeRoots = new ArrayList<>();
-        List<Urn> projectRoots = new ArrayList<>();
+    }
+
+    /**
+     * Sorts the in-force directives, tactics and paradigms into the walked mission type's roots and the project-wide
+     * roots (research R2: ownership is the authored scope edges, whether or not their owner is in force).
+     */
+    private void sortRoots(
+            Optional<Urn> walkedType, Predicate<Urn> inForce, List<Urn> typeRoots, List<Urn> projectRoots) {
         for (Urn held : merged.heldUrns()) {
-            if (ROOT_KINDS.contains(held.kind()) && inForce.test(held)) {
-                if (merged.isScopedBy(held, type)) {
-                    typeRoots.add(held);
-                } else if (merged.isProjectWide(held)) {
-                    projectRoots.add(held);
+            if (!ROOT_KINDS.contains(held.kind()) || !inForce.test(held)) {
+                continue;
+            }
+            if (walkedType.filter(type -> merged.isScopedBy(held, type)).isPresent()) {
+                typeRoots.add(held);
+            } else if (merged.isProjectWide(held)) {
+                projectRoots.add(held);
+            }
+        }
+    }
+
+    /**
+     * The enhancers in force the answer reports beside the listing and does not list: those of the walked step and of
+     * the listed artifacts, in URN order. The consultation does not leave them out, since the answer names them in its
+     * enhancements.
+     */
+    private Set<Urn> reportedEnhancers(
+            Set<Urn> listed, List<Entry> entries, Optional<Urn> action, Predicate<Urn> inForce) {
+        Set<Urn> enhancers = new TreeSet<>();
+        entries.forEach(entry -> enhancers.addAll(entry.enhancedBy()));
+        action.ifPresent(start -> enhancers.addAll(enhancersOf(start, inForce)));
+        enhancers.removeAll(listed);
+        return enhancers;
+    }
+
+    /**
+     * Each artifact with the actions and mission types whose authored {@code scope} edges own it, but the ones the
+     * consultation walked: an owner it walked does not make an artifact in force elsewhere. One rule serves the
+     * artifacts left out and the enhancers reported, so both read their owners the same way.
+     */
+    private List<NotListed> withOwners(Stream<Urn> artifacts, Set<Urn> walkedOwners) {
+        Map<Urn, Set<Urn>> owners = merged.scopeOwners();
+        return artifacts
+                .map(artifact -> new NotListed(
+                        artifact,
+                        owners.getOrDefault(artifact, Set.of()).stream()
+                                .filter(owner -> !walkedOwners.contains(owner))
+                                .sorted()
+                                .toList()))
+                .toList();
+    }
+
+    /**
+     * Lists a part's roots and runs steps 2 to 5 from them: from the origin node when the walk started from one (the
+     * parts after an action's walk, as {@link #walkEffective} ran them), else with each root its own parent.
+     */
+    private static void runPart(Engine<Step> run, Pass pass, List<Urn> roots, Optional<Urn> origin, int depth) {
+        if (origin.isPresent()) {
+            run.beginPass(pass, roots, Step.SCOPE, origin.get());
+        } else {
+            run.beginRoots(pass, roots, Step.SCOPE);
+        }
+        runSteps(run, roots, depth);
+    }
+
+    /**
+     * Judges the names a consultation states on the merged closure and walks nothing: the mission type, then its action,
+     * then the profile.
+     *
+     * @param statement what the consultation states
+     * @return the stated mission type's URN, if one is stated
+     * @throws CharterRefusal with {@code MISSION_TYPE_NOT_FOUND}, {@code ACTION_NOT_FOUND} or {@code ARTIFACT_NOT_FOUND}
+     */
+    public Optional<Urn> requireStatement(Statement statement) {
+        Objects.requireNonNull(statement, "statement");
+        Optional<Urn> type = statement
+                .missionType()
+                .map(missionType -> statement
+                        .action()
+                        .map(action -> requireKnown(missionType, action))
+                        .orElseGet(() -> requireMissionType(missionType)));
+        statement.profile().ifPresent(profile -> {
+            if (merged.placesOf(profile).isEmpty()) {
+                throw new CharterRefusal(
+                        RefusalCode.ARTIFACT_NOT_FOUND,
+                        "no pack of the closure holds the agent profile `" + profile.id() + "`");
+            }
+        });
+        return type;
+    }
+
+    /**
+     * The roots of the profile part: the profile and its in-force {@code specializes_from} ancestors, transitively, as
+     * the lineage step of {@link GovernanceWalk} lists them; an ancestor out of force is neither a root nor walked
+     * through.
+     */
+    private List<Urn> profileRoots(Urn profile, Predicate<Urn> inForce) {
+        Set<Urn> roots = new TreeSet<>();
+        roots.add(profile);
+        List<Urn> frontier = new ArrayList<>(List.of(profile));
+        while (!frontier.isEmpty()) {
+            List<Urn> next = new ArrayList<>();
+            for (Urn source : frontier) {
+                for (Link link : outgoing.getOrDefault(source, List.of())) {
+                    merged.visitEdge();
+                    if (link.relation() == RelationType.SPECIALIZES_FROM
+                            && inForce.test(link.target())
+                            && roots.add(link.target())) {
+                        next.add(link.target());
+                    }
+                }
+            }
+            frontier = next;
+        }
+        return List.copyOf(roots);
+    }
+
+    /**
+     * The requirements of the listing that the activation does not adopt: each artifact the closure holds and the
+     * predicate refuses that a listed artifact {@code requires}, with every listed artifact that requires it.
+     */
+    private List<UnadoptedRequirement> unadoptedRequirements(Set<Urn> listed, Predicate<Urn> inForce) {
+        Map<Urn, Set<Urn>> requiredBy = new TreeMap<>();
+        for (Urn source : new TreeSet<>(listed)) {
+            for (Link link : outgoing.getOrDefault(source, List.of())) {
+                merged.visitEdge();
+                if (link.relation() == RelationType.REQUIRES
+                        && !listed.contains(link.target())
+                        && !inForce.test(link.target())
+                        && !merged.placesOf(link.target()).isEmpty()) {
+                    requiredBy
+                            .computeIfAbsent(link.target(), ignored -> new TreeSet<>())
+                            .add(source);
                 }
             }
         }
-        runPass(run, Pass.MISSION_TYPE, typeRoots, type, depth);
-        runPass(run, Pass.PROJECT, projectRoots, start, depth);
-        List<Entry> entries = run.listed().stream()
+        return requiredBy.entrySet().stream()
+                .map(entry -> new UnadoptedRequirement(entry.getKey(), List.copyOf(entry.getValue())))
+                .toList();
+    }
+
+    /** The entries of an effective walk, each with its enhancers in force, the pass that listed it and its root. */
+    private List<Entry> entriesOf(Engine<Step> run, Predicate<Urn> inForce) {
+        return run.listed().stream()
                 .map(item -> new Entry(
                         item.urn(),
                         item.step(),
@@ -475,24 +872,10 @@ public final class ActionContextWalk {
                         run.passOf(item.urn()),
                         run.rootOf(item.urn())))
                 .toList();
-        return new Context(
-                start,
-                true,
-                entries,
-                run.suggestions(),
-                enhancersOf(start, inForce),
-                enhancedTargetsOf(start, inForce));
     }
 
-    /**
-     * One pass of the effective form after the first: lists the roots no earlier step listed, at one hop from the
-     * pass's origin, then runs steps 2 to 5 from every root, listed now or earlier. Each later step is seeded with every
-     * node the step before it reached, whether this pass listed it or an earlier one did (ADR-0018 D3: a listed node
-     * still seeds the later steps): step 4 from what step 3 reached, and the vocabulary step one hop from the roots and
-     * from what steps 2 to 4 reached.
-     */
-    private static void runPass(Engine<Step> run, Pass pass, List<Urn> roots, Urn origin, int depth) {
-        run.beginPass(pass, roots, Step.SCOPE, origin);
+    /** Steps 2 to 5 from the roots of a pass, each seeded as {@link #runPart} says. */
+    private static void runSteps(Engine<Step> run, List<Urn> roots, int depth) {
         List<Urn> required = run.expandReaching(roots, Step.REQUIRES, Integer.MAX_VALUE);
         List<Urn> suggested = run.expandReaching(roots, Step.SUGGESTS, depth);
         List<Urn> requiredOfSuggested = run.expandReaching(suggested, Step.REQUIRES_OF_SUGGESTED, Integer.MAX_VALUE);
@@ -522,17 +905,29 @@ public final class ActionContextWalk {
      *     and with {@code ACTION_NOT_FOUND} when the closure holds no such step
      */
     public Urn requireKnown(String missionType, String action) {
-        Optional<Urn> type = urnOf(() -> Urn.missionType(missionType));
-        if (type.isEmpty() || merged.placesOf(type.get()).isEmpty()) {
-            throw new CharterRefusal(
-                    RefusalCode.MISSION_TYPE_NOT_FOUND,
-                    "no pack of the closure holds the mission type `" + missionType + "`");
-        }
+        Urn type = requireMissionType(missionType);
         Optional<Urn> step = urnOf(() -> Urn.action(missionType, action));
         if (step.isEmpty() || !merged.holdsStep(step.get())) {
             throw new CharterRefusal(
                     RefusalCode.ACTION_NOT_FOUND,
                     "the closure holds no action `" + action + "` of the mission type `" + missionType + "`");
+        }
+        return type;
+    }
+
+    /**
+     * Judges a mission type's name alone on the merged closure, as {@link #requireKnown} judges it first.
+     *
+     * @param missionType the mission type
+     * @return the mission type's URN
+     * @throws CharterRefusal with {@code MISSION_TYPE_NOT_FOUND} when no pack of the closure holds it
+     */
+    public Urn requireMissionType(String missionType) {
+        Optional<Urn> type = urnOf(() -> Urn.missionType(missionType));
+        if (type.isEmpty() || merged.placesOf(type.get()).isEmpty()) {
+            throw new CharterRefusal(
+                    RefusalCode.MISSION_TYPE_NOT_FOUND,
+                    "no pack of the closure holds the mission type `" + missionType + "`");
         }
         return type.get();
     }
@@ -545,7 +940,8 @@ public final class ActionContextWalk {
         }
     }
 
-    private List<Urn> enhancersOf(Urn target, Predicate<Urn> inForce) {
+    /** The enhancers in force of a node, in URN order (rule E12). */
+    List<Urn> enhancersOf(Urn target, Predicate<Urn> inForce) {
         Set<Urn> enhancers = new TreeSet<>();
         enhancing.getOrDefault(target, List.of()).stream()
                 .peek(ignored -> merged.visitEdge())
@@ -576,8 +972,8 @@ public final class ActionContextWalk {
      */
     static final class Engine<S extends WalkStep> {
 
-        private final Urn start;
-        private final Predicate<Urn> inForce;
+        private final @Nullable Urn start;
+        private Predicate<Urn> inForce;
         private final Map<Urn, List<Link>> outgoing;
         private final Map<Urn, Listed<S>> listed = new LinkedHashMap<>();
         private final Map<Urn, Integer> hops = new HashMap<>();
@@ -604,17 +1000,20 @@ public final class ActionContextWalk {
         /**
          * A walk from the start node that counts each link it visits (NFR-003).
          *
-         * @param start the start node; the walk never lists it, whatever the predicate says of it
+         * @param start the start node; the walk never lists it, whatever the predicate says of it. {@code null} for a
+         *     walk that starts from no node and lists its roots itself ({@link #beginRoots})
          * @param inForce the predicate: a node it refuses is neither listed nor walked through
          * @param outgoing the links by source
          * @param visits the count of the links it visits
          */
-        Engine(Urn start, Predicate<Urn> inForce, Map<Urn, List<Link>> outgoing, EdgeIndex.Visits visits) {
+        Engine(@Nullable Urn start, Predicate<Urn> inForce, Map<Urn, List<Link>> outgoing, EdgeIndex.Visits visits) {
             this.start = start;
             this.inForce = inForce;
             this.outgoing = outgoing;
             this.visits = visits;
-            hops.put(start, 0);
+            if (start != null) {
+                hops.put(start, 0);
+            }
         }
 
         /** The links from a node, each counted as visited when it is handed out. */
@@ -655,6 +1054,39 @@ public final class ActionContextWalk {
                     listed.put(root, new Listed<>(root, step, origin, 1, Optional.empty(), Optional.empty(), true));
                 }
             }
+        }
+
+        /**
+         * Starts a part of a walk that has no start node (a consultation that walks no action, ADR-0088): each root no
+         * earlier part listed is listed by {@code step} as its own parent, at no hops, and every root is the root of what
+         * the steps list from it; a root an earlier part listed keeps that listing (the first reach wins).
+         *
+         * @param next the pass
+         * @param passRoots the roots
+         * @param step the step that lists a root
+         */
+        void beginRoots(Pass next, Collection<Urn> passRoots, S step) {
+            pass = next;
+            passReach.clear();
+            passRoots.forEach(root -> passReach.put(root, root));
+            for (Urn root : new TreeSet<>(passRoots)) {
+                if (listed.containsKey(root)) {
+                    continue;
+                }
+                hops.put(root, 0);
+                passes.put(root, next);
+                rootOf.put(root, root);
+                listed.put(root, new Listed<>(root, step, root, 0, Optional.empty(), Optional.empty(), true));
+            }
+        }
+
+        /**
+         * Walks the steps that follow under another predicate (the profile part's, ADR-0088), until it is set again.
+         *
+         * @param next the predicate: a node it refuses is neither listed nor walked through
+         */
+        void usePredicate(Predicate<Urn> next) {
+            inForce = Objects.requireNonNull(next, "next");
         }
 
         /** The pass that listed the node; {@link Pass#ACTION} for a walk that never began another. */
@@ -718,7 +1150,9 @@ public final class ActionContextWalk {
 
         private Reached run(Collection<Urn> seeds, S step, int layers) {
             Set<Urn> blocked = new HashSet<>(seeds);
-            blocked.add(start);
+            if (start != null) {
+                blocked.add(start);
+            }
             Map<Urn, Urn> origins = new HashMap<>();
             Map<Urn, Integer> reach = reachOf(seeds, step.relation(), layers, blocked, origins);
             origins.forEach(passReach::putIfAbsent);
@@ -858,7 +1292,9 @@ public final class ActionContextWalk {
         List<SuggestionCandidate> suggestions() {
             Set<Urn> hard = new HashSet<>();
             Set<Urn> reaching = new HashSet<>(listed.keySet());
-            reaching.add(start);
+            if (start != null) {
+                reaching.add(start);
+            }
             for (Urn source : reaching) {
                 linksFrom(source).stream()
                         .filter(link -> HARD_RELATIONS.contains(link.relation()))

@@ -31,3 +31,8 @@ files:
   - ModelRecommendationQueryModelTier.yaml
   - EnvQuery.yaml
   - IncludeQuery.yaml
+  - ConsultedAgentProfile.yaml
+  - ConsultedMissionType.yaml
+  - ConsultedAction.yaml
+  - ConsultQuery.yaml
+  - ConsultationInclude.yaml

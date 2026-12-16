@@ -5,6 +5,8 @@ import ai.speckitty.charter.api.model.ActivationChange;
 import ai.speckitty.charter.api.model.ActivationConfig;
 import ai.speckitty.charter.api.model.AppliedChange;
 import ai.speckitty.charter.api.model.ArtifactReference;
+import ai.speckitty.charter.api.model.ArtifactStanding;
+import ai.speckitty.charter.api.model.ConsultedAgentProfile;
 import ai.speckitty.charter.api.model.ContextTension;
 import ai.speckitty.charter.api.model.DeactivatedArtifacts;
 import ai.speckitty.charter.api.model.Diagnostic;
@@ -12,6 +14,7 @@ import ai.speckitty.charter.api.model.EffectiveApplicability;
 import ai.speckitty.charter.api.model.EffectiveArtifact;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
 import ai.speckitty.charter.api.model.EffectiveArtifactSuggestion;
+import ai.speckitty.charter.api.model.EffectiveConsultationContext;
 import ai.speckitty.charter.api.model.EffectiveContextArtifact;
 import ai.speckitty.charter.api.model.EffectiveGraphEdge;
 import ai.speckitty.charter.api.model.EffectiveGraphNode;
@@ -20,6 +23,7 @@ import ai.speckitty.charter.api.model.EffectivePromptSlot;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.ExclusionRequest;
 import ai.speckitty.charter.api.model.Link;
+import ai.speckitty.charter.api.model.NotListedSummary;
 import ai.speckitty.charter.api.model.PackPin;
 import ai.speckitty.charter.api.model.PresetApplication;
 import ai.speckitty.charter.api.model.SelectedArtifacts;
@@ -27,6 +31,7 @@ import ai.speckitty.charter.api.model.SelectionRequest;
 import ai.speckitty.charter.api.model.SharedSkip;
 import ai.speckitty.charter.api.model.SkippedDeactivated;
 import ai.speckitty.charter.api.model.SkippedReport;
+import ai.speckitty.charter.api.model.UnadoptedRequirement;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.RuntimeHints;
@@ -65,6 +70,11 @@ public class ActivationRuntimeHints implements RuntimeHintsRegistrar {
                         EffectiveArtifactRead.class,
                         EffectiveArtifactSuggestion.class,
                         EffectiveContextArtifact.class,
+                        EffectiveConsultationContext.class,
+                        ConsultedAgentProfile.class,
+                        ArtifactStanding.class,
+                        NotListedSummary.class,
+                        UnadoptedRequirement.class,
                         EffectiveGraphEdge.class,
                         EffectiveGraphNode.class,
                         ContextTension.class,

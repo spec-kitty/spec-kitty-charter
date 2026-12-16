@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -79,7 +80,9 @@ public record EffectiveTag(String token) {
      *       parameters give way to {@code env}, so its tags digest the read's lens as the list's do;
      *   <li>the node member (a node's provenance and tags, ADR-0045 decision 3), unreleased too:
      *       {@code getEffectiveArtifact} and the effective agent profile, skill, glossary context and glossary term
-     *       reads answer it for the same inputs, and an inline {@code body} carries the node its holding pack declares.
+     *       reads answer it for the same inputs, and an inline {@code body} carries the node its holding pack declares;
+     *   <li>ADR-0088, unreleased too: {@code getActivation} links {@code consultation}, the consultation context, which has
+     *       a tag of its own ({@link Read#CONSULTATION}).
      * </ul>
      */
     private static final String DOMAIN = "charter-effective-read\0v5\n";
@@ -100,6 +103,11 @@ public record EffectiveTag(String token) {
         GRAPH,
         /** {@code getEffectiveActionContext}. */
         CONTEXT,
+        /**
+         * {@code getEffectiveConsultationContext} (ADR-0088): the context of a read that states no mission; its query
+         * names the agent profile it states, if any, and the depth ({@link ConsultationQuery}).
+         */
+        CONSULTATION,
         /**
          * {@code getEffectiveArtifact}: the winner of one artifact, of any kind, an agent profile included, so the generic
          * route never shares a tag with {@code getEffectiveAgentProfile}.
@@ -255,6 +263,70 @@ public record EffectiveTag(String token) {
 
         private String normalized() {
             return "missionType=" + missionType + "\naction=" + action + "\ndepth=" + depth;
+        }
+    }
+
+    /**
+     * The query of {@code getEffectiveConsultationContext}, as it selects a representation (ADR-0088): the stated
+     * dimensions, the artifacts asked by name as the request repeats them (its {@code self} repeats them), whether it asks
+     * the inventory of what is not listed, and the depth. The lens ({@code env} and the item {@code include}s) is digested
+     * beside it.
+     *
+     * @param missionType the stated mission type; empty when it states none
+     * @param action the stated action of the mission type; empty when it states none
+     * @param agentProfile the id of the agent profile the request states; empty when it states none
+     * @param consulted the artifacts asked by name, as the request writes them
+     * @param notListed whether the request asks {@code include=not_listed}
+     * @param depth the number of {@code suggests} hops the request resolved to, its default when it sent none
+     */
+    public record ConsultationQuery(
+            Optional<String> missionType,
+            Optional<String> action,
+            Optional<String> agentProfile,
+            List<ArtifactRef> consulted,
+            boolean notListed,
+            int depth) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param missionType the stated mission type
+         * @param action the stated action
+         * @param agentProfile the stated agent profile
+         * @param consulted the artifacts asked
+         * @param notListed whether the inventory is asked
+         * @param depth the depth
+         */
+        public ConsultationQuery {
+            Objects.requireNonNull(missionType, "missionType");
+            Objects.requireNonNull(action, "action");
+            Objects.requireNonNull(agentProfile, "agentProfile");
+            consulted = List.copyOf(Objects.requireNonNull(consulted, "consulted"));
+        }
+
+        /**
+         * A query that states only a profile, or nothing: the consultation of no mission.
+         *
+         * @param agentProfile the stated agent profile
+         * @param depth the depth
+         */
+        public ConsultationQuery(Optional<String> agentProfile, int depth) {
+            this(Optional.empty(), Optional.empty(), agentProfile, List.of(), false, depth);
+        }
+
+        /** A stated dimension is marked apart from none, so no id reads as the absence of one. */
+        private String normalized() {
+            return "missionType=" + stated(missionType)
+                    + "\naction=" + stated(action)
+                    + "\nagentProfile=" + stated(agentProfile)
+                    + "\nconsult="
+                    + String.join(",", consulted.stream().map(ArtifactRef::urn).toList())
+                    + "\nnotListed=" + notListed
+                    + "\ndepth=" + depth;
+        }
+
+        private static String stated(Optional<String> value) {
+            return value.map(id -> "stated:" + id).orElse("none");
         }
     }
 
@@ -526,6 +598,20 @@ public record EffectiveTag(String token) {
      */
     public static EffectiveTag context(Revision revision, ClosureSnapshot closure, ContextQuery query, String lens) {
         return of(Read.CONTEXT, revision, closure, query.normalized() + "\n" + lens);
+    }
+
+    /**
+     * The tag of one consultation context under a lens (ADR-0088).
+     *
+     * @param revision the activation's revision
+     * @param closure the closure the answer was computed from
+     * @param query the stated agent profile and the depth
+     * @param lens the read's lens, {@link EnvironmentLens#normalized}
+     * @return the tag
+     */
+    public static EffectiveTag consultation(
+            Revision revision, ClosureSnapshot closure, ConsultationQuery query, String lens) {
+        return of(Read.CONSULTATION, revision, closure, query.normalized() + "\n" + lens);
     }
 
     /**

@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class ActivationControllerTest {
 
-    /** The operations the activation set builds: the register (#125, #360), the writes (#291) and the seven reads. */
+    /** The operations the activation set builds: the register (#125, #360), the writes (#291) and the eight reads. */
     private static final Set<String> BUILT = Set.of(
             "createActivation",
             "listActivations",
@@ -58,6 +58,7 @@ class ActivationControllerTest {
             "getActivationTensions",
             "getEffectiveGraph",
             "getEffectiveActionContext",
+            "getEffectiveConsultationContext",
             "getEffectiveArtifact",
             "getEffectiveStepPrompt");
 
@@ -71,8 +72,8 @@ class ActivationControllerTest {
     }
 
     @Test
-    void everyOneOfTheEighteenOperationsIsOverriddenAndNoneIsMarkedReserved() throws NoSuchMethodException {
-        assertThat(operations()).hasSize(18);
+    void everyOneOfTheNineteenOperationsIsOverriddenAndNoneIsMarkedReserved() throws NoSuchMethodException {
+        assertThat(operations()).hasSize(19);
         assertThat(operations()).extracting(Method::getName).containsExactlyInAnyOrderElementsOf(BUILT);
         for (Method operation : operations()) {
             Method overridden =

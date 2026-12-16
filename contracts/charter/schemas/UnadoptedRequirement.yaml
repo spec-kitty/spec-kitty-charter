@@ -1,0 +1,45 @@
+title: UnadoptedRequirement
+description: >-
+  An artifact the activation's closure holds and does not put in force that an artifact the consultation lists, or the
+  stated agent profile, requires (ADR-0088). The walk lists only what is in force, so without this the requirement would vanish without a trace. It
+  does not apply, and adopting it is the activation's decision.
+type: object
+additionalProperties: false
+required:
+- kind
+- artifactId
+- requiredBy
+properties:
+  kind:
+    allOf:
+    - $ref: ActivatableKind.yaml
+    description: The required artifact's kind.
+    x-derived:
+      rule: The kind of the target of the requires edge.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  artifactId:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The required artifact's declared id.
+    x-derived:
+      rule: The declared id of the target of the requires edge.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  requiredBy:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      maxLength: 256
+      pattern: ^[a-z][a-z_]*:[A-Za-z0-9][A-Za-z0-9_./-]*$
+    description: >-
+      The URNs of the listed artifacts, and of the stated agent profile, that require it, in Unicode code point order.
+    x-derived:
+      rule: The sources of the requires edges to the artifact among the listed artifacts.
+      inputs:
+      - schemas/ActivationConfig.yaml
+x-derived:
+  rule: A held artifact out of force that a listed artifact requires.
+  inputs:
+  - schemas/ActivationConfig.yaml

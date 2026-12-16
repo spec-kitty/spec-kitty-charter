@@ -1,0 +1,45 @@
+title: NotListedSummary
+description: >-
+  What in force a consultation context does not list (ADR-0088): always the counts, so the answer is never mistaken for
+  the whole of the governance; and, when the request asks include=not_listed, each such artifact with its standing. An
+  artifact counted here is established governance all the same; the context leaves it out because no stated dimension
+  reaches it, not because it does not bind. The stated agent profile and a stated mission type in force are dimensions and are not counted, nor is an enhancer the
+  answer already reports in enhancements, nor a glossary context listed through one of its terms.
+type: object
+additionalProperties: false
+required:
+- inForceElsewhere
+- inForce
+properties:
+  inForceElsewhere:
+    type: integer
+    minimum: 0
+    description: How many artifacts in force not listed have a scope owner (standing in_force_elsewhere).
+    x-derived:
+      rule: The count of the artifacts in force not listed that an action or a mission type scopes.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  inForce:
+    type: integer
+    minimum: 0
+    description: How many artifacts in force not listed have no scope owner (standing in_force).
+    x-derived:
+      rule: The count of the artifacts in force not listed that no action and no mission type scopes.
+      inputs:
+      - schemas/ActivationConfig.yaml
+  items:
+    type: array
+    items:
+      $ref: ArtifactStanding.yaml
+    description: >-
+      Present exactly when the request asks include=not_listed: every artifact counted, sorted by kind and id in Unicode
+      code point order, whole and never shortened, each with its standing and, when in force elsewhere, its owners.
+    x-derived:
+      rule: The artifacts of the effective set in state active that the context does not list, but the stated profile.
+      inputs:
+      - schemas/ActivationConfig.yaml
+      - parameters/ConsultationInclude.yaml
+x-derived:
+  rule: The artifacts in force the consultation context does not list.
+  inputs:
+  - schemas/ActivationConfig.yaml

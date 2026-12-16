@@ -299,6 +299,8 @@ rules:
               - skipped
               - tensions
               - effective-context
+              - consultation
+              - not-listed
               - prompt
               - profile-selection
               - select

@@ -1,0 +1,11 @@
+name: missionType
+in: query
+required: false
+description: >-
+  The mission type of the work, by id, when the work takes part in one: a dimension of the consultation, never a
+  prerequisite (ADR-0088). Stated, the context also lists the directives, tactics and paradigms in force that the
+  mission type scopes (appliesThrough mission_type), and, with action, the step's own walk. A mission type the
+  activation's merged closure does not hold is 404 mission_type_not_found; one it holds and does not put in force runs
+  neither part, is named in skipped.missionTypeNotInForce, and the other dimensions answer as if it were not stated.
+schema:
+  $ref: ../schemas/Slug.yaml

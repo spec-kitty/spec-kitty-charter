@@ -888,6 +888,37 @@ public record ClosureView(
     }
 
     /**
+     * A consultation over the merged closure (ADR-0088): {@link ActionContextWalk#walkConsultation}, the ownership rule
+     * with every dimension optional, over the artifacts in force; the profile's part takes the predicate of
+     * {@link #governance}'s walk, terms included, as the profile's own read does.
+     *
+     * @param statement what the consultation states
+     * @param depth the number of {@code suggests} hops, at least 0
+     * @param states what {@link #inForce} answered for the request
+     * @return the listing, what in force it leaves out, and the requirements it reaches that are not adopted
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal as {@link ActionContextWalk#requireStatement} refuses
+     *     the names, or as {@link #merged()} does
+     * @throws IllegalArgumentException when {@code depth} is negative
+     */
+    public ActionContextWalk.Consultation consultation(
+            ActionContextWalk.Statement statement, int depth, InForceStates states) {
+        return new ActionContextWalk(merged().edges())
+                .walkConsultation(statement, depth, effective(states), effectiveOrTermInForce(states));
+    }
+
+    /**
+     * Judges the names a consultation states on the merged closure and walks nothing: the same refusals as
+     * {@link #consultation}, without an in-force resolution.
+     *
+     * @param statement what the consultation states
+     * @throws ai.speckitty.charter.kernel.domain.CharterRefusal as {@link ActionContextWalk#requireStatement} refuses,
+     *     or as {@link #merged()} does
+     */
+    public void requireConsultation(ActionContextWalk.Statement statement) {
+        new ActionContextWalk(merged().edges()).requireStatement(statement);
+    }
+
+    /**
      * Judges the names of an action context on the merged closure and walks nothing: the same refusals as
      * {@link #actionContext}, without an in-force resolution.
      *

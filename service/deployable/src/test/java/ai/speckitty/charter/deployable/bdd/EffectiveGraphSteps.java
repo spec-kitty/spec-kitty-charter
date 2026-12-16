@@ -67,6 +67,26 @@ public class EffectiveGraphSteps {
     }
 
     /**
+     * Every item of the answer's {@code artifacts}, in order, as {@code <kind>:<id> <appliesThrough> <state>}, with
+     * {@code suggestion} after a suggested item: the whole listing of a consultation (ADR-0088), so a scenario pins what
+     * is listed, why, and what is only material.
+     *
+     * @param expected one line per item
+     * @throws Exception when the body is not JSON
+     */
+    @Then("the guidance lists, in order:")
+    public void guidanceLists(String expected) throws Exception {
+        List<String> found = new ArrayList<>();
+        JsonNode list = JSON.readTree(http.body()).at("/artifacts");
+        assertThat(list.isArray()).as("/artifacts is an array: %s", http.body()).isTrue();
+        list.forEach(item -> found.add(
+                item.path("kind").asString() + ":" + item.path("artifactId").asString() + " "
+                        + appliesThrough(item) + " " + item.path("state").asString()
+                        + (item.has("suggestion") ? " suggestion" : "")));
+        assertThat(found).as("the listing of %s", http.body()).isEqualTo(expectedLines(expected));
+    }
+
+    /**
      * One artifact of the context, by its {@code <kind>:<id>}: {@code absent} when no item of {@code /artifacts} is that
      * artifact, {@code listed / <appliesThrough>} when exactly one is and carries that {@code appliesThrough}
      * (effective-context-scoping.feature).

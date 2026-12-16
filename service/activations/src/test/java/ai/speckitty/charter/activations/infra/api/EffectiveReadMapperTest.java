@@ -1231,7 +1231,7 @@ class EffectiveReadMapperTest {
 
         assertThat(wire.getArtifacts())
                 .extracting(item -> item.getAppliesThrough().getValue())
-                .containsExactly("action", "mission_type", "project");
+                .containsExactly("action", "mission_type", "profile", "project");
     }
 
     @Test

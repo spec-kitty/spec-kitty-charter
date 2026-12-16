@@ -1,0 +1,20 @@
+name: include
+in: query
+required: false
+description: >-
+  What the consultation serves beyond its default body, repeatable, each value at most once. considerations and body
+  serve the items as on the other effective reads (IncludeQuery). not_listed serves notListed.items: every artifact in
+  force the context does not list, with its standing (in_force_elsewhere with the actions and mission types that scope it,
+  or in_force). Left out, notListed carries the counts only, so an ordinary consultation does not pay for an
+  inventory of what it leaves out, and is never mistaken for the whole of the governance. A value outside the enum, or a
+  value repeated, is a 400 Problem without a code. The links of the answer repeat every value asked, and the tag of the
+  answer digests them.
+style: form
+explode: true
+schema:
+  type: array
+  maxItems: 3
+  uniqueItems: true
+  items:
+    type: string
+    enum: [considerations, body, not_listed]

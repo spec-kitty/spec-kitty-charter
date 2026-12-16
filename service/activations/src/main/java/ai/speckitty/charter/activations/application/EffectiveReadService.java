@@ -7,6 +7,7 @@ import ai.speckitty.charter.activations.domain.ActivationRepository;
 import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectiveContext;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
@@ -303,6 +304,70 @@ public class EffectiveReadService {
                     false,
                     new EnvironmentMarking(StatedEnvironment.NONE, Map.of(), List.of()),
                     Map.of());
+        }
+    }
+
+    /**
+     * The consultation context of an activation (ADR-0088): what its governance says for the context a consultation
+     * states, as one verified read answered it.
+     *
+     * @param stored the stored activation
+     * @param sourceFingerprint the source fingerprint of the read
+     * @param governanceFingerprint the digest of the closure's own packs
+     * @param query the stated dimensions, the artifacts asked, the inventory asked and the depth
+     * @param context what the stated dimensions reach, as the effective set states it
+     * @param agentProfile the stated agent profile as the effective set gives it, in force or not; empty when the
+     *     read states none
+     * @param consultation what the walk listed and reported: the artifacts in force it leaves out and the requirements
+     *     of the listing not adopted
+     * @param consulted each artifact asked by name, once, in the order first asked, with its standing
+     * @param marking the marking of the in-force items in the read's environment (I-1)
+     * @param entities the winning entity of each listed item whose {@code include} the read asks, as
+     *     {@link ContextRead} carries them
+     */
+    public record ConsultationRead(
+            StoredActivation stored,
+            String sourceFingerprint,
+            String governanceFingerprint,
+            EffectiveTag.ConsultationQuery query,
+            EffectiveContext context,
+            Optional<EffectiveArtifact> agentProfile,
+            Consultation consultation,
+            List<Consultation.Judged> consulted,
+            EnvironmentMarking marking,
+            Map<ArtifactRef, WinningEntity> entities) {
+
+        /**
+         * Checks and copies the fields.
+         *
+         * @param stored the stored activation
+         * @param sourceFingerprint the source fingerprint of the read
+         * @param governanceFingerprint the digest of the closure's own packs
+         * @param query the query
+         * @param context what the stated dimensions reach
+         * @param agentProfile the stated agent profile
+         * @param consultation the walk's reports
+         * @param consulted the artifacts asked and their standings
+         * @param marking the marking
+         * @param entities the listed items' entities the includes need
+         */
+        public ConsultationRead {
+            Objects.requireNonNull(query, "query");
+            Objects.requireNonNull(context, "context");
+            Objects.requireNonNull(agentProfile, "agentProfile");
+            Objects.requireNonNull(consultation, "consultation");
+            consulted = List.copyOf(consulted);
+            Objects.requireNonNull(marking, "marking");
+            entities = Map.copyOf(entities);
+        }
+
+        /**
+         * Whether the stated action was walked: an action is stated and its mission type is in force.
+         *
+         * @return whether the context is the action's
+         */
+        public boolean actionWalked() {
+            return query.action().isPresent() && consultation.missionTypeInForce();
         }
     }
 
@@ -741,6 +806,93 @@ public class EffectiveReadService {
                                         .toList(),
                                 lens)),
                 etag);
+    }
+
+    /**
+     * {@code getEffectiveConsultationContext} (ADR-0088): what the activation's governance says for the context a
+     * consultation states, none of its dimensions required. The artifacts in force are listed by the first part of the
+     * ownership rule that reaches them (the stated action, the stated mission type, the stated profile, then the
+     * project-wide roots); the artifacts in force left out are counted, and listed with their standing on request; the
+     * requirements of the listing the activation does not adopt are named; each artifact asked by name is answered with
+     * its standing.
+     *
+     * <p>The order is the action context's: the activation, the stated names on the merged closure without an in-force
+     * resolution, the request's {@code env}, the tag and the {@code If-None-Match}, and only then the resolution and the
+     * walk. Only a stated profile or mission type in force contributes: one the closure holds and the activation does not
+     * put in force is answered with its state (the profile in {@code agentProfile}, the mission type in
+     * {@code skipped.missionTypeNotInForce}) and walks nothing.
+     *
+     * @param id the activation's id
+     * @param query the stated dimensions, the artifacts asked, the inventory asked and the depth
+     * @param lens the read's {@code env} and {@code include} (I-1)
+     * @param ifNoneMatch the {@code If-None-Match} header, verbatim; null when absent
+     * @return the context, or {@code NotModified} when the header matches its tag
+     * @throws CharterRefusal with {@code activation_not_found}; {@code mission_type_not_found}, {@code action_not_found}
+     *     or {@code artifact_not_found} for a stated name the merged closure does not hold; {@code validation_failed} for
+     *     an {@code env} the closure cannot resolve; or as {@link #activation} does, each before {@code If-None-Match}
+     */
+    public Read<ConsultationRead> consultation(
+            ActivationId id, EffectiveTag.ConsultationQuery query, EnvironmentLens lens, @Nullable String ifNoneMatch) {
+        StoredActivation stored = found(id);
+        PacksSession session = open(stored);
+        ClosureSnapshot closure = session.snapshot();
+        Consultation.Statement statement =
+                new Consultation.Statement(query.missionType(), query.action(), query.agentProfile());
+        session.requireConsultation(statement);
+        SortedMap<String, SortedSet<String>> requested = lens.resolve(closure.facets());
+        String etag = EffectiveTag.consultation(
+                        stored.revision(), closure, query, EnvironmentLens.normalized(requested, lens.includes()))
+                .token();
+        if (EntityTags.noneMatch(ifNoneMatch, etag)) {
+            return new Read.NotModified<>(etag);
+        }
+        EffectiveSet set = effectiveSet(stored, session);
+        Optional<EffectiveArtifact> agentProfile = query.agentProfile().map(stated -> profileOf(set, stated));
+        InForceQuery asked = EffectiveSet.queryOf(stored.document());
+        Consultation consultation = session.consultation(statement, query.depth(), asked);
+        boolean actionWalked = query.action().isPresent() && consultation.missionTypeInForce();
+        Optional<NodeRef> step = actionWalked
+                ? NodeRef.of(Urn.action(
+                        query.missionType().orElseThrow(), query.action().orElseThrow()))
+                : Optional.empty();
+        Optional<ArtifactRef> missionTypeNotInForce = consultation.missionTypeInForce()
+                ? Optional.empty()
+                : query.missionType().map(type -> new ArtifactRef(ArtifactKind.MISSION_TYPE, type));
+        EffectiveContext context = EffectiveContext.consulted(
+                set, consultation.listing(), step, missionTypeNotInForce, session.tensions(asked));
+        EnvironmentMarking marking = marking(stored, session, set, requested);
+        List<Consultation.Judged> consulted = query.consulted().stream()
+                .distinct()
+                .map(ref -> consultation.judge(
+                        ref, context, set, item -> marking.markOf(item).map(Applicability::outcome)))
+                .toList();
+        return new Read.Found<>(
+                new ConsultationRead(
+                        stored,
+                        closure.fingerprint(),
+                        closure.closureFingerprint(),
+                        query,
+                        context,
+                        agentProfile,
+                        consultation,
+                        consulted,
+                        marking,
+                        entities(
+                                session,
+                                context.artifacts().stream()
+                                        .map(EffectiveContext.Item::artifact)
+                                        .toList(),
+                                lens)),
+                etag);
+    }
+
+    /** The stated agent profile as the effective set gives it, whatever its state. */
+    private static EffectiveArtifact profileOf(EffectiveSet set, String stated) {
+        return set.artifacts().stream()
+                .filter(artifact -> artifact.kind() == ArtifactKind.AGENT_PROFILE
+                        && artifact.artifactId().equals(stated))
+                .findFirst()
+                .orElseThrow(() -> notHeld(ArtifactKind.AGENT_PROFILE, stated));
     }
 
     /**

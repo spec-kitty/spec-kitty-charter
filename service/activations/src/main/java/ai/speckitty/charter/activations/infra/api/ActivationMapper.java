@@ -162,9 +162,11 @@ public class ActivationMapper {
         links.put("graph", link(under(ActivationApi.PATH_GET_EFFECTIVE_GRAPH, activationId)));
         links.put("skipped", link(under(ActivationApi.PATH_GET_ACTIVATION_SKIPPED_REPORT, activationId)));
         links.put("tensions", link(tensions(activationId)));
+        links.put("effective-context", effectiveContextTemplate(activationId));
         links.put(
-                "effective-context",
-                templated(under(ActivationApi.PATH_GET_EFFECTIVE_ACTION_CONTEXT, activationId) + "{?depth}"));
+                "consultation",
+                templated(under(ActivationApi.PATH_GET_EFFECTIVE_CONSULTATION_CONTEXT, activationId)
+                        + "{?missionType,action,agentProfile,consult*,env*,include*,depth}"));
         links.put("assets", link(under(EffectiveAssetsApi.PATH_LIST_EFFECTIVE_ASSETS, activationId)));
         links.put("asset", templated(under(EffectiveAssetsApi.PATH_GET_EFFECTIVE_ASSET, activationId)));
         links.put("skills", link(under(EffectiveSkillsApi.PATH_LIST_EFFECTIVE_SKILLS, activationId)));
@@ -361,6 +363,39 @@ public class ActivationMapper {
      */
     public String effectiveContext(String activationId, String missionTypeId, String action) {
         return expand(ActivationApi.PATH_GET_EFFECTIVE_ACTION_CONTEXT, activationId, missionTypeId, action);
+    }
+
+    /**
+     * The path of the consultation context of an activation ({@code getEffectiveConsultationContext}, ADR-0088),
+     * without a query.
+     *
+     * @param activationId the activation's id
+     * @return the absolute path, the id percent-encoded
+     */
+    public String consultationContext(String activationId) {
+        return under(ActivationApi.PATH_GET_EFFECTIVE_CONSULTATION_CONTEXT, activationId);
+    }
+
+    /**
+     * The path of the effective artifact list of an activation ({@code listEffectiveArtifacts}), without a query.
+     *
+     * @param activationId the activation's id
+     * @return the absolute path, the id percent-encoded
+     */
+    public String effectiveArtifacts(String activationId) {
+        return under(ActivationApi.PATH_LIST_EFFECTIVE_ARTIFACTS, activationId);
+    }
+
+    /**
+     * The link to the action context of any step under an activation ({@code getEffectiveActionContext}), as the
+     * activation's own {@code effective-context} link gives it: a template over the mission type, the action and the
+     * depth.
+     *
+     * @param activationId the activation's id
+     * @return the templated link
+     */
+    public Link effectiveContextTemplate(String activationId) {
+        return templated(under(ActivationApi.PATH_GET_EFFECTIVE_ACTION_CONTEXT, activationId) + "{?depth}");
     }
 
     /**

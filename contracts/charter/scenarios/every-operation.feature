@@ -92,6 +92,7 @@ Feature: The guard answers in front of every operation
       | getActivationVocabularyContextive | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/contextive                                 |
       | listActivationVocabularyTaboos    | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/taboos                                     |
       | getEffectiveGraph                 | GET    | /activations/01ARWG13C000000000000000AC/graph                                                 |
+      | getEffectiveConsultationContext   | GET    | /activations/01ARWG13C000000000000000AC/context                                               |
       | getEffectiveActionContext         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/context  |
       | getEffectiveStepPrompt            | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/prompt   |
       | selectAgentProfile                | GET    | /activations/01ARWG13C000000000000000AC/roles/reviewer/profile-selection                      |
@@ -181,6 +182,7 @@ Feature: The guard answers in front of every operation
       | getActivationVocabularyContextive | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/contextive                                 |
       | listActivationVocabularyTaboos    | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/taboos                                     |
       | getEffectiveGraph                 | GET    | /activations/01ARWG13C000000000000000AC/graph                                                 |
+      | getEffectiveConsultationContext   | GET    | /activations/01ARWG13C000000000000000AC/context                                               |
       | getEffectiveActionContext         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/context  |
       | getEffectiveStepPrompt            | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/prompt   |
       | selectAgentProfile                | GET    | /activations/01ARWG13C000000000000000AC/roles/reviewer/profile-selection                      |
@@ -270,6 +272,7 @@ Feature: The guard answers in front of every operation
       | getActivationVocabularyContextive | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/contextive                                          | publisher | activation:read    |
       | listActivationVocabularyTaboos    | GET    | /activations/01ARWG13C000000000000000AC/vocabulary/taboos                                              | publisher | activation:read    |
       | getEffectiveGraph                 | GET    | /activations/01ARWG13C000000000000000AC/graph                                                          | publisher | activation:read    |
+      | getEffectiveConsultationContext   | GET    | /activations/01ARWG13C000000000000000AC/context                                                        | publisher | activation:read    |
       | getEffectiveActionContext         | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/context           | publisher | activation:read    |
       | getEffectiveStepPrompt            | GET    | /activations/01ARWG13C000000000000000AC/mission-types/software-dev/actions/implement/prompt            | publisher | activation:read    |
       | selectAgentProfile                | GET    | /activations/01ARWG13C000000000000000AC/roles/reviewer/profile-selection                               | publisher | activation:read    |

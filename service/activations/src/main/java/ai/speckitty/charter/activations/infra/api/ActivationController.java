@@ -9,6 +9,7 @@ import ai.speckitty.charter.activations.application.EffectiveArtifactAnswer;
 import ai.speckitty.charter.activations.application.EffectiveReadService;
 import ai.speckitty.charter.activations.application.TensionReadService;
 import ai.speckitty.charter.activations.domain.ActivationId;
+import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
 import ai.speckitty.charter.activations.domain.EffectiveTag;
@@ -26,6 +27,7 @@ import ai.speckitty.charter.api.model.ActivationTensions;
 import ai.speckitty.charter.api.model.EffectiveActionContext;
 import ai.speckitty.charter.api.model.EffectiveArtifactList;
 import ai.speckitty.charter.api.model.EffectiveArtifactRead;
+import ai.speckitty.charter.api.model.EffectiveConsultationContext;
 import ai.speckitty.charter.api.model.EffectiveGraph;
 import ai.speckitty.charter.api.model.EffectiveStepPrompt;
 import ai.speckitty.charter.api.model.ExclusionRequest;
@@ -39,6 +41,7 @@ import ai.speckitty.charter.web.ScopeRefusals;
 import ai.speckitty.charter.web.WholeListValues;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -71,7 +74,7 @@ import org.springframework.web.util.UriUtils;
  * {@link ActivationBodyAdvice} found in a write's body ({@link DeferredBody}) go to the use case, which refuses them
  * once the preconditions hold. {@code getActivation} and the effective reads ({@code listEffectiveArtifacts},
  * {@code getActivationSkippedReport}, {@code getActivationTensions} (through {@link TensionReadService}),
- * {@code getEffectiveGraph}, {@code getEffectiveActionContext} and
+ * {@code getEffectiveGraph}, {@code getEffectiveActionContext}, {@code getEffectiveConsultationContext} and
  * {@code getEffectiveStepPrompt}) answer through {@link EffectiveReadService}. Every operation is built, so none carries a {@code ReservedOperation} mark
  * (ADR-0020 D8); an operation reserved later is marked on its method alone, and the composition root's
  * {@code ReservedOperationInterceptor} answers a marked one {@code 501} before the request is bound. A marked method reads
@@ -109,6 +112,9 @@ public class ActivationController implements ActivationApi {
      * whole artifact, so the page stays near one context's size; the default page size, 50, is within it.
      */
     private static final int MAX_PAGE_WITH_BODIES = 50;
+
+    /** The consultation's own {@code include} value (ADR-0088): the inventory of what it does not list. */
+    private static final String NOT_LISTED = "not_listed";
 
     private final ActivationService activations;
     private final ActivationSelectionService selections;
@@ -257,6 +263,65 @@ public class ActivationController implements ActivationApi {
     }
 
     @Override
+    public ResponseEntity<EffectiveConsultationContext> getEffectiveConsultationContext(
+            String activationId,
+            @Nullable String ifNoneMatch,
+            @Nullable String missionType,
+            @Nullable String action,
+            @Nullable String agentProfile,
+            @Nullable List<String> consult,
+            @Nullable List<String> env,
+            @Nullable Set<String> include,
+            Integer depth) {
+        if (action != null && missionType == null) {
+            throw new InvalidParameter(
+                    InvalidParameter.In.QUERY,
+                    "action",
+                    action,
+                    "without missionType; an action is named within its mission type, so state both");
+        }
+        boolean depthGiven = queryParamGiven("depth");
+        boolean notListed = queryValues("include").contains(NOT_LISTED);
+        EnvironmentLens lens = lens(env, notListed);
+        return verified(
+                effective.consultation(
+                        new ActivationId(activationId),
+                        new EffectiveTag.ConsultationQuery(
+                                Optional.ofNullable(missionType),
+                                Optional.ofNullable(action),
+                                Optional.ofNullable(agentProfile),
+                                consulted(consult),
+                                notListed,
+                                depth),
+                        lens,
+                        ifNoneMatch),
+                EffectiveReadService.ConsultationRead::sourceFingerprint,
+                read -> reads.toConsultation(read, depthGiven, lens));
+    }
+
+    /**
+     * The artifacts a consultation asks by name, as the request repeats them: the answer judges each once and its
+     * {@code self} repeats the request. The contract's pattern has checked the form {@code <kind>:<id>}; a kind that is
+     * not an activatable kind is a {@code 400} problem without a code.
+     */
+    private static List<ArtifactRef> consulted(@Nullable List<String> consult) {
+        List<ArtifactRef> asked = new ArrayList<>();
+        for (String value : consult == null ? List.<String>of() : consult) {
+            int colon = value.indexOf(':');
+            String kind = value.substring(0, colon);
+            ArtifactKind parsed = ArtifactKind.fromToken(kind)
+                    .filter(ArtifactKind::activatable)
+                    .orElseThrow(() -> new InvalidParameter(
+                            InvalidParameter.In.QUERY,
+                            "consult",
+                            value,
+                            "whose kind `" + kind + "` is not an activatable kind; write <kind>:<id>"));
+            asked.add(new ArtifactRef(parsed, value.substring(colon + 1)));
+        }
+        return List.copyOf(asked);
+    }
+
+    @Override
     public ResponseEntity<EffectiveArtifactRead> getEffectiveArtifact(
             String activationId,
             String kind,
@@ -354,8 +419,29 @@ public class ActivationController implements ActivationApi {
      * comma-joined one among them, or a value repeated ({@code uniqueItems}), is a {@code 400} problem without a code.
      */
     private static EnvironmentLens lens(@Nullable List<String> env) {
+        return lens(env, false);
+    }
+
+    /**
+     * The lens, as {@link #lens(List)} reads it, of a read whose {@code include} also takes {@code not_listed} (the
+     * consultation's, ADR-0088), which the lens does not carry: the caller has read it from the query, and it is
+     * skipped here once, so a repeated {@code not_listed} is refused as any repeated value is.
+     */
+    private static EnvironmentLens lens(@Nullable List<String> env, boolean notListedAllowed) {
         Set<Include> asked = EnumSet.noneOf(Include.class);
+        boolean notListedSeen = false;
         for (String token : queryValues("include")) {
+            if (notListedAllowed && NOT_LISTED.equals(token)) {
+                if (notListedSeen) {
+                    throw new InvalidParameter(
+                            InvalidParameter.In.QUERY,
+                            "include",
+                            token,
+                            "which the request repeats; ask each value once");
+                }
+                notListedSeen = true;
+                continue;
+            }
             Include value = Include.fromToken(token)
                     .orElseThrow(() -> new InvalidParameter(
                             InvalidParameter.In.QUERY,

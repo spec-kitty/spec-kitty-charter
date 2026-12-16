@@ -1,0 +1,91 @@
+title: ArtifactStanding
+description: >-
+  An artifact and how it stands toward one consultation (ADR-0088), for any activatable kind, in the terms Wayfinder
+  keeps apart (available, selected, established, in force, applicable; closeout decisions of 2026-12-14, Q9).
+  applicable is governance in force that a stated dimension reaches and that pertains in the stated environment;
+  inapplicable and undetermined are the same, with the item's applicability mark inapplicable or undetermined there
+  (an inapplicable item stays in force, D4). available_suggested is material a listed artifact suggests that the
+  activation does not adopt. in_force_elsewhere is governance in force that some action or mission type the
+  consultation did not walk scopes (not stated, or stated and out of force): established for that work, and the read
+  does not decide whether the actor's work is that work. in_force is in force and reached by nothing stated, and no
+  unwalked action or mission type scopes it. available is held by the activation's closure and not adopted: it binds
+  nothing. not_available is held by no pack of the closure. The activation records selection and establishment in one
+  act, so no standing tells selected from established. The stated agent profile and the stated mission type are
+  dimensions, not items: never left out, and, consulted by name, they read in_force when in force. An enhancer in force that the
+  answer reports in enhancements and does not list is not left out; consulted by name it is judged as an artifact left
+  out is, in_force_elsewhere with its scopedBy when an action or mission type the consultation did not walk scopes it,
+  else in_force. An id is matched
+  exactly as declared. None of these is a verdict on the work.
+type: object
+additionalProperties: false
+required:
+- kind
+- artifactId
+- standing
+properties:
+  kind:
+    allOf:
+    - $ref: ActivatableKind.yaml
+    description: The artifact's kind.
+    x-derived:
+      rule: The kind of the consult value, or of the artifact in force not listed.
+      inputs:
+      - parameters/ConsultQuery.yaml
+      - schemas/ActivationConfig.yaml
+  artifactId:
+    allOf:
+    - $ref: ArtifactId.yaml
+    description: The artifact's id.
+    x-derived:
+      rule: The id of the consult value, or the declared id of the artifact in force not listed.
+      inputs:
+      - parameters/ConsultQuery.yaml
+      - schemas/ActivationConfig.yaml
+  standing:
+    type: string
+    enum:
+    - applicable
+    - inapplicable
+    - undetermined
+    - available_suggested
+    - in_force_elsewhere
+    - in_force
+    - available
+    - not_available
+    description: The first that holds, in this order, as the schema's description defines each.
+    x-derived:
+      rule: >-
+        The artifact judged against the context's items, then its scope owners and the effective set: when an item,
+        available_suggested for a suggestion, else applicable, inapplicable or undetermined by the item's applicability
+        outcome in the read's environment (applicable when the read marks it with none); in_force_elsewhere when in force
+        with a scope owner; in_force when in force; available when the closure holds it; not_available otherwise.
+      inputs:
+      - schemas/ActivationConfig.yaml
+      - parameters/ConsultQuery.yaml
+      - parameters/ConsultedMissionType.yaml
+      - parameters/ConsultedAction.yaml
+      - parameters/ConsultedAgentProfile.yaml
+      - parameters/EnvQuery.yaml
+  scopedBy:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      maxLength: 256
+      pattern: ^(action|mission_type):[a-z0-9][a-z0-9_/-]*$
+    description: >-
+      For in_force_elsewhere only: every action (action:<missionType>/<action>) and mission type (mission_type:<id>) the
+      consultation did not walk whose authored scope edge owns the artifact in the merged closure, whether or not the owner
+      is in force, in Unicode code point order. A consumer whose work is one of them states it and asks again; while every owner is out of
+      force, no consultation lists the artifact.
+    x-derived:
+      rule: The sources of the authored scope edges from an action or a mission type to the artifact (research R2).
+      inputs:
+      - schemas/ActivationConfig.yaml
+  _links:
+    $ref: Links.yaml
+x-derived:
+  rule: An artifact and its standing toward the consultation; _links holds effective-artifact, its read under the
+    activation, unless it is not_available.
+  inputs:
+  - schemas/ActivationConfig.yaml

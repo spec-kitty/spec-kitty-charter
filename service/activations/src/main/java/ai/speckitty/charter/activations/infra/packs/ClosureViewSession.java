@@ -4,10 +4,12 @@ import ai.speckitty.charter.activations.application.EffectiveHeldWinner;
 import ai.speckitty.charter.activations.application.PacksSession;
 import ai.speckitty.charter.activations.application.ProfileCandidates;
 import ai.speckitty.charter.activations.domain.ActionContext;
+import ai.speckitty.charter.activations.domain.ActivationDocument;
 import ai.speckitty.charter.activations.domain.Applicability;
 import ai.speckitty.charter.activations.domain.ArtifactNodeFacts;
 import ai.speckitty.charter.activations.domain.ArtifactRef;
 import ai.speckitty.charter.activations.domain.ClosureSnapshot;
+import ai.speckitty.charter.activations.domain.Consultation;
 import ai.speckitty.charter.activations.domain.EffectiveArtifactRead;
 import ai.speckitty.charter.activations.domain.EffectivePrompt;
 import ai.speckitty.charter.activations.domain.EffectiveSet;
@@ -29,6 +31,7 @@ import ai.speckitty.charter.kernel.domain.CharterRefusal;
 import ai.speckitty.charter.kernel.domain.CostTier;
 import ai.speckitty.charter.kernel.domain.NodeKind;
 import ai.speckitty.charter.kernel.domain.PackIdentifier;
+import ai.speckitty.charter.kernel.domain.RefusalCode;
 import ai.speckitty.charter.kernel.domain.Relationship;
 import ai.speckitty.charter.kernel.domain.RoleBearer;
 import ai.speckitty.charter.kernel.domain.Urn;
@@ -56,6 +59,7 @@ import ai.speckitty.charter.packs.domain.facets.FacetCatalog;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +68,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -151,6 +156,74 @@ final class ClosureViewSession implements PacksSession {
     @Override
     public ActionContext actionContext(String missionType, String action, int depth, InForceQuery query) {
         return contextOf(view.actionContext(missionType, action, depth, statesOf(query)));
+    }
+
+    @Override
+    public Consultation consultation(Consultation.Statement statement, int depth, InForceQuery query) {
+        return consultationOf(view.consultation(statementOf(statement), depth, statesOf(query)));
+    }
+
+    /**
+     * The activation domain's consultation for the packs slice's walk: the listing as {@link #consultedOf} maps it, and
+     * the artifacts in force left out, the enhancers reported beside the listing and the requirements not adopted, each
+     * of an activatable kind. A term the
+     * profile's part lists is an item as its glossary context, so that context is never also left out.
+     *
+     * @param walked what the walk listed and reported
+     * @return the consultation, as values
+     */
+    static Consultation consultationOf(ActionContextWalk.Consultation walked) {
+        ActionContext listing = consultedOf(walked);
+        // A term the profile's part lists is an item as its glossary context, so that context is listed, not left out.
+        Set<ArtifactRef> listedRefs =
+                listing.entries().stream().map(ActionContext.Reached::ref).collect(Collectors.toSet());
+        return new Consultation(
+                listing,
+                walked.missionTypeInForce(),
+                notListedOf(walked.notListed(), listedRefs),
+                notListedOf(walked.reportedEnhancers(), listedRefs),
+                walked.unadopted().stream()
+                        .flatMap(required -> activatable(required.urn()).stream()
+                                .map(ref -> new Consultation.UnadoptedRequirement(
+                                        ref,
+                                        required.requiredBy().stream()
+                                                .map(Urn::toString)
+                                                .toList())))
+                        .toList());
+    }
+
+    /** The artifacts of an activatable kind among them that the listing does not hold, each with its owners. */
+    private static List<Consultation.NotListed> notListedOf(
+            List<ActionContextWalk.NotListed> artifacts, Set<ArtifactRef> listedRefs) {
+        return artifacts.stream()
+                .flatMap(left -> activatable(left.urn()).stream()
+                        .filter(ref -> !listedRefs.contains(ref))
+                        .map(ref -> new Consultation.NotListed(
+                                ref, left.owners().stream().map(Urn::toString).toList())))
+                .toList();
+    }
+
+    @Override
+    public void requireConsultation(Consultation.Statement statement) {
+        view.requireConsultation(statementOf(statement));
+    }
+
+    /**
+     * The walk's statement. A profile id that is no URN id (empty, or holding the {@code ::} pack qualifier) names no
+     * profile the closure can hold: it is refused {@code artifact_not_found}, as an unknown profile is.
+     */
+    private static ActionContextWalk.Statement statementOf(Consultation.Statement statement) {
+        return new ActionContextWalk.Statement(
+                statement.missionType(), statement.action(), statement.profile().map(ClosureViewSession::profileUrn));
+    }
+
+    private static Urn profileUrn(String id) {
+        try {
+            return new Urn(NodeKind.AGENT_PROFILE, id);
+        } catch (IllegalArgumentException notAnId) {
+            throw new CharterRefusal(
+                    RefusalCode.ARTIFACT_NOT_FOUND, "no pack of the closure holds the agent profile `" + id + "`");
+        }
     }
 
     @Override
@@ -540,8 +613,43 @@ final class ClosureViewSession implements PacksSession {
     }
 
     /**
-     * The activation domain's name for a pass of the effective walk: the same three parts of the ownership rule, in the
-     * same order (research R3).
+     * The activation domain's context for the packs slice's consultation (ADR-0088), as {@link #contextOf} copies an
+     * action's: the artifacts in force it lists with their enhancers and the part that listed each, and the candidates
+     * for a suggestion. A term the profile's vocabulary step lists is carried as its glossary context, which is in
+     * force while the term is listed (operator ruling of 2026-11-14), as {@link #governanceOf} carries it: an item of
+     * the context is an artifact, and the term itself is answered by the profile's own read. Several terms of one
+     * context, and the context listed in its own right, make one entry, of the earliest part that reached any of
+     * them. What is no artifact an activation can select is dropped.
+     *
+     * @param consulted what the consultation reached
+     * @return the context, as values
+     */
+    static ActionContext consultedOf(ActionContextWalk.Consultation consulted) {
+        Map<ArtifactRef, ActionContext.Reached> byRef = new LinkedHashMap<>();
+        for (ActionContextWalk.Entry entry : consulted.entries()) {
+            Urn listed = GlossaryTerm.contextOf(entry.urn()).orElse(entry.urn());
+            activatable(listed)
+                    .ifPresent(ref -> byRef.merge(
+                            ref,
+                            new ActionContext.Reached(ref, listOf(entry.enhancedBy()), appliesThroughOf(entry.pass())),
+                            (first, second) ->
+                                    second.appliesThrough().compareTo(first.appliesThrough()) < 0 ? second : first));
+        }
+        List<ActionContext.Reached> entries = byRef.values().stream()
+                .sorted(Comparator.comparing(reached -> reached.ref().urn(), ActivationDocument.CODE_POINT_ORDER))
+                .toList();
+        List<ActionContext.SuggestionCandidate> candidates = new ArrayList<>();
+        for (ActionContextWalk.SuggestionCandidate candidate : consulted.suggestionCandidates()) {
+            activatable(candidate.urn())
+                    .ifPresent(ref -> candidates.add(new ActionContext.SuggestionCandidate(
+                            ref, candidate.when(), candidate.reason(), appliesThroughOf(candidate.pass()))));
+        }
+        return ActionContext.consulted(entries, candidates, listOf(consulted.actionEnhancedBy()));
+    }
+
+    /**
+     * The activation domain's name for a part of the ownership rule: the passes of the effective walk and the
+     * consultation's, in the same order (research R3; ADR-0088).
      *
      * @param pass the pass that listed an entry or reached a candidate
      * @return its appliesThrough
@@ -550,6 +658,7 @@ final class ClosureViewSession implements PacksSession {
         return switch (pass) {
             case ACTION -> ActionContext.AppliesThrough.ACTION;
             case MISSION_TYPE -> ActionContext.AppliesThrough.MISSION_TYPE;
+            case PROFILE -> ActionContext.AppliesThrough.PROFILE;
             case PROJECT -> ActionContext.AppliesThrough.PROJECT;
         };
     }

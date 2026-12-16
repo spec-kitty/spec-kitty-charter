@@ -76,12 +76,13 @@ class EffectiveArtifactCopiesParityTest {
     }
 
     @Test
-    void theAppliesThroughOfTheContextItemIsOneOfTheThreeRulesOfTheOwnershipRule() {
+    void theAppliesThroughOfTheContextItemIsOneOfTheFourPartsOfTheOwnershipRuleInItsOrder() {
         Map<?, ?> appliesThrough = (Map<?, ?>) properties(CONTEXT_ITEM).get("appliesThrough");
 
         assertThat(((List<?>) appliesThrough.get("enum"))
                         .stream().map(String::valueOf).toList())
-                .containsExactly("action", "mission_type", "project");
+                .as("the parts in the order the rule applies them; profile is the consultation context's (ADR-0088)")
+                .containsExactly("action", "mission_type", "profile", "project");
         assertThat(appliesThrough.containsKey("x-derived"))
                 .as("appliesThrough cites its rule")
                 .isTrue();

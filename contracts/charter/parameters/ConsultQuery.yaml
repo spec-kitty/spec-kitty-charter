@@ -1,0 +1,17 @@
+name: consult
+in: query
+required: false
+description: >-
+  An artifact the actor asks about by name, <kind>:<id>, repeatable: intellectual material it means to consult, of any
+  activatable kind, whether or not a stated dimension reaches it. Each is answered once in consulted, in the order first
+  asked, with its standing (ArtifactStanding): asking is consultation of material, never resolution, so it changes no
+  item and makes nothing apply. A value whose kind is not an activatable kind is a 400 Problem without a code.
+style: form
+explode: true
+schema:
+  type: array
+  maxItems: 32
+  items:
+    type: string
+    maxLength: 128
+    pattern: ^[a-z][a-z_]*:[A-Za-z0-9][A-Za-z0-9_.-]*$

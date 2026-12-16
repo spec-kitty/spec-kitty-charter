@@ -36,6 +36,11 @@ public record ActionContext(
         ACTION("action"),
         /** The walk from the directives, tactics and paradigms in force that the action's mission type scopes. */
         MISSION_TYPE("mission_type"),
+        /**
+         * The governance walk of the agent profile the read states, when it is in force (ADR-0088). Only the
+         * consultation context states a profile; an action context never lists through it.
+         */
+        PROFILE("profile"),
         /** The walk from the directives, tactics and paradigms in force that no action and no mission type scopes. */
         PROJECT("project");
 
@@ -117,6 +122,33 @@ public record ActionContext(
         entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
         suggestionCandidates = List.copyOf(Objects.requireNonNull(suggestionCandidates, "suggestionCandidates"));
         stepEnhancedBy = List.copyOf(Objects.requireNonNull(stepEnhancedBy, "stepEnhancedBy"));
+    }
+
+    /**
+     * The context of a consultation (ADR-0088): the artifacts it lists and the candidates for a suggestion, and the
+     * enhancers in force of the stated action's step when it walked one. A consultation always lists, since its project
+     * part always runs, so {@code missionTypeInForce} is true here; whether a stated mission type is in force is the
+     * consultation's own fact.
+     *
+     * @param entries the artifacts listed
+     * @param suggestionCandidates the candidates for a suggestion
+     * @param stepEnhancedBy the enhancers in force of the walked step; empty when no action was walked
+     * @return the context
+     */
+    public static ActionContext consulted(
+            List<Reached> entries, List<SuggestionCandidate> suggestionCandidates, List<ArtifactRef> stepEnhancedBy) {
+        return new ActionContext(true, entries, suggestionCandidates, stepEnhancedBy);
+    }
+
+    /**
+     * The context of a consultation that walked no action: no step, so no step enhancer.
+     *
+     * @param entries the artifacts listed
+     * @param suggestionCandidates the candidates for a suggestion
+     * @return the context
+     */
+    public static ActionContext consulted(List<Reached> entries, List<SuggestionCandidate> suggestionCandidates) {
+        return consulted(entries, suggestionCandidates, List.of());
     }
 
     /**
