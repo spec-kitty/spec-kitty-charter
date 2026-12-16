@@ -13,8 +13,8 @@ plugins {
 }
 
 // Coordinates (operator, #217; group org.open-kitty since 2026-12-15, was ai.speckitty.charter): artifact
-// charter-client, package ai.speckitty.charter.client. The client's version is the contract's info.version; nothing is
-// published yet (#220).
+// charter-client, package org.openkitty.charter.client (ai.speckitty.charter.client until 2026-12-16). The client's version
+// is the contract's info.version; each contract release publishes its jar and sources jar (#220).
 group = "org.open-kitty"
 base.archivesName = "charter-client"
 version = contractInfoVersion.get()
@@ -61,9 +61,9 @@ fun GenerateTask.client(dir: Provider<Directory>) {
     outputDir = dir
     // One override, the file header: SPDX licence and the do-not-edit note (operator, #217).
     templateDir = templates
-    invokerPackage = "ai.speckitty.charter.client"
-    apiPackage = "ai.speckitty.charter.client.api"
-    modelPackage = "ai.speckitty.charter.client.model"
+    invokerPackage = "org.openkitty.charter.client"
+    apiPackage = "org.openkitty.charter.client.api"
+    modelPackage = "org.openkitty.charter.client.model"
     cleanupOutput = true
     generateApiTests = false
     generateModelTests = false

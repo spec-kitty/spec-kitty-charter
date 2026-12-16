@@ -5,7 +5,8 @@ name: contract-release
 # that tag with scripts/release/contract-release-assets.sh and attaches them to a GitHub Release of
 # the tag: charter-openapi.yaml (the single-file bundle core vendors), charter-openapi.yaml.sha256
 # charter-scenarios.tar.gz (contracts/charter/scenarios/, the conformance corpus) and
-# ActivationConfig.schema.json (contracts/offering/schemas/, the canonical activation document). A tag
+# ActivationConfig.schema.json (contracts/offering/schemas/, the canonical activation document), and the generated Java
+# client charter-client-<version>.jar with its -sources.jar, each with a .sha256 (#220). A tag
 # with a pre-release suffix (contract-charter-v0.2.0-rc.1) makes a GitHub pre-release, never marked
 # latest. Nothing is published unless the tag, info.version and the top CHANGELOG heading name one release or release
 # candidate (X.Y.Z-<pre>, operator ruling R1),
@@ -116,10 +117,17 @@ jobs:
           name: contract-release
           path: dist
 
-      # A sanity check that the bundle and its checksum arrived together; the assets come from this run.
-      - name: Check the bundle against its checksum
+      # A sanity check that the bundle and the client arrived with their checksums; the assets come from this run. A
+      # missing or mismatched client asset fails here, before anything is published (#220).
+      - name: Check the bundle and the client against their checksums
         working-directory: dist
-        run: sha256sum --check --strict charter-openapi.yaml.sha256
+        env:
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#contract-charter-v}"
+          sha256sum --check --strict charter-openapi.yaml.sha256 \
+            "charter-client-$version.jar.sha256" "charter-client-$version-sources.jar.sha256"
 
       # The assets are those of the commit assemble built. A tag moved or re-pushed since then names
       # another commit, and nothing is published.
@@ -152,9 +160,14 @@ jobs:
           notes="The charter contract ${version}. What changed is in contracts/charter/CHANGELOG.md at this tag:"
           notes="${notes} https://github.com/${REPO}/blob/${TAG}/contracts/charter/CHANGELOG.md"
           notes="${notes}"$'\n\n'"Check the bundle with: sha256sum --check charter-openapi.yaml.sha256"
+          notes="${notes}"$'\n\n'"The generated Java client (group org.open-kitty, artifact charter-client, package"
+          notes="${notes} org.openkitty.charter.client, Java 21) is charter-client-${version}.jar, with its sources;"
+          notes="${notes} check each with sha256sum --check <file>.sha256."
           flags=()
           case "$version" in *-*) flags+=(--prerelease --latest=false) ;; esac
           gh release create "$TAG" --repo "$REPO" --verify-tag "${flags[@]}" \
             --title "Charter contract ${version}" --notes "$notes" \
             dist/charter-openapi.yaml dist/charter-openapi.yaml.sha256 dist/charter-scenarios.tar.gz \
-            dist/ActivationConfig.schema.json
+            dist/ActivationConfig.schema.json \
+            "dist/charter-client-$version.jar" "dist/charter-client-$version.jar.sha256" \
+            "dist/charter-client-$version-sources.jar" "dist/charter-client-$version-sources.jar.sha256"

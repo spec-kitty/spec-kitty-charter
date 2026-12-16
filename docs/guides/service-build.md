@@ -2,7 +2,7 @@
 title: Building the service
 description: How to build and test the charter service, what each verification task checks, how to change the contract or a dependency, and how a release is cut.
 doc_status: active
-updated: 2026-12-15T00:00:00Z
+updated: 2026-12-16T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -45,7 +45,7 @@ How to build the charter service and run every check CI runs.
   checked against `packs/open-packs.lock.yaml`. They are needed for this repository's own Spec Kitty governance
   (`.kittify/config.yaml` and the `qa-*` agent profiles), not for `verifyAll`. See [Syncing the packs](#syncing-the-packs).
 - **The full Git history and tags.** The breaking-change check compares the contract with its
-  last released version (see [the released baseline](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline)) and refuses a shallow clone. In a clone
+  last released version (see [the released baseline](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline)) and refuses a shallow clone. In a clone
   you cannot deepen, pass `-PcontractBaseline=none` to skip that check on purpose; CI
   refuses it. The same property skips the tag rules of the packs contract's CHANGELOG check
   (`:contracts:checkPacksChangelog`, #663), which reads the `contract-packs-v*` tags, refuses a
@@ -73,7 +73,7 @@ How to build the charter service and run every check CI runs.
 
 | Task | Checks |
 |---|---|
-| `:contracts:check` | The charter's own contract checks: `bundleContract`, `lintContract`, `lintFixtures`, `checkClosedResponseObjects`, `compatibilityFixtures` and `checkContractCompatibility` ([`contracts/lint/README.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md) says what each one does) |
+| `:contracts:check` | The charter's own contract checks: `bundleContract`, `lintContract`, `lintFixtures`, `checkClosedResponseObjects`, `compatibilityFixtures` and `checkContractCompatibility` ([`contracts/lint/README.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md) says what each one does) |
 | `:charter-api:validateContract` | The split OpenAPI document parses and validates |
 | `:charter-api:generateContract` | Spring interfaces and DTOs are generated; controllers that drift from the contract fail to compile |
 | `:client-java:check` | The Java client is generated from the contract bundle and compiles for Java 21; `ProblemDetails` passes every gate and its tests; two generations are byte-identical ([The Java client](#the-java-client)) |
@@ -104,7 +104,7 @@ Not in `verifyAll`: mutation testing. It runs in a weekly scheduled run (or a ma
 Not in `verifyAll` either: the whole-pack round-trip gate (below), which CI runs as its own required group.
 
 Not in `verifyAll` by design: the CPU-time budgets, the tests tagged `timing`
-([#316](https://github.com/spec-kitty/spec-kitty-charter/issues/316)). A budget only means something on a quiet
+([#316](https://github.com/open-kitty/spec-kitty-charter/issues/316)). A budget only means something on a quiet
 machine, and `verifyAll` runs every module's tests at once. Run them in an invocation of their own, as the only task
 named; CI runs both modules' tasks with `--no-parallel`, nightly and on demand in a workflow of their own
 (`timing-nightly.yml`), not on pull requests. A gating step compiles the tests first. Only the following budget step is **report-only**: a failure there raises a warning and a job-summary line and
@@ -124,12 +124,12 @@ themselves, whether the fingerprint changes exactly when it must and the store l
 CPU-time budget is tagged `timing`. A hang cap (`@Timeout`) and a deadline check, which proves a guard cuts work off
 within a bound far above the work's own time, are not budgets and need no tag. A deadline check is written as a hang
 cap of 30 s, next to an assertion of the cause it proves; the cap stops the test's wait, not work that ignores an
-interrupt; the deadline tests with no cap of their own stop at a whole-test cap of 90 s ([#320](https://github.com/spec-kitty/spec-kitty-charter/issues/320)).
+interrupt; the deadline tests with no cap of their own stop at a whole-test cap of 90 s ([#320](https://github.com/open-kitty/spec-kitty-charter/issues/320)).
 
 ## Mutation testing
 
 PIT mutates the service's logic and checks each module's mutation score against a fixed floor
-([ADR-0062](/adr/0062-nightly-mutation-floor/), [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239)).
+([ADR-0062](/adr/0062-nightly-mutation-floor/), [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239)).
 It is its own task, never part of `check` or `verifyAll`:
 
 ```bash
@@ -283,8 +283,8 @@ spec-kitty-open-packs#311.
 ./gradlew :pack-validation:wholePackRoundTrip          # reads the example packs; no open-packs checkout
 ```
 
-The gate ([#187](https://github.com/spec-kitty/spec-kitty-charter/issues/187), epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)) reads every file of every example pack
+The gate ([#187](https://github.com/open-kitty/spec-kitty-charter/issues/187), epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)) reads every file of every example pack
 (`built-in`, `org-base` and `project`, one run each of a single parameterized test, #547) into the domain, writes it to a fresh directory through the storage service, and reads it back. That flow is production code, `PackRoundTrip` in
 `:packs` main. `pack-validation`'s `WholePackRoundTripRule` then compares each written file with its source **by meaning**
 ([ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 8, as amended
@@ -365,7 +365,7 @@ The report, per kind and per file, is written per example pack to
 `service/pack-validation/build/reports/whole-pack/<pack>.md`. CI runs the gate
 in its own workflow, `.github/workflows/whole-pack.yml`, and requires it: `CI gate / gate` calls the workflow for its
 `wholepack` group whenever a pull request changes `contracts/`, `service/`, the build or the workflow, so every such
-pull request has to keep the packs round-tripping (epic [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186),
+pull request has to keep the packs round-tripping (epic [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186),
 operator ruling of 2026-11-05).
 
 ### When a shape change refuses the pinned packs
@@ -518,8 +518,8 @@ AOT sources are generated code, outside every Checkstyle rule):
 
 A method over a limit fails the build. Refactor it (an extracted method, a guard clause, a table of
 rows split by family); it never gets a register entry. No method was grandfathered when the limits
-turned on ([#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367),
-[#371](https://github.com/spec-kitty/spec-kitty-charter/issues/371)).
+turned on ([#367](https://github.com/open-kitty/spec-kitty-charter/issues/367),
+[#371](https://github.com/open-kitty/spec-kitty-charter/issues/371)).
 
 ## The nightly SonarCloud report
 
@@ -543,11 +543,11 @@ skips green: its summary says that the token is not configured. The workflow ass
 3. Add a changelog fragment, `contracts/charter/changes/YYYY-MM-DD-<slug>.md`, holding one `###`
    block; a scenario change gets one too. Do not edit `contracts/charter/CHANGELOG.md`: the
    release pull request assembles the fragments into it. The format is in
-   [`contracts/charter/changes/README.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/changes/README.md).
+   [`contracts/charter/changes/README.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/changes/README.md).
 4. Run `./gradlew :contracts:check`, then `./gradlew verifyAll`.
 
 The contract checks follow the conventions in
-[`contracts/lint/README.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md).
+[`contracts/lint/README.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md).
 A new lint rule lands with at least one planted fixture that fails it, and only it; that page
 describes the steps.
 
@@ -557,7 +557,7 @@ closed ([Contract and DTOs](/architecture/contract-and-dtos/#versioning)).
 ## Release a contract version
 
 Releasing a contract version is a short procedure with its own rules, kept in one place:
-[the released baseline](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline). Follow it from a topic branch, and run
+[the released baseline](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline). Follow it from a topic branch, and run
 `./gradlew :contracts:check` before you open the pull request.
 
 The first contract releases are release candidates (operator ruling R1, 2026-11-16;
@@ -606,7 +606,7 @@ Core's service pin fetches and verifies these assets by name.
      release ships its own contract release, even when nothing in the contract changed (operator ruling, 2026-11-25).
    - **The packs contract**, the top heading of `contracts/packs/CHANGELOG.md`, released as `contract-packs-v<version>`
      with `packs-contract.tar.gz` and its checksums
-     ([Releasing the packs contract](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/packs/README.md#releasing-the-packs-contract)).
+     ([Releasing the packs contract](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/packs/README.md#releasing-the-packs-contract)).
      While the heading is a `-SNAPSHOT` and no packs contract file (`file-kinds.yaml`, `schemas/`, `conformance/`)
      changed since the highest merged `contract-packs-v*` release, the bundled packs contract is that release, and
      none is needed. An edit to its README or CHANGELOG alone needs none.
@@ -688,11 +688,11 @@ To check a download:
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify spec-kitty-charter-service-0.2.0-linux-x64 --repo spec-kitty/spec-kitty-charter \
-  --signer-workflow spec-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
+gh attestation verify spec-kitty-charter-service-0.2.0-linux-x64 --repo open-kitty/spec-kitty-charter \
+  --signer-workflow open-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
   --source-ref refs/tags/service-v0.2.0
-gh attestation verify pack-doctor-0.2.0.jar --repo spec-kitty/spec-kitty-charter \
-  --signer-workflow spec-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
+gh attestation verify pack-doctor-0.2.0.jar --repo open-kitty/spec-kitty-charter \
+  --signer-workflow open-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
   --source-ref refs/tags/service-v0.2.0
 ```
 
@@ -704,7 +704,7 @@ risks the native build (a new reflective path, a dependency bump, a change to `s
 `workflow_dispatch`.
 
 The GraalVM CE archive each job builds with is verified before use
-([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)). Its SHA-256 per target is pinned in
+([#701](https://github.com/open-kitty/spec-kitty-charter/issues/701)). Its SHA-256 per target is pinned in
 `scripts/ci/graalvm-ce.sha256`, and `scripts/ci/install_graalvm.sh` checks the archive against it on every run, whether
 it came from the Actions cache or from a fresh download, and installs nothing on a mismatch. `graalvm/setup-graalvm` should then
 find the verified install, and the next step checks that `GRAALVM_HOME` is that install and that `native-image` comes
@@ -738,7 +738,7 @@ repository root, as the Windows job does. A path that names no file fails `proce
 
 ## The Java client
 
-`client-java/` generates the charter client for Java consumers ([#218](https://github.com/spec-kitty/spec-kitty-charter/issues/218)),
+`client-java/` generates the charter client for Java consumers ([#218](https://github.com/open-kitty/spec-kitty-charter/issues/218)),
 with openapi-generator's `java` generator and `okhttp-gson` library at the version pinned in `gradle/libs.versions.toml`.
 Its build is the `charter.client-java` convention plugin.
 
@@ -772,8 +772,12 @@ The nightly SonarCloud report does not cover `client-java`: `sonar.yml` names th
 
 Never edit generated code: change the contract, and the next build regenerates the client. The coordinates are group
 `org.open-kitty` (`ai.speckitty.charter` until 2026-12-15), artifact `charter-client`, package
-`ai.speckitty.charter.client`, version the contract's `info.version`. The client itself is not published yet: its release zip, the JDK 21/25 matrix and the quickstart are
-[#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217); the contract it is generated from is
+`org.openkitty.charter.client` (`ai.speckitty.charter.client` until 2026-12-16), version the contract's `info.version`.
+Each charter contract release from `0.2.0-rc.5` on publishes it beside the contract: `charter-client-<version>.jar` and
+`charter-client-<version>-sources.jar`, each with its `.sha256`, on the `contract-charter-v<version>` release
+([#220](https://github.com/open-kitty/spec-kitty-charter/issues/220)). It is not on a Maven repository
+([#225](https://github.com/open-kitty/spec-kitty-charter/issues/225)); the JDK 21/25 matrix and the quickstart are
+[#217](https://github.com/open-kitty/spec-kitty-charter/issues/217)
 ([For contract consumers](/development/contract-consumers/)). Consumers in other languages, or who want
 their own Java client, follow [Generate your own client](/guides/generate-a-client/).
 
@@ -798,7 +802,7 @@ oasdiff binaries are not Gradle dependencies: their versions and SHA-256 checksu
 in `contracts/build.gradle.kts`.
 
 Three more pins keep tools outside the Gradle graph verified
-([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)):
+([#701](https://github.com/open-kitty/spec-kitty-charter/issues/701)):
 
 - **The Gradle distribution.** `gradle/wrapper/gradle-wrapper.properties` carries the
   `distributionSha256Sum` of the binary-only ZIP, and the wrapper refuses a download that differs. The wrapper checks
