@@ -76,6 +76,8 @@ carry dated clarifications, marked with their date, that correct a reading of it
 - [E4: worked scenarios for decisions DR-1 to DR-9, 2026-12-12](/plans/engineering-notes/e4-decision-scenarios-2026-12-12/) —
   one short scenario per E4 decision, the recommended option against its main alternative, with the evidence, for
   the next decision round.
+- [Open Door: the consultation context over Open Packs content, 2026-12-16](/plans/engineering-notes/open-door-open-packs-evidence-2026-12-16/) —
+  what the reconciled consultation answered over the 19 Open Packs packs, and what the material says about ordinary work.
 - [E4: values and creeds worked through the book project, 2026-12-12](/plans/engineering-notes/e4-book-project-worked-example-2026-12-12/) —
   how values and creeds inform establishment and consultation for the COBOL-to-Java book, shown by a deterministic
   reference calculator (`scripts/analysis/values/`) over real artifacts, with the one consolidated values referral.
