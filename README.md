@@ -100,4 +100,4 @@ The [`docs/`](docs/README.md) tree follows the
 
 ## License
 
-[MIT](LICENSE) © 2026 Spec Kitty, Inc.
+[MIT](LICENSE) © 2026 Open Kitty Community

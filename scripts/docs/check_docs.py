@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate_indexes  # noqa: E402
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
-SELF_REPO = "spec-kitty/spec-kitty-charter"
+SELF_REPO = "open-kitty/spec-kitty-charter"
 SITE_BASE = "/spec-kitty-charter"
 
 STATUSES = {"draft", "active", "deprecated", "superseded", "durable"}

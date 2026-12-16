@@ -44,7 +44,7 @@ class SonarWorkflowGuardTest {
             "no permissions" to sonar.mutate { remove("permissions") },
             "job write" to sonar.mutate { job()["permissions"] = mapOf("contents" to "write") },
             "no if" to sonar.mutate { job().remove("if") },
-            "wrapped half" to sonar.mutate { job()["if"] = "\${{ github.ref == 'refs/heads/main' }} && github.repository == 'spec-kitty/spec-kitty-charter'" },
+            "wrapped half" to sonar.mutate { job()["if"] = "\${{ github.ref == 'refs/heads/main' }} && github.repository == 'open-kitty/spec-kitty-charter'" },
         )
         planted.forEach { (name, text) -> assertThat(Guard.job(text)).`as`(name).isNotEmpty() }
     }
@@ -251,7 +251,7 @@ private object Guard {
         return listOfNotNull(
             if (doc["permissions"] != mapOf("contents" to "read")) "top-level permissions are not exactly contents: read" else null,
             if ("permissions" in job) "the job overrides the permissions" else null,
-            if (condition == null || "github.repository=='spec-kitty/spec-kitty-charter'" !in condition ||
+            if (condition == null || "github.repository=='open-kitty/spec-kitty-charter'" !in condition ||
                 "github.ref=='refs/heads/main'" !in condition) "the job does not require the canonical repository's main" else null,
         )
     }
