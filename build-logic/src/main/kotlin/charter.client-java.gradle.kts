@@ -12,9 +12,10 @@ plugins {
     id("org.openapi.generator")
 }
 
-// Coordinates (operator, #217): group ai.speckitty.charter, artifact charter-client, package
-// ai.speckitty.charter.client. The client's version is the contract's info.version; nothing is published yet (#220).
-group = "ai.speckitty.charter"
+// Coordinates (operator, #217; group org.open-kitty since 2026-12-15, was ai.speckitty.charter): artifact
+// charter-client, package ai.speckitty.charter.client. The client's version is the contract's info.version; nothing is
+// published yet (#220).
+group = "org.open-kitty"
 base.archivesName = "charter-client"
 version = contractInfoVersion.get()
 

@@ -2,7 +2,7 @@
 title: Building the service
 description: How to build and test the charter service, what each verification task checks, how to change the contract or a dependency, and how a release is cut.
 doc_status: active
-updated: 2026-12-14T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -771,7 +771,7 @@ The nightly SonarCloud report does not cover `client-java`: `sonar.yml` names th
   refused connection and a stalled one. Nothing Python is published.
 
 Never edit generated code: change the contract, and the next build regenerates the client. The coordinates are group
-`ai.speckitty.charter`, artifact `charter-client`, package `ai.speckitty.charter.client`, version the contract's
+`org.open-kitty` (`ai.speckitty.charter` until 2026-12-15), artifact `charter-client`, package `ai.speckitty.charter.client`, version the contract's
 `info.version`. The client itself is not published yet: its release zip, the JDK 21/25 matrix and the quickstart are
 [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217); the contract it is generated from is
 ([For contract consumers](/development/contract-consumers/)). Consumers in other languages, or who want
