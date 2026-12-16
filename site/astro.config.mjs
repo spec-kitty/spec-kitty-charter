@@ -1,8 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlightOpenAPI from 'starlight-openapi';
-import { defineDocKittyIntegrations } from '@spec-kitty/doc-toolkit/config';
-import { specKittyTheme } from '@spec-kitty/doc-toolkit/themes/spec-kitty/index.ts';
+import { defineDocKittyIntegrations } from '@open-kitty/doc-toolkit/config';
+import { specKittyTheme } from '@open-kitty/doc-toolkit/themes/spec-kitty/index.ts';
 
 // The docs tree lives at the repository root (../docs); this site/ project only
 // renders it. GitHub Pages serves a project site under /<repo>, so BASE is that

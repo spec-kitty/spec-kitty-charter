@@ -16,8 +16,8 @@ audience:
 
 # Building the docsite
 
-The `docs/` tree is rendered by [doc-kitty](https://github.com/spec-kitty/doc-kitty)'s
-published toolkit, `@spec-kitty/doc-toolkit` (pinned to `0.8.0`, which builds on Astro 7 and
+The `docs/` tree is rendered by [doc-kitty](https://github.com/open-kitty/doc-kitty)'s
+published toolkit, `@open-kitty/doc-toolkit` (pinned to `0.8.2`, which builds on Astro 7 and
 Starlight 0.42). The Astro project that does it lives in `site/`; it owns no content and
 reads `../docs` directly.
 
@@ -63,7 +63,7 @@ Diagrams render at build time. A local `npm run build` renders no diagrams unles
 `DK_DIAGRAM_BUILD_RENDER=build` and have Playwright's Chromium and a PlantUML server (set
 `DK_PLANTUML_SERVER_URL`) available; CI supplies both, as described below.
 
-`site/.npmrc` maps the `@spec-kitty` scope to GitHub Packages and every other package to the
+`site/.npmrc` maps the `@open-kitty` scope to GitHub Packages and every other package to the
 public npm registry. It holds no secret. Because the registry is set there, a default
 registry in your own `~/.npmrc` (a company proxy, for example) does not apply to this site.
 
@@ -272,7 +272,7 @@ bootstrap. Set `DK_PUBLISH_DRAFTS=off` in the workflow once that changes.
 
 - **Pages source.** In this repository's *Settings → Pages*, set the source to
   *GitHub Actions*. Until then the deploy job on `main` fails.
-- **Package access.** The workflow's token already reads `@spec-kitty/doc-toolkit`. If that
+- **Package access.** The workflow's token already reads `@open-kitty/doc-toolkit`. If that
   ever turns into a `401` or `403` at install, check the package's *Manage Actions access*
   list for `spec-kitty-charter`.
 

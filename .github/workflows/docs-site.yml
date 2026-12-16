@@ -129,7 +129,7 @@ jobs:
           PLANTUML_SECURITY_PROFILE: SANDBOX
     permissions:
       contents: read
-      # @spec-kitty/doc-toolkit is installed from GitHub Packages.
+      # @open-kitty/doc-toolkit is installed from GitHub Packages.
       packages: read
     defaults:
       run:
@@ -150,10 +150,10 @@ jobs:
       - name: Set up Node 22 with the GitHub Packages registry
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          # doc-kitty 0.8.0 (Astro 7) requires Node 22.22+.
+          # doc-kitty 0.8.2 (Astro 7) requires Node 22.22+.
           node-version: 22.22
           registry-url: https://npm.pkg.github.com
-          scope: '@spec-kitty'
+          scope: '@open-kitty'
           cache: npm
           cache-dependency-path: site/package-lock.json
       - name: Install
@@ -202,10 +202,10 @@ jobs:
         with:
           # A container job's workspace is /__w/..., not the host path; the cache action maps it itself.
           path: .dk-diagram-cache
-          # Bump the 0.8.0 in the key and restore-keys together with the @spec-kitty/doc-toolkit pin in site/package.json.
-          key: dk-diagram-0.8.0-${{ hashFiles('docs/**/*.md') }}
+          # Bump the 0.8.2 in the key and restore-keys together with the @open-kitty/doc-toolkit pin in site/package.json.
+          key: dk-diagram-0.8.2-${{ hashFiles('docs/**/*.md') }}
           restore-keys: |
-            dk-diagram-0.8.0-
+            dk-diagram-0.8.2-
       - name: Generate the changelog and ADR indexes
         # The hubs commit an empty generated block; no pull request edits them (ADR-0047).
         # Fails when an entry lacks the frontmatter its index line needs.
