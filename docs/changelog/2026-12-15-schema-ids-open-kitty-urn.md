@@ -8,6 +8,7 @@ type: Changelog
 kind: Changelog
 related:
   - guides/service-build
+  - guides/pin-the-packs-contract
 audience:
   - profile: contract-consumer
     guidance_text: Read this if you resolve or compare the pack or offering schemas by their $id.
@@ -26,4 +27,4 @@ audience:
 - **Who moves.** It is a breaking change to the packs contract (`contracts/packs/CHANGELOG.md`) and the charter
   contract (`contracts/charter/changes/`). A consumer that resolves or compares schemas by `$id` moves with the next
   release; doc-kitty refreshes its vendored snapshot from that release.
-- **What does not.** The schemas' content, the API and the Java package names.
+- **What does not.** The schemas' validation rules, the API and the Java package names.
