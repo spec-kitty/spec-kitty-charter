@@ -9,11 +9,984 @@ here too.
 A contract change does not edit this file: it adds a fragment under `changes/`, which the release
 pull request assembles into the top version section (`changes/README.md`, ADR-0047).
 
-## 0.2.0-SNAPSHOT
+## 0.2.0-rc.4
 
-The work toward the next candidate (`0.2.0-rc.4`) or the final `0.2.0`, after the release candidate
-`0.2.0-rc.3`. What changes is recorded in the fragments under `changes/`, assembled here at
-release; the `### Breaking` of each candidate lists what it breaks against the one before.
+The fourth release candidate, cut together with the packs contract release candidate `0.1.0-rc.3` and the
+service release candidate `0.1.0-rc.4`, so that the service bundles published contracts. It is the first
+candidate under the Open Kitty Community, and it collects the changes made since `0.2.0-rc.3`. The
+`### Breaking` below lists what breaks against `0.2.0-rc.3`; a consumer that moves its pin from that
+candidate applies them in the same change.
+
+### Breaking
+
+- The canonical offering schema's `$id` is `urn:org.open-kitty:schema:charter/offering/ActivationConfig.schema.json`
+  (it was `https://schemas.spec-kitty.ai/charter/offering/ActivationConfig.schema.json`; operator decision,
+  2026-12-15: the spec-kitty.ai domain is gone). A consumer that resolves or compares the schema by its `$id` uses the
+  new URN; the schema's validation rules are unchanged.
+
+- `EffectiveContextArtifact.appliesThrough` gains the value `profile` (ADR-0088). Only the new
+  `getEffectiveConsultationContext` answers it; `getEffectiveActionContext` answers `action`, `mission_type` and
+  `project` as before, so no existing answer changes. A client generated with a closed enum regenerates its
+  `appliesThrough` enum before it calls the new read.
+
+- One read per action context (J5, I-1). A client that assembles the context of each action read the context, then
+  each in-force item's `artifact` link, one request per item. The effective reads now serve the bodies inline.
+  - **`include` is repeatable:** on `getEffectiveActionContext`, `getEffectiveArtifact` and now `listEffectiveArtifacts`,
+    `include` changes from one value to a repeatable list (style form, explode true, at most two values, each at most
+    once): `include=considerations&include=body`. A value outside the enum or a value repeated is a 400 Problem
+    without a code; a comma-joined `include=considerations,body` is one unknown value. The links of the answer (`self`,
+    and a list's `first` and `next`) repeat every value asked.
+  - **New value `body`:** each tactic, directive, styleguide, paradigm, toolguide and procedure item carries `body`, the
+    `Artifact` envelope its `artifact` link answers (`getPackArtifact`), the same JSON. `EffectiveArtifact`,
+    `EffectiveContextArtifact` and `EffectiveArtifactRead` gain the optional `body` (`Artifact`); the reads that take
+    no `include` (the governance entry, the agent profile, skill and glossary reads) do not declare it. An item of
+    another kind carries none; its `artifact` link stays its read.
+  - **The list takes `include`:** `listEffectiveArtifacts` serves its page's items their `considerations` and
+    `explicitAllowances`, or their `body`, as the item and context reads do; the cursor does not bind it. A page that
+    asks `include=body` holds at most 50 items (the default page size): a larger `pageSize` with it is a 400 Problem
+    without a code.
+  - **Tags:** rides the unreleased v5 domain of `2026-12-12-applicable-environments.md`; the lens the list, item and
+    context tags digest names every `include` value, so no tag moves again beyond v5.
+  - **Core's seam:** core regenerates its client; sends `include` as repeated parameters; reads an item's `body` in
+    place of a GET of its `artifact` link when present, and follows the link otherwise (scenarios:
+    `effective-include.feature`).
+  - **Scope:** `include=body` takes the same scope as the read it extends (`activation:read`), which already reaches
+    the content of the items an activation adopts (ADR-0087 decision 7); no `offering:read` is required.
+
+- **The compose guarantee: modification adds, and undoing an established choice needs `activation:compose`** (B2-3,
+  ADR-0087 amendment of 2026-12-13, approved by the Architect). `unselectActivationArtifact`,
+  `deactivateActivationArtifact` and `reactivateActivationArtifact` now declare `activation:compose` in place of
+  `activation:modify`: a token without it is refused **403** `scope_missing` naming `activation:compose` by the guard,
+  before the 428, the 404 and the 412. `selectActivationArtifact` and `applyActivationPreset` keep `activation:modify`,
+  but a token that does not also hold `activation:compose` is judged by the write's effect: a write that would clear an
+  exclusion (a select of a denied artifact, `includeDeactivated`, a preset's `force`), leave an artifact in force before
+  it overridden, under conditions too (L22), or out of force (an `overrides` edge from what it adds or a cascade
+  reaches), put an artifact in force
+  in a tension that nothing in force reconciles with one in force before it (a conditional one included), or put in
+  force an agent profile that can take a role an established agent profile can take (primary or alt-role, whatever
+  the conditions of either, so sound for every reader's environment), or deepen the in-force `specializes_from`
+  chain of an established agent profile that shares a role with another established one (depth ranks before
+  `routing-priority`), is refused **403**
+  `scope_missing` naming `activation:compose`, with a detail of its own (this write needs the scope) naming each such
+  choice, and nothing is stored. A write that only adds, a no-op
+  and the drop of a stale id or an unheld pin stay allowed. The scope matrix is six operations under
+  `activation:compose` and two under `activation:modify`. The descriptions of `charterToken`, of the three operations,
+  of `selectActivationArtifact`, of `applyActivationPreset` and of the `Forbidden` response say so.
+  What a consumer has to change: a client that unselects, excludes or re-activates holds `activation:compose`; a
+  client that holds `activation:modify` alone reads a 403 `scope_missing` on a select or a preset as "this would undo or
+  undermine an established choice" and asks a holder of `activation:compose` to make it. What core's seam must change
+  when it integrates: the token it asks a deployer for, when it unselects or excludes, holds `activation:compose` beside
+  `activation:modify`.
+- The contract scenarios follow. `scopes.feature`: a modifier is refused each direct route before any lookup, and a
+  curator takes it; a modifier's select that brings an overrider of an established choice, an overrider with
+  conditions of it, one that conflicts with it,
+  an additive preset whose member overrides it, a cascade that reaches an overrider, a select of a profile that takes
+  over an established profile's role (by routing-priority, as a specialization where its conditions hold, through a `none_of` condition, where a facet
+  states several values, or with conditions on many facets), a select of an ancestor that deepens an established
+  profile sharing a role, a
+  select that clears an exclusion, a cascade with `includeDeactivated` and a preset with `force` that clear one are
+  each refused naming `activation:compose`, and a curator's is applied; a modifier's additive select that drops an
+  unheld pin stays allowed, and so is a select of a profile for a role no established profile fills; a composer
+  excludes but cannot select. `every-operation.feature` asks a modifier for `activation:compose` on the three direct
+  routes.
+
+- **A preset is additive by default; a replacing preset needs `activation:compose`; every applied entry says what the
+  write did** (journey J3, ADR-0087 amendment of 2026-12-13). `PresetApplication` gains `replace` (boolean; absent
+  means `false`). Without it, `applyActivationPreset` adds the preset's members to each `selected.<kind>` it lists and keeps
+  every selection the activation holds; until now each listed kind became exactly the preset's members, which is what
+  `replace: true` does now. In both modes a kind the preset does not list is untouched, `force` keeps its meaning and
+  the packs never change. `replace: true` also needs the scope `activation:compose` beside `activation:modify`: a token
+  without it is refused **403** `scope_missing` naming `activation:compose`, judged once the body is read and before
+  anything is looked up (the operation's security requirement stays `activation:modify`). The items of
+  `ActivationChange.applied` are the new schema `AppliedChange` (`kind`, `artifactId` and the required `change`,
+  `added` or `removed`) in place of `ArtifactReference`, on every operation that answers an `ActivationChange` (the
+  select, unselect, deactivate, reactivate and preset writes). New example `ActivationChange.preset-replaced`.
+  What a consumer has to change: send `{"replace": true}` where it relied on a preset replacing a kind, with a token
+  that holds `activation:compose`; read `applied[].change` to tell a removal from an addition. What core's seam must
+  change when it integrates: its preset application sends `{}` for an additive preset (the new default) or
+  `{"replace": true}` for the old replacing behavior, using a token with `activation:compose`; its model of
+  `ActivationChange.applied` takes the `change` member (regenerate the client); and it reports the `removed` entries to
+  the user instead of treating `applied` as additions.
+- The contract scenarios follow. `activation-presets.feature`: the default keeps prior selections, `replace: true`
+  replaces only the listed kinds and reports the dropped ids as removed, the packs never change, and a `replace` of the
+  wrong type is a 422 at `/replace`. `scopes.feature`: a modify-only token applies a preset additively and is refused a
+  replacing one with `403 scope_missing` naming `activation:compose`; the new suite token `curator`
+  (`activation:read activation:compose activation:modify`) applies one, each entry with its change. New step
+  `Then the field at "<pointer>" holds exactly the changes:` (lines `<change> <kind>:<artifactId>`).
+
+- **Scoped bearer tokens** (ADR-0087, issue #127). The security scheme `charterWorktreeToken` is renamed
+  `charterToken` (still `type: http`, `scheme: bearer`), and every operation now declares exactly one security
+  requirement on it: no scope for `getApiRoot`, `getServiceInfo` and `getOpenApiDocument` (any valid token), otherwise
+  one of five role-name scopes: `offering:read` (23 operations: the offering and every pack read), `offering:publish`
+  (15: the registrations, a dry run included, `getPackRegistration`, `deletePack`, the per-artifact writes,
+  `deletePackArtifact` and the relationship writes), `activation:read` (31: every activation read, the list of activations included),
+  `activation:compose` (3: `createActivation`, `replaceActivation`, `deleteActivation`) and `activation:modify` (5: the
+  select, unselect, deactivate and reactivate writes and `applyActivationPreset`). A token that does not hold the
+  operation's scope is refused **403** with the new `CharterRefusalCode` **`scope_missing`** and
+  `WWW-Authenticate: Bearer error="insufficient_scope", scope="<the scope>"` (RFC 6750, section 3.1), declared on the
+  shared `Forbidden` response with the new header `WwwAuthenticateInsufficientScope`. The guard judges it after the
+  browser check and the token, before any lookup and before the 503 of switched-off registration; a path no operation
+  has requires every scope. A scope covers every resource of its operations: per-activation visibility is deferred, so
+  a token with `activation:read` reads every activation. What a consumer has to change: code that names the scheme
+  `charterWorktreeToken` names `charterToken` (a client that sets the token through the generic bearer setter is
+  unaffected); a client handles `403 scope_missing` as "ask the deployer for a token with this scope"; a client limited
+  to `activation:modify` changes an activation through the five sub-resource writes, not `replaceActivation`.
+  What core's seam must change when it integrates: start or reach the service with `CHARTER_TOKEN` (the property
+  `charter.token`, the secrets file `charter.token`; `CHARTER_WORKTREE_TOKEN` is no longer read), and ask the
+  deployer for a token holding the scopes it calls (`offering:read activation:read` to consult, plus
+  `activation:compose` and `activation:modify` to manage a project's active charter), or use `charter.token`, which
+  holds every scope.
+- The contract scenarios follow (ADR-0087). New `scopes.feature`: the suite's scoped tokens (`reader`, `publisher`,
+  `modifier`, `composer`, configured through `charter.scoped-tokens`) call what their scopes cover and are refused the
+  rest with `403 scope_missing`, before any lookup and before the 503 of switched-off registration.
+  `every-operation.feature` gains the outline "<operation> with a token that lacks its scope <scope> is a 403
+  scope_missing", one row per scoped operation (77). The step "without the worktree token" is renamed "without a
+  token", in `SecuritySteps` and the archive upload step, with no alias; new steps: `Given I use the token "<name>"`,
+  `When I <method> "<path>" with the token "<name>"` (also `... and the header "<name>": "<value>"`) and
+  `Then the response asks for the scope "<scopes>"`. Retitled or reworded for the token's new name, with no change to
+  what they assert: `root.feature` ("The root needs a token"), `offering.feature` ("The offering needs a token"),
+  `security.feature` (its feature description and wrong-token value), `activation-register-guards.feature`,
+  `registration/whole-pack-registration.feature` and `journeys/journey-10-host-centrally.feature`. `errors.feature`
+  lists `scope_missing` among the raised codes.
+
+- New refusal code `role_pin_overridden` (422, raised), from `selectAgentProfile` and `selectAgentProfileForStep`
+  (#717; ADR-0078 decision 4, amended 2026-12-12).
+  - **When:** a pack pins a role to a profile that its own closure holds as `performer: human`, and another pack of the
+    activation's closure overrides that profile with a version that is not human-performed.
+  - **Answer:** the reads refuse the pinned role before `If-None-Match`, naming the profile and both packs. Before,
+    they answered the override as an agent pin.
+  - **Scope:** no registration and no activation write is refused for it. The overriding pack stays registrable and
+    serves every activation that does not hold the pin.
+  - **Core's seam:** the generated `CharterRefusalCode` gains `role_pin_overridden`. A client that read an agent for a
+    role pinned to a human now reads this refusal.
+
+- Profile selection respects applicability (I-1 A2, #712; E1's specification section 3.1 and rulings of 2026-12-12).
+  - **Parameters:** `selectAgentProfile` and `selectAgentProfileForStep` lose `language` and `framework`, with no alias:
+    the language of the work is a fact of the environment like any other, stated as repeatable `env` entries
+    (`<facet>:<value>[,<value>]`), as on the effective reads. `LanguageToken`, which only the `language` parameter
+    used, is removed. An `env` statement the closure cannot resolve is 422
+    `validation_failed` with its `environment_*` violation, before the conflicts.
+  - **Selection:** each candidate is marked in the environment the activation establishes and the request states,
+    as the effective reads mark it (its own `applicability`, and a conditional overrider's, below): an inapplicable
+    profile is never selected, an applicable one is preferred to an undetermined one, and today's order applies within
+    each group. Through a pin, the pinned profile and its
+    specializations are ranked alike. A pin to a profile in force is the adopter's established allocation, so it is
+    never dropped and never passed over for another profile or the fallback; and an inapplicable profile is never
+    presented as a suitable allocation (the Architect's ruling): when the pinned profile and every specialization that takes
+    the role are inapplicable, the answer is 200 with `candidates` empty, the pin reported in `pin` with its inapplicable mark and
+    in `considered` as `inapplicable`. A role pinned to a human so stays with a human. A pin to a profile out of force
+    behaves as before. The fallback is answered with its own mark, and an inapplicable fallback is never answered: the
+    read is then 404 `no_profile_matched`. A specialization is no longer judged only when its parent is in force, and
+    a specialist is no longer dropped when no language is asked: it is undetermined.
+  - **Answer:** `ProfileSelectionRead` loses `context` (and `ProfileSelectionContext` is removed) and gains a required
+    `environment` (the facts, as the effective reads answer them) and a required `considered`, every profile that took
+    the role with its `outcome` and `selection` (`picked`, `outranked` or `inapplicable`; schema
+    `ProfileSelectionConsidered`), and an optional `pin` (schema `ProfileSelectionPin`): the role's pin as a constraint,
+    with its pack, its mark and its `effective-artifact` link, present whenever the pinned profile is in force and
+    takes the role. `candidates` loses `minItems: 1`: it is empty only when no suitable allocation exists under the
+    pin. Each candidate carries `applicability` when it writes conditions or a conditional overrider decides it; a
+    candidate is never inapplicable.
+  - **With conditional overrides (L22):** a candidate is marked as the effective reads mark it, by the marking over the
+    effective set, so a profile that an overrider with conditions overrides is inapplicable where the overrider
+    applies: it is not selected, and its `considered` entry names the overrider in `replacedBy`. A pinned profile so
+    replaced stays the role's constraint, like any inapplicable pinned profile, and `pin.applicability` names the
+    overrider: a pin is the adopter's allocation and an overrider is the publisher's, and publisher authority must not
+    be conflated with adopter authority (the Architect's ruling), so an overrider never enters a pinned role; the
+    consumer decides. The fallback is marked the same way whether or not the activation selects it. Where an
+    overrider with conditions replaces it (`replacedBy`) and that overrider is applicable (not merely undetermined)
+    and agent-performed, the overrider is answered in its place with fit `fallback`; never for `operator` or a role
+    pinned to a human, which never fall back. Otherwise an inapplicable fallback is not answered, and the 404
+    `no_profile_matched` names its overrider. This was confirmed by the Architect on 2026-12-13 (with E8's
+    conditions): before it, a fallback the activation did not select was judged on
+    its own conditions and answered beside its applicable overrider, while a selected one was refused. A pick's
+    `applicability` may carry `replacedBy` or `replacementUndetermined`, as an effective item's does.
+  - **Agent profile:** `AgentProfileSpecializationContext` loses `languages` and `frameworks`; a profile states the
+    languages and frameworks it pertains to as `applicability` on the `language` and `framework` facets.
+  - **Tags:** the selection tags digest the resolved `env` in place of the asked language and framework, under the
+    effective-read domain v5, which this change shares with the changes listed in
+    `2026-12-12-applicable-environments.md`.
+  - **Core's seam:** core regenerates its client; sends `env=language:<lang>` in place of `language=` and drops
+    `framework=`; reads `environment` and `considered` in place of `context`; treats an undetermined pick by its
+    `applicability`; and treats empty `candidates` as no suitable allocation under the pin named in `pin`.
+
+- Identifier collision is an incompatibility of composition, judged per closure (#704, ruling C-1 direction (b),
+  B3-1 to B3-5). Two packs that cannot compose together but share no closure are both served; only a closure that
+  holds both is refused. What a consumer has to change:
+  - `ActivationConfig.packs` is required on `createActivation` and `replaceActivation` (B3-4). A body without it is
+    `422 activation_invalid` with a violation at `/packs`; "absent means every configured pack" is gone, and a stored
+    activation file without `packs` is a corrupt store. Send the activation's root packs explicitly: their
+    `depends_on` and `parent_pack` closure still resolves deterministically, and registering another pack never
+    changes what the activation builds on. Operators must add `packs` to any stored activation file that lacks it:
+    until #738 lands, such a file also makes `deletePack` fail closed with `500`, since the removal cannot read the
+    activation to judge whether it names the pack.
+  - `createActivation` and `replaceActivation` answer `pack_sibling_conflict` with `422` whenever the packs they name
+    do not compose together (B3-5), a replace that keeps the stored packs included. This supersedes #722's `500` for
+    that case: the `x-refusal` entry of `pack_sibling_conflict` declares `422` on both operations with no `otherwise`.
+    The other composition codes keep #722's condition (`422` when the write proposes the packs, `500` otherwise). The
+    other activation writes and every read keep `500`.
+  - `getOffering` judges each configured pack over its own closure (B3-3). `Offering.packs` lists the packs whose
+    closure composes, and the new required member `Offering.refusedClosures` (`OfferingRefusedClosure`: `root`,
+    `code`, `detail`, `packs`, `violations`) lists each pack whose closure does not, with the refusal a read of that
+    closure answers. A composition fault no longer answers `500` on the offering: it answers `200` and is reported
+    there. What cannot be read (`pack_unreadable`) and `stale_input` still refuse the whole answer.
+  - `listArtifactReferences` resolves over the pack's own `depends_on` and `parent_pack` closure, not the compose of
+    every configured pack (B3-2, replacing the operator ruling of 2026-11-03). A pack outside that closure never
+    refuses it.
+  - `putPackRelationship` judges its `to` over the pack's own `depends_on` and `parent_pack` closure, not the compose
+    of every configured pack (B3-1). A pack outside that closure never refuses the write: two unrelated packs that
+    define one id no longer answer `422 pack_sibling_conflict` to it, and a bare `to` only such a pack holds is
+    external. A closure of the pack that does not compose still refuses the write with its composition code.
+  - `deletePack` no longer declares `422`, and no `x-refusal` entry lists it: its dependents
+    (`RemovalDependents`, `409 pack_has_dependents`) are what guard the removal. With explicit roots, a closure that
+    holds the pack is rooted at it or at a pack that reaches it over `depends_on` or `parent_pack`, and each is a
+    dependent, so a removal with no dependent leaves no closure to compose without it. The dry run's `PackImpact`
+    is refused with `409` only. `deletePack` is ready in `scenarios/switch-gate.yaml`.
+
+- A role pinned to a human-performed profile stays with a human (#707, #713; ADR-0078 decision 4, amended
+  2026-12-12). This changes the answers of `selectAgentProfile` and `selectAgentProfileForStep`:
+  - A human-performed specialization of the pinned profile now serves through the pin and is answered where it fits.
+    It was dropped before, and the pinned profile answered.
+  - An agent-performed specialization of a profile pinned to a human is no longer a candidate, even when a project pack
+    adds it. Before, it took the role.
+  - When no human candidate is left, a role pinned to a human answers `404 no_profile_matched`, never the
+    agent-performed fallback, as `operator` already did.
+  - Through a pin to an agent-performed profile, a human-performed specialization serves too.
+
+  Core's seam: no operation or schema changes. A client that read an agent from a human pin now reads a human or
+  `no_profile_matched`.
+- The effective-read entity tag's domain moves to `v5`: every effective read's tag changes once for unchanged inputs,
+  so a tag a client kept from rc.3, such as one for an agent that filled a role pinned to a human, answers `200` once
+  and never a stale `304`.
+- Journey 11's "A specialisation of the human reviewer profile still fits" (`journeys/journey-11-human-reviews.feature`)
+  loses its `@WIP` and runs as `@contract`: the #707 fix makes it pass.
+
+- Conditional overrides (I-1 spec §3.2, L22; mission i1-applicable-environments-01M9N4TN). An overrider that writes
+  applicability conditions no longer hides its target at adoption: it is a conditional specialisation, and the read
+  decides in its environment whether it replaces the target there. An overrider without conditions is a replacement
+  and hides its target as before. Adoption still never reads the environment, so the in-force set does not depend on
+  `env`.
+  - **New reason:** `EffectiveArtifactReason` gains `conditionally_overridden`, the reason of an active artifact that
+    an active overrider with conditions names (after `locked`, before `required` and `selected`). The reason names its
+    overriders: every effective item schema that carries `reason` (`EffectiveArtifact`, `EffectiveArtifactRead`,
+    `EffectiveContextArtifact`, `EffectiveGovernanceEntry`, `EffectiveAgentProfileRead`, `EffectiveSkillRead`,
+    `EffectiveRoutingCatalogRead`, `EffectiveGlossaryContextRead`, `EffectiveGlossaryTermRead`) gains the optional
+    `conditionallyOverriddenBy`, a list of `{kind, artifactId}` by level then URN (#439), present exactly with that
+    reason. Such a target is no
+    longer `overridden`, no longer listed in `SkippedReport.overridden`, and stays in force: a selection that was out
+    of force under an overrider with conditions is now in force, and a floor item such an overrider overrides is no
+    longer satisfied by it. On the write side, a stored deny entry of a floor item satisfied only by an overrider with
+    conditions is now listed in `SkippedReport.denyNotApplied` (reason `required`) and the item stays in force, and a
+    write that adds such a deny entry is refused `409 artifact_required`.
+  - **Chains:** an overrider replaces its target by its own conditions, not by its final mark: in `T ← O ← P`, all
+    conditional, `T` is `replacedBy` `O` wherever `O`'s own conditions hold, so the chain leaves only `P` applicable
+    (confirmed by the Architect, 2026-12-13; the relationship-semantics discussion, E8 R1, may still revisit
+    replacement versus conditional specialisation). A replacement of an overrider takes over its edges
+    with its own conditionality: in `T ← O ← R`, with `O` conditional and `R` a replacement, `R` hides `O` and `T` at
+    adoption, as before L22.
+  - **Marks:** `EffectiveApplicability` gains the optional `replacedBy` `{kind, artifactId}` (an applicable overrider
+    replaces the item: outcome `inapplicable`) and `replacementUndetermined` `{kind, artifactId, open}` (an
+    undetermined overrider: outcome `undetermined`, unless the item's own conditions make it inapplicable). `failed`
+    and `open` still describe the item's own conditions. Reads mark more items: a conditionally overridden item is
+    marked whenever an overrider decides its mark, even when it writes no condition, and appears in `inapplicable`
+    when it is replaced.
+  - **Tags:** rides the unreleased v5 domain of `2026-12-12-applicable-environments.md`; no tag moves again.
+  - **Core's seam:** core regenerates its client; accepts `conditionally_overridden` wherever it reads a reason and
+    treats it as in force, reading its overriders from `conditionallyOverriddenBy`; stops assuming an overrider hides its target, so it reads the target's `applicability`
+    (`replacedBy`, `replacementUndetermined`) instead of the skipped report to learn whether it is replaced in the
+    environment it asks in; and states the facets an overrider's `replacementUndetermined.open` names when it needs a
+    determined answer (scenarios: `applicable-environments.feature`).
+
+- Applicable environments (I-1, mission i1-applicable-environments-01M9N4TN; Architect ruling A1
+  (revised), 2026-12-12). A doctrine item states where it applies, an activation states the environment it serves, and a read
+  marks each in-force item applicable, inapplicable or undetermined in that environment, without changing what is in
+  force.
+  - **Language is a facet:** `appliesToLanguages` is removed from `Tactic`, `Styleguide`, `Toolguide`, `Procedure`,
+    `AgentProfile` and the styleguide and toolguide registrations; each, and `Directive`, carries `applicability`, a
+    list of `{facet, mode, values}` conditions over pack-declared facets (`<pack>::language` among them), each naming
+    one to 256 values. A facet declares a required `use`, `applicability` or `value-scoping`: a registration that
+    writes a condition on a `value-scoping` facet is 422 `validation_failed`, violation
+    `applicability_facet_not_applicable_use`.
+    `ActivationConfig.languages` is removed: a write that sends it is 422 `validation_failed`, violation
+    `removed_member` naming `environment.facts`, and a stored document that carries it is 422 `activation_invalid`,
+    `removed_member` at `/languages`. The language filter goes with it: `languageFiltered` is removed from
+    `SkippedReport` and the skipped reasons, and a language no longer takes an item out of force.
+  - **The environment:** `ActivationConfig.environment.facts` is a list of `EnvironmentStatement` `{facet, values}`,
+    each resolved against the activation's closure on write.
+  - **Reads:** the effective list, item and action-context reads take a repeatable `env` (`<facet>:<value>[,…]`) and
+    `include=considerations`; each item carries `applicability` (`applicable`, `inapplicable` or `undetermined`, with
+    the failed and open conditions), the list carries the combined `environment` and its `inapplicable` items. An `env`
+    fact the closure cannot resolve is 422 `validation_failed` (`environment_facet_unknown`,
+    `environment_value_unknown`, `environment_facet_ambiguous`, `environment_value_cardinality`).
+  - **Guidance:** tactics, directives, styleguides, toolguides and procedures carry `considerations` (ten nullable
+    sections, `contraindications` among them), and the directive, styleguide and toolguide registrations take them; a
+    directive's `explicitAllowances` is
+    `{state, allowances, note, ref}`, `state` telling declared from none declared.
+  - **Overrides and enhancements by a conditioned item:** with the language filter gone, an item that overrides or
+    enhances another and states `applicability` is always in force. Before, an overrider limited to one language was
+    not a candidate in another language's activation, so the item it overrides stayed in force. Now the overrider is
+    in force and marked inapplicable there, and the item it overrides is still hidden; an enhancer adds its fragments
+    in every environment. L22's conditional overrides (`2026-12-12-conditional-overrides.md`) answer this for
+    overrides: an overrider with conditions no longer hides its target, and the read decides where it replaces it. An
+    enhancer with conditions still adds its fragments in every environment.
+  - **Value constraints on the wire:** a consideration's `id` and `addresses`, and `explicitAllowances` `note` and
+    `ref`, carry the same patterns and lengths as the pack schemas; a facet name is at most 129 characters
+    (`<pack>::<facet>`); `include` takes only the listed values, so `include=` with any other value is 400; a
+    consideration whose `addresses` names no consideration of the item is 422 `validation_failed` at that field.
+  - **Tags:** the effective-read tag domain is v5, shared with the human-pin change
+    (`2026-12-12-human-pin-stays-human.md`), with L22's conditional overrides
+    (`2026-12-12-conditional-overrides.md`), with profile selection on applicability
+    (`2026-12-12-profile-selection-applicability.md`), with the node provenance and tags
+    (`2026-12-12-artifact-node-provenance-tags.md`), with J5's repeatable `include` (`2026-12-13-include-body.md`),
+    with the directive's enforcement (`2026-12-13-directive-enforcement.md`) and with the marks of a profile's
+    governance (`2026-12-13-profile-governance-marks.md`): all eight move every tag once, together. The list, item,
+    context and profile tags also digest the `env` and `include` lens, so one tag never serves two environments. Each
+    of the eight changes the same bodies under v5, so no service release is cut until all eight have landed;
+    otherwise one v5 tag would name two different bodies.
+  - **Core's seam:** core regenerates its client; stops sending `languages` and sends `environment.facts`; reads
+    `applicability` in place of `appliesToLanguages`; drops `languageFiltered`; and treats every v4 tag as stale
+    (scenarios: `applicable-environments.feature`).
+
+- `createActivation` and `replaceActivation` answer the eleven pack composition codes, `profile_enhancement_drops_field`
+  and the two layer-merge codes (`self_override`, `override_not_permitted`) **422** when the write names packs other
+  than those the activation builds on: a create that names packs, or a replace that names packs other than the stored
+  document's. The request proposed what does not compose. A write that names no packs (its closure is every configured
+  pack, which the request did not choose) and a replace that keeps the stored packs keep the codes' own **500**, since
+  the configured packs stopped composing on their own. `x-refusal` states it with a new `otherwise` member on the
+  operation's entry (ADR-0056, note of 2026-12-12). What a consumer has to change: treat a 422 with one of these codes
+  as its own request refused (choose other packs), not as a service fault (issue #722).
+
+- An agent profile's references are judged as a graph edge's endpoints are (#673; operator rulings of 2026-11-26).
+  - **What is judged:** each `directive-references` code, each `tactic-references`, `toolguide-references` and
+    `styleguide-references` id, each `collaboration.operating-procedures` entry, and each `excluding` value under the
+    key of one of those reference lists (`excluding: {directive-references: [ghost::DIRECTIVE_009]}`).
+  - **How each is written:** each names an artifact of its list's kind by the artifact's id. It is bare when the
+    artifact is in the profile's own pack and `<pack>::<id>` when it is in another pack, and the kind may be written
+    out (`<pack>::directive:DIRECTIVE_001`). A directive code is the directive's id (`DIRECTIVE_001`, `QA_001`), never a
+    part of it.
+  - **The refusals:** a registration, a composing read and `pack-doctor validate --full` refuse a profile reference with
+    the codes an edge's endpoint gets (ADR-0053 decision 7):
+    - `pack_reference_unqualified` when it is bare and only another pack of the closure holds it;
+    - `pack_reference_pack_missing` when it names a pack outside the writer's `depends_on` closure;
+    - `pack_reference_artifact_missing` when the named pack of that closure does not hold it.
+  - **Not a fault:** a bare reference that no pack holds, as for an edge's endpoint.
+  - **An entry that is no reference:** the packs contract's `agent-profile.schema.json` refuses a short directive code
+    (`001`) and an entry that writes another kind. Both are `artifact_schema_error` at
+    `agent_profiles/<file>#/<list>/<n>/...`. The service also refuses a pack name past the pack-id cap, which the
+    schema's pattern lets through, and an `excluding` value of a reference list that is no reference, which the schema
+    does not pattern, as `artifact_schema_error` at the profile file.
+  - **Removals:** a registration that removes an artifact another pack's profile names qualified is refused
+    `pack_reference_artifact_missing`, and so is an artifact `DELETE`, through its closure impact check. A `409
+    artifact_referenced` still names graph edges only: the references stay selection data (ADR-0064 decision 11). They
+    mint no edge and are not followed by the governance walk.
+  - **Packs that registered before:** a pack with such a fault registered before.
+    - A new registration of it is refused.
+    - A pack the service stored before is read without the schema. So a stored bare short code names no artifact and is
+      no fault, but a stored qualified one (`foundation::003`) is `pack_reference_artifact_missing` on the reads that
+      compose its closure, until the pack is registered again with the directive's id.
+    - A stored profile whose entry writes another kind, or names a pack past the pack-id cap, breaks the profile's
+      invariant: the reads that build the stored pack's artifacts leave that profile out, recording an
+      `artifact_schema_error` at its file, until the pack is registered again.
+  - **The effective profile read:** `getEffectiveAgentProfile` answers each reference as the answered profile's pack
+    (`packId`) writes it, so it names the same artifact there.
+    - A reference that an enhancer or an ancestor of another pack writes bare is qualified with that pack
+      (`org-base::DIRECTIVE_038`).
+    - One it qualifies with the answered profile's pack is bare (`DIRECTIVE_051`).
+  - **Kept by what it names:** an enhancement keeps a reference of the profile it enhances by what the reference names,
+    not by how it is written (`profile_enhancement_drops_field`, ADR-0078 decision 5). A bare `DIRECTIVE_001` of a
+    built-in profile is kept by its org enhancer's `built-in::DIRECTIVE_001`, and dropped by a bare `DIRECTIVE_001`,
+    which names the enhancer's own pack.
+  - **Consumer impact:** a client of `getPackAgentProfile` or `getEffectiveAgentProfile` (core's generated client,
+    doc-kitty) reads a reference in `directiveReferences`, `tacticReferences`, `toolguideReferences`,
+    `styleguideReferences` or `collaboration.operatingProcedures` as `[<pack>::][<kind>:]<id>`. It resolves a bare one in
+    the answered profile's pack (`packId`) and a qualified one in the pack it names.
+  - **Core's seam:** core reads these codes and ids as references, not as short codes.
+    - A directive code is the full id, for example `DIRECTIVE_001`, never `001`, and it may carry a pack qualifier or the
+      kind.
+    - On the effective read, a reference may be qualified where the stored profile wrote it bare.
+    - No code is added and no schema of this contract changes shape (three descriptions say how a reference is written),
+      so core regenerates nothing.
+  - **Scenarios:** `registration/profile-references.feature`, and `profiles.feature` for the effective read.
+
+- A read and a registration of the same closure now answer each fault of its layer merge with one code (issue #639,
+  operator rulings D2, Q-A, Q-B and Q-C). A read that merges a closure (the effective reads, the activation reads
+  and the activation writes) answered every one of these faults `500 pack_unreadable`, the first fault only. It now
+  answers them as follows, every fault in one refusal, with the code in the problem's `code` and, for several faults,
+  one header violation per fault:
+  - `self_override` for an `overrides` edge that the layer merge re-points to its own source (C36, A12);
+  - `override_not_permitted` for a layer override that the overridden artifact's level forbids (C21), and for an
+    enhancement of a step whose mission type is locked (C22, C25);
+  - `pack_reference_artifact_missing`, with the violation `mission_step_unlinked`, for another pack's `requires` edge
+    at a mission type in force that names no step of the type.
+
+  The statuses follow ADR-0056: `self_override` and `override_not_permitted` move from 422 to 500 as their own status,
+  and their `x-refusal` entries gain `operations` overrides of 422 for `getPackRegistration` and the twelve
+  impact-checked writes, as the composition codes have. A client that dispatches on `code` reads the new codes on the
+  reads; one that reads `self_override` or `override_not_permitted` on a write sees no change there.
+- Registration and the impact-checked writes now refuse three shapes they accepted before, with the codes above, as 422:
+  an `overrides` edge that the merge re-points to its own source (an edge from a layer override onto the copy it
+  replaces), a layer override of an artifact that is not open along the closure (a pack that locks an artifact a later
+  level replaces), and another pack's step link that names no step of the mission type. A stored pack in such a closure
+  is named by the startup census. A stored pack that replaces a locked artifact (C21) can then be cleared only by its
+  `DELETE`: a re-registration either keeps the override, refused `override_not_permitted`, or drops it, refused
+  `governance_policy_violation` by the write gate, since a locked artifact may not be removed either. A merge that
+  refuses with a code of its own (`pack_sibling_conflict` for a step contest no entry settles) refuses no write that it
+  did not refuse before; on a read, the fault the merge meets first stays the answer, as before. A registration whose
+  own closure declares a fallback profile or a role pin beside such a fault answered `500 pack_unreadable` from the
+  merge (issue #667); it answers the fault's 422 now. Core's seam: the generated client regenerates the two `x-refusal`
+  entries; no schema changes. spec-kitty-open-packs reads only `/offering`, which never runs the merge, and is
+  unaffected.
+
+- Registration and validate mode judge a letter-case variant of a pack file in lower case (#661, operator rulings
+  2026-11-25 and 2026-11-26; packs contract `0.1.0-SNAPSHOT`). A file an exclusion takes in lower case is not held and
+  is reported as a `file_not_held` diagnostic under that exclusion's reason, where a payload rule held it as bytes
+  before (`missions/x/templates/ReadMe.md`), or a retired rule refused it (`missions/mission-steps/ReadMe.md`). A file
+  a payload rule takes as written and a retired or `files` rule takes in lower case is refused as retired (a retired
+  rule) or judged as that kind (a `files` rule). A retired family in another letter case is refused wherever it stands
+  (`Mission_Step_Contract.graph.yaml` is no longer read as a graph shard, and `a.Step-Contract.yaml` is no longer only
+  warned), a hidden file of a kind (`assets/.X.Asset.yaml`) is judged as that kind, and every spelling of a file has
+  the kind of its lower-case spelling (`presets/a.Directive.yaml` is a directive). Two `file_not_held` details change:
+  `Assets/logos/README.md` and its like carry the exclusion's reason, no longer the Markdown fallback's ("Author
+  aid"), and `Assets/.DS_Store` carries the hidden-file exclusion's reason, no longer the unmodelled one. Core's seam:
+  none; a pack that carried such a file is stored without it, refused, or validated as its kind. Scenario:
+  `registration/whole-pack-registration.feature`, "A letter-case variant of an excluded file is not held as a
+  payload".
+
+- A pack's YAML file, or a Markdown file's front matter, of more than 1 048 576 code points is now refused before it is
+  parsed, with the detail `the document is too large` (ADR-0083 decision 22), as a document past the parser's alias or
+  nesting budget already was. So is a document whose strings, keys and values, a value shared through an alias counted
+  at each use, hold more than 1 048 576 code points in all (Tier R review B3): one long scalar aliased thousands of
+  times passed the alias and node budgets and exhausted the memory of every serialization of it. A document without
+  aliases is never refused for this, since a string is never longer than the text that writes it. A number's digits
+  count in the same budget at each reach, and a number scalar whose text holds more than 1 000 code points is refused
+  before it is converted (Tier R review B3′): a 500 000-digit integer reached 30 000 times ran validation for hours.
+  Quoted, the same digits are a string, bounded by the cap. So is a float whose plain form, the text
+  `BigDecimal.toPlainString()` renders (`1e-999` is `0.`, 998 zeros and `1`), is longer than 1 000 code points, judged
+  from its exponent's text (Tier R review B3″, F1): `score: 1e-999999999` passed the schema and ran the round trip out
+  of memory. A registration answers `validation_failed` with the violation `unreadable` at an artifact file, or
+  `pack_unreadable` at `pack.yaml`, and `pack-doctor validate` answers the same and exits 1. Before, such a file was
+  parsed, slowly, and accepted. A pack with such a file that registered before is refused now. Core's seam: none; no
+  code or schema changes, and core regenerates nothing.
+
+- A pack that holds a special file, an entry that is neither a regular file nor a directory and is not a link (a FIFO,
+  a socket, a device), is now refused (ruling R-ad; ADR-0083 decision 21). Before, the walk passed over it: a
+  registration accepted the pack, and its commit could block on the file; `pack-doctor validate` passed it, and
+  `pack-doctor remediate` failed with exit 2. Now a storage rule refuses it as `pack_entry_linked` refuses a link, and
+  nothing opens it: a registration answers `validation_failed` with the violation `unreadable` at the file's path, the
+  detail `<file>: is not a regular file or a directory; a pack holds only regular files and directories`, and stores
+  nothing; `pack-doctor validate` and `remediate`'s precondition answer the same violation and exit 1; the composing
+  read of a configured pack holding one answers `pack_unreadable`, naming the file. At the file's path no other fault
+  is stated, so a `pack.yaml` that is a FIFO is named as such, not as missing, and a mission type that names one as a
+  step's prompt or guidelines is not refused beside it as naming a missing file (Tier R review N3). No code is added: `unreadable` already
+  answers something at the manifest's path that is not a regular file. Core's seam: none; no schema or code changes,
+  and core regenerates nothing.
+
+- Registration, every write judged over the closures its pack joins, and `pack-doctor validate` now refuse a preset
+  item that the declaring pack's own closure (the pack and every pack it reaches over `depends_on` and `parent_pack`,
+  never a dependent) lacks (issues #629 and #632 item 1; rulings R-a, R-k, R-l, R-m). Two new `CharterRefusalCode` values, both 422:
+  `preset_item_not_held`, a `must_have` item that no pack of the own closure holds as an artifact file, and
+  `preset_item_undeclared`, an item that no pack of the own closure declares as its kind, by a graph node or an
+  artifact file. Each item gets one fault, with one violation at `presets/<id>.yaml#/activated_<kinds>/<index>`, and an
+  item that names a held artifact only by case keeps `pack_reference_artifact_missing`, judged over the composed
+  closure of each root as registration's phase 6 judges it. A registration
+  that was accepted before is refused now. A composing read is unchanged: it still reports such a `must_have` as
+  `requiredNotHeld`. Core's seam: regenerate the refusal enum from `CharterRefusalCode.yaml`; a client that branches
+  on registration codes adds the two.
+
+- The standalone pack checker is renamed from pack-check to pack-doctor, outright and with no alias (FR-007 of mission
+  pack-doctor-coverage-01M7YMQK; ADR-0075 decision 9). The schema `PackCheckReport` is now `PackDoctorReport`
+  (`schemas/PackDoctorReport.yaml`), with the same shape. The release asset `pack-check-<version>.jar` is now
+  `pack-doctor-<version>.jar`, and the command line takes a command word: `pack-doctor validate` with the options
+  pack-check took, and `pack-doctor remediate`, which rewrites a pack in canonical form and restamps its manifest
+  (FR-009), `pack-doctor remediate <dir>[:<level>][=<id>] ...`. A command line with no command word, other than
+  `--help`, is a usage fault (exit 2). Core's seam: none; the CLI and its report are not part of the API core calls,
+  and core regenerates nothing.
+
+- `PackDoctorReport` is the one report of `pack-doctor validate`, on standard output and in the new report file (FR-008
+  of mission pack-doctor-coverage-01M7YMQK; rulings R-i and R-n). It gains three required keys: `tool` (`name`,
+  `version`), `inputs` (the `config_root` or the `packs` as written, and the `options` `full` and `round_trip`) and
+  `summary` (`packs`, `violations`, `warnings`, `notices`, `exit_code`); the keys it had are unchanged, and standard
+  output carries the new ones too. `validate` takes `--report <file>` and `--format yaml|xml` (YAML by default) and
+  writes the same tree to the file; the XML is a mechanical mapping of it, its own shape and not JUnit's, which the
+  schema's description states, and the schema stays the only normative one (no XSD). `--format` without `--report`, an
+  unknown format, or a report file that cannot be written exits 2. It is breaking for a reader of the report: the
+  schema is closed (`additionalProperties: false`), so a reader that validates standard output against the old shape
+  refuses the three keys until it takes the new schema. Core's seam: none; the CLI and its report are not part of the
+  API core calls, and core regenerates nothing.
+
+- A `pack-manifest.yaml` whose `content_hash` (of a constituent or a preset) or `manifest_hash` does not match the
+  uploaded bytes is refused by whole-pack registration and validate mode under the new violation code `manifest_stale`,
+  one per field, at the field in `pack-manifest.yaml` (`pack-manifest.yaml#/constituents/<n>/content_hash`,
+  `#/presets/<n>/content_hash` or `#/manifest_hash`, the in-file pointer main `a18fb90f4` puts on the wire), its detail
+  naming the field (`constituents{<path>}.content_hash`, `presets{<path>}.content_hash` or `manifest_hash`) (#630,
+  operator ruling R-b; amends ADR-0042's amendment of 2026-11-12, under which the hashes were not judged and were
+  restamped). It is judged with `manifest_membership`, after it and only when nothing else failed; a path
+  `manifest_membership` names gets no `manifest_stale`. A correctly hashed manifest still registers and is restamped
+  unchanged, and a per-artifact write still restamps the manifest. With `--round-trip`, `pack-doctor` no longer reports
+  a source-stale manifest as `round_trip_red`: the cause is the one `manifest_stale`. Core's seam: an uploaded manifest
+  carries the hashes ADR-0042 decision 5's recipes give, or is left out and generated by the service; a reader that
+  matches the refusal by its code matches `manifest_stale`. Scenarios: `registration/whole-pack-registration.feature`,
+  "An uploaded manifest with a stale content_hash is refused at the manifest, naming the field" and its control.
+
+- A styleguide and a procedure no longer carry anti-patterns (ADR-0052 decision 16; ruling R-r; #154; mission
+  pack-doctor-coverage-01M7YMQK, FR-015): an anti-pattern is its own file, `anti_patterns/<id>.anti-pattern.yaml`,
+  which guidance rejects by a `rejects` edge in the pack's graph. `antiPatterns` leaves `Styleguide` (where it was
+  required), `StyleguideRegistration` and `Procedure` (where it was required), and the schemas `StyleguideAntiPattern`
+  and `ProcedureAntiPattern` are deleted. The packs contract's `styleguide.schema.json` and `procedure.schema.json`
+  drop `anti_patterns`, and both stay closed: a pack file that still carries the key refuses the pack
+  `validation_failed` with the violation `artifact_schema_error` at the file, detail `unknown key 'anti_patterns'`,
+  and `pack-doctor validate` answers the same; a styleguide registration that still sends `antiPatterns` is refused
+  `422 validation_failed` by its closed request schema. No code is added. Core regenerates its client, which drops the
+  two types and the `antiPatterns` members (ADR-0022) (scenarios: `registration/inline-anti-patterns.feature`,
+  `procedures.feature`, `styleguides.feature`, `artifacts.feature`).
+
+- A pack whose graph document (a `*.graph.yaml` shard or `drg/fragment.yaml`) declares an `anti_pattern` node that the
+  same pack does not hold as a file, `anti_patterns/<id>.anti-pattern.yaml`, is now refused (ADR-0052 decision 14,
+  ADR-0053 decision 31; #154; mission pack-doctor-coverage-01M7YMQK, FR-014). Such a pack registered before. The refusal
+  is `validation_failed` with one violation `drg_schema_error` per such node, at the node, `<document>#/nodes/<n>`, with
+  the detail `<document>: anti_pattern:<id> is declared with no file; an anti-pattern is held by
+  anti_patterns/<id>.anti-pattern.yaml in the same pack`; `pack-doctor validate` answers the same code, pointer and
+  detail, as registration does. A `rejects` edge to another pack's anti-pattern (`<pack>::anti_pattern:<id>`) is no node
+  of the rejecting pack and is judged as before: the target's pack must be in the rejecting pack's `depends_on` closure
+  (`pack_reference_pack_missing`). No code is added and no schema of this contract changes, so core regenerates nothing
+  (scenarios: `registration/anti-pattern-nodes.feature`).
+
+- A whole-pack registration now holds and judges an anti-pattern file, `anti_patterns/<id>.anti-pattern.yaml`
+  (ADR-0052 decision 8, as amended by ADR-0053 decision 30; #154; mission pack-doctor-coverage-01M7YMQK, FR-013), which
+  it warned `file_not_held` before and did not hold. The file is closed: `schema_version`, `id` (its file stem),
+  `title`, `description`, `severity` (`smell`, `severe` or `breaking`, never defaulted) and `bad_example` are required
+  and `good_example` is optional (the packs contract's `schemas/anti-pattern.schema.json`). A pack that registered
+  with an invalid such file is now refused `validation_failed`: a schema breach (a missing `severity` or
+  `bad_example`, an unknown severity, an unknown key) is the violation `artifact_schema_error` at the file, and a file
+  outside `anti_patterns/` or whose `id` is not its stem is `artifact_schema_error` by the placement and stem rule.
+  `pack-doctor validate` answers the same. No code is added and no schema of this contract changes, so core's seam
+  needs no regeneration (scenarios: `registration/anti-pattern-files.feature`).
+
+- The pack-name part of a pack-qualified reference is a pack id (#582, ADR-0075 decision 2): a kebab slug, lower-case
+  letters and digits in hyphen-separated runs, at most 63 characters. Before, it was `[a-z0-9][a-z0-9_-]*`, so a
+  reference to a pack no pack id can name was accepted and then failed as unresolved. No field changes shape; each
+  item names what core's seam regenerates or changes.
+  - `PackQualifiedReference`, `PackQualifiedReferenceWrite` and the `seeAlso` items of `GlossaryTerm`,
+    `GlossaryContextTerm` and `VocabularyTerm` write the qualifier `([a-z0-9]+(-[a-z0-9]+)*::)?`. Core regenerates the
+    client's patterns; its validation then refuses a qualifier with `_` or a leading, trailing or doubled hyphen.
+  - The URN part of `Urn`, `PackQualifiedReference` and `PackQualifiedReferenceWrite` does not start with a colon
+    (`[a-z_]+:[^:\n\r].*`, where it was `[a-z_]+:.+`). Before, `a_b::directive:D1` and
+    `directive::x` passed as a bare URN, so the qualifier grammar alone could not refuse them. Core regenerates the
+    patterns.
+  - The charter contract writes no lookahead, so no pattern caps the qualifier inside a reference; the descriptions
+    say so. The service refuses a pack name of more than 63 characters: `putPackRelationship` answers
+    `422 validation_failed`, as for any other malformed reference, and a pack that writes one is refused at load. Core
+    sends no such name.
+  - The descriptor name, wherever an answer or a request carries it, is shaped as a pack id: `^[a-z0-9]+(-[a-z0-9]+)*$`,
+    1 to 63 characters. That is `PackRegistration.name` (which no longer refers to `Slug`), `RefusalPack.name`,
+    `HoldingPack.name`, `OfferingPack.name` and `EffectivePromptFragment.packName`; `RequiringPack.packId` and its `via`
+    items, which are pack ids, take the same pattern. They were `^[a-z0-9][a-z0-9_-]*$` with at most 64, or
+    unconstrained. Core regenerates the client; the service never answers another name, since the descriptor schema
+    holds the same pattern.
+  - A pack stored before this change is refused until it is registered again with pack ids. One whose graph documents
+    hold a qualifier that is no pack id is refused by the reads that judge its graph (`500 pack_unreadable`): the edge
+    read and a removal name the file and the reason, the composing read does not yet (#628), and the lenient load
+    leaves the document out. One registered by archive whose descriptor `name` is no pack id is `500 pack_unreadable`
+    on every read of its descriptor. Core re-registers such a pack; the spec-kitty-open-packs packs hold none.
+    A pack stored with such a qualifier is refused on read, single-relationship and single-artifact removal included;
+    it is recovered by uninstalling the pack, or by registering it again with pack ids.
+
+- A root file that differs only in letter case from a root rule's file (`Pack.yaml` beside `pack.yaml`, `Readme.md`) is
+  refused by registration and validate mode under the new violation code `case_variant`, no longer `retired` (#624,
+  ADR-0073 decision 3). The `validation_failed` refusal and its pointer are unchanged. Core's seam: a reader that
+  matches a case variant's violation by its code matches `case_variant`. Scenario: `registration/whole-pack-registration.feature`, "A case variant of README.md is
+  refused as a case variant".
+
+### Added
+
+- `getEffectiveConsultationContext`, `GET /activations/{activationId}/context` (ADR-0088, amended 2026-12-16): what an
+  activation's governance says for the context an actor states, every dimension optional. It takes `missionType`,
+  `action` (which needs `missionType`, else 400), `agentProfile`, the repeatable `consult=<kind>:<id>`, `env`,
+  `include` (`considerations`, `body`, `not_listed`) and `depth`, and needs `activation:read`. The answer,
+  `EffectiveConsultationContext`, lists the artifacts in force by the first part of the ownership rule that reaches
+  them (`appliesThrough` `action`, `mission_type`, `profile` or `project`) as `EffectiveContextArtifact` items; with a
+  mission type in force and an action and no profile, exactly the items of `getEffectiveActionContext`. It counts
+  what is in force and not listed in `notListed` (`NotListedSummary`; the items, each an `ArtifactStanding`, with
+  `include=not_listed`), names in `unadoptedRequirements` (`UnadoptedRequirement`) what a listed artifact requires and
+  the activation does not adopt, answers each asked artifact's standing in `consulted` (`ArtifactStanding`), echoes the
+  stated `missionType` and `action`, answers the stated profile's state in `agentProfile` (`ConsultedAgentProfile`),
+  and names a stated mission type out of force in `skipped.missionTypeNotInForce`. An unknown mission type, action or
+  profile is `404 mission_type_not_found`, `action_not_found` or `artifact_not_found`, judged before any 304.
+  - The consultation links `not-listed` (the same request with `include=not_listed`), a new relation.
+  - `Activation._links` gains `consultation`, the read as a template (`…/context{?missionType,action,agentProfile,consult*,env*,include*,depth}`), on the
+    effective-read tag domain `v5`, which no release has served.
+  - New scenarios: `scenarios/consultation-context.feature` and `scenarios/consultation-context-built-in.feature`
+    (over the built-in example pack), and the operation's rows in
+    `scenarios/every-operation.feature` and `scenarios/unexpected-failure.feature`, and its entry in
+    `scenarios/switch-gate.yaml` (`ready`). `scenarios/activation-links.feature` describes the new `consultation`
+    link.
+  - An enhancer in force that the answer reports in `enhancements` and does not list, asked by name with `consult`,
+    answers `in_force_elsewhere` with `scopedBy` when an action or mission type the consultation did not walk scopes it
+    (it answered `in_force` with no `scopedBy`); `ArtifactStanding` says so, and
+    `scenarios/consultation-context.feature` gains the scenario.
+
+- The read of an agent profile under an activation marks its governance (I-1, D1; the Architect's direction on #752).
+  - **Parameter:** `getEffectiveAgentProfile` takes `env`, as the other effective reads do; an `env` statement the
+    closure cannot resolve is 422 `validation_failed` with its `environment_*` violation, after the 404s and before any
+    If-None-Match. The ETag names the resolved `env`, and `_links.self` repeats it.
+  - **Marks:** the profile and every governance entry in force that writes conditions or that a conditional overrider
+    decides carry `applicability`, marked as `getEffectiveArtifact`
+    marks the item, by the marking over the effective set, in the environment the activation establishes and the
+    request states; read without `env`, the established facts alone decide. A required directive in a profile's
+    governance that is inapplicable there reads state `active`, enforcement `required` and applicability
+    `inapplicable`: three facts, none changing another. An entry out of force carries no mark, and a term's entry
+    carries its glossary context's.
+  - **Tags:** rides the unreleased v5 domain of `2026-12-12-applicable-environments.md`; the profile read's tag now
+    digests the resolved `env` lens, so it moves once with the domain.
+  - **Before:** the profile read marked nothing, so a required entry read as an obligation wherever it was listed.
+  - **Core's seam:** a client that reads a profile's governance reads each entry's `applicability` beside its state and
+    `enforcement`, and states its environment with `env` as on the other effective reads.
+
+- `getPackArtifact` tells a node it cannot know from one that declares nothing (operator ruling of 2026-12-13). When a
+  graph document of the pack cannot be read, the read still answers `200` with no `node` (operator ruling of
+  2026-11-04), and now also carries `diagnostics` (an optional member of `Artifact`, an array of `Diagnostic`, never
+  sent empty) holding one `node_attribution_indeterminate`, a new `DiagnosticCode` value, whose `detail` names the
+  documents that cannot be read by pack-relative path. Without `diagnostics`, an absent `node` means the node declares
+  neither field or is not declared. No other read carries the member: the effective reads, their inline `body`
+  included, and the references reads refuse such a pack with `pack_unreadable`, as before. The scenarios of
+  `artifact-node.feature` assert both cases. Core's seam: the `DiagnosticCode` enum gains
+  `node_attribution_indeterminate` and `Artifact` gains the optional `diagnostics`, so a generated client regenerates.
+
+- A directive's enforcement on every effective read (I-1, D1; #752). `EffectiveArtifact`, `EffectiveArtifactRead`,
+  `EffectiveContextArtifact` and `EffectiveGovernanceEntry` gain the optional `enforcement`: for a directive, how
+  strictly it binds as its holder authored it (`required`, `lenient-adherence`, `advisory`), served on the list, the
+  item, the action context and a profile's governance without `include`, so an inapplicable directive stays visible
+  as established governance. An item now carries three facts apart: `state` and `reason` (adopted or not),
+  `enforcement` (how it binds) and `applicability` (whether it pertains here). `required` with `inapplicable` means
+  in force, with no obligation to fulfil it in the stated circumstances: inapplicability changes neither the
+  adoption nor the force, and is no exemption. It is absent for any other kind. `EffectiveAgentProfileRead`,
+  `EffectiveSkillRead`, `EffectiveGlossaryContextRead` and `EffectiveGlossaryTermRead` declare it too, as copies of
+  the item, and never serve it, since they read no directive. The `activationsAffected` notice of a registration
+  still compares pack, level and policy only: a change of enforcement, like one of a body, names no activation. The service records it per directive when it assembles a pack, beside the applicability
+  conditions, and reads no artifact to serve it; it is pack content, so the closure fingerprint and every tag already
+  cover it (scenario: `applicable-environments.feature`, "adoption, force and applicability are three facts").
+  - **Core's seam:** core regenerates its client and may read `enforcement` in place of following `artifact` to the
+    pack-scoped directive.
+
+- `listActivations` (`GET /activations`) lists the stored activations in id order, each with its revision and a
+  `self` link, and the ids of any stored document that cannot be read, so a client can find an activation whose id
+  it does not know (issue #723). It is `ready` in the switch-gate register.
+- An activation answer (`getActivation`, `createActivation`, `replaceActivation`) and each entry of the list link
+  `collection`, the list of activations, so a client finds the list from an activation it holds.
+
+- `getPackArtifact` (the templated pack item read), the effective item reads and the references reads carry an
+  optional `node` (`ArtifactNode`): the `provenance` and `tags` that a pack's graph shard declares for an artifact's
+  node (ADR-0045 decision 3). It is absent when the node declares neither.
+  - **Pack item read:** `getPackArtifact` serves its pack's node, for the kinds it answers. The literal reads of a
+    kind (`getPackSkill`, `getPackGlossary`, `getPackAgentProfile` and the others) and the write answers do not serve
+    it.
+  - **Effective item reads:** `getEffectiveArtifact`, `getEffectiveAgentProfile`, `getEffectiveSkill` and the
+    effective glossary reads serve the winning pack's node. A glossary term is no graph node: `getEffectiveGlossaryTerm`
+    serves the node of the term's context.
+  - **References reads:** `listArtifactReferences` and `listEffectiveArtifactReferences` serve the node of the holding
+    pack, the one `holdingPack` names.
+  - **List reads:** no list item carries a `node`. The one place a list serves it is the inline `body` an effective
+    read serves with `include=body` (`2026-12-13-include-body.md`): that body is what `getPackArtifact` answers, so it
+    carries the node the holding pack declares for the item, read with the item in the same verified read.
+  - **Which declaration:** the first declaration of the artifact's URN in the pack's root graph shards, by file name,
+    is the only one that counts, also when it declares neither field. A blank provenance or tag counts as none.
+  - **An unreadable graph document:** `getPackArtifact` judges only the artifact it names (operator ruling,
+    2026-11-04), so a graph document of the pack that cannot be read does not refuse it; it then serves no `node`,
+    whatever the shards that can be read declare, because the document that cannot be read may hold the first
+    declaration. The `node` is served only when every graph document of the pack reads; otherwise the read says why
+    it serves none, in a `node_attribution_indeterminate` diagnostic (`2026-12-13-node-attribution-indeterminate.md`).
+    The references reads and the effective reads refuse such a pack with `pack_unreadable`, as before.
+
+  A client can attribute an artifact, for example a statement to the interview it came from, without reading the
+  pack's files. No existing member changes.
+
+The effective item reads' bodies now differ for the same inputs, so they ride the effective-read tag domain v5
+(unreleased, shared with the changes listed in `2026-12-12-applicable-environments.md`); the release hold stands, so
+no tag of v5 names two bodies.
+
+- `PackDoctorReport` gains `repairs` (operator ruling Q14 of 2026-11-25, #651): the report `pack-doctor remediate`
+  writes after its outcome lines always carries it, and `pack-doctor validate`'s never does. It lists each quoted number
+  remediate wrote plain in a pack it rewrote, as `pack`, `file`, `pointer`, `value` (the scalar's value as the file held
+  it, now written as a number) and `type` (`number` or `integer`), per pack in the order given and within a pack as its
+  outcome lines name them; it is empty when remediate wrote none, and a refused or unchanged pack has none. The XML
+  mapping names its items `repair`. No released candidate has a remediate report, so no reader breaks. Core's seam:
+  none; the CLI and its report are not part of the API core calls, and core regenerates nothing.
+
+- A `500 pack_unreadable` refusal of a pack whose graph documents cannot be read lists `violations` (#617). That
+  covers the composing reads (the offering and every read that composes a closure), the stored edge read, and a
+  per-file write or removal that reads the pack's authored graph. There is one violation per fault that makes a graph
+  document unreadable and, on a composing read, per edge that joins an artifact to itself. They are listed by path, with
+  the `pointer` (the pack-relative graph document), `code` (`drg_schema_error`, also for a graph document that is not
+  YAML; `tension_self` for a tension whose two ends are the pack's own) and `detail` that a registration of the same
+  pack lists inside its `422 validation_failed`. Other faults of the pack's graph documents are not among them.
+  `Problem.violations`, `RefusalViolation.pointer`, `CharterRefusalCode` and the `OfferingUnreadable` response say so.
+  The code and the status are unchanged.
+
+### Changed
+
+- The `503 pack_source_unavailable` of a git source says in its detail whether git is missing, too old (the version
+  found and the floor) or does not say its version, and what to install or set; a source kind or registration that is
+  switched off names its property and its environment variable (`charter.pack-sources.git.enabled=true`, env
+  `CHARTER_PACKSOURCES_GIT_ENABLED=true`). Statuses and codes are unchanged (journey J11).
+
+- A request body that breaks its operation's schema answers its `400` as a `Problem` without a code whose `detail`
+  counts the breaches and whose `violations` name each one at its JSON Pointer: `missing_member`, `unknown_member`,
+  `null_value`, `duplicate_member`, `not_one_of`, `pattern_mismatch`, `length_out_of_range`, `unreadable_body` and
+  `invalid_value`. Before, it was a bare `{"title":"Bad Request","status":400}`. `registerPackFromSource` names every
+  breach of its `PackSource` body in one answer; the bean-validation `400` of the other writes (a registration without
+  a required member, an empty toolguide guide) names each broken constraint. The status is unchanged (journey J11).
+
+- The git source's host requirement is git 2.43.0 or later, not 2.50.1 (ADR-0065 D10, note of 2026-12-13): the
+  descriptions of `registerPackFromSource`, `PackSource.kind`, `pack_source_unavailable` and the registration's `503`
+  say so (journey J11).
+
+- `/api/v1`, the server prefix without its trailing slash, answers `308 Permanent Redirect` with `Location: /api/v1/`
+  and no body, in place of the 404 of a path no operation defines; the token is still checked first. The root stays
+  `GET /api/v1/` (`getApiRoot`), and no operation is added (journey J11).
+- `getApiRoot` declares the `308` of the prefix without its slash, with `Location`; `/api/v1/` itself never answers it.
+
+- The user-journey scenarios are qualified against the service as built
+  (`docs/plans/engineering-notes/journey-qualification-2026-12-12.md`). Eleven `@WIP` scenarios lose the tag and run
+  as `@contract`. Ten are newly bound in the existing step vocabulary:
+  - journey 02: deactivating an optional directive; refusing a required one.
+  - journey 03: choosing a profile for the step's role.
+  - journey 04: a governing preset's must-have item; a policy.yaml lock.
+  - journey 06: registering a version published at a git tag.
+  - journey 07: registering a mission type whose step names a role; choosing the specialist profile.
+  - journey 11: a role pinned to a human-performed profile; refusing a project's re-pin.
+
+  The eleventh is journey 12's step walk, already bound, now that slice F has landed (#572).
+
+  The 17 that stay `@WIP` each carry a comment with the reason:
+  - a gap, or a ruling needed first;
+  - a correction proposed against an accepted record;
+  - #707, a human specialization of a pinned profile;
+  - for journey 10's write-through, a hosted deployment that cannot run in the suite.
+
+  Two of them were also bound, with the tag kept: journey 10's write-through, whose service half passes, and journey
+  11's specialization, rewritten as Java work because selection's context is language and framework only. The others'
+  text is unchanged. Core's seam: none; no operation or schema changes.
+
+- `replaceActivation` and `deleteActivation` recover a stored activation whose bytes do not decode (corrupt, not
+  canonical, or carrying the retired `languages`; its `getActivation` is 422 `activation_invalid` or 500). A `PUT`
+  without a precondition or with `If-Match: *` replaces it, judged as a create and answered 200, and a `DELETE`
+  without `If-Match` or with `If-Match: *` removes it. Any other `If-Match` names no revision of it and is 412, as is
+  `If-None-Match: *`; nothing is written. Before, every write and delete of such an activation was refused with its
+  read fault, and only a hand edit of the file recovered it. The read still refuses it, a store that cannot be read
+  at all is still 500, and the per-artifact and preset writes, which need the stored document, still answer its read
+  fault. A document that a newer schema wrote, read by an older service, also reads as unreadable, and a `PUT`
+  without a precondition replaces it (issue #738).
+
+- `pack-doctor validate --full` adds the check `RELATIONS` (#632 item 3, FR-012 of mission
+  adr-0082-graph-walk-slices). For report consumers: `checks` and `skipped[].check` may hold the new value
+  `RELATIONS`, `checks` holds up to 5 items, and a set that passed `--full` before may now exit 1; without `--full`
+  the report is unchanged.
+  - **What it runs:** per root of the set, over the closure the root composes, the relation rules registration runs
+    (`PackRulesets.relationFaults`, the factory's relations phase), each with the code the registration answers
+    (`self_override`, `conflicting_relations`, `override_not_permitted`, `override_cycle`, `enhances_cycle` and
+    `specialization_cycle`), all 422 at registration. A fault several roots find is reported once. The edge-index
+    rules, which judge the layer merge, are not run.
+  - **Gating:** `RELATIONS` runs after `REFERENCES`, over each root whose closure `REFERENCES` passed, as
+    registration's phases 2 to 4 gate its relations phase; a composition fault stops both. A preset contest, a
+    preset-item fault or a case-only answer does not stop it: those stand beside `RELATIONS`' faults, as beside
+    `REFERENCES`'.
+  - **Report shape:** `PackDoctorReport` gains `RELATIONS` in `checks` (now at most 5 items), listed only when at
+    least one root was judged, and in `skipped[].check`.
+  - **Core's seam:** none. The CLI and its report are not part of the API core calls, and core regenerates nothing.
+
+- The scenario step `Given the registration jobs are held before they run` is `Given the registration workers are busy`
+  (#659). It never held the scenario's own job: both workers run fillers that wait in the storage room, so the next job
+  waits `pending`, as the jobs' queue holds a job while both workers are busy. Scenarios:
+  `registration/whole-pack-registration.feature` (three scenarios) and the step vocabulary of `scenarios/README.md`. A
+  consumer that binds the contract's scenarios binds the new wording and drops the old one; no scenario outcome changes.
+
+- A per-file write or removal refused `422 validation_failed` because the pack it would leave does not revalidate now
+  lists each violation at the place in its file, as `RefusalViolation` and the change of 2026-11-23 promise and a
+  registration already does: `pointer` is the pack-relative file, then `#` and the RFC 6901 pointer into it
+  (`registered.graph.yaml#/edges/0/relation`), and the bare file only when the place inside it is not known. Before, it
+  was always the bare file (#654). Both write paths now state a violation through one mapping. A scenario of
+  `pack-removal.feature` pins it: a directive write that turns a tension's stored orientation is refused at
+  `tension.graph.yaml#/edges/0`. Core's seam: none; the
+  schema is unchanged, and a reader that took the pointer as a bare file reads the part before `#`.
+
+- A quoted number in a field the pack schema types `number` or `integer` (`"15"`, where the field takes `15`) keeps its
+  code (`artifact_schema_error`, `drg_schema_error` or `pack_unreadable`, by file) and its pointer, and its violation's
+  `detail` now says how to fix it: `<file>: '<field>': "15" must be a number: write 15 without quotes, or run
+  pack-doctor remediate` (`must be an integer` in an integer field). Only a value that, written plain, is a finite
+  number of the field's type gets the fix (an integer field takes integers only); any other value keeps
+  `<file>: '<field>' must be a number`. The registration, every write and `pack-doctor validate` give the same detail
+  (#651), and a composing read that refuses the pack as `pack_unreadable` carries it in its detail too: `the file
+  <file> of <pack> cannot be read: '<field>': "15" must be a number: write 15 without quotes, or run pack-doctor
+  remediate`. A file that is not `.yaml` (a Markdown file's frontmatter, say) keeps the plain text, and a quoted
+  number in `policy.yaml`, whose faults join into one detail with no pointer, says `write 15 without quotes` without
+  the remediate clause. Detail text only; no code, schema or accepted shape changes.
+- `pack-doctor remediate` repairs that fault instead of refusing the pack (#651). It writes the value plain in its work
+  copy and judges the copy again; anything left refuses the pack, nothing written. Its outcome line for a pack it
+  repaired is `<dir>: rewritten, <n> quoted numbers repaired` (`1 quoted number`), followed by one indented line a
+  repair, `repaired at <file>#<pointer>: "<value>" is now a number` (`an integer` in an integer field), so a script
+  that matches `: rewritten` at the end of the line no longer matches such a pack. In its refusal a quoted number's
+  detail ends `; remediate does once the pack's other faults are fixed` or `; remediate cannot: <why>` instead of the
+  remediate clause. A read-only file in the pack is repaired and rewritten too, and keeps its mode. Its report lists the
+  repairs (`2026-11-25-pack-doctor-report-repairs.md`). Core's seam: none; the CLI is not part of the API core calls.
+
+- A pack with many violations no longer costs time quadratic in their number (issue #648). Four steps passed over
+  every violation once per violation: dropping the `null` branch of each nullable place, judging each non-finite
+  number (`.nan`, `.inf`), matching each relationship that joins an artifact to itself against the violations already
+  stated, and placing each such fault in the order the load records it. A tactic of 20 000 steps that each break a
+  nullable string took 44 s under `pack-doctor validate`, and a whole-pack registration held its request thread past
+  10 s before refusing it; a graph document of 14 000 self-joins beside four such tactics took about 50 s (46–53 s).
+  Each of these packs now takes about as long as reading its files. The violations, their order and their wording are
+  unchanged, so the first 100 that a registration or `pack-doctor validate` lists are the same. Core needs no change:
+  the contract and schemas are unchanged.
+
+- `pack-doctor validate --report <file> --format xml` escapes a string holding a character XML 1.0 cannot carry (a
+  control character other than tab, line feed and carriage return, `U+FFFE`, `U+FFFF`, or a lone surrogate), as
+  `PackDoctorReport.yaml`'s mapping states (ruling R-ac; ADR-0083 decision 10): the element is `type="escaped"`, each
+  such character is `\uXXXX` (the upper-case hex of its UTF-16 code unit) and each backslash `\\`. A string with no
+  such character is written as before. A pack whose file name or content holds such a character no longer makes the
+  run exit 2. The JSON Schema is unchanged. Core's seam: none; the CLI and its report are not part of the API core
+  calls, and core regenerates nothing.
+
+- A violation at a place inside a pack file now names that place (#617 follow-up). On a registration's
+  `validation_failed`, a per-file write or removal whose pack would not revalidate, and a `pack_unreadable` refusal of
+  a pack whose graph documents cannot be read, `RefusalViolation.pointer` is a URI reference: the pack-relative file,
+  then `#` and an RFC 6901 JSON Pointer into it when the place is known, for example
+  `drg/directive.graph.yaml#/edges/3` for an edge or `tactics/a.tactic.yaml#/schema_version` for a field the schema
+  refuses. A fault at an edge (a malformed qualifier, an edge that joins an artifact to itself, an endpoint the
+  relation's table or the source rule refuses) points at `/edges/<index>` in its document's `edges` list; a fragment
+  node whose `body_path` leaves the pack points at `/nodes/<index>`; a schema fault points at the field it names. With
+  no place inside the file, the pointer stays the bare path, or `pack`. The registration's problem detail names the
+  first violation at its pointer. The code and the status are unchanged.
+
+- `pack-doctor validate --round-trip` and `pack-doctor remediate` read every file of the whole-pack round trip, the
+  source and what was written, through the parser's guards (aliases, nesting depth, size; ADR-0083 decision 23). A file
+  past a guard, such as an alias bomb or a document nested 20 000 deep, is a problem (exit 1) at the file, `unreadable`
+  with the parser's reason, where it was an internal error (exit 2) or a crash with nothing on standard output. No code
+  or schema changes. Core's seam: none; the CLI and its report are not part of the API core calls, and core
+  regenerates nothing.
+
+- `pack-doctor validate --report <file>` refuses a report file inside a pack it checks, by real path with links
+  followed, a link whose file does not exist yet judged where it leads, as a usage fault (exit 2), so the report never becomes part of a pack. The file is written to a hidden
+  sibling before anything reaches standard output and renamed into place once standard output took the report: when
+  standard output cannot be written, the file is left as it was, where it held a report whose `exit_code` the run did
+  not exit with. A report
+  file that cannot be written exits 2 with nothing on standard output; a rename that fails after standard output took
+  the report exits 2 with the report there. Core's seam: none; the CLI and its report are not part of the API core
+  calls, and core regenerates nothing.
+
+- `pack-doctor remediate` (ADR-0083 decision 11): a pack it would not change is `unchanged` with nothing written in or
+  beside it, so a canonical pack needs no write access; a pack it rewrites needs write access to the directory that
+  holds it. A pack root that is a symbolic link is followed, its directory rewritten and swapped and the link kept,
+  where the run failed with exit 2. A pack that is, or holds, the working directory is a usage fault (exit 2), naming
+  `remediate`, as are its other usage faults. A failure says `it is unchanged` only when the pack was put back;
+  otherwise standard error names the hidden `.<pack>.aside-<uuid>` directory that holds the pack as it was, then each
+  suppressed failure, a failed move that is not an I/O failure worded alike. The old copy moved aside is deleted with
+  its read-only directories made writable first; if it still cannot be, the pack stays rewritten, the exit code is
+  unchanged, and a `pack-doctor: warning:` line names the copy to delete. On `SIGINT` or `SIGTERM` it deletes its work
+  and waits for a swap under way. A pack whose modelled file the round trip refuses (a canonical form past the
+  1 048 576 code-point bound, say) is `refused`, each such file named on a `the round trip refused <file>: <reason>`
+  line, with nothing written and exit 1 after the check's full report, where the run exited 2 with nothing on standard
+  output (Tier R review B4). `validate --round-trip` answers such a file with one `round_trip_red`, naming the size,
+  where it also reported a `round_trip_written_unpaired` copy. Core's seam: none;
+  the CLI is not part of the API core calls, and core regenerates nothing.
+
+- `pack-doctor validate --full` runs `REFERENCES` whenever `CLOSURE` found no composition fault, a rooted closure that
+  does not compose (ruling R-aa; ADR-0083 decision 8). A preset contest, a preset-item fault or a case-only answer no
+  longer hides a reference fault: each is reported beside `REFERENCES`' own, and `checks` lists `REFERENCES`. Before,
+  any `CLOSURE` fault left `REFERENCES` out. `REFERENCES` left out for a composition fault is still not listed in
+  `skipped`. No code, schema or HTTP behavior changes. Core's seam: none; the CLI and its report are not part of the API
+  core calls, and core regenerates nothing.
+
+- Registration and every write judged over the closures a pack joins list a pack's case-only policy locks in URN
+  order, where the order followed how the policy file was read, which was not stable (ruling R-z; ADR-0083 decision
+  20). Only a pack with several case-only locks sees a change: the order of its `pack_reference_artifact_missing`
+  faults, and so the first fault a registration answers with. `pack-doctor validate` answers the same order. No code,
+  schema or status changes. Core's seam: none; core regenerates nothing.
+
+- `pack-doctor validate` names a pack by its id everywhere (squad finding B12): a `skipped` reason of a pack whose
+  `pack.yaml` cannot be read names the pack id it is checked under (its `=<id>`, or its directory's name), as its
+  violations and `packs[].name` do, where it named the directory (`pack.yaml of <dir>`, or `pack <dir> has no pack.yaml`). `PackDoctorReport.yaml` states that
+  `packs[].name` is the pack id. Core's seam: none; the CLI and its report are not part of the API core calls, and
+  core regenerates nothing.
+
+- `pack-doctor validate` (`CLOSURE`) now reports a policy lock (a URN key of the pack's mutability policy file) that
+  names a held artifact only by letter case as `pack_reference_artifact_missing`, naming the mentioning pack then the
+  holder, with no violation of its own, after the preset items (ruling R-y), as registration's phase 6 answers it and
+  in its scope (ruling R-z; see the fragment on the case-only scope). Registration already refused such a pack with the
+  same code, so a pack `validate` passes is no longer refused at registration for it. No code, schema or HTTP behavior
+  changes. Core's seam: none; the CLI and its report are not part of the API core calls, and core regenerates nothing.
+
+- `pack-doctor validate` names each pack of a closure fault once in the problem's `packs`, as registration names it,
+  where it named a pack twice when one pack both mentions an artifact by case and holds it. No code, schema or HTTP
+  behavior changes. Core's seam: none; the CLI and its report are not part of the API core calls, and core regenerates
+  nothing.
+
+- `pack-doctor validate` (`CLOSURE`) judges the case-only answer in registration's scope (ruling R-z; ADR-0083
+  decision 20): for each pack of the set, over the closure that pack roots, as a registration of it composes it, every
+  member's preset items and policy locks against every member's holdings. A mention that names a held artifact only by
+  letter case is `pack_reference_artifact_missing`, naming the mentioning pack then the first holder in merge order, with
+  the resolver's detail and no violation of its own; a fault two packs' closures find is reported once. So a
+  dependency's preset item or lock that a pack depending on it holds only by case is now refused by `validate` when the
+  set holds both, as registration refuses it; checked alone, the dependency passes. A preset item's other faults
+  (`preset_item_not_held`, `preset_item_undeclared`) keep the declaring pack's own closure. Registration is unchanged:
+  its phase 6 and pack-doctor call one body (`CaseOnlyRules`). Registration also judges the closures stored activations
+  compose, so a case-only mention between sibling packs that only an activation lists together is refused at
+  registration; pack-doctor, which sees no activation, passes that shape. No code, schema or HTTP behavior changes. Core's seam:
+  none; the CLI and its report are not part of the API core calls, and core regenerates nothing.
+
+- An anti-pattern file that is there but refused for a fault of its own (an `id` that is not its stem, a schema
+  breach) is now one fault, the file's, on registration and in `pack-doctor validate` alike (squad finding A9). Before,
+  the `anti_pattern` node that declares it got a second violation, `drg_schema_error` `declared with no file`, though
+  the file was there. A node with no file at all is refused as before. No code, schema or HTTP behavior changes beyond
+  the dropped duplicate violation. Core's seam: none; core regenerates nothing.
+
+- `pack-doctor validate --full` adds the check `REFERENCES` (#632 item 3, ruling R-s; its name is ruling R-u): per root
+  of the set, over the closure the root composes and every pack of it, as a registration of that root judges them
+  (ruling R-ae), the substep delegations, the references and the step enhancements' targets, in the registration's order
+  and through registration's one body of them (`PackRulesets.references`, ruling R-ab), each with the code the
+  registration answers (`validation_failed` with `substep_delegation_unresolved`, `pack_reference_unqualified`,
+  `pack_reference_pack_missing`, `pack_reference_artifact_missing`). A pack a reference, a delegation candidate or an
+  enhancement target names must be in the pack's `depends_on` closure, its `parent_pack` not counting, as at
+  registration. `REFERENCES` runs when `CLOSURE` found no composition fault (ruling R-aa). A fault several roots find is
+  reported once; a qualified reference into a pack outside its writer's `depends_on` but inside a root's closure is one
+  problem per root. `PackDoctorReport` gains `REFERENCES` in `checks` (now at most 4 items) and in `skipped[].check`.
+  Without `--full` the report is unchanged. Core's seam: none; the CLI and its report are not part of the API core
+  calls, and core regenerates nothing.
+
+- The whole-pack round trip (`pack-doctor validate --round-trip`, the `round_trip_red` detail) has one problem code for
+  a file the store wrote that the census does not hold (#636, round-trip-codes slice; ADR-0082). `EXCLUDED_WRITTEN` is
+  retired, outright and with no alias: an excluded file the store wrote is `NOT_HELD_WRITTEN`, like a file no rule
+  covers and a mapped file nothing names, and the detail gives the census's reason,
+  `NOT_HELD_WRITTEN <path> (<kind>): not held (<reason>); <what was observed>`. The `STALE_BASELINE` and
+  `STALE_KNOWN_FAILURE` wordings for such an entry are merged into one, `<path>: not held (<reason>); remove it from
+  <list>`, where they said `the file is excluded` or `the file is not held`; an entry over a file a gate exclusion takes
+  says `excluded by whole-pack/exclusions.yaml`. `STALE_EXCLUSION` for an exclusion that matches no file ends
+  `; remove it from whole-pack/exclusions.yaml`, like the other stale entries over a pack's files. The gate's per-file
+  result for an excluded file the store did not write reads `not held (<reason>): not written`, where it read
+  `excluded by <reason>: not written` (the whole-pack gate's report only). No violation code, schema or field
+  changes. Core's seam: none; core does not read round-trip problem text. A tool that matches `EXCLUDED_WRITTEN` in a
+  `round_trip_red` detail matches `NOT_HELD_WRITTEN`.
+
+- The composing reads' `pack_unreadable` detail names the first unreadable graph document and its reason, as the edge
+  read and a removal already did (#628): `a graph document of <pack> cannot be read: <pack>/<file>: <reason>`, where it
+  was `a graph document of <pack> cannot be read`. The edge read names the first by path. pack-doctor's `skipped` reason
+  quotes the longer detail. An edge that joins an artifact to itself is refused in the same words, where the detail was
+  `the file <file> of <pack> cannot be read: an edge joins '<source>' to itself`. A registration, and pack-doctor, now
+  state such an edge written with the pack's own name at its graph document as `drg_schema_error`, as they state its
+  bare form; it was `unreadable` at `pack`. The code and the status are unchanged.
+
+- `PackDoctorReport.skipped` names every reason `CLOSURE` is skipped: a pack whose composition facts cannot be read, a
+  malformed `pack.yaml` among them (a `pack_version`, `depends_on` range or `requires_core` that is not PEP 440), or a
+  pack whose level is unknown (#624). Description only; the schema is unchanged.
+
+- A refusal of the closure checks names every fault, not only the first (#556, ADR-0075 slice 7). The composition,
+  reference and relation codes, `specialization_cycle`, the `fallback_profile`, `role_pin` and
+  `profile_enhancement_drops_field` codes and `governance_policy_violation` collect every fault of a write or a removal
+  into the one refusal (`pack_has_dependents` already named every dependent). A single fault answers exactly as
+  before. Several faults keep the first fault's code and status; the detail ends
+  `(N fault(s); every one is in violations)`, and `violations` holds a header violation (empty `pointer`, the fault's
+  `code` and detail, naming the closure it was found in) followed by that fault's own violations, fault by fault;
+  `RefusalViolation`'s `pointer` text says so. No code, status or field is added,
+  removed or renamed; the change is additive for a client that reads `violations`.
 
 ## 0.2.0-rc.3
 

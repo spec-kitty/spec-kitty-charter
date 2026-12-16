@@ -14,10 +14,12 @@ while the major is 0 a minor may break and a patch may not, and a minor bump ove
 `contracts/packs/README.md` ("Releasing the packs contract") has the procedure, and
 `docs/guides/pin-the-packs-contract.md` how a consumer pins and checks a release.
 
-## 0.1.0-SNAPSHOT
+## 0.1.0-rc.3
 
-The work toward the next candidate (`0.1.0-rc.3`) or the final `0.1.0`, after the release candidate
-`0.1.0-rc.2`.
+The third release candidate, cut together with the charter contract release candidate `0.2.0-rc.4` and the
+service release candidate `0.1.0-rc.4`. It collects the changes made since `0.1.0-rc.2`. The `### Breaking`
+below lists what breaks against `0.1.0-rc.2`; a consumer that moves its pin from that candidate (doc-kitty's
+vendored snapshot among them) applies them in the same change.
 
 ### Breaking
 
