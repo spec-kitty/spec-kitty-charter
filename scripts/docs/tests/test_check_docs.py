@@ -261,7 +261,7 @@ def test_links_broken_anchor_relative_md_and_self_github_link(root: Path) -> Non
         "docs/guides/one.md",
         "See [home](/) and [setup](#setup).",
         "[a](/nope/) [b](#nowhere) [c](two.md) [d](/guides/#zzz) "
-        "[e](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/x.md) [f](https://example.org/ok)",
+        "[e](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/x.md) [f](https://example.org/ok)",
     )
     messages = " | ".join(f.message for f in run("links", root))
     for needle in ("`/nope/` does not resolve", "`#nowhere`", "relative page link", "#zzz", "own docs"):
@@ -276,7 +276,7 @@ def test_links_broken_anchor_relative_md_and_self_github_link(root: Path) -> Non
 
 
 def test_links_allow_github_url_of_a_non_page_file(root: Path) -> None:
-    rewrite(root, "docs/guides/one.md", "See [home](/)", "See [t](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/_meta/x.yaml)")
+    rewrite(root, "docs/guides/one.md", "See [home](/)", "See [t](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/_meta/x.yaml)")
     assert run("links", root) == []
 
 

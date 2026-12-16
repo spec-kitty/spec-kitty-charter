@@ -238,7 +238,7 @@ This repository does not commit copies of open-packs content, so they cannot dri
 Spec Kitty governance uses (`.kittify/config.yaml` lists `packs/internal` and `packs/qa`) are synced:
 
 ```bash
-git clone https://github.com/spec-kitty/spec-kitty-open-packs.git ../spec-kitty-open-packs   # once
+git clone https://github.com/open-kitty/open-packs.git ../spec-kitty-open-packs   # once
 ./gradlew syncPacks                           # once per worktree; sync, then verify
 ./gradlew syncPacks -PcheckPacks=true         # verify the synced trees only
 ./gradlew syncPacks -PopenPacksDir=<path>     # another checkout, absolute or relative to the repository root
@@ -771,8 +771,8 @@ The nightly SonarCloud report does not cover `client-java`: `sonar.yml` names th
   refused connection and a stalled one. Nothing Python is published.
 
 Never edit generated code: change the contract, and the next build regenerates the client. The coordinates are group
-`org.open-kitty` (`ai.speckitty.charter` until 2026-12-15), artifact `charter-client`, package `ai.speckitty.charter.client`, version the contract's
-`info.version`. The client itself is not published yet: its release zip, the JDK 21/25 matrix and the quickstart are
+`org.open-kitty` (`ai.speckitty.charter` until 2026-12-15), artifact `charter-client`, package
+`ai.speckitty.charter.client`, version the contract's `info.version`. The client itself is not published yet: its release zip, the JDK 21/25 matrix and the quickstart are
 [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217); the contract it is generated from is
 ([For contract consumers](/development/contract-consumers/)). Consumers in other languages, or who want
 their own Java client, follow [Generate your own client](/guides/generate-a-client/).
