@@ -16,9 +16,11 @@
   - The consultation links `not-listed` (the same request with `include=not_listed`), a new relation.
   - `Activation._links` gains `consultation`, the read as a template (`…/context{?missionType,action,agentProfile,consult*,env*,include*,depth}`), on the
     effective-read tag domain `v5`, which no release has served.
-  - New scenarios: `scenarios/consultation-context.feature`, and the operation's rows in
+  - New scenarios: `scenarios/consultation-context.feature` and `scenarios/consultation-context-built-in.feature`
+    (over the built-in example pack), and the operation's rows in
     `scenarios/every-operation.feature` and `scenarios/unexpected-failure.feature`, and its entry in
-    `scenarios/switch-gate.yaml` (`ready`).
+    `scenarios/switch-gate.yaml` (`ready`). `scenarios/activation-links.feature` describes the new `consultation`
+    link.
   - An enhancer in force that the answer reports in `enhancements` and does not list, asked by name with `consult`,
     answers `in_force_elsewhere` with `scopedBy` when an action or mission type the consultation did not walk scopes it
     (it answered `in_force` with no `scopedBy`); `ArtifactStanding` says so, and
