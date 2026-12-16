@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/prompt-fragment.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/prompt-fragment.schema.json",
   "title": "Prompt fragment",
   "description": "The parsed Markdown model of a prompt-fragment companion: no frontmatter, an optional H1, a preamble and H2 sections, with non-blank text in at least one of them (ADR-0066 decisions 3 and 7). The raw-Markdown check beside this structure schema refuses every slot marker in a fragment as prompt_fragment_invalid; a structure schema cannot express that check over this parsed model.",
   "type": "object",

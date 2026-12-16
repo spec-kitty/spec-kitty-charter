@@ -55,7 +55,7 @@ import tools.jackson.databind.node.StringNode;
 final class PackSchemas {
 
     /** The {@code $id} base of every bundled schema (plan call P5). */
-    static final String ID_PREFIX = "https://schemas.spec-kitty.ai/charter/packs/";
+    static final String ID_PREFIX = "urn:org.open-kitty:schema:charter/packs/";
 
     private static final String BUNDLED_DIR = "packs/schemas/";
     private static final String SUFFIX = ".schema.json";

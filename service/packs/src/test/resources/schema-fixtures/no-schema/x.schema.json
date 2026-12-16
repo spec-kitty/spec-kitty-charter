@@ -1,4 +1,4 @@
 {
-  "$id": "https://schemas.spec-kitty.ai/charter/packs/x.schema.json",
+  "$id": "urn:org.open-kitty:schema:charter/packs/x.schema.json",
   "type": "object"
 }
