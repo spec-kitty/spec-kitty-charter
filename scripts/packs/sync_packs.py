@@ -148,7 +148,7 @@ def resolve_source(explicit: str | None) -> Path:
         return candidate
     raise SyncError(
         f"no spec-kitty-open-packs checkout: {candidate} does not exist. Clone it beside this repository "
-        f"(git clone https://github.com/spec-kitty/spec-kitty-open-packs.git {candidate}) or pass "
+        f"(git clone https://github.com/open-kitty/open-packs.git {candidate}) or pass "
         "-PopenPacksDir=<checkout> (--open-packs-dir <checkout>): an absolute path, or one relative to the "
         "repository root."
     )
