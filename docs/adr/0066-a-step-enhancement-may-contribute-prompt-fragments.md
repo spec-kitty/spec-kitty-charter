@@ -31,7 +31,7 @@ audience:
 
 **Accepted**, 2026-11-08. Decider: Stijn Dejongh (operator). The operator ruled on 2026-11-08
 ([spec-kitty-open-packs#73](https://github.com/spec-kitty/spec-kitty-open-packs/issues/73), which took the question from
-[#111](https://github.com/spec-kitty/spec-kitty-charter/issues/111)) that the `spdd:reasons-block` text in the built-in
+[#111](https://github.com/open-kitty/spec-kitty-charter/issues/111)) that the `spdd:reasons-block` text in the built-in
 `software-dev` step prompts moves into the opt-in `spdd` pack. A step enhancement could add only guards and emits, so
 this record lets it add prompt text as well, within bounds.
 
@@ -141,8 +141,8 @@ they move.
    - The read of a step's effective prompt returns the base prompt text unchanged and, per slot id, the active
      fragments in the order of decision 5, each with the pack and enhancement it came from. The contract change is
      additive ([ADR-0009](/adr/0009-contract-1-0-reservations-and-additive-contract-sets/)) and belongs with the
-     mission-type read (R5, [#99](https://github.com/spec-kitty/spec-kitty-charter/issues/99)) and the activation read
-     (R9, [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103)). This record changes no contract file.
+     mission-type read (R5, [#99](https://github.com/open-kitty/spec-kitty-charter/issues/99)) and the activation read
+     (R9, [#103](https://github.com/open-kitty/spec-kitty-charter/issues/103)). This record changes no contract file.
    - A renderer replaces each slot's marker pair with its fragments, one blank line between them. A slot with none
      leaves nothing, not even the markers. Core's skill renderer and its `spec-kitty next` prompt builder both take
      the same read, so a project sees the same prompt on either path.
@@ -224,7 +224,7 @@ Operator ruling D6 of the step-enhancement service-alignment mission (phase 1). 
 enhancement, not edges: `add_guards`, `add_lifecycle_guards` and `emits`. They mirror
 [ADR-0054](/adr/0054-guards-are-enforced-checks-implemented-by-executable-assets/) decision 10 and
 [ADR-0050](/adr/0050-mission-types-and-lifecycles-as-declared-state-machines/) decisions 15 and 16. They will be built
-under [#434](https://github.com/spec-kitty/spec-kitty-charter/issues/434); until then the schema keeps
+under [#434](https://github.com/open-kitty/spec-kitty-charter/issues/434); until then the schema keeps
 `prompt_fragments` alone, and an enhancement with no fragment is refused while the three fields are not built (D12): an
 absent `prompt_fragments` key with `prompt_fragment_invalid`, an empty list as a schema violation.
 
@@ -240,7 +240,7 @@ Operator rulings OD-3 (a) and OD-7 of the same mission. The three load codes of 
 
 The rules and their moments are on the [Load rules](/architecture/composition-and-activation-rules/#load-rules)
 page. The compose checks of decision 8 are not built; the phase-2 mission
-([#438](https://github.com/spec-kitty/spec-kitty-charter/issues/438)) builds them.
+([#438](https://github.com/open-kitty/spec-kitty-charter/issues/438)) builds them.
 
 ### Annotation 2026-11-10: what the phase-1 build holds to (R-OVR, R-REL)
 
@@ -254,9 +254,9 @@ Two rulings of the same mission, as built in the pull request that landed it:
 
 ### Annotation 2026-11-12: the compose checks and the effective prompt read are built
 
-Slice C ([#467](https://github.com/spec-kitty/spec-kitty-charter/issues/467), mission
+Slice C ([#467](https://github.com/open-kitty/spec-kitty-charter/issues/467), mission
 `effective-step-and-action-context-01M774HB`) builds what the annotation of 2026-11-09 left to phase 2
-([#438](https://github.com/spec-kitty/spec-kitty-charter/issues/438)): the three compose checks of decision 8 and the
+([#438](https://github.com/open-kitty/spec-kitty-charter/issues/438)): the three compose checks of decision 8 and the
 read of decision 9. The four codes of decision 8 are now all raised; none is reserved. The rules are on the
 [rules page](/architecture/composition-and-activation-rules/): C37 (the target held), C22 and C25 as amended (the
 inherited lock), C38 (the slot declared) and F8 (the effective step prompt). The annotations below record the operator
@@ -360,7 +360,7 @@ Not taken: see decision 5.
 ## References
 
 - [spec-kitty-open-packs#73](https://github.com/spec-kitty/spec-kitty-open-packs/issues/73), the ruling and the
-  split of the built-in pack; [#111](https://github.com/spec-kitty/spec-kitty-charter/issues/111), where the question
+  split of the built-in pack; [#111](https://github.com/open-kitty/spec-kitty-charter/issues/111), where the question
   arose.
 - [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decisions 7, 10, 21 and 22, and
   [ADR-0050](/adr/0050-mission-types-and-lifecycles-as-declared-state-machines/) decision 22, the enhancement

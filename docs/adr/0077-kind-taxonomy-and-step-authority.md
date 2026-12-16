@@ -32,7 +32,7 @@ audience:
 
 **Accepted**, 2026-11-13. Decider: Stijn Dejongh (operator).
 
-- **The rulings.** The operator ruled slice F ([#537](https://github.com/spec-kitty/spec-kitty-charter/issues/537)) in
+- **The rulings.** The operator ruled slice F ([#537](https://github.com/open-kitty/spec-kitty-charter/issues/537)) in
   an interview on 2026-11-13: eight specify rulings and three plan rulings, each recorded as a Decision Moment of the
   mission `slice-f-kind-taxonomy-01M7B19K` (research R14). Three more followed on 2026-11-14, during the build
   and at landing (decisions 2 and 4), and four on 2026-11-15, at the landing review (decisions 4 to 7): eighteen in
@@ -42,13 +42,13 @@ audience:
 - **The squad.** A three-lens post-plan squad (domain, contract, migration) found 4 blockers and 14 majors in how the
   plan carried the rulings out; all were folded before the build. It contested no ruling.
 
-It closes [#112](https://github.com/spec-kitty/spec-kitty-charter/issues/112) (R18),
-[#514](https://github.com/spec-kitty/spec-kitty-charter/issues/514),
-[#515](https://github.com/spec-kitty/spec-kitty-charter/issues/515),
-[#520](https://github.com/spec-kitty/spec-kitty-charter/issues/520),
-[#533](https://github.com/spec-kitty/spec-kitty-charter/issues/533) and
-[#350](https://github.com/spec-kitty/spec-kitty-charter/issues/350), and it narrows
-[#513](https://github.com/spec-kitty/spec-kitty-charter/issues/513).
+It closes [#112](https://github.com/open-kitty/spec-kitty-charter/issues/112) (R18),
+[#514](https://github.com/open-kitty/spec-kitty-charter/issues/514),
+[#515](https://github.com/open-kitty/spec-kitty-charter/issues/515),
+[#520](https://github.com/open-kitty/spec-kitty-charter/issues/520),
+[#533](https://github.com/open-kitty/spec-kitty-charter/issues/533) and
+[#350](https://github.com/open-kitty/spec-kitty-charter/issues/350), and it narrows
+[#513](https://github.com/open-kitty/spec-kitty-charter/issues/513).
 
 It **amends**, each with a dated note where it stands:
 
@@ -73,12 +73,12 @@ and 0073. So do the records that name a retired relation: ADR-0028, 0045 and 005
 
 - **A client re-derives the model's kinds.** Core keeps its own lists of the kinds and relations, and of which kind a
   reference may name. The service had no read for them: R18 was one of the last undecided cutover reads of epic
-  [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94).
+  [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94).
 - **A step was authored in two places.** A mission type's steps lived in its mission-type file. Each step's
   substeps, their commands, inputs, delegations and guidance, and one gate lived in a separate `mission_step_contract`
   artifact that named the step. The two were kept in step by hand.
 - **Any relation joined any two kinds.** Besides the step-enhancement rules and slice C's `overrides` source rule
-  ([#447](https://github.com/spec-kitty/spec-kitty-charter/issues/447)), nothing checked that an edge's kinds made sense:
+  ([#447](https://github.com/open-kitty/spec-kitty-charter/issues/447)), nothing checked that an edge's kinds made sense:
   `procedure -requires-> action` (#350) or an `overrides` edge between two kinds loaded.
   [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) decision 13 ruled on 2026-11-12 that
   each relation names its endpoint kinds, typed in the domain and refused at read and write, and left the table to
@@ -209,7 +209,7 @@ refuses none of the open-packs edges, and 3 of the example-pack edges before the
      graph document; `putPackRelationship` answers it with the violation at `/type`; a composing read answers
      `500 pack_unreadable`, naming the document and then the code `relationship_endpoint_not_allowed` before the
      reason *(operator, 2026-11-15, `DM-01M7F1AXQC17ARGCR0AV3DGPEX`)*; validate mode reports a blocking finding. Until
-     [#554](https://github.com/spec-kitty/spec-kitty-charter/issues/554) lands, the read check sits where graph
+     [#554](https://github.com/open-kitty/spec-kitty-charter/issues/554) lands, the read check sits where graph
      documents are bound, `PackPolicy` and the load path; whichever lands second moves it, and the wire codes do not
      change (ADR-0075 decision 4).
 6. **`impacts`, `replaces` and `delegates_to` are retired** *(operator, `DM-01M7B1YXJHQCBSYJ145NJC77V5`)*.
@@ -279,7 +279,7 @@ code equal.
   (ADR-0022). The change fragments list each one and what core's seam has to change.
 - **The packs schemas break too.** `mission-step-contract.schema.json` is removed, and `mission-type`, `graph-shard`,
   `org-fragment`, `pack-manifest`, `policy`, `preset` and `charter` change. A consumer of `contracts/packs`
-  ([#559](https://github.com/spec-kitty/spec-kitty-charter/issues/559)) meets the same break.
+  ([#559](https://github.com/open-kitty/spec-kitty-charter/issues/559)) meets the same break.
 - **open-packs breaks until it follows.** It must fold its 28 step contracts into their steps, remove the files and
   the 2 graph fragments, add 26 `requires` edges with 23 action nodes and 79 `scope` edges for 80 candidate uses,
   author foundation's work-package lifecycle and its `spec-kitty-pre-review` guard, and update its validator. The drafts are in the
@@ -331,8 +331,8 @@ disallowed pair compile, and overloads erase to one signature. Kind markers with
 
 - Mission `slice-f-kind-taxonomy-01M7B19K`: its spec, plan, data model, research note (R2, R3, R6, R14, R15) and
   post-plan squad.
-- [#537](https://github.com/spec-kitty/spec-kitty-charter/issues/537) (slice F), epic
-  [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94), and slice C (PR
-  [#566](https://github.com/spec-kitty/spec-kitty-charter/pull/566))
-- [`contracts/packs/file-kinds.yaml`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/packs/file-kinds.yaml)
+- [#537](https://github.com/open-kitty/spec-kitty-charter/issues/537) (slice F), epic
+  [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94), and slice C (PR
+  [#566](https://github.com/open-kitty/spec-kitty-charter/pull/566))
+- [`contracts/packs/file-kinds.yaml`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/packs/file-kinds.yaml)
   (the retired file kinds)

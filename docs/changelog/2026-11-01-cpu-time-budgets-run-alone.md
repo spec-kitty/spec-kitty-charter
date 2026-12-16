@@ -16,7 +16,7 @@ audience:
 # 2026-11-01 — The CPU-time budgets run alone, out of the parallel test run
 
 **A CPU-time budget no longer fails on load**
-([#316](https://github.com/spec-kitty/spec-kitty-charter/issues/316)). `PackFileSetExactnessTest` held its 200
+([#316](https://github.com/open-kitty/spec-kitty-charter/issues/316)). `PackFileSetExactnessTest` held its 200
 generated pack trees to a 10 s CPU-time budget (NFR-001) inside `:packs:test`, which `verifyAll` runs beside every
 other module's tests. Under that load the same work took 13.1 s of CPU time on a merge-queue runner. It failed a
 change that did not touch the packs code, and the queue dropped it.

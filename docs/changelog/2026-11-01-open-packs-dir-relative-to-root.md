@@ -16,7 +16,7 @@ audience:
 
 # 2026-11-01 — A relative open-packs checkout path resolves against the repository root
 
-Fixes [#322](https://github.com/spec-kitty/spec-kitty-charter/issues/322).
+Fixes [#322](https://github.com/open-kitty/spec-kitty-charter/issues/322).
 
 **Before:** the build resolved a relative `-PopenPacksDir` against `service/packs`, the project that
 reads it, not the repository root. The documented

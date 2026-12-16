@@ -29,7 +29,7 @@ kinds of check:
 
 The checklist is the one [ADR-0052](/adr/0052-procedures-tightened-and-anti-patterns-as-authored-artifacts/)
 decision 3 asks for, and that decision has review apply it. The operator confirmed on 2026-11-02 that no CI check
-applies it ([#150](https://github.com/spec-kitty/spec-kitty-charter/issues/150)).
+applies it ([#150](https://github.com/open-kitty/spec-kitty-charter/issues/150)).
 
 ## What a procedure is
 
@@ -55,7 +55,7 @@ that definition:
 ## What loading already refuses
 
 The shape is
-[contracts/packs/schemas/procedure.schema.json](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/packs/schemas/procedure.schema.json),
+[contracts/packs/schemas/procedure.schema.json](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/packs/schemas/procedure.schema.json),
 the sanitized shape of [ADR-0043](/adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides/) decision 2.
 Review does not need to look for any of the following, because loading the pack refuses them:
 
@@ -79,7 +79,7 @@ CI, the corpus tests of `:packs:test` round-trip every procedure in charter's ex
 
 ADR-0052 decision 3 says the schema "admits no `action:` reference". That is true of a reference's `type`, but not
 of its `id`. `Reference.id` is free text, so `{type: procedure, id: "action:software-dev/plan"}` validates today.
-Tightening that is [#350](https://github.com/spec-kitty/spec-kitty-charter/issues/350). Until it lands, review
+Tightening that is [#350](https://github.com/open-kitty/spec-kitty-charter/issues/350). Until it lands, review
 checks it.
 
 The three refusals are judgment calls on free text: the description, the conditions and the steps. No load check
@@ -102,7 +102,7 @@ above names instead: a directive, a lifecycle, a mission type or a step.
 4. **Repeatable and bounded.** Could it run again under the same entry condition, and does it stop at the exit
    condition? An open-ended loop or a one-off is not a procedure.
 5. **No step reference by id.** No `references[].id` is an `action:` URN, or any other step address, until
-   [#350](https://github.com/spec-kitty/spec-kitty-charter/issues/350) makes the schema refuse it.
+   [#350](https://github.com/open-kitty/spec-kitty-charter/issues/350) makes the schema refuse it.
 
 The shipped procedures, sorted against these refusals, are a worked example. ADR-0052 decisions 5 to 7 list them,
 as amended by [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 29.

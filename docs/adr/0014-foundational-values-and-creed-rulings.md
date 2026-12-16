@@ -55,11 +55,11 @@ each charter. Its five open design decisions block the schema work.
   closed (`manifesto-program-delivery-sequence.md:146`, `:219`). Only the reference corpus has
   delta vectors.
 - **The I8 perturbation probe has no pass or stop rule.** Issue
-  [#21](https://github.com/spec-kitty/spec-kitty-charter/issues/21) asks for a go or stop call
+  [#21](https://github.com/open-kitty/spec-kitty-charter/issues/21) asks for a go or stop call
   without a jitter size, a metric or a threshold.
-- **Two epics overlap.** [#16](https://github.com/spec-kitty/spec-kitty-charter/issues/16)
+- **Two epics overlap.** [#16](https://github.com/open-kitty/spec-kitty-charter/issues/16)
   (steps #17 to #23) covers the charter value layer.
-  [#77](https://github.com/spec-kitty/spec-kitty-charter/issues/77) (steps #78 to #85) was
+  [#77](https://github.com/open-kitty/spec-kitty-charter/issues/77) (steps #78 to #85) was
   filed from drafts that rebuild I14, call tension a computed sign (core ADR `2026-07-26-3`
   makes `impacts` authored only) and duplicate steps of #16.
 - **Contract 1.0 is about to ship** with a closed `Relation` enum that lists `in_tension_with`
@@ -161,9 +161,9 @@ cutover.
 
 ## References
 
-- Epics [#16](https://github.com/spec-kitty/spec-kitty-charter/issues/16) and
-  [#77](https://github.com/spec-kitty/spec-kitty-charter/issues/77); I8 on
-  [#21](https://github.com/spec-kitty/spec-kitty-charter/issues/21).
+- Epics [#16](https://github.com/open-kitty/spec-kitty-charter/issues/16) and
+  [#77](https://github.com/open-kitty/spec-kitty-charter/issues/77); I8 on
+  [#21](https://github.com/open-kitty/spec-kitty-charter/issues/21).
 - Core ADR `3.x/2026-07-26-3` (the `impacts` relation).
 - [ADR-0009](/adr/0009-contract-1-0-reservations-and-additive-contract-sets/) (contract 1.0 reservations and additive contract sets).
 - [Logical model](/architecture/logical-model/), [Roadmap](/plans/roadmap/).

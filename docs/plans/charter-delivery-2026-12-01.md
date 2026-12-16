@@ -98,12 +98,12 @@ tools find it without being told a port. This is First Light I1, toward goals (a
   commit and checks the sha256 the quickstart gives.
 - **Reuses:**
   - the S1 plan, section 4, and R5 as PR #691 restates it;
-  - [#207](https://github.com/spec-kitty/spec-kitty-charter/issues/207),
-    [#211](https://github.com/spec-kitty/spec-kitty-charter/issues/211),
-    [#212](https://github.com/spec-kitty/spec-kitty-charter/issues/212) and
-    [#214](https://github.com/spec-kitty/spec-kitty-charter/issues/214), folded into the quickstart or pointed at
+  - [#207](https://github.com/open-kitty/spec-kitty-charter/issues/207),
+    [#211](https://github.com/open-kitty/spec-kitty-charter/issues/211),
+    [#212](https://github.com/open-kitty/spec-kitty-charter/issues/212) and
+    [#214](https://github.com/open-kitty/spec-kitty-charter/issues/214), folded into the quickstart or pointed at
     from it, as the First Light issue dispositions say;
-  - [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349), whose risk the quickstart states.
+  - [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349), whose risk the quickstart states.
 - **Done when:**
   - the `~/.charter` interface is documented in the quickstart;
   - every S1 section 4 acceptance item is run and recorded in the pull request, with macOS as decision O4 rules;
@@ -128,11 +128,11 @@ when the governance in force has changed. This is First Light I2, toward goal (c
   readable mode, so a person can read the same answers without `jq`.
 - **Reuses:**
   - S1 section 5;
-  - [#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73), as `Refs`, not `Closes`;
+  - [#73](https://github.com/open-kitty/spec-kitty-charter/issues/73), as `Refs`, not `Closes`;
   - open question 7.
 
-  [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217) and
-  [#223](https://github.com/spec-kitty/spec-kitty-charter/issues/223) stay deferred behind this minimal interface,
+  [#217](https://github.com/open-kitty/spec-kitty-charter/issues/217) and
+  [#223](https://github.com/open-kitty/spec-kitty-charter/issues/223) stay deferred behind this minimal interface,
   as the First Light dispositions say.
 - **Done when:**
   - every S1 section 5 acceptance item is recorded;
@@ -161,14 +161,14 @@ taken.
   and #343 carry this work. A new draft issue is written only if neither can.
 - **Reuses:**
   - the release-candidates plan;
-  - [#468](https://github.com/spec-kitty/spec-kitty-charter/issues/468) and
-    [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45), as `Refs`; their finals stay open;
-  - [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), one pack-validation module on the kernel
+  - [#468](https://github.com/open-kitty/spec-kitty-charter/issues/468) and
+    [#45](https://github.com/open-kitty/spec-kitty-charter/issues/45), as `Refs`; their finals stay open;
+  - [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549), one pack-validation module on the kernel
     vocabulary, packaged as pack-doctor, and its child
-    [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632), the cross-pack rules open-packs still runs in
+    [#632](https://github.com/open-kitty/spec-kitty-charter/issues/632), the cross-pack rules open-packs still runs in
     Python (R3).
 
-  [#196](https://github.com/spec-kitty/spec-kitty-charter/issues/196), the tag ruleset, is needed only before a
+  [#196](https://github.com/open-kitty/spec-kitty-charter/issues/196), the tag ruleset, is needed only before a
   final tag.
 - **Done when:**
   - the three rc.4 tags are published, with the pack-doctor jar;
@@ -219,7 +219,7 @@ record.
 - **Known candidates:**
   - the one-line port-file writer in `CharterServiceApplication` (S1 section 4);
   - an agent skill over the M2 script, and an MCP adapter only if usage shows the need (R4);
-  - [#685](https://github.com/spec-kitty/spec-kitty-charter/issues/685);
+  - [#685](https://github.com/open-kitty/spec-kitty-charter/issues/685);
   - limitation 2 (open question 36).
 - **Done when:** the review is recorded as a plan page, and every candidate has a disposition.
 
@@ -242,9 +242,9 @@ Legacy Core.
     resolution.
   - If the consumer is core, it is current core mainline adapting through the generated client (ADR-0004 A1 and
     A4). It is not the 4.x cutover, so #69 and #70 are not reused.
-  - The [#361](https://github.com/spec-kitty/spec-kitty-charter/issues/361) epic stays held (section 5).
-- **Reuses, for a Java consumer:** [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217) and
-  [#219](https://github.com/spec-kitty/spec-kitty-charter/issues/219).
+  - The [#361](https://github.com/open-kitty/spec-kitty-charter/issues/361) epic stays held (section 5).
+- **Reuses, for a Java consumer:** [#217](https://github.com/open-kitty/spec-kitty-charter/issues/217) and
+  [#219](https://github.com/open-kitty/spec-kitty-charter/issues/219).
 - **Done when:**
   - the integration runs against a named Charter build, checked by sha256;
   - each guidance item it uses reaches the consumer with its pack, level and reason;
@@ -313,7 +313,7 @@ Architect's direction says that the Charter service is authoritative and that go
 these differ is the research squad's question.
 
 The parallel research squad examines this, together with ADR-0011, ADR-0020 decisions 2 and 5, and the glossary's
-"Active charter". Its output is draft [PR #693](https://github.com/spec-kitty/spec-kitty-charter/pull/693), which proposes ADR-0084 and
+"Active charter". Its output is draft [PR #693](https://github.com/open-kitty/spec-kitty-charter/pull/693), which proposes ADR-0084 and
 ADR-0085. This plan does not classify
 the difference.
 
@@ -327,7 +327,7 @@ the difference.
   development does not pause.
   - Implementing the `@WIP` opt-in scenarios of `journey-09-upgrade-packs.feature`, which follow ADR-0033
     decision 7.
-  - [#226](https://github.com/spec-kitty/spec-kitty-charter/issues/226), the hosted configuration, and its
+  - [#226](https://github.com/open-kitty/spec-kitty-charter/issues/226), the hosted configuration, and its
     reference table #230. #226 calls `activation.yaml` domain state.
   - The per-worktree launcher #70, the place where ADR-0033's cold-start "local wins" check (decisions 2 and 3)
     would be built. #70 itself does not name the check.

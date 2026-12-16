@@ -161,9 +161,9 @@ overrides:
 
 A second edge on one artifact refuses the descriptor. Two caveats hold until the deferred work lands:
 
-- until [#358](https://github.com/spec-kitty/spec-kitty-charter/issues/358), any pack of the compose may declare
+- until [#358](https://github.com/open-kitty/spec-kitty-charter/issues/358), any pack of the compose may declare
   the edge, not only the distribution pack;
-- until [#357](https://github.com/spec-kitty/spec-kitty-charter/issues/357), settling only clears the refusal. The
+- until [#357](https://github.com/open-kitty/spec-kitty-charter/issues/357), settling only clears the refusal. The
   named member's version is not yet put in force.
 
 ## Read a refusal
@@ -248,7 +248,7 @@ Rules of the request:
 - The notices list the must-have items the write added to or took off the required floor, and the artifacts it put under
   or released from a lock. They name activatable kinds only. An entry of another kind (a template, an asset, a guard, a
   lifecycle) is left out and logged at WARN with its URN. Issue
-  [#417](https://github.com/spec-kitty/spec-kitty-charter/issues/417) tracks widening the kinds.
+  [#417](https://github.com/open-kitty/spec-kitty-charter/issues/417) tracks widening the kinds.
 
 Limits of the queue. Two registrations run and eight wait. A ninth waiter is refused `503` with `Retry-After`. The
 90 second deadline of a registration counts the time it waits in the queue, not only its run. A registration takes its
@@ -317,7 +317,7 @@ after the write. PR A is strict: the write is refused `422`, and nothing is writ
 (one of the [eleven composition codes](#read-a-refusal)) or breaks a relation rule (`override_not_permitted`,
 `enhances_cycle`, `conflicting_relations`, `self_override`, `override_cycle`). The detail names the packs. Core warns
 here ([DIV-604](/conformance/divergence-register/#div-604-the-impact-check-is-strict-and-an-unreadable-pack-is-repaired-by-a-whole-pack-replace)).
-The refusal is not repaired for you: the repair writes of [#404](https://github.com/spec-kitty/spec-kitty-charter/issues/404)
+The refusal is not repaired for you: the repair writes of [#404](https://github.com/open-kitty/spec-kitty-charter/issues/404)
 are not applied.
 
 - **A stored dependent that cannot be read** makes every registration of its ancestor fail `pack_unreadable`. Fix the

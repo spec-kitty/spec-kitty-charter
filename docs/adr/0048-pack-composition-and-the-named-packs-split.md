@@ -35,10 +35,10 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-02. Decider: Stijn Dejongh (operator). Records the operator rulings of 2026-11-02
-on [#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145),
-[#146](https://github.com/spec-kitty/spec-kitty-charter/issues/146) and
-[#147](https://github.com/spec-kitty/spec-kitty-charter/issues/147) (epic
-[#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142)). The rulings are recorded here
+on [#145](https://github.com/open-kitty/spec-kitty-charter/issues/145),
+[#146](https://github.com/open-kitty/spec-kitty-charter/issues/146) and
+[#147](https://github.com/open-kitty/spec-kitty-charter/issues/147) (epic
+[#142](https://github.com/open-kitty/spec-kitty-charter/issues/142)). The rulings are recorded here
 before an architectural, planning and debrief pass. That pass may refine the consequences and the
 open questions, but not the decisions, without a new operator ruling.
 
@@ -87,7 +87,7 @@ the changed point is annotated where it stands.
 
 ### Amendment 2026-11-08
 
-The operator ruled on 2026-11-08 (review of [#422](https://github.com/spec-kitty/spec-kitty-charter/pull/422)) that
+The operator ruled on 2026-11-08 (review of [#422](https://github.com/open-kitty/spec-kitty-charter/pull/422)) that
 sibling step overrides are refused and sibling step enhancers compose (composition rule C14). Decision 9 and open
 question 5 each carry an annotation; the original text stands. [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 21 and
 [ADR-0050](/adr/0050-mission-types-and-lifecycles-as-declared-state-machines/) decision 23 carry the same ruling.
@@ -97,7 +97,7 @@ question 5 each carry an annotation; the original text stands. [ADR-0053](/adr/0
 The operator ruled on #358 that the distribution pack is derived, never declared (ruling (a), 2026-11-17). It is the
 pack of the compose that no other member depends on, because the distribution depends on its members (decisions 8 and
 12). No descriptor field marks it, and the packs contract does not change. On 2026-11-18 the operator refined the ruling
-for a compose that spans levels (Q4 on [#603](https://github.com/spec-kitty/spec-kitty-charter/pull/603), option (C)).
+for a compose that spans levels (Q4 on [#603](https://github.com/open-kitty/spec-kitty-charter/pull/603), option (C)).
 For a sibling contest at level ℓ, the distribution pack is the pack that:
 
 - is not one of the contestants;
@@ -183,7 +183,7 @@ stands; composition rule C15 and DIV-219 carry the rule.
      `depends_on` closure, the compose is refused.
    - The distribution pack may settle it explicitly with its own edge.
    - There is no "last loaded wins", so the result never depends on the order packs are listed in.
-   *Amended 2026-11-08 (operator ruling, review of [#422](https://github.com/spec-kitty/spec-kitty-charter/pull/422)): for a step, `overrides` conflicts and is refused unless settled, but `enhances` does not: sibling step enhancers compose (C14), because an enhancement only adds. The parenthesis "(`enhances` or `overrides`)" above holds for artifacts other than steps.*
+   *Amended 2026-11-08 (operator ruling, review of [#422](https://github.com/open-kitty/spec-kitty-charter/pull/422)): for a step, `overrides` conflicts and is refused unless settled, but `enhances` does not: sibling step enhancers compose (C14), because an enhancement only adds. The parenthesis "(`enhances` or `overrides`)" above holds for artifacts other than steps.*
 10. **Artifact identity does not change.** URNs stay global and unqualified. Which pack holds an
     artifact is provenance, not identity, and an id must be unique across every pack in a compose.
     *Amended 2026-11-02 ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 7): a reference to an artifact of another pack is written `<pack-name>::<urn>`, for example `foundation::directive:DIRECTIVE_001`; a reference inside one pack stays bare, and a bare reference that resolves only in another pack is refused. Pack names are unique within a compose.*
@@ -328,10 +328,10 @@ they are ruled, the [work breakdown](/plans/pack-ecosystem-work-breakdown/) plan
 
 ## References
 
-- Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142); keystone
-  [#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145) (operator rulings comment of
-  2026-11-02); [#146](https://github.com/spec-kitty/spec-kitty-charter/issues/146);
-  [#147](https://github.com/spec-kitty/spec-kitty-charter/issues/147) (closed into #146).
+- Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142); keystone
+  [#145](https://github.com/open-kitty/spec-kitty-charter/issues/145) (operator rulings comment of
+  2026-11-02); [#146](https://github.com/open-kitty/spec-kitty-charter/issues/146);
+  [#147](https://github.com/open-kitty/spec-kitty-charter/issues/147) (closed into #146).
 - Core: spec-kitty/spec-kitty#2466, #2467, #5228, #3511, #3518; ADR `2026-08-16-1` (manifest
   unification), ADR `2026-08-16-3` (internal pack not force-shipped), ADR `2026-10-06-2`
   (charter-pack cutover).

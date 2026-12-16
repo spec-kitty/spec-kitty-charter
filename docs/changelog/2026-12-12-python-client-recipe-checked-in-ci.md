@@ -19,7 +19,7 @@ audience:
 # 2026-12-12 — The Python recipe is checked on every change
 
 **The Python steps of [Generate your own client](/guides/generate-a-client/) are now proven by CI, so they cannot drift from the
-contract or the service unnoticed** ([#716](https://github.com/spec-kitty/spec-kitty-charter/pull/716)).
+contract or the service unnoticed** ([#716](https://github.com/open-kitty/spec-kitty-charter/pull/716)).
 
 - **The build generates the guide's client.** `:client-java:generatePythonClient` uses the pinned generator, the guide's
   options and package name, and the guide's enum-template change (`PythonEnumTemplate`).

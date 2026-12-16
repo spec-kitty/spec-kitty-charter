@@ -33,9 +33,9 @@ decision below: the target implementation remains a Java service. What stays ope
 *migration sequencing* of decision 3 — whether the Python charter first moves into this
 repository as an interim package or is replaced in place
 ([open questions](/plans/open-questions/), question 2). Epic
-[#29](https://github.com/spec-kitty/spec-kitty-charter/issues/29) tracks the behavior-first
+[#29](https://github.com/open-kitty/spec-kitty-charter/issues/29) tracks the behavior-first
 phases that precede and constrain the Java implementation tracked by epic
-[#6](https://github.com/spec-kitty/spec-kitty-charter/issues/6).
+[#6](https://github.com/open-kitty/spec-kitty-charter/issues/6).
 
 ## Context
 

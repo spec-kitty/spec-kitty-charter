@@ -24,7 +24,7 @@ audience:
 ## Status
 
 **Accepted** — 2026-10-27. Decider: Stijn Dejongh (operator), settling
-[#171](https://github.com/spec-kitty/spec-kitty-charter/issues/171).
+[#171](https://github.com/open-kitty/spec-kitty-charter/issues/171).
 
 Supersedes in part [ADR-0024](/adr/0024-doctrine-artifact-family-contract/) decision 1: the
 interface's home (`packs.domain`) and its mandatory schema version.
@@ -36,7 +36,7 @@ lived there. ADR-0006 lets a slice depend on the kernel and its own domain only,
 another slice could not implement an interface in `packs.domain`. The conceptual model makes
 mission types and agent profiles their own concepts with their own domain models
 ([Conceptual model](/context/conceptual-model/)), so they will live in their own slices; and the
-whole-pack round trip ([#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)) adds
+whole-pack round trip ([#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)) adds
 kinds that have no schema version (assets) or make it optional (profiles).
 
 ## Decision

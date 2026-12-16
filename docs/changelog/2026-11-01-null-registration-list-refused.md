@@ -19,7 +19,7 @@ audience:
 # 2026-11-01 — A registration that sends a list as null is refused
 
 **An explicit `null` list is a `422 validation_failed`**
-([#292](https://github.com/spec-kitty/spec-kitty-charter/issues/292)). The contract types every
+([#292](https://github.com/open-kitty/spec-kitty-charter/issues/292)). The contract types every
 registration list as an array, so `null` is never a value. Until now the service read
 `"references": null` as `[]` on a directive, paradigm, styleguide or toolguide registration. Both
 `POST` and `PUT` now refuse it with a `validation_failed` refusal whose `detail` names the list. A

@@ -18,7 +18,7 @@ audience:
 
 # 2026-10-27 — The shared artifact interface lives in the kernel
 
-**A second slice can now implement the shared artifact interface.** Before, `CharterArtifact` and `PackIdentifier` lived in `packs.domain`, so only the packs slice could implement them — but ADR-0006 lets a slice depend on the kernel and itself only, and the coming mission-type and agent-profile slices need the same interface. Both types move to `kernel.domain` ([ADR-0035](/adr/0035-charter-artifact-interface-lives-in-the-kernel/), settling [#171](https://github.com/spec-kitty/spec-kitty-charter/issues/171)); the kernel stays pure (`PackIdentifier` depends only on `kernel.validation`). A positive ArchUnit control proves a non-packs slice can implement the interface.
+**A second slice can now implement the shared artifact interface.** Before, `CharterArtifact` and `PackIdentifier` lived in `packs.domain`, so only the packs slice could implement them — but ADR-0006 lets a slice depend on the kernel and itself only, and the coming mission-type and agent-profile slices need the same interface. Both types move to `kernel.domain` ([ADR-0035](/adr/0035-charter-artifact-interface-lives-in-the-kernel/), settling [#171](https://github.com/open-kitty/spec-kitty-charter/issues/171)); the kernel stays pure (`PackIdentifier` depends only on `kernel.validation`). A positive ArchUnit control proves a non-packs slice can implement the interface.
 
 `schemaVersion()` becomes `Optional<String>` on the interface and the five domain entities: assets have no schema version and profiles make it optional, while the five existing kinds still require one, so their callers unwrap it. The storage records keep a plain `String`; serialization is unchanged.
 

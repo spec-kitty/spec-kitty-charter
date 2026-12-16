@@ -35,7 +35,7 @@ All `#N` are `spec-kitty-charter` issues unless prefixed with another repository
 | Milestone | Done when |
 |---|---|
 | **4.0 GA (contract adopted)** | What core's 4.0 GA needs from this repository (core epic spec-kitty#6518). Contract 0.1.0 and the activation minor (#125) are released. Core's integration, the generated client and the routing proxy of [ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/), is no longer part of GA: core changes its integration once the service is built, in the 4.x cutover ([ADR-0055](/adr/0055-cutover-sequencing-the-java-service-first/) D1). The service answers the first offering reads against open-packs on the canonical `Pack` model, with the artifact kinds and edge relations modelled here ([ADR-0015](/adr/0015-charter-repository-is-canonical-for-charter-structure/)). |
-| **4.x cutover** | The charter offering's Python code in core is removed or inactive. Every Charter Pack and offering read goes through this repository's API, called from core's seam (`charter.offering.api`, the anti-corruption layer at core's entry point). This is [strangler stage 4](/architecture/strangler-transition/), "Java reads complete". Writes may still be Python. The service is built first, then core's integration, and the `depends_on` resolver ([#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145), [#146](https://github.com/spec-kitty/spec-kitty-charter/issues/146)) is on the cutover path ([ADR-0055](/adr/0055-cutover-sequencing-the-java-service-first/)). |
+| **4.x cutover** | The charter offering's Python code in core is removed or inactive. Every Charter Pack and offering read goes through this repository's API, called from core's seam (`charter.offering.api`, the anti-corruption layer at core's entry point). This is [strangler stage 4](/architecture/strangler-transition/), "Java reads complete". Writes may still be Python. The service is built first, then core's integration, and the `depends_on` resolver ([#145](https://github.com/open-kitty/spec-kitty-charter/issues/145), [#146](https://github.com/open-kitty/spec-kitty-charter/issues/146)) is on the cutover path ([ADR-0055](/adr/0055-cutover-sequencing-the-java-service-first/)). |
 | **Post-cutover** | Open-ended. This is the work that builds on the cut-over charter: write migration (stage 5 onward), new charter capabilities, and quality follow-ups that block nothing. |
 | **Infra & Enablers** | Not a delivery target either, and never on the release critical path: background work, enablers, automation and deployment concerns. An item whose outcome can change the contract before 1.0.0 moves to the milestone that needs it. |
 | **Backlog** | Not a delivery target. This holds design spikes and ideas that are not yet committed to a milestone. |
@@ -155,14 +155,14 @@ The nightly scan (2026-11-10) shows 43.4k lines, 94.6% coverage and 1.0% duplica
 rating D, from one vulnerability, and Reliability rating E, from three critical bugs. Three work items, filed in
 Infra & Enablers on 2026-11-10:
 
-1. **Security and runtime bugs** ([#463](https://github.com/spec-kitty/spec-kitty-charter/issues/463), P1): S5443, a world-writable temp directory used as git HOME in
+1. **Security and runtime bugs** ([#463](https://github.com/open-kitty/spec-kitty-charter/issues/463), P1): S5443, a world-writable temp directory used as git HOME in
    `GitVersionCheck.java:117`; S6416 ×3, reachable exceptions in `ActivationFileCodec.java:167,181` and
    `PackFileKind.java:527`; S2095, `RegistrationJobs` never closed in `RegistrationWiring.java:185`; S2583 ×2, conditions
    that are always false in `ExposureStartupCheck.java:245` and `Relationship.java:89`; S6856 and S3752 on
    `ProblemErrorController.java:42`.
-2. **Test hygiene** ([#464](https://github.com/spec-kitty/spec-kitty-charter/issues/464)): S6103 ×2, assertions that never run in `PackRegistrationServiceTest:813,819`; S2699; S1872; S8786
+2. **Test hygiene** ([#464](https://github.com/open-kitty/spec-kitty-charter/issues/464)): S6103 ×2, assertions that never run in `PackRegistrationServiceTest:813,819`; S2699; S1872; S8786
    ×2.
-3. **Conventions, needing a ruling** ([#465](https://github.com/spec-kitty/spec-kitty-charter/issues/465)): S1845 ×12 (constant and member differ only in case) and S1314 ×3 (octal literals,
+3. **Conventions, needing a ruling** ([#465](https://github.com/open-kitty/spec-kitty-charter/issues/465)): S1845 ×12 (constant and member differ only in case) and S1314 ×3 (octal literals,
    zip permission bits). Either rename or disable them in the quality profile with a recorded reason. S9428 on
    `Fingerprint.java:17` is likely a false positive and can be closed with a reason.
 

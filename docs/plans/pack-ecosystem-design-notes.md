@@ -26,7 +26,7 @@ audience:
 # Pack ecosystem design notes
 
 Working record of the operator design pass on epic
-[#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142), started 2026-11-02. These are rulings
+[#142](https://github.com/open-kitty/spec-kitty-charter/issues/142), started 2026-11-02. These are rulings
 in conversation. Composition and the named-packs split were drafted first, as
 [ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/) (Accepted).
 

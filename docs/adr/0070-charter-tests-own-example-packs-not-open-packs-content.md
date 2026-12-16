@@ -26,7 +26,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-11 (operator, on PR #474). Raised by Stijn Dejongh (operator) on
-[PR #474](https://github.com/spec-kitty/spec-kitty-charter/pull/474), whose three breaking contract changes
+[PR #474](https://github.com/open-kitty/spec-kitty-charter/pull/474), whose three breaking contract changes
 (ADR-0067 to ADR-0069) could not reach green in either repository. It amends the charter's "Gates before
 merge" (the whole-pack round trip, operator ruling of 2026-11-05, epic #186) and the open-packs clause of PROJECT_002,
 as [Consequences](#consequences) sets out. The work is planned in
@@ -35,23 +35,23 @@ as [Consequences](#consequences) sets out. The work is planned in
 ### Amendment 2026-11-13 (#509): the round trip over open-packs content runs in open-packs
 
 Ruled by the operator on 2026-11-13, after the research on the drift watch
-([#509](https://github.com/spec-kitty/spec-kitty-charter/issues/509); the
+([#509](https://github.com/open-kitty/spec-kitty-charter/issues/509); the
 [research note](/plans/engineering-notes/open-packs-drift-watch-research-2026-11-13/)). The reason is the split of
 responsibility: open-packs owns its content, so the proof that its content round-trips belongs to open-packs, as a
 gate on its own pull requests. Decision 4 carries a note where it changes; the rest of the decision text is unchanged.
 
 - **open-packs runs the whole-pack round trip as a gate.** Its `charter-service` job already builds charter at the
   commit in `charter.lock.yaml`. It also runs charter's round trip over every pack there, at that pin, and the job
-  stays required. Until charter publishes `pack-check` ([#478](https://github.com/spec-kitty/spec-kitty-charter/issues/478)),
+  stays required. Until charter publishes `pack-check` ([#478](https://github.com/open-kitty/spec-kitty-charter/issues/478)),
   the job runs `./gradlew :pack-validation:driftTest -PopenPacksDir=<the open-packs checkout>` from the pinned charter
   checkout (`:packs:driftTest` at a pin before #555).
   After that, it runs `pack-check` from the pinned release, and the Python port of charter's file classification retires.
   Tracked in [spec-kitty-open-packs#252](https://github.com/spec-kitty/spec-kitty-open-packs/issues/252).
 - **Charter keeps the round trip runnable and complete, and no longer runs it over open-packs.**
   - Charter owns the test code: the round trip, `OpenPacksDriftTest` and its `-PopenPacksDir` entry point.
-  - The test fails on a file kind it does not model ([#547](https://github.com/spec-kitty/spec-kitty-charter/issues/547)),
+  - The test fails on a file kind it does not model ([#547](https://github.com/open-kitty/spec-kitty-charter/issues/547)),
     so the gate in open-packs cannot pass over a kind silently. #547 lands before the gate's first pin.
-  - `open-packs-drift.yml` was removed on 2026-11-19 ([#604](https://github.com/spec-kitty/spec-kitty-charter/issues/604)),
+  - `open-packs-drift.yml` was removed on 2026-11-19 ([#604](https://github.com/open-kitty/spec-kitty-charter/issues/604)),
     once the open-packs gate was required and its charter track had landed. It is not kept beside the gate.
 - **Drift from charter is watched in open-packs.** open-packs' `.github/workflows/charter-track.yml`
   ([spec-kitty-open-packs#308](https://github.com/spec-kitty/spec-kitty-open-packs/pull/308), closing
@@ -150,7 +150,7 @@ Not chosen: an optional red is ignored, and charter keeps a dependency it does n
 
 ## References
 
-- [PR #474](https://github.com/spec-kitty/spec-kitty-charter/pull/474), ADR-0067, ADR-0068, ADR-0069
+- [PR #474](https://github.com/open-kitty/spec-kitty-charter/pull/474), ADR-0067, ADR-0068, ADR-0069
 - [ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-meaning/) (round trip as equality of meaning)
 - [The example-packs plan](/plans/charter-example-packs/)
 - The open-packs validation job (decision 3): [spec-kitty-open-packs#188](https://github.com/spec-kitty/spec-kitty-open-packs/issues/188)

@@ -45,7 +45,7 @@ One test failed, with **23 problems**:
 | 1 | `writing` | `pack-manifest.yaml` refused: it leaves out 21 constituents | pack content | spec-kitty-open-packs#250 |
 
 **The `spdd` red.** It is the same red that the 2026-11-13 nightly run
-([43365244553](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/43365244553)) reported,
+([43365244553](https://github.com/open-kitty/spec-kitty-charter/actions/runs/43365244553)) reported,
 which ran before #542 merged.
 
 **The three manifest reds are new with #542.** The gate now refuses a source manifest whose lists
@@ -58,7 +58,7 @@ regenerates or drops those manifests.
   `syncPacks` and the usability run, so raising it can neither fix the watch nor turn it red.
 - Open-packs `1692a3b..736e613` changes nothing under `packs/`: the #249 and #251 commits touch only
   CI, docs and test fixtures. So the run #545 proved green
-  ([43315366150](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/43315366150)) holds
+  ([43315366150](https://github.com/open-kitty/spec-kitty-charter/actions/runs/43315366150)) holds
   for today's pack content too, as far as `spdd` goes.
 
 **Expected after #545 merged:** red on the three manifests alone, until open-packs #250 lands.

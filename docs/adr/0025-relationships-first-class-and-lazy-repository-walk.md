@@ -37,7 +37,7 @@ Superseded in part by [ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-me
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05
 that an edge is authored only in a pack's graph documents ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). The original text stands, and
 each changed point is annotated:
 
@@ -148,9 +148,9 @@ per-kind repository boundaries of [ADR-0006](/adr/0006-onion-vertical-slices-arc
 
 - The interim relation mapping (typed → `suggests`, bare → `requires`) is unchanged and still
   provisional pending confirmation against core's extractor
-  ([#167](https://github.com/spec-kitty/spec-kitty-charter/issues/167)); it now lives in the
+  ([#167](https://github.com/open-kitty/spec-kitty-charter/issues/167)); it now lives in the
   `ArtifactEdges` minting and the `Relationship` ↔ `DrgEdge` mapper.
-  *Amended 2026-11-05: decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)), decision 8. The mapping and `ArtifactEdges` are retired; the relation is the one the graph document holds.*
+  *Amended 2026-11-05: decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)), decision 8. The mapping and `ArtifactEdges` are retired; the relation is the one the graph document holds.*
 
 ## Alternatives considered
 

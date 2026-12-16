@@ -19,8 +19,8 @@ audience:
 
 # 2026-11-09 — Step enhancements and prompt fragments
 
-**The service now holds step enhancements and checks them** ([#428](https://github.com/spec-kitty/spec-kitty-charter/issues/428),
-[#424](https://github.com/spec-kitty/spec-kitty-charter/issues/424)). Before, a load ignored the files and a
+**The service now holds step enhancements and checks them** ([#428](https://github.com/open-kitty/spec-kitty-charter/issues/428),
+[#424](https://github.com/open-kitty/spec-kitty-charter/issues/424)). Before, a load ignored the files and a
 registration refused them `422` as unmodelled.
 
 - **Held and selectable.** A step enhancement and its `*.prompt-fragment.md` companions register, round-trip and are
@@ -41,4 +41,4 @@ registration refused them `422` as unmodelled.
 Rules: [Load rules](/architecture/composition-and-activation-rules/#load-rules). Rulings:
 [ADR-0053 question 2](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) (layout) and
 [ADR-0066 annotations](/adr/0066-a-step-enhancement-may-contribute-prompt-fragments/#annotations) (guards and emits,
-load codes). Compose checks and the effective-prompt read are planned in [#438](https://github.com/spec-kitty/spec-kitty-charter/issues/438).
+load codes). Compose checks and the effective-prompt read are planned in [#438](https://github.com/open-kitty/spec-kitty-charter/issues/438).

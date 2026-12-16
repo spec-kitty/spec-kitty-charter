@@ -90,4 +90,4 @@ Gaps against the conceptual model:
 
 ## Scenarios
 
-[Journey 04 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-04-org-house-rules.feature)
+[Journey 04 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-04-org-house-rules.feature)

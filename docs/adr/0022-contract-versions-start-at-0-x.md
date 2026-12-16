@@ -112,7 +112,7 @@ belongs in an early 0.x minor even though it could legally arrive later.
 The first release does not wait for the reshape of ADR-0019 and ADR-0020. The order:
 
 1. **0.1.0:** today's contract, once the duplicate-DTO defect
-   ([#119](https://github.com/spec-kitty/spec-kitty-charter/issues/119)) is fixed, so core's
+   ([#119](https://github.com/open-kitty/spec-kitty-charter/issues/119)) is fixed, so core's
    generated client is clean. Core starts the proxy (ADR-0021) on it.
 2. **The next minors:** the activation set and its document first, because core's deny-list work
    depends on it; then the `/offering` move, the API root and `_links`; then the hosted-first
@@ -271,5 +271,5 @@ cannot pin it, and the gate has no baseline to compare against.
   [ADR-0009](/adr/0009-contract-1-0-reservations-and-additive-contract-sets/).
 - [Compatibility](/api/compatibility/).
 - [SemVer 2.0.0, item 4](https://semver.org/#spec-item-4) (anything may change in `0.y.z`).
-- Issues: [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45) (release publishing),
-  [#119](https://github.com/spec-kitty/spec-kitty-charter/issues/119).
+- Issues: [#45](https://github.com/open-kitty/spec-kitty-charter/issues/45) (release publishing),
+  [#119](https://github.com/open-kitty/spec-kitty-charter/issues/119).

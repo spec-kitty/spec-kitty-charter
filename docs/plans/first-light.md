@@ -54,8 +54,8 @@ the experiment only.
 
 - **R3.** The rest of spec-kitty-open-packs#358, the transfer of validation responsibility to the
   charter (the gate, the pin and the retirement of the Python rules), stays separate from I0. It
-  continues under [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549) and
-  [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632).
+  continues under [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549) and
+  [#632](https://github.com/open-kitty/spec-kitty-charter/issues/632).
 - **R4.** The I1 and I2 scopes are proportionate. A minimal interface and real usage come before an
   MCP adapter ([open question 7](/plans/open-questions/)).
 
@@ -103,7 +103,7 @@ The `governanceFingerprint` of an activation, the digest of the packs of its clo
 signal for point 1: a user or an agent can see that the governance in force changed. A registration also
 lists the activations it changes, in `notices.activationsAffected`. Both detect a change; neither records
 what applied before it, and neither lets anyone refuse or defer one. The fingerprint is not the final
-semantics of update or adoption ([#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73)).
+semantics of update or adoption ([#73](https://github.com/open-kitty/spec-kitty-charter/issues/73)).
 Row 35 of the [open questions](/plans/open-questions/) is decided by ADR-0085; the provenance mechanism
 (ADR-0085 decision 5) and limitation 2 (row 36) stay open.
 
@@ -115,7 +115,7 @@ These come from the assessment. The operator named #349, and the port handling i
 
 - **Hand edits while registration is on.** A hand edit to a pack directory under the configuration
   root while a registration commits that pack can be lost, and nothing refuses a second writer
-  ([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349);
+  ([#349](https://github.com/open-kitty/spec-kitty-charter/issues/349);
   [One writer per pack](/architecture/service-lifecycle/#one-writer-per-pack)). Edit a pack in its
   source directory and register it again.
 - **A long-running service widens the port-squatter risk.** Under the launcher, a service lives for
@@ -197,12 +197,12 @@ Each issue keeps its milestone, and a comment on each records its disposition.
 
 | Issue | Disposition for First Light |
 | --- | --- |
-| [#69](https://github.com/spec-kitty/spec-kitty-charter/issues/69), [#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70) | Not needed: First Light runs a per-person standalone service and does not depend on the launcher or the cutover |
-| [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45), [#196](https://github.com/spec-kitty/spec-kitty-charter/issues/196), [#468](https://github.com/spec-kitty/spec-kitty-charter/issues/468) | Not needed: First Light uses an internal build; the release slice (slice D) stays as it is |
-| [#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234), [#452](https://github.com/spec-kitty/spec-kitty-charter/issues/452) | Not needed for First Light |
-| [#207](https://github.com/spec-kitty/spec-kitty-charter/issues/207), [#211](https://github.com/spec-kitty/spec-kitty-charter/issues/211), [#212](https://github.com/spec-kitty/spec-kitty-charter/issues/212), [#214](https://github.com/spec-kitty/spec-kitty-charter/issues/214) | Overlap the I1 quickstart: folded into it or pointed at from it |
-| [#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217), [#223](https://github.com/spec-kitty/spec-kitty-charter/issues/223) | Deferred behind the I2 minimal interface (R4) |
-| [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632) | The spec-kitty-open-packs#358 transfer stays separate from I0 (R3) |
-| [#73](https://github.com/spec-kitty/spec-kitty-charter/issues/73) | The fingerprint is First Light's experimental change signal for R5 point 1, not final semantics |
-| [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) | A First Light operating risk: hand edits while registration is on |
-| [#685](https://github.com/spec-kitty/spec-kitty-charter/issues/685) | First Light usage decides |
+| [#69](https://github.com/open-kitty/spec-kitty-charter/issues/69), [#70](https://github.com/open-kitty/spec-kitty-charter/issues/70) | Not needed: First Light runs a per-person standalone service and does not depend on the launcher or the cutover |
+| [#45](https://github.com/open-kitty/spec-kitty-charter/issues/45), [#196](https://github.com/open-kitty/spec-kitty-charter/issues/196), [#468](https://github.com/open-kitty/spec-kitty-charter/issues/468) | Not needed: First Light uses an internal build; the release slice (slice D) stays as it is |
+| [#234](https://github.com/open-kitty/spec-kitty-charter/issues/234), [#452](https://github.com/open-kitty/spec-kitty-charter/issues/452) | Not needed for First Light |
+| [#207](https://github.com/open-kitty/spec-kitty-charter/issues/207), [#211](https://github.com/open-kitty/spec-kitty-charter/issues/211), [#212](https://github.com/open-kitty/spec-kitty-charter/issues/212), [#214](https://github.com/open-kitty/spec-kitty-charter/issues/214) | Overlap the I1 quickstart: folded into it or pointed at from it |
+| [#217](https://github.com/open-kitty/spec-kitty-charter/issues/217), [#223](https://github.com/open-kitty/spec-kitty-charter/issues/223) | Deferred behind the I2 minimal interface (R4) |
+| [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549), [#632](https://github.com/open-kitty/spec-kitty-charter/issues/632) | The spec-kitty-open-packs#358 transfer stays separate from I0 (R3) |
+| [#73](https://github.com/open-kitty/spec-kitty-charter/issues/73) | The fingerprint is First Light's experimental change signal for R5 point 1, not final semantics |
+| [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349) | A First Light operating risk: hand edits while registration is on |
+| [#685](https://github.com/open-kitty/spec-kitty-charter/issues/685) | First Light usage decides |

@@ -39,12 +39,12 @@ audience:
 **Accepted**, 2026-11-02. Decider: Stijn Dejongh (operator). Formalizes the operator rulings of 2026-11-02
 recorded in the [pack ecosystem design notes](/plans/pack-ecosystem-design-notes/) (section 4, "Mission
 types", the responsibility split, the work-package lifecycle, "Mission type as a state machine", and
-section 7, gates and guards), on epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142) and
-its children [#148](https://github.com/spec-kitty/spec-kitty-charter/issues/148),
-[#155](https://github.com/spec-kitty/spec-kitty-charter/issues/155),
-[#156](https://github.com/spec-kitty/spec-kitty-charter/issues/156),
-[#161](https://github.com/spec-kitty/spec-kitty-charter/issues/161) and
-[#164](https://github.com/spec-kitty/spec-kitty-charter/issues/164).
+section 7, gates and guards), on epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142) and
+its children [#148](https://github.com/open-kitty/spec-kitty-charter/issues/148),
+[#155](https://github.com/open-kitty/spec-kitty-charter/issues/155),
+[#156](https://github.com/open-kitty/spec-kitty-charter/issues/156),
+[#161](https://github.com/open-kitty/spec-kitty-charter/issues/161) and
+[#164](https://github.com/open-kitty/spec-kitty-charter/issues/164).
 
 It **supersedes in part** [ADR-0044](/adr/0044-mission-types-consolidated-into-one-sanitized-shape/)
 (Accepted): decision 4 ("the list order is the only order") becomes the default of an explicit transition list,
@@ -52,8 +52,8 @@ and decision 5's directory `missions/` becomes `mission_types/`, with the step c
 Two narrower points of ADR-0044 change too. Decision 3's references gain two neighbors rather than new `type`
 values: a `terms` list of `term:` URNs (ADR-0049) and a `rejects` list of `{type: anti_pattern, id, reason}`
 ([ADR-0052](/adr/0052-procedures-tightened-and-anti-patterns-as-authored-artifacts/)); like references, both are
-kept verbatim and mint no relationship until [#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189)
-rules on edge authority. *Amended 2026-11-05: edge authority is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)),
+kept verbatim and mint no relationship until [#189](https://github.com/open-kitty/spec-kitty-charter/issues/189)
+rules on edge authority. *Amended 2026-11-05: edge authority is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)),
 decisions 1 and 12. The `rejects` list is not added: a mission type or step rejects an anti-pattern with a `rejects`
 edge in the graph documents. A `terms` list, if the schema work builds it, mints no edge.* Gates and lifecycles are bound through `guard` and `work_package_lifecycle`, not through
 references. Decision 5's path rule and the `contracts/packs/file-kinds.yaml` rules anchored to `missions/` (the
@@ -89,7 +89,7 @@ this record; the original text stands and each changed point is annotated where 
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). The original text stands, and each changed point is annotated:
 
 - the ADR-0044 decision 3 neighbors named under Status: the `rejects` list is not added; a rejection is a `rejects`
@@ -123,7 +123,7 @@ on the operator's rulings of 2026-11-06 (A7, decision `DM-01M6RA8BJ0FZV9BHFJ1MV4
 ### Amendment 2026-11-08
 
 The operator ruled on 2026-11-08 ([spec-kitty-open-packs#73](https://github.com/spec-kitty/spec-kitty-open-packs/issues/73);
-review of [#422](https://github.com/spec-kitty/spec-kitty-charter/pull/422)) on two points. The original text stands, and
+review of [#422](https://github.com/open-kitty/spec-kitty-charter/pull/422)) on two points. The original text stands, and
 each is annotated:
 
 - decision 22: a step enhancement's additions are guards, `emit` entries and prompt fragments for slots the step's
@@ -460,7 +460,7 @@ decisions above use the default until then.
 7. **Sibling step enhancements** (decision 23): let add-only enhancements compose, narrowing ADR-0048 decision 9
    to `overrides` for steps.
    **Ruled 2026-11-02:** refused unless the distribution pack settles them; ADR-0048 decision 9 stands ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 21).
-   *Amended 2026-11-08 (operator ruling, review of [#422](https://github.com/spec-kitty/spec-kitty-charter/pull/422)): sibling step overrides are refused; sibling enhancers compose (C14). The recommendation above is taken, and ADR-0048 decision 9 is narrowed to overrides for steps.*
+   *Amended 2026-11-08 (operator ruling, review of [#422](https://github.com/open-kitty/spec-kitty-charter/pull/422)): sibling step overrides are refused; sibling enhancers compose (C14). The recommendation above is taken, and ADR-0048 decision 9 is narrowed to overrides for steps.*
 8. **How an enhancement is authored** (decision 23): a step-enhancement file in the type's bundle path.
    **Ruled 2026-11-02:** an additions artifact plus a CRG `enhances` edge ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 22).
 9. **The `{kind}` path token spelling** (decision 3): the snake_case kind token (`mission_type`, `event_registry`,
@@ -502,7 +502,7 @@ Not in this cut (the notes' question 10; open question 3). Emitting events keeps
 ## References
 
 - [Pack ecosystem design notes](/plans/pack-ecosystem-design-notes/), sections 4 and 7.
-- Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142); #148, #155, #156, #161, #164, #153;
+- Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142); #148, #155, #156, #161, #164, #153;
   #157 (trust for delivered code).
 - Core: spec-kitty/spec-kitty#3416 (severity ladder), #5956 (requirement kinds), `status/transitions.py`.
 - The theory references are in "Theoretical origins" above.

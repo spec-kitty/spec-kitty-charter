@@ -18,7 +18,7 @@ audience:
 
 # 2026-10-30 — The container profile reads its secrets from mounted files or env vars
 
-This entry covers [#229](https://github.com/spec-kitty/spec-kitty-charter/issues/229), which carries out
+This entry covers [#229](https://github.com/open-kitty/spec-kitty-charter/issues/229), which carries out
 [ADR-0041](/adr/0041-containerized-configuration-model/) decision 3:
 
 - **Profile file.** `application-container.yaml` holds only non-secret defaults: all interfaces, on port 8080.
@@ -38,11 +38,11 @@ How to run it: [Run the service in a container](/guides/run-in-a-container/).
 
 **Still to come:**
 
-- [#230](https://github.com/spec-kitty/spec-kitty-charter/issues/230): the property metadata, including
+- [#230](https://github.com/open-kitty/spec-kitty-charter/issues/230): the property metadata, including
   `charter.container.secrets-dir`.
-- [#231](https://github.com/spec-kitty/spec-kitty-charter/issues/231): the guard's container form.
-- [#232](https://github.com/spec-kitty/spec-kitty-charter/issues/232): actuator and a compose health check.
-- [#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234): the image. Set its configuration root in the
+- [#231](https://github.com/open-kitty/spec-kitty-charter/issues/231): the guard's container form.
+- [#232](https://github.com/open-kitty/spec-kitty-charter/issues/232): actuator and a compose health check.
+- [#234](https://github.com/open-kitty/spec-kitty-charter/issues/234): the image. Set its configuration root in the
   profile file as `${configRootLocation:<mount>}`, not as an image `ENV`, and add a `.dockerignore` that excludes
   `.env*` and `secrets/`.
 - The guard reading `allowed-hosts`.

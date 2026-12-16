@@ -16,7 +16,7 @@ audience:
 # 2026-11-11 — Procedures are served
 
 An activation could select procedures that no read answered
-([#484](https://github.com/spec-kitty/spec-kitty-charter/issues/484)).
+([#484](https://github.com/open-kitty/spec-kitty-charter/issues/484)).
 
 - **Procedures are a served kind** ([ADR-0071](/adr/0071-procedures-are-a-served-read-kind/)). Before: every
   procedure read was `404 kind_not_found`. After: the pack list (`?kind=procedure`), the item (member `procedure`,

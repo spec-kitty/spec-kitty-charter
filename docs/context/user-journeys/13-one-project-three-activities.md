@@ -129,5 +129,5 @@ prose in Open-Packs artifacts and in the practice sources they quote.
 
 ## Scenarios
 
-[Journey 13 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-13-one-project-three-activities.feature).
+[Journey 13 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-13-one-project-three-activities.feature).
 The script `scripts/usability/book-project-demo.sh` walks the same reads against a built jar.

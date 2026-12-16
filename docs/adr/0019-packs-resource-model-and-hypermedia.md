@@ -42,7 +42,7 @@ resources: `/offering` and `/activations`.
 Decisions marked **(default)** follow the design squad's recommendation; they stand as decided until revisited.
 
 **Implementation note, 2026-10-31** (replaces the note of 2026-10-24, which recorded that PR #139 served one
-route per kind). [#126](https://github.com/spec-kitty/spec-kitty-charter/issues/126) aligns the routes with D2:
+route per kind). [#126](https://github.com/open-kitty/spec-kitty-charter/issues/126) aligns the routes with D2:
 a pack's artifacts of the served kinds (tactic, directive, styleguide, paradigm, toolguide) are read at
 `GET /packs/{packId}/artifacts` and `GET /packs/{packId}/artifacts/{kind}/{artifactId}`, and the per-kind routes
 are removed with no alias. The registrations moved into the same tree
@@ -53,7 +53,7 @@ component, the root `GET /` and `GET /offering` (the configured packs only; ADR-
 exist now. Not built yet: `GET /packs`, `GET /packs/{packId}` and the other per-pack sub-resources of D2, so an
 offering entry links to its pack's artifacts and has no `self`; and no `edit` link, so registration is not yet
 advertised by a link. The decision text below is unchanged. The changes are listed in the contract
-[CHANGELOG](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md).
+[CHANGELOG](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md).
 
 ## Context
 
@@ -81,12 +81,12 @@ Two gaps follow:
   registration design makes the same collection the place a pack is registered into.
 - **The `self` link has nowhere to point.** No operation answers one pack, its artifacts, its
   graph, its presets or its assets. The cutover read inventory (epic
-  [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94)) lists those reads as
-  undecided: artifact bodies (R2, [#96](https://github.com/spec-kitty/spec-kitty-charter/issues/96)),
-  graph (R3, [#97](https://github.com/spec-kitty/spec-kitty-charter/issues/97)), presets (R4,
-  [#98](https://github.com/spec-kitty/spec-kitty-charter/issues/98)), assets (R11,
-  [#105](https://github.com/spec-kitty/spec-kitty-charter/issues/105)) and glossary packs (R12,
-  [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)).
+  [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94)) lists those reads as
+  undecided: artifact bodies (R2, [#96](https://github.com/open-kitty/spec-kitty-charter/issues/96)),
+  graph (R3, [#97](https://github.com/open-kitty/spec-kitty-charter/issues/97)), presets (R4,
+  [#98](https://github.com/open-kitty/spec-kitty-charter/issues/98)), assets (R11,
+  [#105](https://github.com/open-kitty/spec-kitty-charter/issues/105)) and glossary packs (R12,
+  [#106](https://github.com/open-kitty/spec-kitty-charter/issues/106)).
 
 ADR-0007 decision 4 chose a reusable `Links` component for hypermedia, but no schema has one.
 Response schemas are closed (`additionalProperties: false`), so under
@@ -122,7 +122,7 @@ break ([ADR-0022](/adr/0022-contract-versions-start-at-0-x/)).
    *Amended 2026-11-07 ([ADR-0065](/adr/0065-pack-registration-replaces-the-whole-pack/)): `POST /packs` answers `202 Accepted`, not `201 Created`; the
    map gains `PUT /packs/{packId}`, the two `DELETE` operations and `GET /pack-registrations/{registrationId}`. Decision 5 is annotated below.*
 
-   *Amended 2026-11-11 ([#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451),
+   *Amended 2026-11-11 ([#451](https://github.com/open-kitty/spec-kitty-charter/issues/451),
    [ADR-0073](/adr/0073-real-packs-register-as-they-are/)): the map gains `GET /packs/{packId}/doc`, the pack's
    document (its `README.md`) as `text/markdown` or as JSON (`PackDocumentRead`), with the pack revision as its `ETag`
    and `Vary: Accept`. The pack resource links it with the relation `doc` when the pack holds a document.*
@@ -130,7 +130,7 @@ break ([ADR-0022](/adr/0022-contract-versions-start-at-0-x/)).
    the two asset rows are replaced. An asset is an artifact read by its id: listed at `/packs/{packId}/artifacts/asset`,
    read at `/packs/{packId}/artifacts/asset/{artifactId}`, and its bytes at `…/payload`. The presets row stands, with an
    item read, `GET /packs/{packId}/presets/{presetId}` (decision 1). Built 2026-11-13 (slice A2,
-   [#536](https://github.com/spec-kitty/spec-kitty-charter/issues/536)): the asset rows' replacements and both preset
+   [#536](https://github.com/open-kitty/spec-kitty-charter/issues/536)): the asset rows' replacements and both preset
    reads are served.*
 
    `{packId}` is the pack's minted `pack_id` ULID, which `PackSummary.packId` already answers.
@@ -253,5 +253,5 @@ every response.
   [ADR-0015](/adr/0015-charter-repository-is-canonical-for-charter-structure/),
   [ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/),
   [ADR-0020](/adr/0020-offering-and-activations/).
-- Read inventory epic [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94); release
-  [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45).
+- Read inventory epic [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94); release
+  [#45](https://github.com/open-kitty/spec-kitty-charter/issues/45).

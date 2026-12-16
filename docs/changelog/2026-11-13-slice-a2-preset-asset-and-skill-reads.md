@@ -19,7 +19,7 @@ audience:
 
 # 2026-11-13: Presets, assets and skills are served
 
-Slice A2 ([#536](https://github.com/spec-kitty/spec-kitty-charter/issues/536)), built by the paths of
+Slice A2 ([#536](https://github.com/open-kitty/spec-kitty-charter/issues/536)), built by the paths of
 [ADR-0074](/adr/0074-the-remaining-cutover-reads-and-their-paths/) decisions 9 to 14. The glossary read (#106) is a
 mission of its own.
 

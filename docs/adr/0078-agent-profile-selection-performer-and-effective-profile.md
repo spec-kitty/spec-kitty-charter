@@ -33,7 +33,7 @@ audience:
 
 **Accepted**, 2026-11-14. Decider: Stijn Dejongh (operator).
 
-- **The rulings.** The operator ruled slice G ([#538](https://github.com/spec-kitty/spec-kitty-charter/issues/538))
+- **The rulings.** The operator ruled slice G ([#538](https://github.com/open-kitty/spec-kitty-charter/issues/538))
   in an interview on 2026-11-14: seven rulings, D1 to D7, recorded in section 6a of the research note of the mission
   `slice-g-profile-resolution-01M7DFBF`. Decisions 1 to 7 below are D1 to D7, in that order, and each is marked
   *(operator, Dn)*. D6 differs from the recommendation that was put to the operator.
@@ -42,10 +42,10 @@ audience:
 - **Derived, not asked.** Four points follow from the rulings without being asked. They are listed in
   [Flagged for review](#flagged-for-review), and one of them is a known gap.
 
-It closes [#42](https://github.com/spec-kitty/spec-kitty-charter/issues/42) (selection by role),
-[#102](https://github.com/spec-kitty/spec-kitty-charter/issues/102) (R8, profile resolution),
-[#512](https://github.com/spec-kitty/spec-kitty-charter/issues/512) (the human performer) and
-[#380](https://github.com/spec-kitty/spec-kitty-charter/issues/380) (an enhancement that drops fields).
+It closes [#42](https://github.com/open-kitty/spec-kitty-charter/issues/42) (selection by role),
+[#102](https://github.com/open-kitty/spec-kitty-charter/issues/102) (R8, profile resolution),
+[#512](https://github.com/open-kitty/spec-kitty-charter/issues/512) (the human performer) and
+[#380](https://github.com/open-kitty/spec-kitty-charter/issues/380) (an enhancement that drops fields).
 
 It **amends**, each with a dated note where it stands:
 
@@ -304,8 +304,8 @@ Not chosen *(operator, D7)*: nobody has ruled on the field, and removing it wide
 ## References
 
 - Mission `slice-g-profile-resolution-01M7DFBF`: its spec, plan, research note (sections 6 and 6a) and the squads.
-- [#538](https://github.com/spec-kitty/spec-kitty-charter/issues/538) (slice G), epic
-  [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94), slice F
+- [#538](https://github.com/open-kitty/spec-kitty-charter/issues/538) (slice G), epic
+  [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94), slice F
   ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)) and #106
   ([ADR-0076](/adr/0076-the-activation-vocabulary-reads-and-projections/)).
 - The scenarios `profile-selection.feature`, `step-profile-selection.feature`, `profiles.feature` and

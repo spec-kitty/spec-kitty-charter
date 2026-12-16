@@ -24,7 +24,7 @@ and writes it back with the same meaning
 ([ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-meaning/)). In the whole-pack
 round-trip gate, the 21 built-in step contracts are green, up from expected red. A corpus test
 checks all 28 pinned files, including the 7 in `qa`, which no pack-level gate loads
-([#191](https://github.com/spec-kitty/spec-kitty-charter/issues/191)).
+([#191](https://github.com/open-kitty/spec-kitty-charter/issues/191)).
 
 The artifact holds every field the schema declares:
 

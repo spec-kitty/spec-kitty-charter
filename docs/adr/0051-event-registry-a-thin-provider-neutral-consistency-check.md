@@ -33,7 +33,7 @@ audience:
 **Accepted**, 2026-11-02. Decider: Stijn Dejongh (operator). Formalizes the operator rulings of 2026-11-02
 recorded in the [pack ecosystem design notes](/plans/pack-ecosystem-design-notes/) (section 4, "Event
 declarations": R3, R4, R5 and the second revision with the entry shape, option b), on epic
-[#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142). It answers the notes' open question 9.
+[#142](https://github.com/open-kitty/spec-kitty-charter/issues/142). It answers the notes' open question 9.
 The rulings are not re-opened here. This record adds the shape details and the consequences.
 
 ### Amendment 2026-11-02
@@ -210,7 +210,7 @@ events.
 ## References
 
 - [Pack ecosystem design notes](/plans/pack-ecosystem-design-notes/), section 4, "Event declarations".
-- Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142).
+- Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142).
 - [CloudEvents specification](https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md), the `type`
   attribute's reverse-DNS convention.
 - spec-kitty-events `producer_contract/registry.json` (`registry_version` 1.1.0).

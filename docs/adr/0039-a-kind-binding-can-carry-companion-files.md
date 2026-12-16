@@ -29,7 +29,7 @@ audience:
 ## Status
 
 **Accepted** — 2026-10-27. Decider: Stijn Dejongh (operator), who confirmed on
-[#192](https://github.com/spec-kitty/spec-kitty-charter/issues/192) that a skill's body is in scope
+[#192](https://github.com/open-kitty/spec-kitty-charter/issues/192) that a skill's body is in scope
 and kept as a pair with its skill. Amends [ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/)
 decision 4 (Accepted), which left non-YAML content to the kind missions, and supersedes in part
 [ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-meaning/)'s per-kind table: its rows for
@@ -37,7 +37,7 @@ decision 4 (Accepted), which left non-YAML content to the kind missions, and sup
 
 ### Amendment 2026-10-27 (#193): asset payloads and templates are not companions
 
-Made by [#193](https://github.com/spec-kitty/spec-kitty-charter/issues/193) on the operator's
+Made by [#193](https://github.com/open-kitty/spec-kitty-charter/issues/193) on the operator's
 ruling of 2026-10-27, `DM-01M5ZAMP0R5V5YF5KM09YXY0NS` (reconcile with ADR-0039: keep pack-level
 asset files and templates, share the low-level pieces), recorded in
 [ADR-0040](/adr/0040-content-form-and-payload-kinds/) (Proposed). The amended points are in force
@@ -66,8 +66,8 @@ pack-level files:
 
 ### Amendment 2026-10-29 (#194, pending ADR-0043 acceptance): a companion declares its form, and owns no classified path
 
-Made by [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194) (part of epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)) for the toolguide guide, the
+Made by [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194) (part of epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)) for the toolguide guide, the
 first Markdown companion, and recorded in
 [ADR-0043](/adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides/), which is
 Proposed. This amendment is **pending ADR-0043's acceptance**: until the operator accepts ADR-0043,

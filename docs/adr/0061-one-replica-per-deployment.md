@@ -26,8 +26,8 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-05. Decider: Stijn Dejongh (operator), in the ruling on
-[#233](https://github.com/spec-kitty/spec-kitty-charter/issues/233) under epic
-[#226](https://github.com/spec-kitty/spec-kitty-charter/issues/226). #233 asked for a spike and an ADR on the
+[#233](https://github.com/open-kitty/spec-kitty-charter/issues/233) under epic
+[#226](https://github.com/open-kitty/spec-kitty-charter/issues/226). #233 asked for a spike and an ADR on the
 multi-instance state model. The operator answered with a scope cut: one replica now, and the model is decided when a
 hosting option is chosen. The ruling names the activation copy of ADR-0033 and the ETags of ADR-0018. The Context
 below states what in the service, as built, makes a second replica unsafe.
@@ -67,19 +67,19 @@ is no platform yet.
 
 1. **A deployment runs exactly one replica.** A deployment is one container (or process) serving one configuration
    root. The container guide and the image's documentation
-   ([#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234)) say "single replica".
+   ([#234](https://github.com/open-kitty/spec-kitty-charter/issues/234)) say "single replica".
 2. **More than one replica is unsupported.** A second process over the same configuration root is unsupported
    too, as the guide already says ("one container per configuration root",
-   [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)). Nothing in the service detects a second
+   [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349)). Nothing in the service detects a second
    replica yet. The rule is documented, not enforced.
 
-   *Note 2026-12-12: the guard of [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) is built. A
+   *Note 2026-12-12: the guard of [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349) is built. A
    service takes an exclusive lock on `.charter-service.lock` in its configuration root and holds it while it runs; a
    second service process started on the same root refuses to start. It detects a second process; it does not make
    several writers safe, and a hand edit is not detected. A root that does not exist when the service starts is created
-   and locked ([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)). This text is unchanged.*
+   and locked ([#729](https://github.com/open-kitty/spec-kitty-charter/issues/729)). This text is unchanged.*
 3. **Nothing is shared across processes now.** The write lock stays in the JVM. How the activation copy is stored and
-   keyed is decided when it is built ([#125](https://github.com/spec-kitty/spec-kitty-charter/issues/125)), and it
+   keyed is decided when it is built ([#125](https://github.com/open-kitty/spec-kitty-charter/issues/125)), and it
    assumes a single writer.
 4. **This is revisited when a hosting option is chosen.** At that point a record decides:
    - a lock across processes, shared storage or sticky routing for pack writes and the activation copy;
@@ -88,7 +88,7 @@ is no platform yet.
    - readiness, liveness and draining;
    - the tenancy model.
 
-   These are #233's remaining scope items, deferred to [#396](https://github.com/spec-kitty/spec-kitty-charter/issues/396).
+   These are #233's remaining scope items, deferred to [#396](https://github.com/open-kitty/spec-kitty-charter/issues/396).
 
 ## Consequences
 
@@ -97,13 +97,13 @@ is no platform yet.
 - No new infrastructure, and no change to the state model of ADR-0033 or ADR-0018. *(Note 2026-12-12: since
   [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/), the state model of ADR-0033 no longer holds as to which store is the record; the
   service's stored document is authoritative. This text is unchanged.)*
-- The health check of ADR-0041 decision 7, once built ([#232](https://github.com/spec-kitty/spec-kitty-charter/issues/232)), is enough for one replica: it will say whether the process is up. It is a
+- The health check of ADR-0041 decision 7, once built ([#232](https://github.com/open-kitty/spec-kitty-charter/issues/232)), is enough for one replica: it will say whether the process is up. It is a
   liveness answer only. There is no readiness gate and no draining, because no second replica takes the traffic.
 
 ### Negative
 
 - No horizontal scaling and no zero-downtime rolling deploy: a redeploy is a short outage.
-- An operator could still start two replicas. Only the documentation stops them until the guard of [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) is built.
+- An operator could still start two replicas. Only the documentation stops them until the guard of [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349) is built.
 
 ### Risks
 
@@ -151,4 +151,4 @@ state model of ADR-0033, before the hosting option they must fit is known.
   [ADR-0034](/adr/0034-local-and-hosted-deployment-options/),
   [ADR-0041](/adr/0041-containerized-configuration-model/)
 - [Run the service in a container](/guides/run-in-a-container/)
-- Epic [#226](https://github.com/spec-kitty/spec-kitty-charter/issues/226), [#233](https://github.com/spec-kitty/spec-kitty-charter/issues/233)
+- Epic [#226](https://github.com/open-kitty/spec-kitty-charter/issues/226), [#233](https://github.com/open-kitty/spec-kitty-charter/issues/233)

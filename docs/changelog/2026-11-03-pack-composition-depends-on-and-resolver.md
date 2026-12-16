@@ -24,7 +24,7 @@ audience:
 
 # 2026-11-03 — Pack composition: `depends_on`, the resolver and qualified references
 
-Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142), keystone [#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145).
+Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142), keystone [#145](https://github.com/open-kitty/spec-kitty-charter/issues/145).
 
 **Breaking: `pack.yaml` identities are checked, and a bare reference to a built-in artifact is now refused.** Packs can
 declare `depends_on`.
@@ -48,5 +48,5 @@ declare `depends_on`.
 - New: `GET /packs/{packId}/artifacts/{kind}/{artifactId}/references`
   ([how references resolve](/guides/compose-packs/#see-how-references-resolve)).
 
-**Deferred:** [#357](https://github.com/spec-kitty/spec-kitty-charter/issues/357) (`overrides` clears the refusal only), #358
+**Deferred:** [#357](https://github.com/open-kitty/spec-kitty-charter/issues/357) (`overrides` clears the refusal only), #358
 (any pack may declare it), #359 (pack pin facts), #360 (activation roots), #363 (`internal`).

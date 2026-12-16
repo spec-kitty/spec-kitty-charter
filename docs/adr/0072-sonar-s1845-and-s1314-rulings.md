@@ -18,7 +18,7 @@ audience:
 
 ## Status
 
-**Accepted**, 2026-11-11 (operator, on PR #506), for [#465](https://github.com/spec-kitty/spec-kitty-charter/issues/465).
+**Accepted**, 2026-11-11 (operator, on PR #506), for [#465](https://github.com/open-kitty/spec-kitty-charter/issues/465).
 
 ## Context
 
@@ -44,4 +44,4 @@ S1845 pairs looked like a deliberate pattern, which is why the issue did not rew
 ## Consequences
 
 - The rename is not a deprecation: the old constant names are gone, with no alias beside the new ones.
-- S9428 on `Fingerprint.java` is not part of this ruling; it moved to #463 ([#494](https://github.com/spec-kitty/spec-kitty-charter/issues/494)).
+- S9428 on `Fingerprint.java` is not part of this ruling; it moved to #463 ([#494](https://github.com/open-kitty/spec-kitty-charter/issues/494)).

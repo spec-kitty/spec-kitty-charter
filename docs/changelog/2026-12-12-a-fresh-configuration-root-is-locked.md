@@ -18,9 +18,9 @@ audience:
 # 2026-12-12 — A fresh configuration root is locked from the first start
 
 **A service started on a configuration root that does not exist yet creates the root and locks it**
-([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)).
+([#729](https://github.com/open-kitty/spec-kitty-charter/issues/729)).
 
-- **Before.** The writer lock of [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) was taken only
+- **Before.** The writer lock of [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349) was taken only
   on a root that already existed. The first write created the root, so two services started on a fresh local root
   both ran unguarded for their whole life, and an acknowledged write could be lost.
 - **Now.** At startup the lock creates the missing root, as the first write would have, and takes its lock. A second service on the same

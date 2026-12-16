@@ -44,5 +44,5 @@ files. Until one of them wires a store path, a file that a `markdown` rule class
 loudly. `text` stays declared and not built.
 [ADR-0040](/adr/0040-content-form-and-payload-kinds/) (proposed) carries a dated amendment.
 
-Issue: [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

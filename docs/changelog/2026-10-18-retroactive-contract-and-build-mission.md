@@ -56,5 +56,5 @@ Recorded in the [open questions](/plans/open-questions/), questions 13 to 20:
   rule and `built-in`, the record that core may adapt.
 - [spec-kitty#6403](https://github.com/spec-kitty/spec-kitty/issues/6403): core's glossary
   calls a missing `pack_level` a refusal.
-- A comment on [#12](https://github.com/spec-kitty/spec-kitty-charter/issues/12): ADR-0008
+- A comment on [#12](https://github.com/open-kitty/spec-kitty-charter/issues/12): ADR-0008
   answers it.

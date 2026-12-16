@@ -28,7 +28,7 @@ design behind [ADR-0019](/adr/0019-packs-resource-model-and-hypermedia/); the co
 follows are in [Development conventions](/development/).
 
 > **Status:** decided by ADR-0019, partly built. Since
-> [#126](https://github.com/spec-kitty/spec-kitty-charter/issues/126) the contract serves the API root
+> [#126](https://github.com/open-kitty/spec-kitty-charter/issues/126) the contract serves the API root
 > (`GET /`), `GET /info`, `GET /offering` (the configured packs only), the artifact reads
 > `GET /packs/{packId}/artifacts` and `GET /packs/{packId}/artifacts/{kind}/{artifactId}` for the served kinds
 > (tactic, directive, styleguide, paradigm, toolguide), and the registrations under

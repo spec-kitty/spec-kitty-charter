@@ -19,7 +19,7 @@ audience:
 
 # 2026-10-31 — A tension edge and the fields of a graph node round-trip as written
 
-**A tension edge stays a tension** ([#235](https://github.com/spec-kitty/spec-kitty-charter/issues/235)).
+**A tension edge stays a tension** ([#235](https://github.com/open-kitty/spec-kitty-charter/issues/235)).
 An `in_tension_with` edge used to be read as the `impacts` relation with strength −1. It was then
 written back as a plain `impacts` edge with no strength, so the tension was lost.
 
@@ -28,7 +28,7 @@ structural relationships and outside their one-per-pair identity. It writes the 
 `in_tension_with` edge it was, with its condition and reason. A pair may hold a tension and a
 structural relationship at once, as `DIRECTIVE_024` and `DIRECTIVE_025` do.
 
-**A graph node keeps every declared field** ([#236](https://github.com/spec-kitty/spec-kitty-charter/issues/236)).
+**A graph node keeps every declared field** ([#236](https://github.com/open-kitty/spec-kitty-charter/issues/236)).
 The domain node now holds:
 
 - a shard node's `provenance`;

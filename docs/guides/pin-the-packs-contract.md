@@ -46,7 +46,7 @@ only the source differs.
 ## Step 1: Download a release and check it
 
 Each release `contract-packs-v<version>` carries three assets at
-`https://github.com/spec-kitty/spec-kitty-charter/releases/download/contract-packs-v<version>/`:
+`https://github.com/open-kitty/spec-kitty-charter/releases/download/contract-packs-v<version>/`:
 
 | Asset | Holds |
 |---|---|
@@ -56,7 +56,7 @@ Each release `contract-packs-v<version>` carries three assets at
 
 ```bash
 version=0.1.0
-base="https://github.com/spec-kitty/spec-kitty-charter/releases/download/contract-packs-v$version"
+base="https://github.com/open-kitty/spec-kitty-charter/releases/download/contract-packs-v$version"
 for asset in packs-contract.tar.gz packs-contract.tar.gz.sha256 packs-contract.sha256; do
   curl -fsSLO "$base/$asset"
 done

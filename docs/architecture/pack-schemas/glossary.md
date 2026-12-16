@@ -23,7 +23,7 @@ when you write one; the diagram, the property list and the link to the schema fi
 itself.
 
 The kind `glossary` replaced `glossary_pack` outright on 2026-11-14
-([#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)). There is no reader of the old shape: a
+([#106](https://github.com/open-kitty/spec-kitty-charter/issues/106)). There is no reader of the old shape: a
 `glossary_packs/*.glossary-pack.yaml` file is refused by name, and a preset that names `activated_glossary_packs`
 makes its pack unreadable. A preset names contexts under `activated_glossaries`, and an activation selects them under
 `selected.glossary`.

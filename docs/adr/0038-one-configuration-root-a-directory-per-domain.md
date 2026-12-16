@@ -27,7 +27,7 @@ audience:
 
 **Accepted** — 2026-10-27. Decider: Stijn Dejongh (operator). Proposed earlier the same day from
 the operator's rulings given while
-[#187](https://github.com/spec-kitty/spec-kitty-charter/issues/187) was closed out. Builds on
+[#187](https://github.com/open-kitty/spec-kitty-charter/issues/187) was closed out. Builds on
 [ADR-0034](/adr/0034-local-and-hosted-deployment-options/) (local and hosted options). It
 supersedes in part [ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/)
 (the fail-closed-daemon origin) and, specifically, [ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/)
@@ -36,16 +36,16 @@ missing (decision 4 below).
 
 Superseded in part by [ADR-0041](/adr/0041-containerized-configuration-model/) (2026-10-28), under the container profile only: a configuration root that does not exist fails the start (decision 4).
 
-Amended 2026-10-31 ([#174](https://github.com/spec-kitty/spec-kitty-charter/issues/174), operator): a
+Amended 2026-10-31 ([#174](https://github.com/open-kitty/spec-kitty-charter/issues/174), operator): a
 symbolic link under `packs/` to a directory is a pack. A pack linked from outside the configuration
 root is read-only through the service, and one linked from inside it is committed through its real
 target. This reverses the part of decision 3 that refused links. See
 [Amendment 2026-10-31](#amendment-2026-10-31-a-linked-pack-is-a-pack). Extended the same day
-([#285](https://github.com/spec-kitty/spec-kitty-charter/issues/285), operator): a `packs/` that is
+([#285](https://github.com/open-kitty/spec-kitty-charter/issues/285), operator): a `packs/` that is
 itself a link is followed under the same rules, and every write path, not only the commit, keeps a
-read-only pack read-only ([#287](https://github.com/spec-kitty/spec-kitty-charter/issues/287)). See
+read-only pack read-only ([#287](https://github.com/open-kitty/spec-kitty-charter/issues/287)). See
 [A linked pack domain](#a-linked-pack-domain-and-every-write-path-285-287).
-Extended again ([#281](https://github.com/spec-kitty/spec-kitty-charter/issues/281)): a commit that a
+Extended again ([#281](https://github.com/open-kitty/spec-kitty-charter/issues/281)): a commit that a
 crash interrupted between its swap's two renames is repaired on the next listing of `packs/`, for a
 plain and a linked pack. See
 [The interrupted commit is repaired on the listing](#the-interrupted-commit-is-repaired-on-the-listing-281).
@@ -93,8 +93,8 @@ a local directory, a shared drive or, later, a database behind the same ports.
    longer has a case: packs are discovered, not configured.
    *(Superseded in part by ADR-0041, 2026-10-28, under the container profile only: the root
    must be absolute and exist, or the start fails.)*
-   *(Narrowed 2026-12-12, [#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729): the
-   writer lock of [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) creates a root
+   *(Narrowed 2026-12-12, [#729](https://github.com/open-kitty/spec-kitty-charter/issues/729): the
+   writer lock of [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349) creates a root
    that does not exist yet at startup, so that a fresh root is guarded from the first start. It
    creates the root and nothing else; a domain directory is still created by the first write, a
    root that cannot be created is not locked, and under the container profile nothing is created.)*
@@ -133,7 +133,7 @@ a local directory, a shared drive or, later, a database behind the same ports.
 
 ## Amendment 2026-10-31: a linked pack is a pack
 
-Operator ruling on [#174](https://github.com/spec-kitty/spec-kitty-charter/issues/174). It reverses
+Operator ruling on [#174](https://github.com/open-kitty/spec-kitty-charter/issues/174). It reverses
 the part of decision 3 that refused symbolic links.
 
 - **A link to a directory is a pack.** It is named after the link, not its target, at the level the
@@ -167,7 +167,7 @@ the part of decision 3 that refused symbolic links.
 
 ### A linked pack domain, and every write path (#285, #287)
 
-Operator ruling on [#285](https://github.com/spec-kitty/spec-kitty-charter/issues/285), 2026-10-31.
+Operator ruling on [#285](https://github.com/open-kitty/spec-kitty-charter/issues/285), 2026-10-31.
 Before it, a `<root>/packs` that was itself a link listed no pack and logged nothing, so the service
 served an empty pack set and gave no reason.
 
@@ -208,7 +208,7 @@ refuse, for a whole domain, the layout the amendment already accepts for one pac
 - **Crash window.** A crash between the swap's two renames leaves the live directory missing (for a
   linked pack, its target), with the `<name>.pack-old-*` aside copy beside it (for a linked pack,
   named after the target). A linked pack's link then dangles. The next listing of `packs/` repairs it
-  ([#281](https://github.com/spec-kitty/spec-kitty-charter/issues/281), below), so it is no longer
+  ([#281](https://github.com/open-kitty/spec-kitty-charter/issues/281), below), so it is no longer
   restored by hand.
 - **Residual race.** A link pointed elsewhere between the listing and a commit's own resolution is
   committed to its new target without the listing's checks, the read-only check aside, which the
@@ -218,7 +218,7 @@ refuse, for a whole domain, the layout the amendment already accepts for one pac
 
 ### The interrupted commit is repaired on the listing (#281)
 
-Decided 2026-10-31 in [#281](https://github.com/spec-kitty/spec-kitty-charter/issues/281) under the
+Decided 2026-10-31 in [#281](https://github.com/open-kitty/spec-kitty-charter/issues/281) under the
 rulings above. Before it, the repair ran only after a write had resolved the pack, which a pack in
 that state never did, so the pack silently stopped being served.
 

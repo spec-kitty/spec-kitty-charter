@@ -21,8 +21,8 @@ audience:
 
 Core's seam checks the source fingerprint to know whether an answer is fresh. The tactic reads
 did not send it, and the fingerprint did not cover the tactic, directive, styleguide and paradigm
-files the service loads. Both gaps are closed ([#120](https://github.com/spec-kitty/spec-kitty-charter/issues/120),
-[#173](https://github.com/spec-kitty/spec-kitty-charter/issues/173)).
+files the service loads. Both gaps are closed ([#120](https://github.com/open-kitty/spec-kitty-charter/issues/120),
+[#173](https://github.com/open-kitty/spec-kitty-charter/issues/173)).
 
 ## What changed
 

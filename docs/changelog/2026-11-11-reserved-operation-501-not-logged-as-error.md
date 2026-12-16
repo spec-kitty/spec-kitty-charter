@@ -16,7 +16,7 @@ audience:
 # 2026-11-11 — A reserved operation's 501 is not an error in the log
 
 **A call to a reserved operation no longer writes an `ERROR` line and a stack trace to the service log**
-([#406](https://github.com/spec-kitty/spec-kitty-charter/issues/406)). A reserved operation answers `501 Not Implemented`
+([#406](https://github.com/open-kitty/spec-kitty-charter/issues/406)). A reserved operation answers `501 Not Implemented`
 by design (ADR-0020 D8). The client already got the right problem, but the shared problem handler logged every `5xx`
 at `ERROR` with the exception's stack trace, so a client calling a reserved operation could set off an operator alert.
 

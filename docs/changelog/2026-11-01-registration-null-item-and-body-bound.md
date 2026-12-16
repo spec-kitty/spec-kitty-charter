@@ -19,7 +19,7 @@ audience:
 # 2026-11-01 — A null list item is refused, and every registration body is bounded
 
 **A `null` item in a registration list is a `422 validation_failed`, not a `500`**
-([#309](https://github.com/spec-kitty/spec-kitty-charter/issues/309)). The contract types the
+([#309](https://github.com/open-kitty/spec-kitty-charter/issues/309)). The contract types the
 items of every registration list as strings or objects, so `null` is never one. Until now
 `"references": [null]` on a directive, paradigm, styleguide or toolguide registration passed the
 converter and bean validation and failed in the controller's mapping as `500 internal_error`. Both
@@ -28,9 +28,9 @@ the item, for example `Item 0 of the references list is null; a list holds no nu
 *field* inside an object item is unchanged: bean validation refuses a required one `400 Bad Request`.
 
 **A directive, paradigm or styleguide registration body over 1 MiB is a `422 validation_failed`**
-([#310](https://github.com/spec-kitty/spec-kitty-charter/issues/310)). Nothing bounded these
+([#310](https://github.com/open-kitty/spec-kitty-charter/issues/310)). Nothing bounded these
 bodies, and the null-list check of
-[#292](https://github.com/spec-kitty/spec-kitty-charter/issues/292) holds one copy of the body. The
+[#292](https://github.com/open-kitty/spec-kitty-charter/issues/292) holds one copy of the body. The
 limit is the toolguide registration's room for the fields beside its guide, so every registration
 holds its fields to the same budget; the largest pack artifact the service ships is about 14 KiB. A
 body is refused by its `Content-Length` before a byte is read, and otherwise one byte past the

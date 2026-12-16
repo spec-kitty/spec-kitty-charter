@@ -38,9 +38,9 @@ The pack contracts now hold the schema part of
 - The reserved codes are `prompt_slot_malformed`, `prompt_slot_not_empty`, `prompt_fragment_invalid` and
   `prompt_slot_missing`. Existing pack-reference and integrity codes cover the remaining refusals.
 
-[The pack-schema reference](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/packs/README.md)
+[The pack-schema reference](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/packs/README.md)
 is the authoritative field and layout description. The raw Markdown checks, compose validation
-and effective-prompt read are [#424](https://github.com/spec-kitty/spec-kitty-charter/issues/424). Until then the
+and effective-prompt read are [#424](https://github.com/open-kitty/spec-kitty-charter/issues/424). Until then the
 service validates step-enhancement and fragment files but stores neither, so a step enhancement cannot be selected
-yet; guard and emit additions are [#428](https://github.com/spec-kitty/spec-kitty-charter/issues/428).
+yet; guard and emit additions are [#428](https://github.com/open-kitty/spec-kitty-charter/issues/428).
 The activation kind and refusal-code enums advance on the 0.x line, so consumers regenerate their DTOs.

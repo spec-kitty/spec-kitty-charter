@@ -46,5 +46,5 @@ amendment too: asset payloads and templates are pack-level files, not companions
 once; a pack with a binary payload commits and answers `If-Match`; relationships may name held
 `asset:` and `template:` artifacts. **What does not change:** the shape of the HTTP contract.
 
-Issue: [#193](https://github.com/spec-kitty/spec-kitty-charter/issues/193), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#193](https://github.com/open-kitty/spec-kitty-charter/issues/193), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

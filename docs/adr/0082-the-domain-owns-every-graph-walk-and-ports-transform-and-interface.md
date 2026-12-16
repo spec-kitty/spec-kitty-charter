@@ -25,7 +25,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-21. Decider: Stijn Dejongh (operator). The operator gave the steer on 2026-11-21, while
-[PR #618](https://github.com/spec-kitty/spec-kitty-charter/pull/618) (ADR-0075 slice 7) was landing. That PR builds
+[PR #618](https://github.com/open-kitty/spec-kitty-charter/pull/618) (ADR-0075 slice 7) was landing. That PR builds
 three judging ports and flags an ambiguity (its own label for it is S1; it is not ADR-0075's ruling S1) against ruling R3 of ADR-0075 ("the rules stay in the packs domain,
 with no judging port"). A design squad then read the code and proposed a target design.
 

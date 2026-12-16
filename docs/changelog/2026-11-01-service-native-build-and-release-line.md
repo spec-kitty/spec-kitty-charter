@@ -17,8 +17,8 @@ audience:
 
 # 2026-11-01 — The service ships as a native executable on four targets, released on the service-v* line
 
-Closes [#241](https://github.com/spec-kitty/spec-kitty-charter/issues/241), the build-and-check half of
-[#71](https://github.com/spec-kitty/spec-kitty-charter/issues/71), under
+Closes [#241](https://github.com/open-kitty/spec-kitty-charter/issues/241), the build-and-check half of
+[#71](https://github.com/open-kitty/spec-kitty-charter/issues/71), under
 [ADR-0046](/adr/0046-service-release-line-and-native-packaging/). No release is published yet.
 
 **Before:** the service was built only as a Java 25 jar, and had no release line of its own.

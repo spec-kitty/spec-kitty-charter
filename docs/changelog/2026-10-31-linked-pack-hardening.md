@@ -22,7 +22,7 @@ Follow-ups of [linked packs](/changelog/2026-10-31-linked-packs/), under
 [ADR-0038](/adr/0038-one-configuration-root-a-directory-per-domain/) as amended 2026-10-31.
 
 **A `packs/` directory that is a link is served**
-([#285](https://github.com/spec-kitty/spec-kitty-charter/issues/285)). Before, a
+([#285](https://github.com/open-kitty/spec-kitty-charter/issues/285)). Before, a
 `<config-root>/packs` that was a symbolic link listed no pack and logged nothing. It is now followed
 under the linked-pack rules:
 
@@ -36,16 +36,16 @@ under the linked-pack rules:
   names the reason.
 
 **Every write path keeps a linked pack read-only**
-([#287](https://github.com/spec-kitty/spec-kitty-charter/issues/287)). The per-file saves of the
+([#287](https://github.com/open-kitty/spec-kitty-charter/issues/287)). The per-file saves of the
 repository service refuse a pack linked from outside the configuration root with the same message
 as a registration, before anything is written. No served endpoint used them.
 
 **The whole-pack gate and validate mode enter a linked pack root**
-([#284](https://github.com/spec-kitty/spec-kitty-charter/issues/284)). Their walks start at the
+([#284](https://github.com/open-kitty/spec-kitty-charter/issues/284)). Their walks start at the
 root's real path, as the store's does, so a linked root no longer lists as empty there. Links below
 a pack's root are still not followed.
 
 **CI fails the link tests where links cannot be made**
-([#286](https://github.com/spec-kitty/spec-kitty-charter/issues/286)). CI passes the Gradle
+([#286](https://github.com/open-kitty/spec-kitty-charter/issues/286)). CI passes the Gradle
 property `requireSymlinks=true`, so a link test fails on a file system that cannot make symbolic
 links instead of skipping it. A local run without the property still skips.

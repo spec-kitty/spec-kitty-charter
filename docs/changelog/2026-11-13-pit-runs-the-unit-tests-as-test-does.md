@@ -17,7 +17,7 @@ audience:
 # 2026-11-13 — PIT runs a module's unit tests as `test` does
 
 On 2026-11-10 the mutation run left `:activations` with no report
-([#461](https://github.com/spec-kitty/spec-kitty-charter/issues/461)). A test read a system property that only the
+([#461](https://github.com/open-kitty/spec-kitty-charter/issues/461)). A test read a system property that only the
 `test` task set, so the test failed in PIT's minion with no mutation applied. Each module copied such properties into
 `pitest { jvmArgs }` by hand. The
 [research note](/plans/engineering-notes/mutation-testing-no-report-research-2026-11-13/) has every red run and its cause.

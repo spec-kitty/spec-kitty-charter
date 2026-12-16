@@ -35,7 +35,7 @@ and landed as
 [spec-kitty/spec-kitty-open-packs#91](https://github.com/spec-kitty/spec-kitty-open-packs/pull/91);
 `openPacksRef` moves to `5df92a5d`, with 39 procedures, 24 toolguides and 24 guides. Core still
 requires the old procedure fields and follows at its cut-over, per the ruling on
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).
 
 **The shapes.** A procedure has `title`, `description` and steps that name a `role`; its `id` is
 its file stem. A toolguide's guide is `<id>.guide.md`, a Markdown companion of fixed blocks and
@@ -44,5 +44,5 @@ procedures and guides.
 [ADR-0043](/adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides/) (proposed)
 records the rules; [ADR-0039](/adr/0039-a-kind-binding-can-carry-companion-files/) is amended.
 
-Issue: [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

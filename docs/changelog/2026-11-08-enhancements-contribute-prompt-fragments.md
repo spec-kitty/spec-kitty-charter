@@ -23,7 +23,7 @@ audience:
 
 **The operator ruled that the `spdd:reasons-block` text in the built-in `software-dev` step prompts moves into the
 opt-in `spdd` pack** ([spec-kitty-open-packs#73](https://github.com/spec-kitty/spec-kitty-open-packs/issues/73),
-from [#111](https://github.com/spec-kitty/spec-kitty-charter/issues/111)). ADR-0053 decision 22 let an enhancement
+from [#111](https://github.com/open-kitty/spec-kitty-charter/issues/111)). ADR-0053 decision 22 let an enhancement
 add only guards and emits, so there was no route. The rules are a new record,
 [ADR-0066](/adr/0066-a-step-enhancement-may-contribute-prompt-fragments/); ADR-0053 and ADR-0050 annotate decision 22.
 The operator also ruled that sibling step enhancers compose and sibling overrides are refused (ADR-0053 decision 21).

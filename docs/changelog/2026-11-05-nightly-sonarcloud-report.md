@@ -29,8 +29,8 @@ gate.
 **Not on yet: the complexity limits.**
 
 - No build fails on complexity yet. There is no grandfathering, so the limits turn on only when no method is over them.
-  [#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367) refactors the 14 methods still over a limit, and
-  [#371](https://github.com/spec-kitty/spec-kitty-charter/issues/371) then turns the limits on.
+  [#367](https://github.com/open-kitty/spec-kitty-charter/issues/367) refactors the 14 methods still over a limit, and
+  [#371](https://github.com/open-kitty/spec-kitty-charter/issues/371) then turns the limits on.
 - Six methods are already within them: `ComposedBundle.checkReferences` and `.reaches`,
   `ActivationConfigSchemaParityTest.inline`, `Pep440Range.candidates`, `GraphWalk.visit` and
   `PackCompositionResolver.checkReferences`. Their behavior does not change.

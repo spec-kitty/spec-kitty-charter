@@ -18,9 +18,9 @@ audience:
 # 2026-11-04 — The design's BDD scenarios and contract tests gate each core switch
 
 **[ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/) records six operator rulings** of 2026-11-04 and 2026-11-05 that
-clear the way for the activation writes ([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291)) and
-the resolution domain ([#10](https://github.com/spec-kitty/spec-kitty-charter/issues/10),
-[#11](https://github.com/spec-kitty/spec-kitty-charter/issues/11)):
+clear the way for the activation writes ([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291)) and
+the resolution domain ([#10](https://github.com/open-kitty/spec-kitty-charter/issues/10),
+[#11](https://github.com/open-kitty/spec-kitty-charter/issues/11)):
 
 - An operation is ready for core to switch to it when its design-derived BDD scenarios and contract tests pass, with at least one behavioral scenario. No corpus, shadow or
   observation period gates the switch (ADR-0055 open question 1).

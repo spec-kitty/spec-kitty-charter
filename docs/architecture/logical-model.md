@@ -238,7 +238,7 @@ pinned file in another shape is refused, never tolerated, and fixed in the pack.
   presets (`id`, `path`, `content_hash`), and carries a `manifest_hash`. The hashes are derived
   fields: a whole-pack write recomputes them from the bytes it writes, the reader takes them as
   written, and the round-trip gate verifies them. Membership is derived, never kept as read
-  ([#110](https://github.com/spec-kitty/spec-kitty-charter/issues/110), ADR-0042 amendment of 2026-11-12): one
+  ([#110](https://github.com/open-kitty/spec-kitty-charter/issues/110), ADR-0042 amendment of 2026-11-12): one
   constituent per artifact at its own file and one entry per preset, in path order. Every write restamps the manifest
   and generates it where the pack held none, and a registration refuses an uploaded manifest whose lists differ.
 - **The fingerprint** covers them after every other file: the presets in path order, then `README.md`, then the
@@ -311,7 +311,7 @@ facts; it does not restate them.
 | `routing_catalog` (service only, DIV-701) | `routing-catalog` | no | yes | no | no | none |
 
 In the service, the kind `glossary` (a glossary context, `glossaries/<id>.glossary.yaml`) replaced `glossary_pack`
-outright ([#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)); the `glossary_pack` row is core's.
+outright ([#106](https://github.com/open-kitty/spec-kitty-charter/issues/106)); the `glossary_pack` row is core's.
 
 - **Activatable**: the kind can appear in an `activated_<plural>` list. `template` and `asset`
   resolve specially and are never activated as a live rule.
@@ -345,7 +345,7 @@ outright ([#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)); 
   in `activated_step_enhancements`; `none` means the service activates none when the key is absent.
   Core's org charter has no `required_step_enhancements`; in the service a governing preset may mark one must-have. The schema holds
   only prompt fragments so far, and the service does not store the kind yet; the guard and emit
-  additions and the store binding are [#428](https://github.com/spec-kitty/spec-kitty-charter/issues/428).
+  additions and the store binding are [#428](https://github.com/open-kitty/spec-kitty-charter/issues/428).
 - `routing_catalog`: the routing catalog of model-task routing
   ([ADR-0080](/adr/0080-the-routing-catalog-kind-and-the-model-recommendation/), #108), a pack's
   `routing_catalogs/<id>.routing-catalog.yaml`: task types, models with their fits and costs, a routing policy and
@@ -426,7 +426,7 @@ An edge endpoint is a URN `<kind>:<id>`, in shards and in fragments alike; a loc
 is written as a URN too. A value that is not a URN is refused as `drg_schema_error` by the
 schema's URN pattern, and `unresolved_edge_endpoint` is no longer raised (DIV-007). The
 schemas are in
-[`contracts/packs/schemas/`](https://github.com/spec-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas);
+[`contracts/packs/schemas/`](https://github.com/open-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas);
 the authored files are drawn in the [pack write model](/architecture/descriptor-schemas/#pack-write-model).
 
 Current state: the relation is `tension` in the domain, the pack files and the contract, and `in_tension_with` is no
@@ -655,7 +655,7 @@ store binds the kind and depends on the module.
   `mission.yaml`, `mission-runtime.yaml`, `governance-profile.yaml`, `expected-artifacts.yaml`,
   action indexes, `mission-steps/**` and `command-templates/*`) are refused by name (DIV-502).
 - **The `CharterArtifact` home** (target, [ADR-0035](/adr/0035-charter-artifact-interface-lives-in-the-kernel/),
-  [#171](https://github.com/spec-kitty/spec-kitty-charter/issues/171)). With separate domain
+  [#171](https://github.com/open-kitty/spec-kitty-charter/issues/171)). With separate domain
   models for mission types and profiles, a shared artifact interface lives in `kernel.domain`, the
   only home that can span those slices; otherwise mission types and profiles do not implement it.
 
@@ -726,7 +726,7 @@ these are resources, used rather than followed.
   `skill_namespace`, which lived in the retired `org-charter.yaml` (#431, #381).
 - A **glossary context** contributes terms to the project's vocabulary. Built
   ([ADR-0049](/adr/0049-glossary-contexts-and-terms/), [ADR-0076](/adr/0076-the-activation-vocabulary-reads-and-projections/),
-  [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)): it is the artifact of the kind `glossary`, a
+  [#106](https://github.com/open-kitty/spec-kitty-charter/issues/106)): it is the artifact of the kind `glossary`, a
   ubiquitous-language bounded context close to Contextive's, one per `glossaries/<id>.glossary.yaml`, addressed as
   `glossary_context:<id>` and holding terms addressed as `term:<context-id>/<term-id>`. A context overrides whole
   across levels, project over org over built-in; a term has no state of its own and is in force with the winning

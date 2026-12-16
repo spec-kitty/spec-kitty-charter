@@ -41,8 +41,8 @@ knows nothing of projects.
 
 > **Status:** partly built. The activation register (create, read, replace, delete), the closure read and the five
 > per-artifact writes (select, unselect, deactivate, re-activate, apply a preset) with their cascade are built
-> ([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291),
-> [#360](https://github.com/spec-kitty/spec-kitty-charter/issues/360)). Since PR B of the layer-merge mission
+> ([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291),
+> [#360](https://github.com/open-kitty/spec-kitty-charter/issues/360)). Since PR B of the layer-merge mission
 > (2026-11-08) the layer merge is built and two of the four effective reads, `artifacts` and `skipped`, answer; since
 > PR C (2026-11-09) the effective graph and the effective action context answer too, so no operation of the activation
 > set is reserved any more ([The effective reads](#the-effective-reads)).
@@ -84,7 +84,7 @@ reads, `artifacts` and `skipped`, are built since PR B; `effective-reads.feature
 The other two, `graph` and the effective context, are built since PR C; `effective-graph-and-context.feature` pins
 them. Neither answers `501` any more and neither carries `x-reserved`: no operation of the activation set is
 reserved (ADR-0020 D8), and the reservation machinery stays, with a planted-contract control, for a later reservation.
-The R-numbers are the read inventory's ([#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94)).
+The R-numbers are the read inventory's ([#94](https://github.com/open-kitty/spec-kitty-charter/issues/94)).
 
 ## Two answers for one action
 
@@ -160,7 +160,7 @@ case-insensitive file system, and the name decodes back to the id. A write goes 
 move replaces the target; a lock in the process, striped over a fixed number of locks by the encoded id, serializes each id's
 read-compare-write. This is safe
 for one process; several processes over one root are out of scope
-([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)).
+([#349](https://github.com/open-kitty/spec-kitty-charter/issues/349)).
 
 ## The closure read
 
@@ -400,7 +400,7 @@ it is stored. With a cascade:
 A deactivate's `skippedByScope` lists only the out-of-scope artifacts the target reached that are selected; one that
 is not selected is left alone and not reported.
 
-**`enhances` at read** (ADR-0059 amendment A4, [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103)).
+**`enhances` at read** (ADR-0059 amendment A4, [#103](https://github.com/open-kitty/spec-kitty-charter/issues/103)).
 An enhancement is returned only when it is itself active. There is no automatic read-time pull: an enhancer does not
 come into force because its target does, nor a target because its enhancer does. This supersedes the read-time pull
 ADR-0059 D2.2 ruled on 2026-11-05. Since PR B the effective list and skipped report apply it, and add the operator's

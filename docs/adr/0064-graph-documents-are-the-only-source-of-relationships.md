@@ -37,15 +37,15 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-05. Decider: Stijn Dejongh (operator). The operator ruled on
-[#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05: the artifact fields
+[#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05: the artifact fields
 that mint relationship edges are dropped, an edge is authored only in a pack's graph documents, and it is
 written through one relationship operation, `putPackRelationship`. This record states that ruling field by
 field.
 
 Five questions the ruling left open were asked on #240
-([comment 6663603068](https://github.com/spec-kitty/spec-kitty-charter/issues/240#issuecomment-6663603068))
+([comment 6663603068](https://github.com/open-kitty/spec-kitty-charter/issues/240#issuecomment-6663603068))
 and answered by the operator the same day
-([comment 6664407049](https://github.com/spec-kitty/spec-kitty-charter/issues/240#issuecomment-6664407049)):
+([comment 6664407049](https://github.com/open-kitty/spec-kitty-charter/issues/240#issuecomment-6664407049)):
 
 - **Q1**: a directive's `procedures` goes. Its prose steps become procedure artifacts in open-packs, shared
   between directives where a slice is reusable, and each directive reaches them through a graph edge
@@ -70,8 +70,8 @@ This record amends [ADR-0024](/adr/0024-doctrine-artifact-family-contract/),
 [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 22, with an inline
 note on [ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/). Each carries a dated amendment,
 or an inline note where only a citation moves. It decides the edge authority that
-[#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189) and
-[#167](https://github.com/spec-kitty/spec-kitty-charter/issues/167) left open.
+[#189](https://github.com/open-kitty/spec-kitty-charter/issues/189) and
+[#167](https://github.com/open-kitty/spec-kitty-charter/issues/167) left open.
 
 ### Amendment 2026-11-07
 
@@ -91,7 +91,7 @@ authored edge. An artifact registration still writes the artifact's own content 
 
 ### Amendment 2026-11-12
 
-Operator ruling on [#515](https://github.com/spec-kitty/spec-kitty-charter/issues/515): each relation names the source and target kinds it may connect, typed in the domain; an edge that breaks them is refused when the pack is read or written (decision 13).
+Operator ruling on [#515](https://github.com/open-kitty/spec-kitty-charter/issues/515): each relation names the source and target kinds it may connect, typed in the domain; an edge that breaks them is refused when the pack is read or written (decision 13).
 
 ### Amendment 2026-11-13
 
@@ -246,7 +246,7 @@ such pair. Several later records kept their reference fields "until #189 rules o
     the merge no longer meets a field-minted edge, and comparison stays set-based.
 
 13. **Each relation names the kinds it may connect** (amendment, operator ruling of 2026-11-12 on
-    [#515](https://github.com/spec-kitty/spec-kitty-charter/issues/515)). With the reference fields gone,
+    [#515](https://github.com/open-kitty/spec-kitty-charter/issues/515)). With the reference fields gone,
     core's question of which kinds a `<kind>_reference.type` may name becomes: which source and target
     kinds each relation may join. The answer is part of the model, not a validation table beside it. In
     the domain, a relationship is built through constructors typed by its endpoint kinds (generics), so a
@@ -284,10 +284,10 @@ such pair. Several later records kept their reference fields "until #189 rules o
   split out is caught in that pull request's review, not by the charter's gates, which check shape only.
 - `GraphWalk` follows a component's derived relations only. Over a stored artifact that is a guard's
   `implemented_by` alone, so it can never follow a graph-document edge there. ADR-0059's cascade
-  ([PR #399](https://github.com/spec-kitty/spec-kitty-charter/pull/399)) walks it over its own edge index,
+  ([PR #399](https://github.com/open-kitty/spec-kitty-charter/pull/399)) walks it over its own edge index,
   whose nodes answer the closure's graph-document edges as their relations; any other caller must do the
   same. Retiring the walk, or feeding it from the edge port, amends ADR-0025's walk decision and is left to
-  its own change ([#397](https://github.com/spec-kitty/spec-kitty-charter/issues/397)), which must keep the
+  its own change ([#397](https://github.com/open-kitty/spec-kitty-charter/issues/397)), which must keep the
   cascade's edges.
 - The pinned packs hold 17 pairs with two edges in the same direction under different relations, which
   ADR-0027's one-edge-per-pair rule does not allow. The references read lists each relation rather than
@@ -299,7 +299,7 @@ such pair. Several later records kept their reference fields "until #189 rules o
 this record forbids. A step's containment comes structurally from the id hierarchy (`action:<M>/<step>`); it is neither
 an authored edge (decisions 1 to 6) nor a derived relation (decision 7), so no graph document carries it.
 
-[ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/) (merged from [PR #376](https://github.com/spec-kitty/spec-kitty-charter/pull/376)): its D2 cascade
+[ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/) (merged from [PR #376](https://github.com/open-kitty/spec-kitty-charter/pull/376)): its D2 cascade
 follows `requires`, `suggests` and the other listed relations. After this record those relations are
 found only in the graph documents, so the cascade reaches only graph edges. Its open question 4 asks
 whether graph-shard edges at an overridden id still apply. That question keeps its subject, but it loses
@@ -326,10 +326,10 @@ several corpus tests never consult the list. The gate would go vacuous. The migr
 
 ## References
 
-- [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240), the ruling and the open
-  questions ([comment 6663603068](https://github.com/spec-kitty/spec-kitty-charter/issues/240#issuecomment-6663603068)).
-- [#167](https://github.com/spec-kitty/spec-kitty-charter/issues/167), the interim mapping;
-  [#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189), the edge-authority deferrals.
+- [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240), the ruling and the open
+  questions ([comment 6663603068](https://github.com/open-kitty/spec-kitty-charter/issues/240#issuecomment-6663603068)).
+- [#167](https://github.com/open-kitty/spec-kitty-charter/issues/167), the interim mapping;
+  [#189](https://github.com/open-kitty/spec-kitty-charter/issues/189), the edge-authority deferrals.
 - [ADR-0022](/adr/0022-contract-versions-start-at-0-x/), contract versions on 0.x.
 - [ADR-0024](/adr/0024-doctrine-artifact-family-contract/) to
   [ADR-0028](/adr/0028-impacts-is-a-value-list-and-tension-is-a-relationship/), the artifact spine,
