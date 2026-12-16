@@ -80,7 +80,9 @@ refused service-v0.1 "not a service release tag"
 refused service-v0.1.0-rc-1 "not a service release tag"
 refused service-v0.1.0+build.1 "not a service release tag"
 refused service-v0.0.0 "placeholder"
+# Start from unreleased contracts whatever HEAD carries: on a release pull request the headings name the release.
 set_version 0.1.0-SNAPSHOT
+set_packs 0.1.0-SNAPSHOT
 commit "a snapshot build"
 refused service-v0.1.0-SNAPSHOT "never published"
 refused service-v0.1.0 "build's version in gradle.properties is 0.1.0-SNAPSHOT"
