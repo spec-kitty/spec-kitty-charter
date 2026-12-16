@@ -31,7 +31,7 @@ The `.kittify/config.yaml`-resolved, three-state per-kind activation authority f
 
 ## Activation Context
 
-What the client is doing right now, sent with a resolution request: for example project <id>, a mission run of type <type>, step <X>, working on a Python implementation. The service resolves the project's one active charter against it and returns the artifacts that apply to that step (directives, profile, prompts and so on). It may also carry a temporary addition for this run. Core's narrower form is a two-field key (`mission_type`, `action`, with `generic` as wildcard) that scopes an Activation Registry entry.
+What the actor states of its work when it asks what applies: for example project <id>, a mission run of type <type> and step <X>, the agent profile it acts as, working on a Python implementation. Every part is optional: an actor outside any mission states what it knows, and a fuller statement gets a narrower answer (ADR-0088). The service resolves the project's one active charter against it and returns what applies (directives, profile, prompts and so on); it resolves from what is stated and does not verify it, and a statement never establishes, revokes or relaxes an obligation. It may also carry a temporary addition for this run. Core's narrower form is a two-field key (`mission_type`, `action`, with `generic` as wildcard) that scopes an Activation Registry entry.
 
 **Meta:**
 
@@ -573,7 +573,7 @@ The graph of an activation (`getEffectiveGraph`): the nodes in force (the artifa
 
 ## Effective action context
 
-What applies to one action under an activation (`getEffectiveActionContext`): what ADR-0018's walk reaches from a held step over the artifacts in force, and, by the ownership rule, the directives, tactics and paradigms in force that the action's mission type scopes and the project-wide artifacts, each with what it requires and suggests; each item says which in `appliesThrough` (`action`, `mission_type` or `project`). It carries the suggestions, the `enhancements` of the nodes it names and the skipped report, and links the effective step prompt of the same action. Compare Effective graph.
+What applies to one action under an activation (`getEffectiveActionContext`): what ADR-0018's walk reaches from a held step over the artifacts in force, and, by the ownership rule, the directives, tactics and paradigms in force that the action's mission type scopes and the project-wide artifacts, each with what it requires and suggests; each item says which in `appliesThrough` (`action`, `mission_type` or `project`). It carries the suggestions, the `enhancements` of the nodes it names and the skipped report, and links the effective step prompt of the same action. A consultation that states the same mission type and action lists the same items, because one walk answers both (ADR-0088). Compare Effective graph and Effective consultation context.
 
 **Meta:**
 
@@ -593,7 +593,7 @@ The prompt one step of a mission type gets under an activation (`getEffectiveSte
 
 ## Project-wide artifact
 
-A directive, tactic or paradigm in force that no action and no mission type scopes: it has no scope owner. The effective action context lists it, with what it requires and suggests, on every action of a mission type in force, with `appliesThrough: project` (the ownership rule, ADR-0018 D5 as amended 2026-11-12). Compare Scope owner.
+A directive, tactic or paradigm in force that no action and no mission type scopes: it has no scope owner. The effective action context lists it, with what it requires and suggests, on every action of a mission type in force, with `appliesThrough: project` (the ownership rule, ADR-0018 D5 as amended 2026-11-12). The effective consultation context lists it whatever is stated, mission or none (ADR-0088). Compare Scope owner.
 
 **Meta:**
 
@@ -603,11 +603,41 @@ A directive, tactic or paradigm in force that no action and no mission type scop
 
 ## Scope owner
 
-A node with an authored `scope` edge to an artifact: an action or a mission type, held or not. Under the ownership rule an artifact in force applies to an action that owns it, to every action of a mission type that owns it, and, when it has no owner at all, to every action (a project-wide artifact). Ownership is judged on the authored edges of the merged closure, whatever is in force.
+A node with an authored `scope` edge to an artifact: an action or a mission type, held or not. Under the ownership rule an artifact in force applies to an action that owns it, to every action of a mission type that owns it, and, when it has no owner at all, to every action (a project-wide artifact). Ownership is judged on the authored edges of the merged closure, whatever is in force. A consultation that does not walk an artifact's owners reports it as in force elsewhere, with the owners, and not as out of force (ADR-0088). An agent profile owns nothing by `scope`: its `requires` and `suggests` reach what it calls for.
 
 **Meta:**
 
 - **status:** `canonical`
+
+{#effective-consultation-context}
+
+## Effective consultation context
+
+What applies to a piece of work under an activation, from what the actor states of it (`getEffectiveConsultationContext`, ADR-0088): a mission type, an action of it, an agent profile and the environment, each optional and combinable. No mission is needed: with nothing stated it lists the project-wide artifacts. One walk of the ownership rule answers it, in parts: the action, the mission type, the stated profile with the profiles it specializes in force, then the project; each item says which in `appliesThrough` (`action`, `mission_type`, `profile` or `project`). A stated dimension narrows or widens what is listed; it never puts anything in force, takes anything out of force or relaxes an obligation. It also counts what in force it does not list (`notListed`, the items only on `include=not_listed`), names the unadopted requirements of what it lists, and gives the artifact standing of each artifact named by `consult`. Charter resolves from what is stated and does not verify it. Compare Effective action context.
+
+**Meta:**
+
+- **status:** `proposed`
+
+{#artifact-standing}
+
+## Artifact standing
+
+How one artifact stands toward one consultation, for any activatable kind, in Wayfinder's terms (available, selected, established, in force, applicable; ADR-0088): `applicable`, `inapplicable` or `undetermined` (in force, a stated dimension reaches it, and its applicability mark in the stated environment says which), `available_suggested` (a listed artifact suggests it and the activation does not adopt it), `in_force_elsewhere` (in force and scoped by an action or mission type the consultation did not walk, which it names), `in_force` (in force, and nothing stated reaches it), `available` (held by the closure, not adopted: material that binds nothing) or `not_available` (held by no pack of the closure). In force elsewhere is established governance for other work; available is not governance at all. A standing says what the actor may take an artifact for; it is not a verdict on the work. Reading one artifact's standing is consultation of material and adds nothing to what is listed.
+
+**Meta:**
+
+- **status:** `proposed`
+
+{#unadopted-requirement}
+
+## Unadopted requirement
+
+An artifact the activation's closure holds and does not put in force, which an artifact the consultation lists, or the stated agent profile, requires (ADR-0088). The answer names it with what requires it, so the requirement does not vanish without a trace. It does not apply: adopting it is the activation's decision.
+
+**Meta:**
+
+- **status:** `proposed`
 
 {#overrides-edge}
 

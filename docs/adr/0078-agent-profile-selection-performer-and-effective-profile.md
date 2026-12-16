@@ -2,7 +2,7 @@
 title: "ADR-0078: A role selects its profile, a profile names its performer, and the effective profile is resolved"
 description: "Slice G: profile selection by role under an activation and per step, role pins, the human performer, the effective profile with lineage, and the enhancement drop refusal."
 doc_status: active
-updated: 2026-11-26T00:00:00Z
+updated: 2026-12-16T00:00:00Z
 decision_status: Accepted, with Amendments 2026-11-26 to decisions 5 and 6 on agent-profile references (#673)
 decision_date: '2026-11-14'
 type: ADR
@@ -58,6 +58,8 @@ It **amends**, each with a dated note where it stands:
   agent-performed, and the two reserved codes are raised;
 - [ADR-0069](/adr/0069-a-profile-has-one-primary-role-and-optional-alt-roles/) decision 4: the order of its steps 1
   to 4 as ruled, and no fallback for `operator` (step 5).
+
+Extended by [ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/) (accepted 2026-12-16): an actor may state the agent profile it acts as when it consults a Charter, with or without a mission. The profile's governance walk here is the walk the consultation uses for that part, over a profile in force only. Stating a profile selects nothing and verifies no role: profile selection for a step stays as decided here.
 
 ## Context
 

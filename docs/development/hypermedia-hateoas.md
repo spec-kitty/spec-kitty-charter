@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: Hypermedia (HATEOAS)
 description: How charter API responses link to what a client can do next, through one closed Links component and documented relation names.
 doc_status: draft
-updated: 2026-11-14T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: Guide
 kind: Reference
 related:
@@ -150,6 +150,8 @@ of `up`: the vocabulary reads of an activation link `activation`, as
 | `skipped` | `…/activations/{activationId}/skipped` | `GET` | An activation | In the contract on an activation |
 | `tensions` | `…/activations/{activationId}/tensions` | `GET` | An activation: its tensions in force and the findings of the unreconciled ones (`getActivationTensions`, ADR-0045 decision 11) | In the contract on an activation |
 | `effective-context` | `…/activations/{activationId}/mission-types/{missionType}/actions/{action}/context{?depth}` | `GET` | An activation (templated); an effective prompt: the action context of the same action | In the contract on an activation and an effective prompt |
+| `consultation` | `…/activations/{activationId}/context{?missionType,action,agentProfile,consult*,env*,include*,depth}` | `GET` | An activation (templated): the consultation context, what applies with no mission stated ([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)) | In the contract on an activation |
+| `not-listed` | The same consultation with `include=not_listed` added | `GET` | A consultation context (`getEffectiveConsultationContext`) that did not ask it: every artifact in force it does not list, with its standing ([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)) | In the contract on a consultation context |
 | `prompt` | `…/activations/{activationId}/mission-types/{missionType}/actions/{action}/prompt` | `GET` | An effective action context: the effective prompt of the same action (`getEffectiveStepPrompt`), present exactly when the activation puts the mission type in force, since that read answers `409 mission_type_not_in_force` otherwise | In the contract |
 | `profile-selection` | `…/activations/{activationId}/mission-types/{missionType}/actions/{action}/profile-selection` (`selectAgentProfileForStep`) | `GET` | An effective step read (`getEffectiveMissionStep`) and an effective action context: the profile selection of the same step under the activation, which answers what `selectAgentProfile` answers for the role the step names, or the fallback in force for a step that names none (FR-012 of slice G) | In the contract on an effective step read and an effective action context |
 | `assets` | `…/activations/{activationId}/artifacts/asset` (`listEffectiveAssets`) | `GET` | An activation: the assets its closure holds. Not ADR-0019's path-addressed `/assets/{path}`, which is not built; a pack does not link its asset list | In the contract on an activation |

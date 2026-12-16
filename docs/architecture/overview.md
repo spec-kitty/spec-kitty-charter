@@ -81,6 +81,14 @@ closed with a named error and a remedy; there is no Python fallback
 authoritative and the Python reads retire in one switch-over
 ([ADR-0010](/adr/0010-cutover-scope-and-seam-boundary/)).
 
+**A consultation without a mission.** Any client, a person's tool or an agent working outside a
+mission, asks an activation what applies, stating as much as it knows: a mission type and step if
+it follows one, the agent profile it acts as, its environment. It may state nothing. The service
+answers from the same walk as the action-scoped read, says through which stated part each item
+applies, counts the governance in force it leaves out and names the requirements the activation
+does not adopt ([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/);
+[Consult a Charter without a mission](/guides/consult-a-charter-without-a-mission/)).
+
 **A read shadow.** Before Java is authoritative, Python answers and the Java answer is
 compared out of band against the same inputs. Differences are reported, not served.
 

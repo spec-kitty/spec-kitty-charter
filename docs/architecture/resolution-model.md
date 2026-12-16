@@ -2,11 +2,12 @@
 title: Resolution model
 description: What the charter domain computes (layer merge, activation, cascade, action-scoped context, profile resolution) and the fail-loud rules it inherits.
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
   - adr/0018-action-context-read-and-seam-access-surface
+  - adr/0088-a-charter-is-consulted-without-a-mission
   - context/domain
   - architecture/contract-and-dtos
   - adr/0012-pack-mutability-policy
@@ -137,6 +138,26 @@ What applies in one project (activation, exclusions, selection roots) is a later
 (#103). The rules and the reasons are in
 [ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/); the differences from core are
 in the [divergence register](/conformance/divergence-register/).
+
+### The consultation context
+
+`getEffectiveConsultationContext` answers what applies for any stated context
+([ADR-0088](/adr/0088-a-charter-is-consulted-without-a-mission/)): the mission type, the action, the agent profile and
+the `env` combine, and none is required. One walk serves it and the action context, `ActionContextWalk.walkConsultation`
+in `packs`: the ownership rule with each part run only for a stated dimension in force, over one listing, in order:
+
+1. `action`: the stated step's five steps;
+2. `mission_type`: the in-force directives, tactics and paradigms the stated mission type scopes;
+3. `profile`: the stated profile and its in-force ancestors as roots, then steps 2 to 5 under the profile walk's
+   predicate (a term it lists is carried as its glossary context); the profile itself is answered beside the listing;
+4. `project`: the in-force directives, tactics and paradigms that no action and no mission type scopes, judged on the
+   authored `scope` edges whether or not their owner is in force; always.
+
+The first part that reaches an artifact lists it. `walkEffective` is this walk with a mission type and action stated
+and no profile. The walk also reports every artifact in force it does not list, with its scope owners, and what a listed
+artifact requires and the activation does not adopt; `activations` counts the first (`notListed`, the items on request)
+and judges each asked artifact's standing. A stated profile or mission type that is held and not in force runs no part.
+An environment fact marks and never lists or removes, and no synthetic mission stands in for ordinary work.
 
 ## The layer merge
 
