@@ -6,7 +6,8 @@ name: contract-release
 # the tag: charter-openapi.yaml (the single-file bundle core vendors), charter-openapi.yaml.sha256
 # charter-scenarios.tar.gz (contracts/charter/scenarios/, the conformance corpus) and
 # ActivationConfig.schema.json (contracts/offering/schemas/, the canonical activation document), and the generated Java
-# client charter-client-<version>.jar with its -sources.jar, each with a .sha256 (#220). A tag
+# client charter-client-<version>.jar with its -sources.jar (#220) and the generated Python client's wheel
+# openkitty_charter_client-<pep440>-py3-none-any.whl, each with a .sha256. A tag
 # with a pre-release suffix (contract-charter-v0.2.0-rc.1) makes a GitHub pre-release, never marked
 # latest. Nothing is published unless the tag, info.version and the top CHANGELOG heading name one release or release
 # candidate (X.Y.Z-<pre>, operator ruling R1),
@@ -127,7 +128,8 @@ jobs:
           set -euo pipefail
           version="${TAG#contract-charter-v}"
           sha256sum --check --strict charter-openapi.yaml.sha256 \
-            "charter-client-$version.jar.sha256" "charter-client-$version-sources.jar.sha256"
+            "charter-client-$version.jar.sha256" "charter-client-$version-sources.jar.sha256" \
+            openkitty_charter_client-*-py3-none-any.whl.sha256
 
       # The assets are those of the commit assemble built. A tag moved or re-pushed since then names
       # another commit, and nothing is published.
@@ -163,6 +165,17 @@ jobs:
           notes="${notes}"$'\n\n'"The generated Java client (group org.open-kitty, artifact charter-client, package"
           notes="${notes} org.openkitty.charter.client, Java 21) is charter-client-${version}.jar, with its sources;"
           notes="${notes} check each with sha256sum --check <file>.sha256."
+          wheels=(dist/openkitty_charter_client-*-py3-none-any.whl)
+          if [ "${#wheels[@]}" -ne 1 ] || [ ! -f "${wheels[0]}" ]; then
+            echo "::error::expected exactly one Python client wheel in dist/, found: ${wheels[*]}"
+            exit 1
+          fi
+          wheel_name="$(basename "${wheels[0]}")"
+          requires_python="$(unzip -p "${wheels[0]}" "${wheel_name%-py3-none-any.whl}.dist-info/METADATA" \
+            | sed -n 's/^Requires-Python: //p')"
+          notes="${notes}"$'\n\n'"The generated Python client (distribution openkitty-charter-client, import package"
+          notes="${notes} openkitty_charter_client, Python ${requires_python}) is ${wheel_name};"
+          notes="${notes} pin it by this release's tag and the wheel's sha256."
           flags=()
           case "$version" in *-*) flags+=(--prerelease --latest=false) ;; esac
           gh release create "$TAG" --repo "$REPO" --verify-tag "${flags[@]}" \
@@ -170,4 +183,5 @@ jobs:
             dist/charter-openapi.yaml dist/charter-openapi.yaml.sha256 dist/charter-scenarios.tar.gz \
             dist/ActivationConfig.schema.json \
             "dist/charter-client-$version.jar" "dist/charter-client-$version.jar.sha256" \
-            "dist/charter-client-$version-sources.jar" "dist/charter-client-$version-sources.jar.sha256"
+            "dist/charter-client-$version-sources.jar" "dist/charter-client-$version-sources.jar.sha256" \
+            "${wheels[0]}" "${wheels[0]}.sha256"

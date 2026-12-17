@@ -2,7 +2,7 @@
 title: Building the service
 description: How to build and test the charter service, what each verification task checks, how to change the contract or a dependency, and how a release is cut.
 doc_status: active
-updated: 2026-12-16T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -768,7 +768,12 @@ The nightly SonarCloud report does not cover `client-java`: `sonar.yml` names th
   `scripts/ci/generated-client/ci-check.sh`: the probes of `exercise.py` against the jar it built, over the
   example packs. The probes include the reads a consumer makes to retrieve governance: one artifact with its body, by
   pack and under an activation, the effective list and an action context with their bodies, an id no pack holds, a
-  refused connection and a stalled one. Nothing Python is published.
+  refused connection and a stalled one. The same job builds the published Python client
+  (`:client-java:generatePythonClientPackage`, package `openkitty_charter_client`, packed as a wheel by
+  `scripts/release/python-client-wheel.py` with the standard library only; its entries are stored, so the same
+  commit gives the same bytes on any platform, and the release packs it twice to check), installs the wheel
+  offline over the same pinned dependencies and runs the same probes against it. Each contract release attaches the
+  wheel and its `.sha256`.
 
 Never edit generated code: change the contract, and the next build regenerates the client. The coordinates are group
 `org.open-kitty` (`ai.speckitty.charter` until 2026-12-15), artifact `charter-client`, package

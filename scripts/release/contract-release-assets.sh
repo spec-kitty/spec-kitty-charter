@@ -8,6 +8,9 @@
 #   charter-client-<version>.jar          the Java client generated from the bundle (client-java/, group org.open-kitty,
 #                                         package org.openkitty.charter.client, Java 21), and its .sha256 (#220)
 #   charter-client-<version>-sources.jar  its sources, and its .sha256
+#   openkitty_charter_client-<pep440>-py3-none-any.whl  the Python client generated from the bundle (distribution
+#                                         openkitty-charter-client, import package openkitty_charter_client), at the
+#                                         version's PEP 440 form (0.2.0-rc.5 is 0.2.0rc5), and its .sha256
 #
 # Usage: scripts/release/contract-release-assets.sh <tag> <out-dir>
 #
@@ -52,6 +55,22 @@ for jar in "charter-client-$version.jar" "charter-client-$version-sources.jar"; 
   cp "client-java/build/libs/$jar" "$stage/$jar"
   (cd "$stage" && sha256sum "$jar" > "$jar.sha256")
 done
+
+# The generated Python client (operator decision of 2026-12-17, ADR-0021 amendment): generated with the guide's generator, options and enum
+# template under the published names, then packed by python-client-wheel.py, with the standard library only.
+./gradlew --no-build-cache :client-java:generatePythonClientPackage
+wheel="$(python3 -I scripts/release/python-client-wheel.py client-java/build/generated/client-python-package \
+  openkitty_charter_client openkitty-charter-client "$stage")"
+# Packed a second time from the same generation, the wheel must be the same bytes: the claim the docs make.
+again="$(mktemp -d)"
+again_wheel="$(python3 -I scripts/release/python-client-wheel.py client-java/build/generated/client-python-package \
+  openkitty_charter_client openkitty-charter-client "$again")"
+if ! cmp -s "$wheel" "$again_wheel"; then
+  echo "error: packing the Python client twice gave different wheels" >&2
+  exit 1
+fi
+rm -rf "$again"
+(cd "$stage" && sha256sum "$(basename "$wheel")" > "$(basename "$wheel").sha256")
 
 # A reproducible archive of the tracked scenario files: sorted names, fixed owner and modes, and the commit's time
 # as every member's time.
