@@ -33,6 +33,18 @@ if (providers.gradleProperty("charter.native").orNull == "true") {
         }
     }
 
+    // Everything nativeCompile depends on, built without native-image: its classpath, the Spring AOT output and the
+    // generated configuration, taken from the task's own dependencies, so the list cannot drift from the plugin's. A runner
+    // short of memory builds these in one Gradle invocation and nativeCompile in the next, so the compiler daemons and
+    // the generator classes of the first are gone before native-image starts (service-native.yml).
+    val nativeCompile = tasks.named("nativeCompile")
+    tasks.register("nativeCompileInputs") {
+        group = "build"
+        description = "Builds every input of nativeCompile, without running native-image."
+        // A plain provider: one mapped from the TaskProvider would carry nativeCompile itself as its producer.
+        dependsOn(provider { nativeCompile.get().let { it.taskDependencies.getDependencies(it) } })
+    }
+
     // The AOT source sets (aot, aotTest) hold code Spring generates from the bean definitions, not hand-written code,
     // so they are outside the hand-written gates by construction, as the generated contract is (charter.java-base): no
     // lint as errors, no Error Prone, no Checkstyle. The hand-written main and test sources keep every gate.

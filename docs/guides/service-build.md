@@ -736,6 +736,14 @@ tools have no pinned binary, pass a bundle built elsewhere with `-PcontractBundl
 repository root, as the Windows job does. A path that names no file fails `processResources` with
 `-PcontractBundle names no file: <path>`.
 
+On a machine short of memory, build in two invocations, as `service-native.yml` does:
+`./gradlew --no-daemon -Pcharter.native=true -Pkotlin.compiler.execution.strategy=in-process :deployable:nativeCompileInputs`,
+then the same command for `:deployable:nativeCompile`. The first builds everything native-image needs. The second finds
+it up to date and runs native-image alone. In one invocation the Gradle daemon, its compiler workers and the Kotlin
+compile daemon stay resident while native-image runs. The 7 GB macOS runner then swapped on every cold build, and
+native-image spent about half its time in GC. Use the same `-P` flags in both invocations, or the second rebuilds what
+the first built.
+
 ## The Java client
 
 `client-java/` generates the charter client for Java consumers ([#218](https://github.com/open-kitty/spec-kitty-charter/issues/218)),
