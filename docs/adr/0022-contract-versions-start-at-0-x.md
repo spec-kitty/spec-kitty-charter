@@ -2,7 +2,7 @@
 title: "ADR-0022: The contract is published as 0.x while it iterates, and 1.0.0 is minted once it is stable"
 description: Proposes publishing the charter contract as 0.x with core's generated client as the feedback loop, breaking only on a 0.x minor, and minting 1.0.0 once stable.
 doc_status: active
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-10-24'
 type: ADR
@@ -174,7 +174,10 @@ gate (`ReleaseGate`, whose Javadoc is the authority) takes the pre-release form 
 - **Form.** `X.Y.Z-<pre>`, with the service line's grammar (ADR-0046 decision 1): letters, digits and dots, no hyphen
   after the first and no `+build` metadata. Each dot-separated identifier is non-empty, a numeric one has no leading
   zero (SemVer), and none is `SNAPSHOT`. The publishing gates (`:contracts:checkReleaseTag`,
-  `:contracts:checkPacksReleaseTag`) refuse a malformed pre-release, naming the fault.
+  `:contracts:checkPacksReleaseTag`) refuse a malformed pre-release, naming the fault. *Amended 2026-12-17 (operator
+  decision): the pre-release is also one of `rc.N`, `alpha.N` or `beta.N`, the forms the published Python client's
+  version can carry in PEP 440 (`0.2.0-rc.5` is `0.2.0rc5`; ADR-0021 amendment of the same date). The gates refuse any
+  other, so a contract release that could not publish its wheel is refused before it is tagged.*
 - **Order.** For one `X.Y.Z`: its candidates, in SemVer order, then `X.Y.Z-SNAPSHOT`, then the final `X.Y.Z`. After a
   candidate the next version is the same `X.Y.Z-SNAPSHOT`, a later candidate, or the final `X.Y.Z`; any other version
   above a candidate is refused until its final release is recorded.

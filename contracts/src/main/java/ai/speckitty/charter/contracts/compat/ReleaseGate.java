@@ -25,7 +25,9 @@ import java.util.stream.IntStream;
  *       {@code <pre>} has the service line's grammar (ADR-0046 decision 1): letters, digits and dots, so
  *       {@code 0.2.0-rc.1} and not {@code 0.2.0-rc-1}, and no build metadata ({@code +...}). Each dot-separated
  *       identifier is non-empty, a numeric one has no leading zero (SemVer), and none is {@code SNAPSHOT} in any
- *       case. Each number is {@code 0} or starts with a non-zero digit ({@code 01.2.0} is not SemVer and is
+ *       case. And it is one of {@code rc.N}, {@code alpha.N} or {@code beta.N} (operator decision of 2026-12-17,
+ *       ADR-0022 amendment): the forms the published Python client's version can carry in PEP 440, so a release that
+ *       could not publish its wheel is refused before it is tagged. Each number is {@code 0} or starts with a non-zero digit ({@code 01.2.0} is not SemVer and is
  *       refused) and is at most 2147483647 (a larger one is refused). A heading that looks like a version but
  *       breaks these rules is refused, wherever it stands. Lines inside a fenced code block ({@code ```} or {@code ~~~}) are not headings. The
  *       CHANGELOG's first second-level heading is the <i>top heading</i>, and it must be a version.</li>
@@ -104,6 +106,8 @@ public final class ReleaseGate {
     // The service line's pre-release grammar (ADR-0046 decision 1): letters, digits and dots, no build metadata.
     private static final String PRE = "[0-9A-Za-z.]+";
     private static final Pattern PRE_RELEASE = Pattern.compile(PRE);
+    // The pre-releases a contract publishes (ADR-0022 amendment of 2026-12-17): those with a PEP 440 form.
+    private static final Pattern PUBLISHABLE_PRE_RELEASE = Pattern.compile("(?:rc|alpha|beta)\\.(?:0|[1-9]\\d*)");
     private static final Pattern VERSION =
             Pattern.compile(NUMBER + "\\." + NUMBER + "\\." + NUMBER + "(?:-(" + PRE + "))?");
     private static final Pattern LOOSE_VERSION = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)(?:([-+])(.*))?");
@@ -211,6 +215,10 @@ public final class ReleaseGate {
                     return Optional.of("has -" + suffix + ": an unreleased version ends in -SNAPSHOT, upper case and"
                             + " alone, and a release candidate never says SNAPSHOT");
                 }
+            }
+            if (!PUBLISHABLE_PRE_RELEASE.matcher(suffix).matches()) {
+                return Optional.of("has -" + suffix + ": a release candidate is rc.N, alpha.N or beta.N, the forms"
+                        + " the published Python client's version can carry (PEP 440)");
             }
             return Optional.empty();
         }

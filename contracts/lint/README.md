@@ -124,7 +124,7 @@ generated Python client's wheel, `openkitty_charter_client-<pep440>-py3-none-any
 GitHub Release of the tag; a release candidate's tag makes a GitHub pre-release, never
 marked latest. It refuses,
 and publishes nothing, unless the tag, `info.version` and the top heading name one release or release
-candidate (a malformed pre-release is refused) (`./gradlew :contracts:checkReleaseTag -PreleaseTag=<tag>`), the contract checks pass and
+candidate (a pre-release other than `rc.N`, `alpha.N` or `beta.N` is refused, ADR-0022) (`./gradlew :contracts:checkReleaseTag -PreleaseTag=<tag>`), the contract checks pass and
 the tagged commit is on `main`; it also refuses a tag that moved while the assets were built.
 The workflow runs from the tagged commit, so these checks catch mistakes, not someone who can push
 tags: the tag ruleset of #196 on `contract-charter-v*` is to limit who can publish. It is not applied

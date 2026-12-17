@@ -796,6 +796,12 @@ class ReleaseGateTest {
                 {"0.2.0-rc.01", "leading zero"},
                 {"0.2.0-snapshot", "-SNAPSHOT, upper case and alone"},
                 {"0.2.0-SNAPSHOT.1", "-SNAPSHOT, upper case and alone"},
+                {"0.2.0-rc", "rc.N, alpha.N or beta.N"},
+                {"0.2.0-rc1", "rc.N, alpha.N or beta.N"},
+                {"0.2.0-RC.1", "rc.N, alpha.N or beta.N"},
+                {"0.2.0-rc.1.1", "rc.N, alpha.N or beta.N"},
+                {"0.2.0-preview.1", "rc.N, alpha.N or beta.N"},
+                {"0.2.0-alpha.beta", "rc.N, alpha.N or beta.N"},
             };
             for (String[] c : cases) {
                 String heading = "## " + c[0] + "\n\n### Breaking\n\n- x\n\n## 0.1.0\n";
@@ -929,17 +935,16 @@ class ReleaseGateTest {
             String log = changelog(
                     "## 1.0.0-rc.10\n",
                     "## 1.0.0-rc.9\n",
-                    "## 1.0.0-rc.1.1\n",
                     "## 1.0.0-rc.1\n",
-                    "## 1.0.0-beta\n",
-                    "## 1.0.0-alpha.beta\n",
-                    "## 1.0.0-alpha.1\n",
-                    "## 1.0.0-alpha\n");
+                    "## 1.0.0-beta.11\n",
+                    "## 1.0.0-beta.2\n",
+                    "## 1.0.0-alpha.2\n",
+                    "## 1.0.0-alpha.1\n");
             assertThat(ReleaseGate.decideWithoutGit("1.0.0-rc.10", log)).isInstanceOf(Decision.Skipped.class);
             assertThat(ReleaseGate.decideWithoutGit(
-                                    "1.0.0-alpha.1", changelog("## 1.0.0-alpha.1\n", "## 1.0.0-alpha.beta\n"))
+                                    "1.0.0-alpha.1", changelog("## 1.0.0-alpha.1\n", "## 1.0.0-alpha.2\n"))
                             .message())
-                    .contains("is not above the released 1.0.0-alpha.beta");
+                    .contains("is not above the released 1.0.0-alpha.2");
         }
 
         @Test
