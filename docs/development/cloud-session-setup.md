@@ -172,12 +172,17 @@ Under **Environment variables**, you can set:
 JAVA_HOME=/usr/lib/jvm/temurin-25
 SPEC_KITTY_NO_NAG=1
 SPEC_KITTY_NO_UPGRADE_CHECK=1
+SPEC_KITTY_INDEX=<the release index URL the Spec Kitty README names>
 ```
 
 - `JAVA_HOME` makes Gradle itself run on Java 25. Gradle finds the toolchain in `/usr/lib/jvm`
   either way.
 - `SPEC_KITTY_NO_NAG=1` and `SPEC_KITTY_NO_UPGRADE_CHECK=1` quiet the `spec-kitty` CLI's version
   banner and its upgrade check.
+- `SPEC_KITTY_INDEX` is the Spec Kitty CLI's release index, which its
+  [README](https://github.com/open-kitty/spec-kitty#readme) names ("Where Spec Kitty is published"). The
+  CLI install in Step 3 reads it, and the [setup-script addition for the CLI](#setup-script-addition-for-the-cli)
+  stops without it, which stops the session from starting: set it before you add that snippet.
 
 ## Step 3: Prepare each session
 
