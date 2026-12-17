@@ -32,10 +32,10 @@ audience:
 > cutover read inventory ([#94](https://github.com/open-kitty/spec-kitty-charter/issues/94))
 > decides and shapes, and its write operations. The Python package page documents core's
 > in-process seam surface, `charter.offering.api` (`src/charter/offering/api.py` in
-> [`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty)); no Python package
+> [`open-kitty/spec-kitty`](https://github.com/open-kitty/spec-kitty)); no Python package
 > ships from this repository. The planned service
 > operations derive from core ADR
-> [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md)
+> [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md)
 > (the staged Java service strangler), [ADR-0001](/adr/0001-java-service-with-openapi-contract/)
 > and [ADR-0002](/adr/0002-contract-source-of-record/). Their names and shapes may change
 > until the contract's final 0.x release; the released candidates are listed in

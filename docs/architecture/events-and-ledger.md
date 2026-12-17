@@ -28,9 +28,9 @@ Why the charter service publishes no events, where it meets Spec Kitty's publish
 > holds no event schemas, payloads or envelopes, and the service still never writes to the ledger.
 
 Core ADR
-[`4.x/2026-10-13-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-13-2-the-event-ledger-is-the-publication-seam-default-on-with-local-retention.md) (Accepted) makes the ledger the publication seam,
+[`4.x/2026-10-13-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-13-2-the-event-ledger-is-the-publication-seam-default-on-with-local-retention.md) (Accepted) makes the ledger the publication seam,
 on by default. The operator's clarification of 2026-10-14, recorded in core ADR
-[`4.x/2026-10-14-1`](https://github.com/spec-kitty/spec-kitty/pull/6217) (in review in core PR #6217), gives the CLI one canonical event writer.
+[`4.x/2026-10-14-1`](https://github.com/open-kitty/spec-kitty/pull/6217) (in review in core PR #6217), gives the CLI one canonical event writer.
 Today status events are still appended by `specify_cli.status` (`emit_status_transition`)
 from several commands, as local rows.
 

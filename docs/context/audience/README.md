@@ -32,7 +32,7 @@ everything to everyone.
 | [Contract consumer](/context/audience/contract-consumer/) | outside, calls the charter | A stable, versioned surface and a predictable error model |
 
 The group is the delivery boundary of this repository, as in the
-[core audience catalog](https://github.com/spec-kitty/spec-kitty/blob/main/docs/context/audience/index.md):
+[core audience catalog](https://github.com/open-kitty/spec-kitty/blob/main/docs/context/audience/README.md):
 a contributor works inside it, the others depend on what it produces.
 
 ## Naming a reader on a page

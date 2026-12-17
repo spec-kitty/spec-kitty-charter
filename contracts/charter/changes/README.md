@@ -8,7 +8,7 @@ changes included. It lands in `CHANGELOG.md` when the version is released.
 The charter's governance texts still say "a `contracts/charter/CHANGELOG.md` line". Rewording them to
 name the fragments is deferred to the cutover
 ([spec-kitty-charter#306](https://github.com/open-kitty/spec-kitty-charter/issues/306),
-[spec-kitty#6987](https://github.com/spec-kitty/spec-kitty/issues/6987)). Until then, read them as the
+[spec-kitty#6987](https://github.com/open-kitty/spec-kitty/issues/6987)). Until then, read them as the
 fragment this directory holds.
 
 ## Writing a fragment

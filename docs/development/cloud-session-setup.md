@@ -188,17 +188,30 @@ SPEC_KITTY_INDEX=<the release index URL the Spec Kitty README names>
 
 From the repository root:
 
-1. **Install the Spec Kitty CLI**, from a core checkout or from the release index. Releases after
-   4.0.0rc8 are published as GitHub Releases and served through the CLI's release index, not PyPI; the
-   CLI's own dependencies still come from PyPI. The CLI documents its index itself: its
+1. **Install the released Spec Kitty CLI, 4.0.0rc9, from the release index.** The released CLI is
+   the operating instrument for governance in this repository (operator ruling); a development build
+   of core is a product under change, not an instrument, so do not install one in its place. Releases
+   after 4.0.0rc8 are published as GitHub Releases and served through the CLI's release index, not
+   PyPI; the CLI's own dependencies still come from PyPI. The CLI documents its index itself: its
    [README](https://github.com/open-kitty/spec-kitty#readme), "Where Spec Kitty is published", names the
    index URL. The commands on this page read it from `SPEC_KITTY_INDEX`; set that variable to the URL
    the README names (on a cloud environment, as one of its environment variables).
 
    ```bash
-   uv tool install --force -e ../spec-kitty
-   # or: uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli
+   uv tool install --force --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli==4.0.0rc9
+   spec-kitty --version   # spec-kitty-cli version 4.0.0rc9
    ```
+
+   **Known issue (2026-12-17): this command does not resolve today.** 4.0.0rc9 needs
+   `spec-kitty-events>=11.5.0,<12`; the release index serves only `spec-kitty-events` 12.0.0, and 11.5.0
+   is on PyPI. By default uv takes a package only from the first index that has it, so resolution
+   fails. Adding `--index-strategy unsafe-best-match` lets PyPI satisfy it, at the cost of uv's
+   protection against dependency confusion; whether to accept that is an operator decision, not
+   recorded yet. If the install fails, report it rather than try other install routes.
+
+   Testing core itself is a different task: a session that tests a change to core runs that
+   checkout's build (`uv run spec-kitty` in the core checkout) as the product under test, and keeps
+   the released CLI on `PATH` as its instrument.
 
 2. **Check out `spec-kitty-open-packs` at the pinned commit.** The build reads it from
    `../spec-kitty-open-packs` (or `-PopenPacksDir=<path>`: an absolute path, or one relative to the
@@ -246,7 +259,8 @@ ruling of 2026-11-25.
   chat:
   - `add_repo` of `spec-kitty-open-packs` with `push` access;
   - `uv tool install --force -e ../spec-kitty` (installing the CLI from a core checkout), refused
-    as code from an external source.
+    as code from an external source. This page no longer recommends that route: the instrument is
+    the released CLI from the release index (Step 3).
 - **The refusals are inconsistent.** In the same environment, one sibling session installed and
   ran the CLI while another was blocked.
 - **A blocked session does not recover.** It does not pick up later changes to the environment.
@@ -291,12 +305,9 @@ index).
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 if ! command -v spec-kitty >/dev/null; then
-  # Option A: from a core checkout (untested in a setup script)
-  #   git clone --depth 1 https://github.com/spec-kitty/spec-kitty.git /opt/spec-kitty
-  #   uv tool install --force -e /opt/spec-kitty
-  # Option B: the released CLI, from the release index the CLI's README names (SPEC_KITTY_INDEX, Step 3)
+  # The released CLI, from the release index the CLI's README names (SPEC_KITTY_INDEX, Step 3)
   : "${SPEC_KITTY_INDEX:?set SPEC_KITTY_INDEX to the release index the Spec Kitty README names}"
-  uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli
+  uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli==4.0.0rc9
 fi
 spec-kitty --version
 ```
@@ -304,7 +315,7 @@ spec-kitty --version
 ### Brief checklist for orchestrators
 
 - [ ] Tell the session to run `command -v spec-kitty` first; if it is missing, install the
-      released CLI (`uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli`, with
+      released CLI (`uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli==4.0.0rc9`, with
       `SPEC_KITTY_INDEX` set as Step 3 says), and if that fails, **report**
       rather than try other install routes.
 - [ ] Name the sibling repositories to clone read-only; grant no push access to them.

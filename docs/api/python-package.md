@@ -15,7 +15,7 @@ audience:
 
 # Python package API
 
-Core's in-process charter seam surface: entry point, types, operations and errors of `charter.offering.api` in core (`src/charter/offering/api.py` in [`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty)), where these symbols exist today. No Python package ships from this repository: the surface stays in core until the Java service replaces it ([ADR-0008](/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts/), [ADR-0010](/adr/0010-cutover-scope-and-seam-boundary/)). The designed return types are the DTOs generated from the OpenAPI contract ([ADR-0004](/adr/0004-public-api-returns-generated-dtos/)); the core types listed on this page are today's transitional shapes, which the generated DTOs replace.
+Core's in-process charter seam surface: entry point, types, operations and errors of `charter.offering.api` in core (`src/charter/offering/api.py` in [`open-kitty/spec-kitty`](https://github.com/open-kitty/spec-kitty)), where these symbols exist today. No Python package ships from this repository: the surface stays in core until the Java service replaces it ([ADR-0008](/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts/), [ADR-0010](/adr/0010-cutover-scope-and-seam-boundary/)). The designed return types are the DTOs generated from the OpenAPI contract ([ADR-0004](/adr/0004-public-api-returns-generated-dtos/)); the core types listed on this page are today's transitional shapes, which the generated DTOs replace.
 
 > **Exists in core.** This page documents core's surface, which the seam keeps until the cutover; nothing here is implemented in this repository. See the [API overview](/api/).
 

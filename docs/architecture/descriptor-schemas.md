@@ -40,7 +40,7 @@ no ruling has settled yet. Each of the 22 schemas also has its own page, with a 
 optional, `~` regex pattern, `[1..]` non-empty list, `= x` default.
 
 All `src/charter/...` and `packs/...` paths on this page are in core,
-[`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty).
+[`open-kitty/spec-kitty`](https://github.com/open-kitty/spec-kitty).
 
 These diagrams are explained by [Descriptors](/architecture/descriptors/). Where a diagram
 and a schema disagree about structure, the schema wins; where this page and
