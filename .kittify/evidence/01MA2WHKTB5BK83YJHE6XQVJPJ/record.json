@@ -1,0 +1,8 @@
+{
+  "event": "completed",
+  "invocation_id": "01MA2WHKTB5BK83YJHE6XQVJPJ",
+  "completed_at": "2026-12-17T20:54:28.493945+00:00",
+  "outcome": "done",
+  "closed_by": "agent",
+  "evidence_ref": "/tmp/claude-0/s/312942869690/scratchpad/charter-fold-evidence.md"
+}
