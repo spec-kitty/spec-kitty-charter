@@ -86,8 +86,8 @@ such a git, in the `git-source` CI job; `check` and `verifyAll` use a shim.
 ## Documentation
 
 The [`docs/`](docs/README.md) tree follows the
-[doc-kitty](https://github.com/spec-kitty/doc-kitty) convention and is published from
-`main` to <https://spec-kitty.github.io/spec-kitty-charter/> (build setup:
+[doc-kitty](https://github.com/open-kitty/doc-kitty) convention and is published from
+`main` to <https://open-kitty.github.io/spec-kitty-charter/> (build setup:
 [Building the docsite](docs/guides/docsite.md)):
 
 - [Context](docs/context/) — why, what the charter owns, and the systems around it.
