@@ -51,8 +51,7 @@ session picks them up.
 | `repo.maven.apache.org` | Maven Central (`mavenCentral()`) |
 | `repo1.maven.org` | Maven Central |
 | `maven-central.storage-download.googleapis.com` | Google's Maven Central mirror, used by the optional mirror below to avoid HTTP 429 |
-| `spec-kitty.github.io` | The Spec Kitty org docsites (this repository's docsite and the others) |
-| `open-kitty.github.io` | The Spec Kitty CLI release index, from which the CLI is installed (Step 3) |
+| `open-kitty.github.io` | The Spec Kitty docsites (this repository's docsite and the others) and the Spec Kitty CLI release index, from which the CLI is installed (Step 3) |
 
 The npm and PyPI registries the docs checks use (`npm ci --ignore-scripts --prefix tools/docs-lint`
 for cspell and markdownlint-cli2, `pip`) are covered by **Allow package managers**. The docsite build
@@ -302,6 +301,10 @@ Add this to the setup script after the `uv` line. It is **untested** as a setup 
 sessions above installed the CLI by hand (from PyPI at the time; it now comes from the release
 index).
 
+**Do not add it while the [known issue in Step 3](#step-3-prepare-each-session) stands.** The pinned
+install does not resolve today, and a failing setup script stops every session on the environment from
+starting. Until the issue is fixed, install the CLI in the session (Step 3) and report a failure.
+
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 if ! command -v spec-kitty >/dev/null; then
@@ -316,7 +319,7 @@ spec-kitty --version
 
 - [ ] Tell the session to run `command -v spec-kitty` first; if it is missing, install the
       released CLI (`uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli==4.0.0rc9`, with
-      `SPEC_KITTY_INDEX` set as Step 3 says), and if that fails, **report**
+      `SPEC_KITTY_INDEX` set as Step 3 says; it fails today, see the known issue there), and if that fails, **report**
       rather than try other install routes.
 - [ ] Name the sibling repositories to clone read-only; grant no push access to them.
 - [ ] Say where draft issues go (the Mission's research directory) and the placeholder form

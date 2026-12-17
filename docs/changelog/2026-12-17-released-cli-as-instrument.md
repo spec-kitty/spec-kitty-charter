@@ -28,10 +28,12 @@ classifiers also refused.
   checkout's own build as the product under test, with the released CLI kept on `PATH`.
 - **A known issue, recorded on the page.** The pinned command does not resolve today: rc9 needs
   `spec-kitty-events>=11.5.0,<12`, which is on PyPI, while the index serves only 12.0.0. The page names
-  the workaround and leaves accepting its dependency-confusion risk to the operator.
+  the workaround and leaves accepting its dependency-confusion risk to the operator, and says not to
+  add the setup-script snippet until the issue is fixed: a failing setup script stops sessions starting.
 - **The links.** The README and the live docs (architecture, context, API, guides, development, the
-  roadmap and open questions) link `github.com/open-kitty/…` instead of relying on the rename redirect
-  from `github.com/spec-kitty/…`; `spec-kitty-open-packs` links point to `open-kitty/open-packs`. Dated
+  roadmap, open questions and the first-light plan) link `github.com/open-kitty/…` instead of relying on the rename redirect
+  from `github.com/spec-kitty/…`; `spec-kitty-open-packs` links point to `open-kitty/open-packs`. The
+  domain table allows `open-kitty.github.io` for the docsites; `spec-kitty.github.io` serves nothing. Dated
   records (changelog entries, ADRs, Mission artifacts, dated plans and evidence) keep their links.
 
 ## What to do
