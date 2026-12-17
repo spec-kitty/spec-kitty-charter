@@ -89,6 +89,35 @@ running service answers.
    A checksum served beside its file proves the download is whole, not where it came from. Record the SHA-256 with
    your pin and compare it on every later download.
 
+   **The Java client is also on GitHub Packages**, the Maven registry of this repository, from `0.2.0-rc.5` on, as
+   `org.open-kitty:charter-client:<version>` with its sources and a POM that names its five runtime dependencies. The
+   registry holds the release's own files: the release workflow downloads them from the release, checks them against
+   their `.sha256`, publishes them and checks them again from the registry (`client-packages.yml`). GitHub Packages
+   asks for a token even for a public package: a personal access token (classic) with `read:packages`, or the
+   `GITHUB_TOKEN` of a workflow. With Gradle, put your GitHub user name and the token in `~/.gradle/gradle.properties`
+   as `charterPackagesUsername` and `charterPackagesPassword` (or in the environment as
+   `ORG_GRADLE_PROJECT_charterPackagesUsername` and `ORG_GRADLE_PROJECT_charterPackagesPassword`), and limit the
+   repository to the client's group, so no other dependency is looked up there:
+
+   ```kotlin
+   repositories {
+       mavenCentral()
+       maven {
+           name = "charterPackages"
+           url = uri("https://maven.pkg.github.com/open-kitty/spec-kitty-charter")
+           credentials(PasswordCredentials::class)
+           content { includeGroup("org.open-kitty") }
+       }
+   }
+   dependencies {
+       implementation("org.open-kitty:charter-client:0.2.0-rc.5")
+   }
+   ```
+
+   With Maven, add a `<repository>` with that URL and a `<server>` of the same id in `settings.xml` holding your user
+   name and the token. The GitHub release stays the reference to pin: compare the jar's SHA-256 with the release's
+   `.sha256` if you pin by checksum.
+
 2. **A running service, `GET /api/v1/openapi.yaml`.** The service answers the contract it was built with
    (`contracts/charter/openapi.yaml`, operation `getOpenApiDocument`). Like every operation it needs the worktree
    token. Its `ETag` is `"sha256:<digest>"`, the SHA-256 of the body, so you can check that a service answers the

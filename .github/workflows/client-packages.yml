@@ -1,0 +1,190 @@
+name: client-packages
+
+# Publishes the Java client of a published contract release to GitHub Packages, the Maven registry of this repository
+# (operator decision of 2026-12-17, "Add Maven publishing"): org.open-kitty:charter-client:<contract version>, its jar
+# and its sources jar, with a POM. The registry receives the release's own files: this workflow downloads
+# charter-client-<version>.jar and -sources.jar from the GitHub Release of contract-charter-v<version>, checks them
+# against the release's .sha256 files, publishes those files (-PreleasedClientDir, -PreleasedClientVersion), then
+# downloads them back from the registry and checks them against the same .sha256 files. Gradle runs from this
+# workflow's own commit (the tag itself when contract-release.yml calls it; the dispatched branch on a manual run), so
+# a release older than the publication (0.2.0-rc.5) can be published; the POM's runtime dependencies are then this
+# commit's, and the run refuses unless they are the tag's.
+#
+# contract-release.yml calls it after it has created the release, so a failure here never leaves a release missing:
+# the release stays as published, and this workflow is run again by hand (workflow_dispatch) with the same tag. The
+# same manual run publishes a release that predates this workflow (0.2.0-rc.5). A version the registry already holds
+# is not published again: when it holds all three files and its jar equals the release's, the run passes and changes
+# nothing; when its jar differs, the run fails, since a published version is never replaced. When it holds only some
+# of the files (an upload that broke off), the run fails and says so: GitHub Packages never overwrites a file, so the
+# version is deleted in the package's settings, and the run is started again.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "The published contract release whose client to publish (contract-charter-v<version>)."
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The published contract release whose client to publish (contract-charter-v<version>)."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-packages-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ inputs.tag }}
+      REPO: ${{ github.repository }}
+      REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
+    steps:
+      - name: Name the version
+        id: version
+        run: |
+          set -euo pipefail
+          n='(0|[1-9][0-9]*)'
+          if [[ ! "$TAG" =~ ^contract-charter-v$n\.$n\.$n(-(rc|alpha|beta)\.$n)?$ ]]; then
+            echo "::error::$TAG is not a contract release tag (contract-charter-v<version>)"
+            exit 1
+          fi
+          echo "version=${TAG#contract-charter-v}" >> "$GITHUB_OUTPUT"
+
+      # This workflow's own commit: the tag when contract-release.yml calls it, the dispatched branch otherwise. The
+      # history and tags are fetched so the tag's files can be compared below.
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The POM names this commit's runtime dependencies of the client; they must be the tag's: the same catalog
+      # entries the client's api configuration declares, with the same coordinates (group:artifact) and versions.
+      - name: Check the client's dependencies are the tag's
+        run: |
+          set -euo pipefail
+          plugin=build-logic/src/main/kotlin/charter.client-java.gradle.kts
+          catalog=gradle/libs.versions.toml
+          deps() { grep -E '^ *"api"\(catalog\.lib\(' ; }
+          versions() { grep -E '^(okhttp|gson|gson-fire|jakarta-annotation-client) = "' ; }
+          coordinates() {
+            grep -E '^(okhttp|okhttp-logging-interceptor|gson|gson-fire|jakarta-annotation-api-client) = \{'
+          }
+          if ! diff <(git show "refs/tags/$TAG:$plugin" | deps) <(deps < "$plugin") \
+            || ! diff <(git show "refs/tags/$TAG:$catalog" | versions) <(versions < "$catalog") \
+            || ! diff <(git show "refs/tags/$TAG:$catalog" | coordinates) <(coordinates < "$catalog"); then
+            echo "::error::The client's runtime dependencies here differ from $TAG's; its POM would name the wrong ones"
+            exit 1
+          fi
+
+      - name: Download the client from the release and check it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/released-client
+          for asset in "charter-client-$VERSION.jar" "charter-client-$VERSION-sources.jar"; do
+            for file in "$asset" "$asset.sha256"; do
+              gh release download "$TAG" --repo "$REPO" --dir build/released-client --pattern "$file"
+            done
+          done
+          cd build/released-client
+          sha256sum --check --strict "charter-client-$VERSION.jar.sha256" "charter-client-$VERSION-sources.jar.sha256"
+
+      # A version the registry holds already: equal files pass without a publish (a rerun after a later step
+      # failed); different files fail, as a published version is never replaced.
+      - name: Look for the version in the registry
+        id: held
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="$REGISTRY/org/open-kitty/charter-client/$VERSION"
+          mkdir -p "$RUNNER_TEMP/held"
+          held=()
+          for file in "charter-client-$VERSION.jar" "charter-client-$VERSION-sources.jar" "charter-client-$VERSION.pom"; do
+            code="$(curl -sS -o "$RUNNER_TEMP/held/$file" -w '%{http_code}' -u "$GITHUB_ACTOR:$GITHUB_TOKEN" -L "$base/$file")"
+            case "$code" in
+              200) held+=("$file") ;;
+              404) ;;
+              *) echo "::error::The registry answered $code for $base/$file"; exit 1 ;;
+            esac
+          done
+          if [ "${#held[@]}" -eq 0 ]; then
+            echo "held=false" >> "$GITHUB_OUTPUT"
+          elif [ "${#held[@]}" -eq 3 ]; then
+            if cmp -s "$RUNNER_TEMP/held/charter-client-$VERSION.jar" "build/released-client/charter-client-$VERSION.jar" \
+              && cmp -s "$RUNNER_TEMP/held/charter-client-$VERSION-sources.jar" \
+                "build/released-client/charter-client-$VERSION-sources.jar"; then
+              echo "The registry holds charter-client $VERSION with the release's jar and sources; nothing to publish."
+              echo "held=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::The registry holds charter-client $VERSION with a jar or sources jar that is not the release's"
+              exit 1
+            fi
+          else
+            echo "::error::The registry holds only ${held[*]} of charter-client $VERSION: an upload broke off. GitHub" \
+              "Packages never overwrites a file: delete version $VERSION in the package's settings, then run this again."
+            exit 1
+          fi
+
+      - name: Set up Java 25
+        if: steps.held.outputs.held == 'false'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        if: steps.held.outputs.held == 'false'
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          cache-disabled: true
+
+      # Only the POM and the publish run: the jars are the release's, so nothing is generated or compiled.
+      - name: Publish the release's client to GitHub Packages
+        if: steps.held.outputs.held == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ github.token }}
+        run: |
+          ./gradlew --no-build-cache :client-java:publishClientPublicationToGitHubPackagesRepository \
+            -PreleasedClientDir=build/released-client -PreleasedClientVersion="$VERSION" \
+            -x :client-java:jar -x :client-java:sourcesJar -x :client-java:generateMetadataFileForClientPublication
+
+      - name: Check the registry holds the release's files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/registry"
+          base="$REGISTRY/org/open-kitty/charter-client/$VERSION"
+          for file in "charter-client-$VERSION.jar" "charter-client-$VERSION-sources.jar" "charter-client-$VERSION.pom"; do
+            curl -fsSL -u "$GITHUB_ACTOR:$GITHUB_TOKEN" -o "$RUNNER_TEMP/registry/$file" "$base/$file"
+          done
+          cp build/released-client/*.sha256 "$RUNNER_TEMP/registry/"
+          cd "$RUNNER_TEMP/registry"
+          sha256sum --check --strict "charter-client-$VERSION.jar.sha256" "charter-client-$VERSION-sources.jar.sha256"
+          grep -q "<version>$VERSION</version>" "charter-client-$VERSION.pom"
+          grep -q "<tag>contract-charter-v$VERSION</tag>" "charter-client-$VERSION.pom"
+          {
+            echo "### org.open-kitty:charter-client:$VERSION on GitHub Packages"
+            echo
+            echo "The jar and the sources jar equal the release's (sha256 checked); the POM names $VERSION."
+          } >> "$GITHUB_STEP_SUMMARY"

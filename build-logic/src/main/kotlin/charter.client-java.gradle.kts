@@ -10,6 +10,7 @@ plugins {
     id("charter.java-base")
     id("charter.hand-written")
     id("org.openapi.generator")
+    `maven-publish`
 }
 
 // Coordinates (operator, #217; group org.open-kitty since 2026-12-15, was ai.speckitty.charter): artifact
@@ -277,3 +278,64 @@ tasks.test {
 }
 
 tasks.named("check") { dependsOn(checkClientReproducible) }
+
+// GitHub Packages (operator decision of 2026-12-17, "Add Maven publishing"): the client is also published to the Maven
+// registry of this repository, org.open-kitty:charter-client:<contract version>, with its sources and a POM. The release
+// publishes the jars it attached to the contract release, not new ones: .github/workflows/client-packages.yml downloads
+// them, checks them against the release's .sha256 files and passes their directory and version as -PreleasedClientDir
+// and -PreleasedClientVersion, so the registry holds the same bytes as the release, also for a release older than this
+// build (the workflow runs this build, from its own commit, and checks the client's runtime dependencies are the
+// tag's). Without the properties (publishToMavenLocal, to look at the POM) the jars this build makes are published.
+// Gradle module metadata is not published: it would describe the files this build makes, and the POM alone carries
+// the coordinates and the runtime dependencies. The registry's credentials are the GitHubPackages repository's
+// (GitHubPackagesUsername, GitHubPackagesPassword), read only when a publish to it runs.
+val releasedClientDir = providers.gradleProperty("releasedClientDir")
+val releasedClientVersion = providers.gradleProperty("releasedClientVersion")
+val publishedVersion = releasedClientVersion.orElse(project.version.toString())
+publishing {
+    publications {
+        register<MavenPublication>("client") {
+            artifactId = "charter-client"
+            version = publishedVersion.get()
+            from(components["java"])
+            if (releasedClientDir.isPresent) {
+                val dir = rootProject.layout.projectDirectory.dir(releasedClientDir.get())
+                val stem = "charter-client-${publishedVersion.get()}"
+                setArtifacts(emptyList<Any>())
+                artifact(dir.file("$stem.jar"))
+                artifact(dir.file("$stem-sources.jar")) { classifier = "sources" }
+            }
+            pom {
+                name = "Charter client"
+                description = "The Java client of the Charter service, generated from the charter contract " +
+                    "(okhttp-gson, Java 21). Its version is the contract's."
+                url = "https://github.com/open-kitty/spec-kitty-charter"
+                organization {
+                    name = "Open Kitty Community"
+                    url = "https://github.com/open-kitty"
+                }
+                licenses {
+                    license {
+                        name = "MIT License"
+                        url = "https://github.com/open-kitty/spec-kitty-charter/blob/main/LICENSE"
+                        distribution = "repo"
+                    }
+                }
+                scm {
+                    url = "https://github.com/open-kitty/spec-kitty-charter"
+                    connection = "scm:git:https://github.com/open-kitty/spec-kitty-charter.git"
+                    developerConnection = "scm:git:https://github.com/open-kitty/spec-kitty-charter.git"
+                    tag = "contract-charter-v${publishedVersion.get()}"
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "GitHubPackages"
+            url = uri("https://maven.pkg.github.com/open-kitty/spec-kitty-charter")
+            credentials(PasswordCredentials::class)
+        }
+    }
+}
+tasks.withType<GenerateModuleMetadata>().configureEach { enabled = false }

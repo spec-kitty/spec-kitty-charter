@@ -296,6 +296,24 @@ jobs:
             openkitty_charter_client openkitty-charter-client "$RUNNER_TEMP/wheel")"
           scripts/ci/generated-client/ci-check.sh "$JAR" "$wheel"
 
+      # The GitHub Packages publication (client-packages.yml) as a release runs it, into a local directory: given the
+      # client jars and a version, only the POM and the publish run, and the POM names the coordinates and the tag.
+      - name: Check the client's Maven publication
+        run: |
+          set -euo pipefail
+          ./gradlew :client-java:jar :client-java:sourcesJar
+          version="$(awk '/^  version:/ { sub(/^  version: */, ""); print; exit }' contracts/charter/openapi.yaml)"
+          repo="$RUNNER_TEMP/m2"
+          ./gradlew :client-java:publishClientPublicationToMavenLocal -Dmaven.repo.local="$repo" \
+            -PreleasedClientDir=client-java/build/libs -PreleasedClientVersion="$version" \
+            -x :client-java:jar -x :client-java:sourcesJar -x :client-java:generateMetadataFileForClientPublication
+          dir="$repo/org/open-kitty/charter-client/$version"
+          cmp "$dir/charter-client-$version.jar" "client-java/build/libs/charter-client-$version.jar"
+          cmp "$dir/charter-client-$version-sources.jar" "client-java/build/libs/charter-client-$version-sources.jar"
+          grep -q "<version>$version</version>" "$dir/charter-client-$version.pom"
+          grep -q "<tag>contract-charter-v$version</tag>" "$dir/charter-client-$version.pom"
+          [ "$(grep -c '<dependency>' "$dir/charter-client-$version.pom")" -eq 5 ]
+
       - name: Upload the jar
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

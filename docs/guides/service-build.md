@@ -780,8 +780,11 @@ Never edit generated code: change the contract, and the next build regenerates t
 `org.openkitty.charter.client` (`ai.speckitty.charter.client` until 2026-12-16), version the contract's `info.version`.
 Each charter contract release from `0.2.0-rc.5` on publishes it beside the contract: `charter-client-<version>.jar` and
 `charter-client-<version>-sources.jar`, each with its `.sha256`, on the `contract-charter-v<version>` release
-([#220](https://github.com/open-kitty/spec-kitty-charter/issues/220)). It is not on a Maven repository
-([#225](https://github.com/open-kitty/spec-kitty-charter/issues/225)); the JDK 21/25 matrix and the quickstart are
+([#220](https://github.com/open-kitty/spec-kitty-charter/issues/220)), and the release then publishes the same files to
+GitHub Packages, the Maven registry of this repository, as `org.open-kitty:charter-client:<version>` with a POM
+(`maven-publish` in `charter.client-java`, run by `.github/workflows/client-packages.yml` with
+`-PreleasedClientDir`; `./gradlew :client-java:publishClientPublicationToMavenLocal` shows the POM). It is not on
+Maven Central ([#225](https://github.com/open-kitty/spec-kitty-charter/issues/225)); the JDK 21/25 matrix and the quickstart are
 [#217](https://github.com/open-kitty/spec-kitty-charter/issues/217)
 ([For contract consumers](/development/contract-consumers/)). Consumers in other languages, or who want
 their own Java client, follow [Generate your own client](/guides/generate-a-client/).
