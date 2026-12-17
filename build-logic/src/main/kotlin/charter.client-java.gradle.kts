@@ -123,7 +123,19 @@ dependencies {
     "implementation"(generated.output)
 }
 
-// One jar and one sources jar for the client: the generated classes beside the hand-written one.
+// One jar and one sources jar for the client: the generated classes beside the hand-written one. Each carries the
+// licence (its copyright and permission notice) and names itself in its manifest.
+val licence = rootProject.layout.projectDirectory.file("LICENSE")
+tasks.withType<Jar>().configureEach {
+    from(licence) { into("META-INF") }
+    manifest {
+        attributes(
+            "Implementation-Title" to "charter-client",
+            "Implementation-Version" to project.version.toString(),
+            "Implementation-Vendor" to "Open Kitty Community",
+        )
+    }
+}
 tasks.jar { from(generated.output) }
 tasks.named<Jar>("sourcesJar") { from(generated.allJava) }
 
