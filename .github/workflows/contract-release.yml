@@ -17,6 +17,11 @@ name: contract-release
 # contract-charter-v* is to limit who can publish (required before the first final tag, while a
 # release candidate may be tagged before it: operator ruling, 2026-11-25).
 #
+# Once the Release exists, the packages job publishes the release's Java client to GitHub Packages
+# (client-packages.yml, operator decision of 2026-12-17): the same files, checked against their .sha256. It runs
+# after the Release, so its failure never leaves a release missing: the Release stays, and client-packages.yml is
+# run again by hand with the tag (after deleting the package version, if an upload broke off; the run says so).
+#
 # A manual run (workflow_dispatch) is a rehearsal: it assembles the assets of the chosen ref under
 # the tag it is given and uploads them as the workflow artifact `contract-release`. It never creates
 # a Release, and the publish job does not run. It passes only on a ref whose contract is that release
@@ -185,3 +190,15 @@ jobs:
             "dist/charter-client-$version.jar" "dist/charter-client-$version.jar.sha256" \
             "dist/charter-client-$version-sources.jar" "dist/charter-client-$version-sources.jar.sha256" \
             "${wheels[0]}" "${wheels[0]}.sha256"
+
+  # The Java client of the published release to GitHub Packages (client-packages.yml). Only on a tag push, after the
+  # Release is created; the only job granted packages: write.
+  packages:
+    needs: [assemble, publish]
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/client-packages.yml
+    with:
+      tag: ${{ needs.assemble.outputs.tag }}

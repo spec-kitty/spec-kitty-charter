@@ -37,7 +37,10 @@ release carries `charter-client-<version>.jar` and its `-sources.jar`, each with
 package `org.openkitty.charter.client`, Java 21). Check a download with `sha256sum -c charter-client-<version>.jar.sha256`
 and put the jar on your classpath with the client's five runtime dependencies, at the versions
 `gradle/libs.versions.toml` pins: `com.squareup.okhttp3:okhttp`, `com.squareup.okhttp3:logging-interceptor`,
-`com.google.code.gson:gson`, `io.gsonfire:gson-fire` and `jakarta.annotation:jakarta.annotation-api`. Python consumers can take the published Python client, from `0.2.0-rc.5` on: each `contract-charter-v*` release
+`com.google.code.gson:gson`, `io.gsonfire:gson-fire` and `jakarta.annotation:jakarta.annotation-api`. Or resolve it
+from GitHub Packages as `org.open-kitty:charter-client:<version>`, whose POM brings those dependencies
+([For contract consumers](/development/contract-consumers/#where-the-charter-contract-is-published) shows the
+repository and the token it needs). Python consumers can take the published Python client, from `0.2.0-rc.5` on: each `contract-charter-v*` release
 carries `openkitty_charter_client-<version>-py3-none-any.whl` with its `.sha256` (distribution
 `openkitty-charter-client`, import package `openkitty_charter_client`, Python 3.10 or later). Its version is the
 contract's in PEP 440 form, so `0.2.0-rc.5` is `0.2.0rc5`. It is not on PyPI: pin the release's tag and the wheel's

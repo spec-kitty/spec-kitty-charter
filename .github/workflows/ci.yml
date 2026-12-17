@@ -95,7 +95,7 @@ jobs:
           # Match with a here-string, never by piping the list into a quiet grep: under pipefail, grep -q's early
           # exit kills printf with SIGPIPE on a long list, the match reads as no match and the gate is skipped
           # (#579; scripts/ci/test_change_detectors.py holds every detector to this).
-          service_re='^(contracts/|service/|build-logic/|config/|gradle/|deploy/|scripts/ci/fixtures/|\.gitignore$|(.*/)?\.env|[^/]+\.gradle\.kts$|gradle\.properties$|gradlew$|scripts/release/|scripts/packs/|packs/open-packs\.lock\.yaml$|\.github/workflows/(service|ci|sonar|contract-release|packs-contract-release|service-release)\.yml$|client-java/|docs/guides/generate-a-client\.md$|scripts/ci/generated-client/)'
+          service_re='^(contracts/|service/|build-logic/|config/|gradle/|deploy/|scripts/ci/fixtures/|\.gitignore$|(.*/)?\.env|[^/]+\.gradle\.kts$|gradle\.properties$|gradlew$|scripts/release/|scripts/packs/|packs/open-packs\.lock\.yaml$|\.github/workflows/(service|ci|sonar|contract-release|packs-contract-release|service-release|client-packages)\.yml$|client-java/|docs/guides/generate-a-client\.md$|scripts/ci/generated-client/)'
           wholepack_re='^(contracts/|service/|build-logic/|gradle/|[^/]+\.gradle\.kts$|gradle\.properties$|gradlew$|\.github/workflows/(whole-pack|ci)\.yml$)'
           docs_re='^(docs/|site/|scripts/docs/|scripts/ci/|tools/docs-lint/|\.markdownlint-cli2\.jsonc$|cspell\.json$|\.github/workflows/(docs-cleanliness|ci|mutation-testing|service-native)\.yml$)'
           if grep -Eq "$service_re" <<<"$changed"; then echo "service=true"; else echo "service=false"; fi >> "$GITHUB_OUTPUT"
