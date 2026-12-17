@@ -1,5 +1,6 @@
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.logging.Logging
 import org.gradle.api.provider.Provider
 
 /**
@@ -7,7 +8,8 @@ import org.gradle.api.provider.Provider
  * charter.service-release): the top heading of `contracts/packs/CHANGELOG.md` when it names a release; while it is a
  * `-SNAPSHOT`, the newest `contract-packs-v*` release merged into HEAD whose files HEAD holds unchanged; and otherwise
  * the `-SNAPSHOT` heading itself, a packs contract no release carries yet. The service reports it as
- * `packsContractVersion` on `GET /info`, so a released service names the packs release its release notes name.
+ * `packsContractVersion` on `GET /info`, so a released service names the packs release its release notes name. The
+ * gate and this build read the release through one function, [packsUnchangedSince], so the two cannot drift apart.
  */
 object PacksContractRelease {
 
@@ -22,56 +24,49 @@ object PacksContractRelease {
         HEADING.find(changelog)?.groupValues?.get(1)
             ?: throw GradleException("contracts/packs/CHANGELOG.md has no version heading (## X.Y.Z)")
 
+    /** Whether [version] is a `-SNAPSHOT`, in any case, as ServiceReleaseGate reads it. */
+    fun isSnapshot(version: String): Boolean = version.endsWith("-SNAPSHOT", ignoreCase = true)
+
     /**
      * The released packs contract the commit bundles.
      *
      * @param heading the CHANGELOG's top heading
-     * @param newestMergedTag the highest `contract-packs-v*` tag merged into HEAD, or "" when there is none
-     * @param changedSinceNewest whether the packs contract's files at HEAD differ from those at [newestMergedTag]
+     * @param unchangedRelease the release of the newest `contract-packs-v*` tag merged into HEAD whose files HEAD holds
+     *   unchanged, or "" when there is none ([packsUnchangedSince])
      */
-    fun bundled(heading: String, newestMergedTag: String, changedSinceNewest: Boolean): String =
-        when {
-            !heading.endsWith("-SNAPSHOT") -> heading
-            newestMergedTag.isNotEmpty() && !changedSinceNewest -> newestMergedTag.removePrefix("contract-packs-v")
-            else -> heading
-        }
+    fun bundled(heading: String, unchangedRelease: String): String =
+        if (isSnapshot(heading) && unchangedRelease.isNotEmpty()) unchangedRelease else heading
 }
 
 /**
  * [PacksContractRelease.bundled] for this checkout. git is asked only while the heading is a `-SNAPSHOT`; a checkout
- * where git cannot answer (no history, no tags) reports the heading.
+ * where git cannot answer (no history, no tags) reports the heading, with a warning when the checkout is shallow, since
+ * a release build there would name a packs contract that was never released.
  */
 fun Project.bundledPacksContract(): Provider<String> {
     val providers = providers
     val root = rootDir.absolutePath
     val heading = providers.fileContents(rootProject.layout.projectDirectory.file("contracts/packs/CHANGELOG.md"))
         .asText.map(PacksContractRelease::heading)
+    val unchanged = packsUnchangedSince()
     return heading.flatMap { version ->
-        if (!version.endsWith("-SNAPSHOT")) {
+        if (!PacksContractRelease.isSnapshot(version)) {
             providers.provider { version }
         } else {
-            providers.exec {
-                commandLine(
-                    "git", "-C", root, "-c", "versionsort.suffix=-", "tag", "--merged", "HEAD", "--list",
-                    "contract-packs-v*", "--sort=-v:refname",
-                )
-                isIgnoreExitValue = true
-            }.standardOutput.asText
-                .map { out -> out.lineSequence().map(String::trim).firstOrNull(String::isNotEmpty).orEmpty() }
-                .flatMap { tag ->
-                    if (tag.isEmpty()) {
-                        providers.provider { version }
-                    } else {
-                        // As changedSince does, without the Project: a lambda here must not capture it.
-                        providers.exec {
-                            commandLine(
-                                listOf("git", "-C", root, "diff", "--quiet", "refs/tags/$tag", "HEAD", "--") +
-                                    PACKS_CONTRACT_FILES,
-                            )
-                            isIgnoreExitValue = true
-                        }.result.map { result -> PacksContractRelease.bundled(version, tag, result.exitValue != 0) }
-                    }
+            unchanged.zip(
+                providers.exec {
+                    commandLine("git", "-C", root, "rev-parse", "--is-shallow-repository")
+                    isIgnoreExitValue = true
+                }.standardOutput.asText,
+            ) { release, shallow ->
+                if (release.isEmpty() && shallow.trim() == "true") {
+                    Logging.getLogger(PacksContractRelease::class.java).warn(
+                        "packsContractVersion is $version: this checkout is shallow, so no contract-packs-v* release " +
+                            "is visible. Fetch the full history and tags before building a release.",
+                    )
                 }
+                PacksContractRelease.bundled(version, release)
+            }
         }
     }
 }
