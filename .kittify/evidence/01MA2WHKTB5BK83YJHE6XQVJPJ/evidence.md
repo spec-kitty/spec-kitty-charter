@@ -1,0 +1,1 @@
+Fold: cloud-session-setup.md Step 3 records the operator's 2026-12-17 acceptance of the RC9 interim install risk (relayed by the Custodian Lab dispatcher; recorded in the SpecKitty setup script's comment). Opened on the Captain's instruction in the landing session.

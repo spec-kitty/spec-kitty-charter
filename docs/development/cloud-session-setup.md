@@ -205,8 +205,10 @@ From the repository root:
    `spec-kitty-events>=11.5.0,<12`; the release index serves only `spec-kitty-events` 12.0.0, and 11.5.0
    is on PyPI. By default uv takes a package only from the first index that has it, so resolution
    fails. Adding `--index-strategy unsafe-best-match` lets PyPI satisfy it, at the cost of uv's
-   protection against dependency confusion; whether to accept that is an operator decision, not
-   recorded yet. If the install fails, report it rather than try other install routes.
+   protection against dependency confusion. The operator accepted that exposure on 2026-12-17 as an
+   interim risk for RC9 only: the SpecKitty cloud environment installs RC9 with `pip`, PyPI as an extra
+   index, so its dependencies may come from PyPI. If the install fails, report it rather than try
+   other install routes.
 
    Testing core itself is a different task: a session that tests a change to core runs that
    checkout's build (`uv run spec-kitty` in the core checkout) as the product under test, and keeps
