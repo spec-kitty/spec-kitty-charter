@@ -97,7 +97,6 @@ jobs:
             graalvm-asset: linux-x64_bin.tar.gz
             tool-arch: x64
             native-heap: 5g
-            gradle-heap: 2g
             exe: ""
             prebuilt-bundle: false
           - runner: ubuntu-24.04-arm
@@ -105,15 +104,15 @@ jobs:
             graalvm-asset: linux-aarch64_bin.tar.gz
             tool-arch: arm64
             native-heap: 5g
-            gradle-heap: 2g
             exe: ""
             prebuilt-bundle: false
           - runner: macos-15
             target: macos-arm64
             graalvm-asset: macos-aarch64_bin.tar.gz
             tool-arch: arm64
+            # Measured with the Gradle JVM beside native-image (run 44802926531): 4g built the image in 19 min against
+            # 27.5 at 5g, and 3g thrashed in GC past the job's limit.
             native-heap: 4g
-            gradle-heap: 1g
             exe: ""
             prebuilt-bundle: false
           - runner: windows-2025
@@ -121,12 +120,12 @@ jobs:
             graalvm-asset: windows-x64_bin.zip
             tool-arch: x64
             native-heap: 5g
-            gradle-heap: 2g
             exe: ".exe"
             prebuilt-bundle: true
     runs-on: ${{ matrix.runner }}
-    # A release builds with the cache off: macos-arm64 took 35 min cold on 2026-11-18 (26.5 min warm), so 45 left too
-    # little margin for a tag push (ADR-0079).
+    # A release builds with the cache off (ADR-0079). With native-image sharing the runner with the Gradle and Kotlin
+    # JVMs of the same invocation, macos-arm64 took 32-53 min cold in December 2026 and passed 60 on the
+    # service-v0.1.0-rc.5 tag; the build step below now gives native-image the runner to itself.
     timeout-minutes: 60
     defaults:
       run:
@@ -242,25 +241,36 @@ jobs:
           name: native-contract-bundle
           path: ${{ runner.temp }}/contract-bundle
 
+      # Two Gradle invocations, so that native-image has the runner to itself. The first builds everything
+      # nativeCompile depends on (charter.native-image: nativeCompileInputs): the contract, the modules, Spring AOT. Its
+      # Gradle daemon, compiler workers and generator classes end with it, and the Kotlin compiler runs inside it, so
+      # no Kotlin compile daemon outlives it. The second finds every task up to date and runs only native-image, from a
+      # small Gradle JVM. In one invocation those JVMs stayed resident beside native-image: the macOS runner (7 GB)
+      # swapped 0.6-0.9 GB on every cold build, and native-image spent 45-54 % of its time in GC (4.5 min on Linux).
+      # Both invocations take the same -P flags, or the second would rebuild what the first built.
       - name: Build the native executable
         env:
           PREBUILT: ${{ matrix.prebuilt-bundle }}
           BUNDLE_DIR: ${{ runner.temp }}/contract-bundle
-          # The macOS runner has 7 GB: native-image and the Gradle JVM that forks it share it, so it gets less of both.
-          # Measured on run 44802926531: 4g/1g built the image in 19m08s against 27m37s at 5g/2g; 3g thrashed in GC
-          # (64-89% of each stage) and hit the job's 60-minute limit. It still swaps at 4g; a larger runner is not an option.
+          # native-image's heap. The macOS runner has 7 GB in all, so it gets less than Linux and Windows (5g).
           NATIVE_HEAP: ${{ matrix.native-heap }}
-          GRADLE_HEAP: ${{ matrix.gradle-heap }}
         run: |
           set -euo pipefail
-          heaps=("-Pcharter.nativeImageHeap=$NATIVE_HEAP" "-Dorg.gradle.jvmargs=-Xmx$GRADLE_HEAP -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8")
+          common=(-Pcharter.native=true -Pkotlin.compiler.execution.strategy=in-process "-Pcharter.nativeImageHeap=$NATIVE_HEAP")
           if [ "$PREBUILT" = true ]; then
             # The bundle must be the one its checksum names, as the Linux job wrote them.
             (cd "$(cygpath -u "$BUNDLE_DIR")" && sha256sum --check --strict charter-openapi.yaml.sha256)
-            ./gradlew --no-daemon "${heaps[@]}" :deployable:nativeCompile -Pcharter.native=true "-PcontractBundle=$BUNDLE_DIR/charter-openapi.yaml"
-          else
-            ./gradlew --no-daemon "${heaps[@]}" :deployable:nativeCompile -Pcharter.native=true
+            common+=("-PcontractBundle=$BUNDLE_DIR/charter-openapi.yaml")
           fi
+          ./gradlew --no-daemon "${common[@]}" "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            :deployable:nativeCompileInputs
+          # What is left running before native-image starts: no Gradle or Kotlin JVM should be.
+          if [ "$RUNNER_OS" != Windows ]; then
+            echo "JVMs alive before nativeCompile:"
+            ps -axo rss=,command= | grep -E '[j]ava|[G]radle|[K]otlin' | cut -c1-160 || echo "  none"
+          fi
+          ./gradlew --no-daemon "${common[@]}" "-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=384m -Dfile.encoding=UTF-8" \
+            :deployable:nativeCompile
 
       - name: Record memory pressure
         if: runner.os == 'macOS'
