@@ -1,11 +1,11 @@
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ai.speckitty.charter.client.model.Artifact;
-import ai.speckitty.charter.client.model.ToolguideRegistration;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
+import org.openkitty.charter.client.model.Artifact;
+import org.openkitty.charter.client.model.ToolguideRegistration;
 
 /**
  * The artifact envelope and the toolguide registration decode into their declared members, which stay out of the

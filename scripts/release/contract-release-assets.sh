@@ -5,6 +5,9 @@
 #   charter-openapi.yaml.sha256    its checksum, in sha256sum format
 #   charter-scenarios.tar.gz       contracts/charter/scenarios/, the contract scenarios (the conformance corpus)
 #   ActivationConfig.schema.json   contracts/offering/schemas/, the canonical activation document (JSON Schema 2020-12)
+#   charter-client-<version>.jar          the Java client generated from the bundle (client-java/, group org.open-kitty,
+#                                         package org.openkitty.charter.client, Java 21), and its .sha256 (#220)
+#   charter-client-<version>-sources.jar  its sources, and its .sha256
 #
 # Usage: scripts/release/contract-release-assets.sh <tag> <out-dir>
 #
@@ -40,6 +43,15 @@ cp build/contracts/contract/charter-openapi.yaml build/contracts/contract/charte
 # The canonical activation document (#125, ADR-0020 D4): the bundle mirrors it, and consumers may validate with it.
 git show HEAD:contracts/offering/schemas/ActivationConfig.schema.json > "$stage/ActivationConfig.schema.json"
 (cd "$stage" && sha256sum --check --strict charter-openapi.yaml.sha256)
+
+# The generated Java client of this contract version (#220): the jar and its sources, built from the same commit with
+# the client's own checks (reproducible generation, its tests). Its version is info.version, the release's version.
+version="${tag#contract-charter-v}"
+./gradlew --no-build-cache :client-java:check :client-java:jar :client-java:sourcesJar
+for jar in "charter-client-$version.jar" "charter-client-$version-sources.jar"; do
+  cp "client-java/build/libs/$jar" "$stage/$jar"
+  (cd "$stage" && sha256sum "$jar" > "$jar.sha256")
+done
 
 # A reproducible archive of the tracked scenario files: sorted names, fixed owner and modes, and the commit's time
 # as every member's time.

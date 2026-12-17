@@ -118,4 +118,4 @@ sequenceDiagram
 
 ## Scenarios
 
-[Journey 06 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-06-publish-a-pack.feature)
+[Journey 06 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-06-publish-a-pack.feature)

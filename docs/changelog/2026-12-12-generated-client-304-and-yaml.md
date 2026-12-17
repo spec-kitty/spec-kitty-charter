@@ -16,7 +16,7 @@ audience:
 # 2026-12-12 — A 304 and the YAML answers in generated clients
 
 **Two behaviors of generated clients are now in [Generate your own client](/guides/generate-a-client/)**
-([#710](https://github.com/spec-kitty/spec-kitty-charter/pull/710)).
+([#710](https://github.com/open-kitty/spec-kitty-charter/pull/710)).
 A Python client generated from `contract-charter-v0.2.0-rc.3` found both against the released `service-v0.1.0-rc.3`.
 Each was reproduced with the pinned openapi-generator 7.26.0 against `main`.
 

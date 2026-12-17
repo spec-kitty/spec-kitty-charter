@@ -25,7 +25,7 @@ example in `deploy/compose/`. The rules come from
 [ADR-0041](/adr/0041-containerized-configuration-model/). Secrets come only from mounted files or env vars, and no
 committed file holds one.
 
-No container image is published yet ([#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234)). You need one
+No container image is published yet ([#234](https://github.com/open-kitty/spec-kitty-charter/issues/234)). You need one
 you built yourself.
 
 If your image will register packs from a git repository, it must carry git 2.43.0 or later (see

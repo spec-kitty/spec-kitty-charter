@@ -19,7 +19,7 @@ audience:
 Two follow-ups from the [test suite assessment](/plans/engineering-notes/test-suite-assessment-2026-11-03/).
 
 **Each module now tests its own guards**
-([#370](https://github.com/spec-kitty/spec-kitty-charter/issues/370)). Before, other modules' tests ran this code
+([#370](https://github.com/open-kitty/spec-kitty-charter/issues/370)). Before, other modules' tests ran this code
 without asserting on it.
 
 - `kernel.validation` has tests of its own for `Constrained`, `Rationale`, `Checks` and `ModularRuleset`. Mutation
@@ -31,7 +31,7 @@ without asserting on it.
 A planted break proved each new test, and no main code changed.
 
 **Every promise-first scenario has a verdict**
-([#374](https://github.com/spec-kitty/spec-kitty-charter/issues/374)). The 27 scenarios that no runner executed now
+([#374](https://github.com/open-kitty/spec-kitty-charter/issues/374)). The 27 scenarios that no runner executed now
 each have one:
 
 - The 18 pack registration and distribution scenarios move under `contracts/charter/scenarios/` as work in
@@ -39,5 +39,5 @@ each have one:
 - Two sharing promises are now contract scenarios: a pack holding a file that fails its schema, and an asset whose
   path leaves `assets/`.
 - The rest point to the contract scenario that covers them, to a reserved placeholder, or to a follow-up issue:
-  [#380](https://github.com/spec-kitty/spec-kitty-charter/issues/380) and
-  [#381](https://github.com/spec-kitty/spec-kitty-charter/issues/381).
+  [#380](https://github.com/open-kitty/spec-kitty-charter/issues/380) and
+  [#381](https://github.com/open-kitty/spec-kitty-charter/issues/381).

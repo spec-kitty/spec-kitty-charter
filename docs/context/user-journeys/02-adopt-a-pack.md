@@ -101,4 +101,4 @@ Gaps against the conceptual model:
 
 ## Scenarios
 
-[Journey 02 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-02-adopt-a-pack.feature)
+[Journey 02 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-02-adopt-a-pack.feature)

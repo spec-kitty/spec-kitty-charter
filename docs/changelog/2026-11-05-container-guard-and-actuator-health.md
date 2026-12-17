@@ -19,7 +19,7 @@ audience:
 # 2026-11-05 — A container answers its host names and a health check
 
 **Under the container profile, the request guard accepts the host names in `charter.container.allowed-hosts`**
-([#268](https://github.com/spec-kitty/spec-kitty-charter/issues/268), ADR-0041 decision 6).
+([#268](https://github.com/open-kitty/spec-kitty-charter/issues/268), ADR-0041 decision 6).
 
 - A request must carry `Host`, and the port is not judged.
 - Each entry is a host name, a dotted IPv4 address or a bracketed IPv6 address. A wildcard, a port, a scheme, a
@@ -28,7 +28,7 @@ audience:
 - The contract's 403 description says so (a changelog fragment, no version change).
 
 **`GET /actuator/health` answers `{"status":"UP"}`, and nothing else is exposed**
-([#232](https://github.com/spec-kitty/spec-kitty-charter/issues/232), ADR-0041 decision 7). Actuator is a new
+([#232](https://github.com/open-kitty/spec-kitty-charter/issues/232), ADR-0041 decision 7). Actuator is a new
 dependency, verified by SHA-256.
 
 - Under the container profile, that exact request needs no token. The host and browser checks still apply.
@@ -37,7 +37,7 @@ dependency, verified by SHA-256.
 - Forwarded headers are ignored in a container.
 
 **A new start-up check refuses unsafe exposure under both profiles**
-([#231](https://github.com/spec-kitty/spec-kitty-charter/issues/231)). It refuses:
+([#231](https://github.com/open-kitty/spec-kitty-charter/issues/231)). It refuses:
 
 - a local `server.address` that is not loopback;
 - a management server of its own;

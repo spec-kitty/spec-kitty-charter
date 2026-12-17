@@ -25,9 +25,9 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-10. Decider: Stijn Dejongh (operator), on
-[charter#456](https://github.com/spec-kitty/spec-kitty-charter/issues/456) (tracking
+[charter#456](https://github.com/open-kitty/spec-kitty-charter/issues/456) (tracking
 [open-packs#66](https://github.com/spec-kitty/spec-kitty-open-packs/issues/66)). The conceptual model of
-[PR #199](https://github.com/spec-kitty/spec-kitty-charter/pull/199) says a paradigm states its principles, a short
+[PR #199](https://github.com/open-kitty/spec-kitty-charter/pull/199) says a paradigm states its principles, a short
 list of core ideas in the style of Kent Beck's Test Desiderata. The operator also ruled that a styleguide's plain-string
 principles were a lazy conversion of the as-is shape rather than a choice, and that both kinds share one shape.
 
@@ -37,7 +37,7 @@ principles were a lazy conversion of the as-is shape rather than a choice, and t
   its principles, so open-packs cannot author them.
 - A styleguide carries `principles` as a required list of plain strings. A string has no name to refer to, and the
   same word `principles` would mean two shapes if the paradigm got a richer one.
-- [PR #446](https://github.com/spec-kitty/spec-kitty-charter/pull/446) set the length caps the pack schemas use: 64
+- [PR #446](https://github.com/open-kitty/spec-kitty-charter/pull/446) set the length caps the pack schemas use: 64
   for identifiers and names, 255 for an entry.
 - The charter's model is canonical and old shapes get no compatibility (charter, amended 2026-11-10).
 
@@ -102,9 +102,9 @@ location, as the descriptor reader already does.
 
 ## References
 
-- [charter#456](https://github.com/spec-kitty/spec-kitty-charter/issues/456),
+- [charter#456](https://github.com/open-kitty/spec-kitty-charter/issues/456),
   [open-packs#66](https://github.com/spec-kitty/spec-kitty-open-packs/issues/66)
-- [PR #199](https://github.com/spec-kitty/spec-kitty-charter/pull/199), the
+- [PR #199](https://github.com/open-kitty/spec-kitty-charter/pull/199), the
   [conceptual model](/context/conceptual-model/) ("Paradigms: schools of practice, adopted")
-- [PR #446](https://github.com/spec-kitty/spec-kitty-charter/pull/446) (length caps)
+- [PR #446](https://github.com/open-kitty/spec-kitty-charter/pull/446) (length caps)
 - [ADR-0065](/adr/0065-pack-registration-replaces-the-whole-pack/) (how a registration reports a fault)

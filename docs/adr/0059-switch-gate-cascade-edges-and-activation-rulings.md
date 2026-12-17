@@ -30,9 +30,9 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-04. Decider: Stijn Dejongh (operator). The operator ruled these points in one session on
-2026-11-04, before the activation writes ([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291)) and
-the resolution domain ([#10](https://github.com/spec-kitty/spec-kitty-charter/issues/10),
-[#11](https://github.com/spec-kitty/spec-kitty-charter/issues/11)) are built. On 2026-11-05 the operator confirmed
+2026-11-04, before the activation writes ([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291)) and
+the resolution domain ([#10](https://github.com/open-kitty/spec-kitty-charter/issues/10),
+[#11](https://github.com/open-kitty/spec-kitty-charter/issues/11)) are built. On 2026-11-05 the operator confirmed
 or changed this record's defaults, ruled the questions it had left open and ruled how the `enhances` pull behaves at read; the decisions below carry those rulings. On 2026-11-06 the operator amended D2 and D4 for the activation writes; the
 [amendment](#amendment-2026-11-06) below records it, and each amended decision points there.
 On 2026-11-07 the layer-merge mission's PR A0 built the rulings that change what #399 shipped (ruleset review A4, B1 and
@@ -58,8 +58,8 @@ repository does not.
 
 - **The switch gate.** ADR-0055 D3 made this repository's design the acceptance oracle and retired core's Python
   answers as the reference. Its open question 1 asked what then proves an operation ready for core to switch to it.
-  [#9](https://github.com/spec-kitty/spec-kitty-charter/issues/9),
-  [#72](https://github.com/spec-kitty/spec-kitty-charter/issues/72) and #74 were held on it.
+  [#9](https://github.com/open-kitty/spec-kitty-charter/issues/9),
+  [#72](https://github.com/open-kitty/spec-kitty-charter/issues/72) and #74 were held on it.
 - **The cascade.** ADR-0013 D4 and ADR-0020 D6 fix the cascade's stop at a deny entry and its report buckets, but
   name no relations. Core walks five relations (`requires`, `suggests`, `refines`, `scope`, `instantiates`)
   with no depth limit. Core also declares `enhances`, `overrides` and `specializes_from`, but its cascade does not
@@ -84,7 +84,7 @@ ready. Nothing is run against core's Python answers as a gate:
 - the conformance corpus over core's CLI ([ADR-0016](/adr/0016-conformance-corpus-harness-over-core-cli/)) is not
   a gate;
 - no shadow comparison and no observation period gate a switch. Core's shadow route
-  ([#14](https://github.com/spec-kitty/spec-kitty-charter/issues/14)) may still report differences as diagnostics.
+  ([#14](https://github.com/open-kitty/spec-kitty-charter/issues/14)) may still report differences as diagnostics.
 
   *Amended 2026-12-12 ([ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/#amendment-2026-12-12-the-proxy-and-the-shadow-are-retired-as-the-target-architecture)): the shadow route is retired as the target architecture.*
 
@@ -246,7 +246,7 @@ included, and `activated_mission_types` is applied as `selected.mission_type`; a
 ## Amendment 2026-11-06
 
 **Operator rulings of 2026-11-06** on the activation writes
-([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291)). They amend D2 and D4 as stated; the rest of
+([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291)). They amend D2 and D4 as stated; the rest of
 this record stands.
 
 - **A4. `enhances` is a relation like the others; no special case.** It supersedes D2.2.
@@ -256,7 +256,7 @@ this record stands.
     unless another active artifact needs it, which the shared walk finds over `enhances` like any other relation.
     The write-time special cases are gone: `includeDeactivated` no longer clears what an `enhances` pull reaches, and
     a cascading deactivate no longer counts a one-hop enhancer as a reference of its own.
-  - *At read* (the effective reads, [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103), not built
+  - *At read* (the effective reads, [#103](https://github.com/open-kitty/spec-kitty-charter/issues/103), not built
     yet). An enhancement is returned only when it is itself active. `E enhances T` also reads "T is enhanced by E",
     so resolving T returns E when E is active. There is no automatic read-time pull: an enhancer does not come into
     force because its target does, nor a target because its enhancer does. The `EffectiveArtifactReason` value for
@@ -422,7 +422,7 @@ registration and is not the place.
     share, through the `PacksSession` of its request, and a deny entry it accepts is one the next read applies. The
     exception is an overrider of a non-activatable kind (a template, a guard, a lifecycle): the read shows the required
     artifact hidden by it, and the write finds no satisfier, so it refuses the deny entry
-    ([#447](https://github.com/spec-kitty/spec-kitty-charter/issues/447)).
+    ([#447](https://github.com/open-kitty/spec-kitty-charter/issues/447)).
   - Scope, as DIV-204: a create judges every deny entry of its body; a replace judges only the deny entries it adds
     (A4 of the amendment of 2026-11-07); a deactivate judges the named target whether or not its deny entry is already
     stored; a preset applied with `force` and a select with `includeDeactivated` add no deny entry and judge none. A

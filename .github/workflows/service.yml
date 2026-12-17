@@ -55,6 +55,10 @@ on:
         description: "Build without the Gradle cache (release runs)."
         type: boolean
         default: false
+      packs-contract:
+        description: "The packs contract the release gate names; the built GET /info must report it (release runs)."
+        type: string
+        default: ""
   workflow_dispatch:
     # A manual run with the cache off resolves every dependency from the network, as a release does (ADR-0079).
     inputs:
@@ -223,6 +227,9 @@ jobs:
       - name: Check out
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          # The build resolves the packs contract the service names on GET /info from the contract-packs-v* tags
+          # (PacksContractRelease); a shallow checkout would name a -SNAPSHOT heading instead of its release.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Java 25
@@ -241,12 +248,20 @@ jobs:
 
       - name: Start the jar and check it answers
         id: smoke
+        env:
+          GATE_PACKS_CONTRACT: ${{ inputs.packs-contract }}
         run: |
           set -euo pipefail
           service="$(awk -F= '$1 == "version" { print $2; exit }' gradle.properties)"
           contract="$(awk '/^  version:/ { sub(/^  version: */, ""); print; exit }' contracts/charter/openapi.yaml)"
+          packs="$(awk -F= '$1 == "packs" { print $2; exit }' service/packs/build/generated/contract-version/ai/speckitty/charter/packs/infra/api/contract-version.properties)"
+          # A release run names the packs contract its gate judged: the jar must report that one, not its own reading.
+          if [[ -n "$GATE_PACKS_CONTRACT" && "$packs" != "$GATE_PACKS_CONTRACT" ]]; then
+            echo "::error::The build resolved packs contract $packs, but the release gate names $GATE_PACKS_CONTRACT"
+            exit 1
+          fi
           jar="service/deployable/build/libs/deployable-${service}.jar"
-          scripts/release/smoke-service.sh "$jar" "$service" "$contract" 60
+          scripts/release/smoke-service.sh "$jar" "$service" "$contract" "$packs" 60
           echo "jar=$jar" >> "$GITHUB_OUTPUT"
 
       # The generate-a-client guide's Python recipe, proven against this jar (#716): the build generates the client

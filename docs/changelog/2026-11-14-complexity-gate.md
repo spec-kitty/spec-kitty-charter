@@ -18,7 +18,7 @@ audience:
 
 The four Checkstyle limits of
 [ADR-0058](/adr/0058-sonarcloud-nightly-reported-and-checkstyle-complexity-per-pr/) are on
-([#371](https://github.com/spec-kitty/spec-kitty-charter/issues/371)). `checkstyleMain`, `checkstyleTest`,
+([#371](https://github.com/open-kitty/spec-kitty-charter/issues/371)). `checkstyleMain`, `checkstyleTest`,
 `checkstyleTestFixtures` and `checkstyleDriftTest` fail a method over any of them, so `verifyAll` and
 `CI gate / gate` do too:
 
@@ -30,7 +30,7 @@ The four Checkstyle limits of
 | `NestedIfDepth` | 1 |
 
 - **Before:** nothing measured size; the methods over the limits were listed in
-  [#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367).
+  [#367](https://github.com/open-kitty/spec-kitty-charter/issues/367).
 - **After:** every method is within the limits, and none is grandfathered: `config/checkstyle/suppressions.xml`
   gained no entry. A method over a limit is refactored (an extracted method, a guard clause or a table), not
   suppressed.

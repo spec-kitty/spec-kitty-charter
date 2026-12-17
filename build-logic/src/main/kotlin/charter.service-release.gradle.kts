@@ -11,9 +11,7 @@
 // and that the tag still names the commit when publishing are the workflow's checks: they need the remote.
 // scripts/release/rehearse-service-release.sh rehearses every refusal.
 
-val root = layout.projectDirectory.asFile.absolutePath
-
-// tagMerged, changedSince and PACKS_CONTRACT_FILES are ContractReleaseGit.kt's, shared with the packs contract's
+// tagMerged, changedSince, packsUnchangedSince and PACKS_CONTRACT_FILES are ContractReleaseGit.kt's, shared with the packs contract's
 // CHANGELOG check (#663).
 
 // The files of the charter contract's release assets (scripts/release/contract-release-assets.sh): the YAML the bundle
@@ -33,27 +31,6 @@ val packsVersion: Provider<String> = providers.fileContents(packsChangelog).asTe
         ?: throw GradleException("contracts/packs/CHANGELOG.md has no version heading (## X.Y.Z)")
 }
 
-// The highest contract-packs-v* release merged into HEAD, or "" when there is none: by version, not by commit
-// distance, and a final release above its candidates (versionsort.suffix), so a final tag cut on its last candidate's
-// commit is the one taken.
-val newestPacksTag: Provider<String> = providers.exec {
-    commandLine(
-        "git", "-C", root, "-c", "versionsort.suffix=-", "tag", "--merged", "HEAD", "--list", "contract-packs-v*",
-        "--sort=-v:refname",
-    )
-    isIgnoreExitValue = true
-}.standardOutput.asText.map { it.lineSequence().firstOrNull { line -> line.isNotBlank() }?.trim().orEmpty() }
-
-// The release of that tag when the packs contract's files at HEAD are those of the tag, or "".
-val packsUnchangedSince: Provider<String> = newestPacksTag.flatMap { tag ->
-    if (tag.isEmpty()) {
-        providers.provider { "" }
-    } else {
-        changedSince(providers.provider { tag }, PACKS_CONTRACT_FILES)
-            .map { changed -> if (changed) "" else tag.removePrefix("contract-packs-v") }
-    }
-}
-
 tasks.register("checkServiceReleaseTag") {
     group = "verification"
     description = "Judges -PreleaseTag=service-v<version> against this commit and writes build/service-release/gate.properties."
@@ -65,7 +42,9 @@ tasks.register("checkServiceReleaseTag") {
     val packs = packsVersion
     val packsMerged = tagMerged(packsVersion.map { "contract-packs-v$it" })
     val packsChanged = changedSince(packsVersion.map { "contract-packs-v$it" }, PACKS_CONTRACT_FILES)
-    val packsUnchanged = packsUnchangedSince
+    // The newest contract-packs-v* release whose files HEAD holds unchanged, or "": the same rule GET /info's
+    // packsContractVersion is built with (ContractReleaseGit.kt, PacksContractRelease).
+    val packsUnchanged = packsUnchangedSince()
     val gate = layout.buildDirectory.file("service-release/gate.properties")
     outputs.file(gate)
     outputs.upToDateWhen { false }

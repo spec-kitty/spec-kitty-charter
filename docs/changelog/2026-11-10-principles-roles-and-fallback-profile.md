@@ -18,9 +18,9 @@ audience:
 # 2026-11-10 — Named principles, primary roles and a declared fallback profile
 
 Three shapes that open-packs authors against
-([#456](https://github.com/spec-kitty/spec-kitty-charter/issues/456),
-[#457](https://github.com/spec-kitty/spec-kitty-charter/issues/457),
-[#458](https://github.com/spec-kitty/spec-kitty-charter/issues/458)). The charter's model is canonical: the old shapes
+([#456](https://github.com/open-kitty/spec-kitty-charter/issues/456),
+[#457](https://github.com/open-kitty/spec-kitty-charter/issues/457),
+[#458](https://github.com/open-kitty/spec-kitty-charter/issues/458)). The charter's model is canonical: the old shapes
 are retired with no window, and open-packs follows before its pin moves.
 
 - **Named principles** ([ADR-0067](/adr/0067-paradigms-and-styleguides-state-named-principles/)). Before: a paradigm

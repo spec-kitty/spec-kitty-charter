@@ -21,6 +21,10 @@ on:
         description: "Build without the Gradle cache (release runs)."
         type: boolean
         default: false
+      packs-contract:
+        description: "The packs contract the release gate names; the built GET /info must report it (release runs)."
+        type: string
+        default: ""
   workflow_dispatch:
     # A manual run with the cache off resolves every dependency from the network, as a release does (ADR-0079).
     inputs:
@@ -137,6 +141,9 @@ jobs:
       - name: Check out
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          # The packs contract the service names on GET /info is resolved from the contract-packs-v* tags
+          # (PacksContractRelease); a shallow checkout would name a -SNAPSHOT heading instead of its release.
+          fetch-depth: 0
           persist-credentials: false
 
       # GraalVM Community for Java 25: the JDK Gradle runs on and the native-image the build uses (toolchainDetection
@@ -263,12 +270,22 @@ jobs:
 
       - name: Read the versions the executable must report
         id: versions
+        env:
+          GATE_PACKS_CONTRACT: ${{ inputs.packs-contract }}
         run: |
           set -euo pipefail
           service="$(awk -F= '$1 == "version" { print $2; exit }' gradle.properties)"
           contract="$(awk '/^  version:/ { sub(/^  version: */, ""); print; exit }' contracts/charter/openapi.yaml)"
+          # The packs contract the build resolved and wrote into the service's resources (PacksContractRelease).
+          packs="$(awk -F= '$1 == "packs" { print $2; exit }' service/packs/build/generated/contract-version/ai/speckitty/charter/packs/infra/api/contract-version.properties | tr -d '\r')"
+          # A release run names the packs contract its gate judged: the executable must report that one.
+          if [[ -n "$GATE_PACKS_CONTRACT" && "$packs" != "$GATE_PACKS_CONTRACT" ]]; then
+            echo "::error::The build resolved packs contract $packs, but the release gate names $GATE_PACKS_CONTRACT"
+            exit 1
+          fi
           echo "service=$service" >> "$GITHUB_OUTPUT"
           echo "contract=$contract" >> "$GITHUB_OUTPUT"
+          echo "packs=$packs" >> "$GITHUB_OUTPUT"
 
       # The executable must answer within 30 s, and NFR-001's 5 s is reported against: a later first answer is a warning
       # with the measured time, not a red release (a first run on a hosted runner can be scanned or slowed). The time and
@@ -278,10 +295,11 @@ jobs:
           BINARY: service/deployable/build/native/nativeCompile/spec-kitty-charter-service${{ matrix.exe }}
           SERVICE_VERSION: ${{ steps.versions.outputs.service }}
           CONTRACT_VERSION: ${{ steps.versions.outputs.contract }}
+          PACKS_CONTRACT_VERSION: ${{ steps.versions.outputs.packs }}
         run: |
           set -euo pipefail
           echo "- size: $(wc -c < "$BINARY" | tr -d ' ') bytes" >> "$GITHUB_STEP_SUMMARY"
-          scripts/release/smoke-service.sh "$BINARY" "$SERVICE_VERSION" "$CONTRACT_VERSION" 30 5
+          scripts/release/smoke-service.sh "$BINARY" "$SERVICE_VERSION" "$CONTRACT_VERSION" "$PACKS_CONTRACT_VERSION" 30 5
 
       - name: Upload the executable
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

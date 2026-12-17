@@ -29,7 +29,7 @@ audience:
 > activation set (the register, the closure read, the per-artifact writes and the four effective reads) is built, and no operation answers `501`. The
 > [Java API reference](/api/javadoc/) documents the service's hand-written modules. Still
 > only designed: the other reads of the [service contract](/api/service-contract/), which the
-> cutover read inventory ([#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94))
+> cutover read inventory ([#94](https://github.com/open-kitty/spec-kitty-charter/issues/94))
 > decides and shapes, and its write operations. The Python package page documents core's
 > in-process seam surface, `charter.offering.api` (`src/charter/offering/api.py` in
 > [`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty)); no Python package

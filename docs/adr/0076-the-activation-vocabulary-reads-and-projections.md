@@ -163,5 +163,5 @@ It **extends** [ADR-0049](/adr/0049-glossary-contexts-and-terms/):
   [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 13;
   [ADR-0074](/adr/0074-the-remaining-cutover-reads-and-their-paths/) decisions 9 to 14.
 - [Contextive](https://contextive.tech/) definitions file format.
-- [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106) and slice A2,
-  [#536](https://github.com/spec-kitty/spec-kitty-charter/issues/536).
+- [#106](https://github.com/open-kitty/spec-kitty-charter/issues/106) and slice A2,
+  [#536](https://github.com/open-kitty/spec-kitty-charter/issues/536).

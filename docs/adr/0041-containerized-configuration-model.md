@@ -29,8 +29,8 @@ audience:
 
 ## Status
 
-**Accepted** — 2026-10-29 (proposed 2026-10-28), for [#227](https://github.com/spec-kitty/spec-kitty-charter/issues/227)
-under epic [#226](https://github.com/spec-kitty/spec-kitty-charter/issues/226). Decider: Stijn
+**Accepted** — 2026-10-29 (proposed 2026-10-28), for [#227](https://github.com/open-kitty/spec-kitty-charter/issues/227)
+under epic [#226](https://github.com/open-kitty/spec-kitty-charter/issues/226). Decider: Stijn
 Dejongh (operator). Written from the epic's accepted architect assessment and the operator
 rulings of 2026-10-27 on #226.
 
@@ -69,12 +69,12 @@ The operator ruled on 2026-10-27 (#226, the later of the two comments that day i
   secrets, proven with docker compose. It must run unchanged on Kubernetes or a PaaS later. No
   platform-specific manifests now.
 - **Tenancy:** undecided (2026-11-05: [ADR-0061](/adr/0061-one-replica-per-deployment/) rules one replica for now and
-  defers tenancy to [#396](https://github.com/spec-kitty/spec-kitty-charter/issues/396)). [#233](https://github.com/spec-kitty/spec-kitty-charter/issues/233)
+  defers tenancy to [#396](https://github.com/open-kitty/spec-kitty-charter/issues/396)). [#233](https://github.com/open-kitty/spec-kitty-charter/issues/233)
   designs for one team per deployment without ruling out more later. The registration endpoints
   for packs and for projects can be shared, so one instance may serve many projects.
 - **Settings without a redeploy:** none. Configuration is immutable per release and deployment.
   Packs and activations are domain state changed through the API, not configuration.
-- **Container image:** [#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234), with
+- **Container image:** [#234](https://github.com/open-kitty/spec-kitty-charter/issues/234), with
   its own release tags and SemVer, recorded in a separate ADR.
 
 The epic called this profile "hosted" and left its name to this record. A container is how the
@@ -101,7 +101,7 @@ it: a developer can run the same container on their own machine.
    deployable, and the guard receives its allowed hosts through its constructor from
    `GuardWiring`. This adds `spring-boot-starter-validation` to the build; `spring-boot-configuration-processor`
    generates the property metadata that the docsite reference table is checked against
-   ([#230](https://github.com/spec-kitty/spec-kitty-charter/issues/230)). Both enter the build under
+   ([#230](https://github.com/open-kitty/spec-kitty-charter/issues/230)). Both enter the build under
    strict SHA-256 dependency verification.
 3. **Secrets come only from env vars or mounted files.**
    - `application-container.yaml` sets `spring.config.import=configtree:/run/secrets/`, without the
@@ -117,7 +117,7 @@ it: a developer can run the same container on their own machine.
    - No committed YAML file holds a secret value. The existing refusal of the command line and of
      system properties as token sources stays in force under both profiles.
    - Mounted files are read once at the start. A rotated secret takes effect on the next start.
-   - **Clarified 2026-10-30** ([#229](https://github.com/spec-kitty/spec-kitty-charter/issues/229), operator
+   - **Clarified 2026-10-30** ([#229](https://github.com/open-kitty/spec-kitty-charter/issues/229), operator
      decisions):
      - **Import and placeholder.** The import reads `configtree:${charter.container.secrets-dir:/run/secrets}/`. It
        is still required, and its default is the path above. Tests point it at a temporary directory, and an operator
@@ -163,7 +163,7 @@ it: a developer can run the same container on their own machine.
      worktree `.kittify` inside a shared container. `charter.worktree-id` names the instance until
      ADR-0020 D12 renames the header.
 7. **Minimal actuator exposure.** When actuator is added
-   ([#232](https://github.com/spec-kitty/spec-kitty-charter/issues/232)), only `health` is exposed
+   ([#232](https://github.com/open-kitty/spec-kitty-charter/issues/232)), only `health` is exposed
    over HTTP, with `show-details` and `show-components` set to `never`, so it reports up or down
    and nothing else. The guard will exempt `GET /actuator/health` from the token check, and from
    nothing else: the `Host` and browser-header checks still apply. A compose health check then
@@ -198,7 +198,7 @@ it: a developer can run the same container on their own machine.
 - The static bearer is one shared secret per deployment. It has no scopes and no per-user
   identity until the login flow lands.
 - `WorktreeGuard` and `GuardWiring` gain a profile-dependent branch to test under both profiles
-  ([#231](https://github.com/spec-kitty/spec-kitty-charter/issues/231)).
+  ([#231](https://github.com/open-kitty/spec-kitty-charter/issues/231)).
 
 ### Risks
 
@@ -216,7 +216,7 @@ it: a developer can run the same container on their own machine.
   coherence, auth and session state, readiness and liveness probes, and draining. Because one
   instance may serve many projects, state the service holds (the activation copy, the ETags) will
   need to be keyed per project; #233 decides how. [ADR-0061](/adr/0061-one-replica-per-deployment/) rules one
-  replica per deployment for now and defers this to [#396](https://github.com/spec-kitty/spec-kitty-charter/issues/396). *(Note 2026-12-12: since [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/), "the write-through activation copy of ADR-0033" is the service's authoritative activation document; a client's local file is the copy This text is unchanged.)*
+  replica per deployment for now and defers this to [#396](https://github.com/open-kitty/spec-kitty-charter/issues/396). *(Note 2026-12-12: since [ADR-0084](/adr/0084-the-charter-service-holds-the-authoritative-active-charter/), "the write-through activation copy of ADR-0033" is the service's authoritative activation document; a client's local file is the copy This text is unchanged.)*
 - **The container image**, its tags and its version reporting: #234 and its own ADR.
 - Platform-specific manifests (Kubernetes, PaaS).
 
@@ -255,6 +255,6 @@ mount before any property is read, and names the directory.
   [ADR-0034](/adr/0034-local-and-hosted-deployment-options/),
   [ADR-0038](/adr/0038-one-configuration-root-a-directory-per-domain/)
 - [Service lifecycle](/architecture/service-lifecycle/)
-- Epic [#226](https://github.com/spec-kitty/spec-kitty-charter/issues/226) and its tasks #228 to
-  #233; container image [#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234)
+- Epic [#226](https://github.com/open-kitty/spec-kitty-charter/issues/226) and its tasks #228 to
+  #233; container image [#234](https://github.com/open-kitty/spec-kitty-charter/issues/234)
 - Spring Boot reference: externalized configuration (config trees) and actuator endpoints

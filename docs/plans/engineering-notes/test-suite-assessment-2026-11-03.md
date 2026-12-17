@@ -29,13 +29,13 @@ is recorded as [ADR-0058](/adr/0058-sonarcloud-nightly-reported-and-checkstyle-c
 updated. Four readings are corrected, each marked inline:
 
 - the eight tight wall-clock checks in W3 are deadline checks, not budgets, so R2 keeps them in
-  `:packs:test` under [#320](https://github.com/spec-kitty/spec-kitty-charter/issues/320) and does
+  `:packs:test` under [#320](https://github.com/open-kitty/spec-kitty-charter/issues/320) and does
   not tag them `timing`;
 - the `timingBudgets` step is report-only since
   [ADR-0057](/adr/0057-performance-budgets-never-block-a-pull-request/);
 - R3 pins the 15 `CharterRefusal` codes and adds no counting guard test.
 - R5 has no grandfathering (operator ruling of 2026-11-04): the existing over-limit methods are
-  refactored first under [#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367), and
+  refactored first under [#367](https://github.com/open-kitty/spec-kitty-charter/issues/367), and
   there is no shrink-only register.
 
 ## Short answer
@@ -276,7 +276,7 @@ The recommendations below refer to these as W1 to W5.
 1. **Mutation testing gates nothing and does not reach where the logic is.** `packs` holds 10,433 of
    the 11,621 measured lines and 73 % of the test methods (59 % of executions), and PIT never mutates it. On the modules PIT does
    reach, no floor stops a falling score. A hollow assertion in the pack store or the read path would
-   go unnoticed. [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) already designs
+   go unnoticed. [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) already designs
    the fix.
 2. **Module-local reach is lower than the aggregate coverage says.** Three areas stand out:
    - `kernel.validation` has 58.3 % branch coverage. It is the fail-fast invariant code every module
@@ -305,7 +305,7 @@ The recommendations below refer to these as W1 to W5.
    security guards, among them the alias-bomb refusal in `ParsedYamlTest` and the fetcher's
    `TIMEOUT`. Tagging them `timing` would make those guards report-only. The
    [service build guide](/guides/service-build/) says a deadline check needs no tag, and
-   [#320](https://github.com/spec-kitty/spec-kitty-charter/issues/320) tracks the tight ones.
+   [#320](https://github.com/open-kitty/spec-kitty-charter/issues/320) tracks the tight ones.
 4. **About a third of the exception assertions check only the type.** That is 154 of 494, of which
    15 are `CharterRefusal`. A change that raises the wrong refusal code, or fails for the wrong reason,
    still passes them. The contract scenarios catch some of these at the HTTP layer, but not the
@@ -331,8 +331,8 @@ Other findings, lower risk:
 
 | # | Recommendation | Size | Addresses |
 |---|---|:-:|---|
-| R1 | Adopt [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) as designed. Add a per-module floor of the current score minus 3, rounded down to a multiple of 5: kernel 65, missions 70, profiles 50, from today's run. Extend PIT to `packs.domain` and `packs.application`. Upload every module's report with a job summary. | M | W1 |
-| R2 | *(Clarified 2026-11-04.)* Under [#320](https://github.com/spec-kitty/spec-kitty-charter/issues/320), keep the eight deadline checks in `:packs:test`. Widen each deadline into a hang cap far above the work's own time, or assert the work instead of the time. Do not tag them `timing`. | S | W3 |
+| R1 | Adopt [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) as designed. Add a per-module floor of the current score minus 3, rounded down to a multiple of 5: kernel 65, missions 70, profiles 50, from today's run. Extend PIT to `packs.domain` and `packs.application`. Upload every module's report with a job summary. | M | W1 |
+| R2 | *(Clarified 2026-11-04.)* Under [#320](https://github.com/open-kitty/spec-kitty-charter/issues/320), keep the eight deadline checks in `:packs:test`. Widen each deadline into a hang cap far above the work's own time, or assert the work instead of the time. Do not tag them `timing`. | S | W3 |
 | R3 | Pin the code on the 15 `CharterRefusal` checks that test only the type. Leave the other 139 type-only `assertThatThrownBy` to review and to the test-cleanup FIX verdicts, with no counting guard test, which would be a test about tests (`DIRECTIVE_041`). *(Clarified 2026-11-04.)* | S | W4 |
 | R4 | Close the module-local gaps that PIT's no-coverage list shows: `kernel.validation` (`Constrained`, `Rationale`), `profiles` (`SelfReviewStep`, `ModeDefault`) and `packs.infra.fetch` (`CappedBodySubscriber`). Prove each new test with a planted break. | M | W1, W2 |
 | R5 | Add Checkstyle complexity modules to the per-PR gate: `CyclomaticComplexity`, `NPathComplexity`, `MethodLength`, `NestedIfDepth`. Set the limits from a measurement run, and keep the current 0-suppression register or a shrink-only one. No new tool is needed. *(Clarified 2026-11-04: the operator ruled no grandfathering; see ADR-0058. The limits are as ruled, #367 refactors the existing over-limit methods first, and there is no shrink-only register.)* | M | W5 |
@@ -403,14 +403,14 @@ proceeds as its own mission.
 
 | Recommendation | Issue | Size | Notes |
 | --- | --- | :-: | --- |
-| R1 | [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) (comment) | M | Today's baseline and the report-upload gap |
-| R2 | [#320](https://github.com/spec-kitty/spec-kitty-charter/issues/320) (comment) | S | The eight call sites: widen each deadline into a hang cap, or assert the work; do not tag them `timing` |
-| R3 | [#369](https://github.com/spec-kitty/spec-kitty-charter/issues/369) | S | Lists the 15 `CharterRefusal` sites; no counting guard test (`DIRECTIVE_041`) |
-| R4 | [#370](https://github.com/spec-kitty/spec-kitty-charter/issues/370) | M | PIT no-coverage counts fall; each new test is proved by a planted break |
-| R5 | [#371](https://github.com/spec-kitty/spec-kitty-charter/issues/371) | M | Limits as ruled; [#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367) first; no suppressions and no shrink-only register |
-| R6 | [#372](https://github.com/spec-kitty/spec-kitty-charter/issues/372) | M | Needs `SONAR_TOKEN` and the SonarCloud project from the operator |
-| R7 | [#373](https://github.com/spec-kitty/spec-kitty-charter/issues/373) | S | |
-| R8 | [#374](https://github.com/spec-kitty/spec-kitty-charter/issues/374) | M | `qa-coverage-gap-analysis`; map, wire or retire each one |
+| R1 | [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) (comment) | M | Today's baseline and the report-upload gap |
+| R2 | [#320](https://github.com/open-kitty/spec-kitty-charter/issues/320) (comment) | S | The eight call sites: widen each deadline into a hang cap, or assert the work; do not tag them `timing` |
+| R3 | [#369](https://github.com/open-kitty/spec-kitty-charter/issues/369) | S | Lists the 15 `CharterRefusal` sites; no counting guard test (`DIRECTIVE_041`) |
+| R4 | [#370](https://github.com/open-kitty/spec-kitty-charter/issues/370) | M | PIT no-coverage counts fall; each new test is proved by a planted break |
+| R5 | [#371](https://github.com/open-kitty/spec-kitty-charter/issues/371) | M | Limits as ruled; [#367](https://github.com/open-kitty/spec-kitty-charter/issues/367) first; no suppressions and no shrink-only register |
+| R6 | [#372](https://github.com/open-kitty/spec-kitty-charter/issues/372) | M | Needs `SONAR_TOKEN` and the SonarCloud project from the operator |
+| R7 | [#373](https://github.com/open-kitty/spec-kitty-charter/issues/373) | S | |
+| R8 | [#374](https://github.com/open-kitty/spec-kitty-charter/issues/374) | M | `qa-coverage-gap-analysis`; map, wire or retire each one |
 | R9 | [open-packs#115](https://github.com/spec-kitty/spec-kitty-open-packs/issues/115) | L | An open-packs change; this repository consumes it |
 
 ## Reproduce

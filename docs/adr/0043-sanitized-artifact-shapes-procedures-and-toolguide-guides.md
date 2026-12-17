@@ -29,14 +29,14 @@ audience:
 ## Status
 
 **Proposed** — 2026-10-29. Decider: Stijn Dejongh (operator). Records the operator rulings of
-2026-10-28 and 2026-10-29 on [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194)
-(part of epic [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), held as decision
+2026-10-28 and 2026-10-29 on [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194)
+(part of epic [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), held as decision
 moments under `kitty-specs/procedure-antipattern-toolguide-round-trip-01M60H9B/decisions/` and
 consolidated as D1 to D12 in that mission's `research.md`. The code of #194's second pull request
 (PR-A2) implements it; the record stays Proposed pending the operator's acceptance, which that pull
 request asks for.
 
-The first pull request of #194 (PR-A1, [#263](https://github.com/spec-kitty/spec-kitty-charter/pull/263),
+The first pull request of #194 (PR-A1, [#263](https://github.com/open-kitty/spec-kitty-charter/pull/263),
 merged on 2026-10-29) built the `markdown` content form and amended
 [ADR-0040](/adr/0040-content-form-and-payload-kinds/) for it. This record does not repeat that
 amendment; it uses the form.
@@ -56,7 +56,7 @@ takes effect when this record is accepted.
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents,
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents,
 which decides the edge authority this record left to #189 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). The original text stands, and
 each changed point is annotated:
 
@@ -81,8 +81,8 @@ Five facts force a decision:
   ([ADR-0032](/adr/0032-steps-name-roles-and-profile-selection-order/)).
 - **Procedure references would mint conflicting edges.** `ArtifactEdges` mints a typed reference
   as `suggests`, while `procedure.graph.yaml` holds the same pair as `requires`. Which source is
-  authoritative for an edge is [#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189).
-  *Decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)): the graph documents are the only source.*
+  authoritative for an edge is [#189](https://github.com/open-kitty/spec-kitty-charter/issues/189).
+  *Decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)): the graph documents are the only source.*
 - **The 24 guides share no skeleton.** No H2 heading occurs in more than three of them, but the
   content squad found recurring meanings: an overview (24 of 24), cautions (14), usage (13) and
   setup (11). The operator asked for a structured guide: fixed blocks plus freeform sections.
@@ -171,7 +171,7 @@ entry needs no invented text. A styleguide's anti-patterns keep their merged sha
 (`StyleguideAntiPattern`, `{name, description, bad_example, good_example}`, all required); renaming
 them is an epic #186 follow-up. The anti-pattern graph nodes in `anti_pattern.graph.yaml` stay on
 the gate's expected-red list for their node tags under
-[#236](https://github.com/spec-kitty/spec-kitty-charter/issues/236).
+[#236](https://github.com/open-kitty/spec-kitty-charter/issues/236).
 
 ### 4. The toolguide guide: structured, stored as a Markdown companion
 
@@ -359,7 +359,7 @@ ADR-0039 decision 8 recorded its own:
   does (ADR-0037).
 - A guide is a companion, not a manifest constituent, so no `content_hash` of the derived manifest
   covers a guide edit: a changed guide leaves the manifest unchanged. Whether companions join the
-  constituents is a follow-up for [#110](https://github.com/spec-kitty/spec-kitty-charter/issues/110). *(#110 kept them
+  constituents is a follow-up for [#110](https://github.com/open-kitty/spec-kitty-charter/issues/110). *(#110 kept them
   out on 2026-11-12: a constituent is one artifact at its own file; see ADR-0042's amendment of that date.)*
 - The migration drops meaning on purpose: an `actor: agent` or `actor: system` step carries no role,
   which reads as "any role may act", so the fact that a system or an agent performs the step is
@@ -371,7 +371,7 @@ ADR-0039 decision 8 recorded its own:
 
 - Procedure references are stored and never minted. Until #189 rules, a reader that wants them as
   edges reads the graph shards.
-  *Decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)): the field is dropped, and the graph documents are the only source of an edge.*
+  *Decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)): the field is dropped, and the graph documents are the only source of an edge.*
 - The structured guide is fixed by seven headings. A block the packs come to need is a schema and
   enum change.
 
@@ -380,7 +380,7 @@ ADR-0039 decision 8 recorded its own:
 - **Round-trip as-is.** The issue's wording. Overruled by the operator (sanitized shapes).
 - **Mint procedure references.** Conflicting `suggests` and `requires` edges for one pair, and it
   decides #189 ahead of time. **Drop them** decides #189 ahead of time too.
-  *(#189's question is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)): the references are dropped.)*
+  *(#189's question is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)): the references are dropped.)*
 - **A standalone anti-pattern kind.** ADR-0037 decision 4 keeps anti-patterns out of the registry.
 - **The guide as a plain text companion, an inline YAML block, or sections only.** The operator
   wanted structure. Inline YAML was also refused because the service's emitter has no scalar-style

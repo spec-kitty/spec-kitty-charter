@@ -21,7 +21,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-11 (operator, on PR #486), on the pull request that closes
-[#484](https://github.com/spec-kitty/spec-kitty-charter/issues/484).
+[#484](https://github.com/open-kitty/spec-kitty-charter/issues/484).
 
 ## Context
 
@@ -51,7 +51,7 @@ read the procedure it named.
    The revision is a correct validator of the read, it is the `If-Match` of a removal, and a later procedure write will
    need it as well.
 
-   **Amendment 2026-11-11** ([#487](https://github.com/spec-kitty/spec-kitty-charter/issues/487)). The tactic, the
+   **Amendment 2026-11-11** ([#487](https://github.com/open-kitty/spec-kitty-charter/issues/487)). The tactic, the
    mission step contract and the mission-type family (the mission type, its steps and its skeletons) now carry the
    pack revision as their `ETag` too, so every pack read of one thing does and the asymmetry is gone. For the
    mission-type family the tag is a concurrency token naming the pack, not a cache validator: the answer can carry

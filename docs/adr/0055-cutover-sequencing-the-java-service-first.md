@@ -26,9 +26,9 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-03. Decider: Stijn Dejongh (operator). The operator ruled these points in one session on
-2026-11-03, while planning the resolution domain ([#10](https://github.com/spec-kitty/spec-kitty-charter/issues/10),
-[#11](https://github.com/spec-kitty/spec-kitty-charter/issues/11)) and the activation register
-([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291)).
+2026-11-03, while planning the resolution domain ([#10](https://github.com/open-kitty/spec-kitty-charter/issues/10),
+[#11](https://github.com/open-kitty/spec-kitty-charter/issues/11)) and the activation register
+([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291)).
 
 This record amends [ADR-0021](/adr/0021-contract-first-seam-generated-client-and-routing-proxy/) D2 and D6, and
 moves [ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/)'s resolver onto the cutover path. The same session ruled
@@ -86,8 +86,8 @@ written against a service that cannot answer would be reworked as the service gr
 The layer merge is built on ADR-0048's dependency resolver: each level is resolved through `depends_on` first, then
 the levels stack. The resolver is not deferred behind a single-pack-per-level shim.
 
-- Work-breakdown items 2 and 3 ([#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145),
-  [#146](https://github.com/spec-kitty/spec-kitty-charter/issues/146)) move from Post-cutover to the 4.x cutover
+- Work-breakdown items 2 and 3 ([#145](https://github.com/open-kitty/spec-kitty-charter/issues/145),
+  [#146](https://github.com/open-kitty/spec-kitty-charter/issues/146)) move from Post-cutover to the 4.x cutover
   milestone.
 - The pack-composition mission (branch `issue-145-pack-composition`) lands before the resolution domain is
   specified.

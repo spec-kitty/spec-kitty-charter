@@ -48,11 +48,11 @@ its digest and its build provenance:
 ```bash
 tag=service-v<version>   # a release that carries pack-doctor
 version="${tag#service-v}"
-gh release download "$tag" --repo spec-kitty/spec-kitty-charter \
+gh release download "$tag" --repo open-kitty/spec-kitty-charter \
   --pattern "pack-doctor-$version.jar" --pattern SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify "pack-doctor-$version.jar" --repo spec-kitty/spec-kitty-charter \
-  --signer-workflow spec-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
+gh attestation verify "pack-doctor-$version.jar" --repo open-kitty/spec-kitty-charter \
+  --signer-workflow open-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
   --source-ref "refs/tags/$tag"
 ```
 
@@ -458,5 +458,5 @@ the service (ADR-0075, decision 6; ADR-0083), so a pack that passes here can sti
 - whether a pack may be changed (its mutability).
 
 The first two move into the checks `pack-doctor validate --full` shares with registration when epic
-[#636](https://github.com/spec-kitty/spec-kitty-charter/issues/636) slice 7 gives pack-doctor the layer merge and a
+[#636](https://github.com/open-kitty/spec-kitty-charter/issues/636) slice 7 gives pack-doctor the layer merge and a
 profile reader.

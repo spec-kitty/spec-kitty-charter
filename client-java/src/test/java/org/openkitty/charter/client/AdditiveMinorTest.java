@@ -1,11 +1,11 @@
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ai.speckitty.charter.client.model.OfferingPack;
-import ai.speckitty.charter.client.model.PackLevel;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
+import org.openkitty.charter.client.model.OfferingPack;
+import org.openkitty.charter.client.model.PackLevel;
 
 /**
  * A client generated today reads what a later, additive 0.x minor may answer (#217): an enum value it does not know and

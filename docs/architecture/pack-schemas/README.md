@@ -14,7 +14,7 @@ audience:
 # Pack schemas
 
 The structural authority for every pack file is a JSON Schema in
-[`contracts/packs/schemas/`](https://github.com/spec-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas).
+[`contracts/packs/schemas/`](https://github.com/open-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas).
 Each schema has a page here. The build draws the diagram and the property list from the schema file, so the
 pages cannot drift from it. For entity diagrams of the descriptor kinds and their edges, see
 [Descriptor schemas](/architecture/descriptor-schemas/).

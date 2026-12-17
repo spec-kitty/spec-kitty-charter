@@ -29,15 +29,15 @@ audience:
 ## Status
 
 **Proposed** — 2026-10-27. Decider: Stijn Dejongh (operator). Records the operator rulings of
-2026-10-27 on [#193](https://github.com/spec-kitty/spec-kitty-charter/issues/193) (part of epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), numbered R1 to R11 in the
+2026-10-27 on [#193](https://github.com/open-kitty/spec-kitty-charter/issues/193) (part of epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), numbered R1 to R11 in the
 mission's research and held under `kitty-specs/asset-template-round-trip-01M5YY7G/decisions/`, and
 the reconciliation with [ADR-0039](/adr/0039-a-kind-binding-can-carry-companion-files/) the
 operator ruled the same day (`DM-01M5ZAMP0R5V5YF5KM09YXY0NS`). The code #193 ships implements
 it, so the points it amends in ADR-0036 and ADR-0039 are in force for that code; the record stays
 Proposed pending the operator's acceptance, which the pull request for #193 asks for. The amendment
 of 2026-11-01 is Accepted, by the operator's
-[ruling on #251](https://github.com/spec-kitty/spec-kitty-charter/issues/251#issuecomment-6560983180).
+[ruling on #251](https://github.com/open-kitty/spec-kitty-charter/issues/251#issuecomment-6560983180).
 
 It widens [ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/) decision 4
 (Accepted), which left non-YAML content to the kind missions.
@@ -58,7 +58,7 @@ amendment in that record).
 ### Amendment 2026-10-28 (#195): the fingerprint gains a pack-level tail
 
 Extended in part by
-[ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) (2026-10-28) for [#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195), on the
+[ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) (2026-10-28) for [#195](https://github.com/open-kitty/spec-kitty-charter/issues/195), on the
 mission's decision `DM-01M60H8FP4AJ8TJWH670JT4WAV` under
 `kitty-specs/pack-level-files-round-trip-01M60H1A/decisions/`: every file the store reads is in
 the fingerprint.
@@ -80,10 +80,10 @@ requests for #193 and #195 ask for.
 
 ### Amendment 2026-10-29 (#194): `markdown` is built
 
-Made by [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194) (PR-A1, part of epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), which is the mission that first
+Made by [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194) (PR-A1, part of epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), which is the mission that first
 needs the form: the toolguide guides it round-trips and `pack.md`, split off from
-[#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195) to [#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260), are Markdown. The
+[#195](https://github.com/open-kitty/spec-kitty-charter/issues/195) to [#260](https://github.com/open-kitty/spec-kitty-charter/issues/260), are Markdown. The
 decision text below is unchanged, and each point this note changes is annotated where it stands.
 The record stays Proposed.
 
@@ -113,7 +113,7 @@ The record stays Proposed.
   blank, no leading or trailing blank line in a content, no H1 or H2 inside one), and the canonical
   writer reads its output back and fails unless it reads as the same document, so a document that
   cannot be written faithfully is never written. *(Note 2026-11-05,
-  [#299](https://github.com/spec-kitty/spec-kitty-charter/issues/299): the line rules the model
+  [#299](https://github.com/open-kitty/spec-kitty-charter/issues/299): the line rules the model
   checks (a heading's text, a block, a document's opening) and the line scanner live in the kernel,
   `kernel.markdown`, and the structural model stays in `packs.domain.markdown`. A mission step's
   prompt and guidelines (`StepDocument`, `StepSection`, in `:missions`) check the same rules when they
@@ -144,7 +144,7 @@ The record stays Proposed.
 
 ### Amendment 2026-10-30 (#260): the first stored `markdown` files rule, and frontmatter equality
 
-Made by [#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260) (mission
+Made by [#260](https://github.com/open-kitty/spec-kitty-charter/issues/260) (mission
 `pack-document-round-trip-01M65MBW`), the first consumer the amendment above names. The decision
 text below is unchanged; the record stays Proposed.
 
@@ -172,15 +172,15 @@ text below is unchanged; the record stays Proposed.
 
 ### Amendment 2026-11-01 (#251, #252, #300): validate mode and the store judge payloads alike
 
-Made by [#251](https://github.com/spec-kitty/spec-kitty-charter/issues/251),
-[#252](https://github.com/spec-kitty/spec-kitty-charter/issues/252) and
-[#300](https://github.com/spec-kitty/spec-kitty-charter/issues/300), the follow-ups that the reviews
+Made by [#251](https://github.com/open-kitty/spec-kitty-charter/issues/251),
+[#252](https://github.com/open-kitty/spec-kitty-charter/issues/252) and
+[#300](https://github.com/open-kitty/spec-kitty-charter/issues/300), the follow-ups that the reviews
 of #193 and #277 filed. It closes the known gaps that decisions 2 and 4 record. The decision text
 below is unchanged, and each point this note changes is annotated where it stands.
 
 **Accepted** — 2026-11-01. The operator approved the decision
-[#314](https://github.com/spec-kitty/spec-kitty-charter/pull/314) made for #251, and with it this
-amendment ([ruling on #251](https://github.com/spec-kitty/spec-kitty-charter/issues/251#issuecomment-6560983180)): validate mode reports a missing payload and lists every payload
+[#314](https://github.com/open-kitty/spec-kitty-charter/pull/314) made for #251, and with it this
+amendment ([ruling on #251](https://github.com/open-kitty/spec-kitty-charter/issues/251#issuecomment-6560983180)): validate mode reports a missing payload and lists every payload
 and template, judged by the store's own sidecar payload rule, and no contract change is needed.
 Only this amendment is accepted. Its points are in force now; they join the record's accepted text
 when the record is accepted. The record stays Proposed, pending the acceptance that the pull
@@ -212,7 +212,7 @@ request for #193 asks for.
 
 ### Amendment 2026-11-11 (#382): a sidecar path that leaves `assets/` is refused as an escape
 
-Made by [#382](https://github.com/spec-kitty/spec-kitty-charter/issues/382), the follow-up the operator asked
+Made by [#382](https://github.com/open-kitty/spec-kitty-charter/issues/382), the follow-up the operator asked
 for when the SHARING-004 scenario (#374) pinned the old wording on 2026-11-05. The decision text below is
 unchanged, and decision 6 is annotated where it stands.
 
@@ -231,9 +231,9 @@ stays Proposed, pending the acceptance that the pull request for #193 asks for.
 
 ### Amendment 2026-11-11 (#451, #432): the `ignored` section, and what `text` is
 
-Made by slice B ([#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of
-2026-11-11 on [#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451) and
-[#432](https://github.com/spec-kitty/spec-kitty-charter/issues/432); the calls beyond them are
+Made by slice B ([#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of
+2026-11-11 on [#451](https://github.com/open-kitty/spec-kitty-charter/issues/451) and
+[#432](https://github.com/open-kitty/spec-kitty-charter/issues/432); the calls beyond them are
 [ADR-0073](/adr/0073-real-packs-register-as-they-are/) decisions 1 to 3. The decision text below is
 unchanged, and decisions 1, 2 and 9 are annotated where they stand. The record stays Proposed.
 
@@ -361,7 +361,7 @@ Four facts force a decision:
      here. A duplicate template id is refused. Two templates or asset files whose paths fold to one
      path with case ignored are refused on the whole-pack write; the per-artifact store save does
      not yet carry that case-fold guard
-     ([#252](https://github.com/spec-kitty/spec-kitty-charter/issues/252)). *(Amended 2026-11-01,
+     ([#252](https://github.com/open-kitty/spec-kitty-charter/issues/252)). *(Amended 2026-11-01,
      #252, see Status: the per-artifact payload write refuses a path the pack lists in another case,
      `REGISTRATION_CONFLICT`.)* One file has one owner: a template or an asset file whose path
      would not classify back as its kind (`templates/x.tactic.yaml` is a tactic's file,
@@ -412,7 +412,7 @@ Four facts force a decision:
    Decision 5); the service adds no built-in anchoring as core does (ruling 3 of ADR-0036). The six
    refusals are pinned with their exact details (`refused: payload assets/<path> does not exist`)
    as known failures in the gate's known-failure list
-   ([#247](https://github.com/spec-kitty/spec-kitty-charter/issues/247)), which both the
+   ([#247](https://github.com/open-kitty/spec-kitty-charter/issues/247)), which both the
    whole-pack gate and the open-packs round trip read: either fails on a new refusal or on a pinned
    one that no longer occurs (R10), and the gate fails once the pin moves past the fix until the
    six entries are removed. A copy of the built-in pack with the six paths corrected round-trips whole.

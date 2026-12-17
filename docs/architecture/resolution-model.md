@@ -64,7 +64,7 @@ flowchart LR
 1. **Load.** Each pack's `pack.yaml` is read and its `pack_level` checked against where it
    is configured (core ADR [`2026-10-11-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-11-2-a-pack-declares-its-level-in-pack-yaml.md), a pack declares its level). A mismatch refuses with
    `pack_level_mismatch`. A missing level does not stop the load: it is the diagnostic
-   `pack_level_missing`, and [`DiagnosticCode`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/schemas/DiagnosticCode.yaml) in the contract states when it applies.
+   `pack_level_missing`, and [`DiagnosticCode`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/schemas/DiagnosticCode.yaml) in the contract states when it applies.
 2. **Merge.** The three layers merge into one graph under core ADR [`2026-05-16-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-05-16-1-doctrine-layer-merge-semantics.md) (how the layers merge). Edge
    endpoints are URNs `<kind>:<id>` everywhere, so there is no endpoint resolution step and
    `unresolved_edge_endpoint` is no longer raised (DIV-007); a value that is not a URN never
@@ -86,7 +86,7 @@ flowchart LR
    > change or both define the same artifact, of any kind, are refused with `pack_sibling_conflict` unless an
    > `overrides` entry naming a contesting member settles it, so siblings leave no "last loaded wins". A definer and an
    > enhancer of one artifact do not conflict. Since PR B the merge applies the settled choice
-   > ([#357](https://github.com/spec-kitty/spec-kitty-charter/issues/357)): the named member's version is the one in
+   > ([#357](https://github.com/open-kitty/spec-kitty-charter/issues/357)): the named member's version is the one in
    > force at that level (DIV-218). The compose leaves out of its refusal a step contest that no entry settles, and the
    > merge refuses it at read with `pack_sibling_conflict`. Until #358 any pack of the compose may declare the entry,
    > and a settlement is not gated by level (DIV-219). Every composition refusal is in the table of
@@ -181,7 +181,7 @@ carries it to `activations` as a value (C-002). `/offering` composes and never m
 4. **The gate** (C21). An override is allowed only when the overridden artifact is `open`, judged along the closure
    without the winning pack. Otherwise the merge refuses `override_not_permitted`, `500` on a read and `422` on a
    registration (DIV-217, #639). A settled contest is not
-   level-gated until [#358](https://github.com/spec-kitty/spec-kitty-charter/issues/358) (DIV-219).
+   level-gated until [#358](https://github.com/open-kitty/spec-kitty-charter/issues/358) (DIV-219).
 
 Every winner carries its `packId`, `level` and mutability level. The merge also keeps one `LayerOverride` record
 (artifact, winner, loser) per losing version, in merge order; a settled sibling loser has none, and the winner's
@@ -287,7 +287,7 @@ compare-and-set ([The per-artifact writes](/architecture/offering-and-activation
 required artifact is accepted when an active override of it satisfies the requirement in the document being stored, and
 refused otherwise; a locked artifact is always refused (rule W26, DIV-204; the in-force resolution above judges it, so a
 write and a read cannot disagree, except for an overrider of a non-activatable kind, which the read shows and the write
-does not count, [#447](https://github.com/spec-kitty/spec-kitty-charter/issues/447)).
+does not count, [#447](https://github.com/open-kitty/spec-kitty-charter/issues/447)).
 In core, applying a preset over customized lists is refused without `--force`, and the
 applied preset name is not persisted. The service applies a preset over any list: its
 `force` clears the deny entries of the preset's members

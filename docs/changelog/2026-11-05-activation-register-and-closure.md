@@ -21,8 +21,8 @@ audience:
 
 # 2026-11-05 — The service stores activations, and an activation's packs have a read of their own
 
-The first half of [#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291) and
-[#360](https://github.com/spec-kitty/spec-kitty-charter/issues/360) builds the activation register of
+The first half of [#291](https://github.com/open-kitty/spec-kitty-charter/issues/291) and
+[#360](https://github.com/open-kitty/spec-kitty-charter/issues/360) builds the activation register of
 [ADR-0020](/adr/0020-offering-and-activations/) under [ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/):
 
 - **Built:** core can store (`POST`, `PUT`), read (`GET`, with `304`), replace and delete an activation document, and

@@ -84,7 +84,7 @@ Architect (wayfinder `claude/confident-sagan-5q30br` @ `2ae3c03`,
    - Three new semantic referrals, P-1 to P-3, are batched at the end.
    - V-A is refined: K4 defines a creed as distinct from a preference vector.
    - V-B and V-D were ruled on 2026-12-12 (see the revised assessment).
-   - One defect was filed as [#720](https://github.com/spec-kitty/spec-kitty-charter/issues/720).
+   - One defect was filed as [#720](https://github.com/open-kitty/spec-kitty-charter/issues/720).
 
 ---
 
@@ -249,7 +249,7 @@ whatever was reached. That is the path by which a practice brings its procedure.
 | S0 | the offering | 200; the six packs compose | Independent packs compose through `depends_on` |
 | S1 | `migration-craft` `requires` `foundation::directive:DIRECTIVE_036` | **201** | An adopter connects its own artifact to a publisher's |
 | S2 | `migration-craft` `suggests` `writing::directive:DIRECTIVE_047`, with `when` | **201** | The same, across another publisher |
-| S3 | `migration-craft` `rejects` `refactoring::anti_pattern:big-bang-rewrite` | **422** `drg_schema_error`: "declared with no file; an anti-pattern is held by … in the same pack" | **Defect, [#720](https://github.com/spec-kitty/spec-kitty-charter/issues/720).** The write declares the foreign anti-pattern as a local node, and the node rule refuses it. Authored files carry 18 cross-pack `rejects` (for example `java/drg/fragment.yaml:126`). |
+| S3 | `migration-craft` `rejects` `refactoring::anti_pattern:big-bang-rewrite` | **422** `drg_schema_error`: "declared with no file; an anti-pattern is held by … in the same pack" | **Defect, [#720](https://github.com/open-kitty/spec-kitty-charter/issues/720).** The write declares the foreign anti-pattern as a local node, and the node rule refuses it. Authored files carry 18 cross-pack `rejects` (for example `java/drg/fragment.yaml:126`). |
 | S4 | `BOOK_001` `refines` `foundation::directive:DIRECTIVE_034` | **201** | The adopter states its outcome directive as an adaptation of the publisher's procedural one |
 | S5 | `DIRECTIVE_034` `requires` `java::styleguide:java-conventions`, from the adopter pack | **422** (qualified `from`) and **409** `registration_conflict` (bare `from`) | The adopter cannot add a structural edge between two publishers' artifacts |
 | S6 | `tension` `DIRECTIVE_034` ↔ `DIRECTIVE_047`, the adopter holding neither | **201** | The one relation an adopter may state between foreign artifacts |
@@ -314,7 +314,7 @@ whatever was reached. That is the path by which a practice brings its procedure.
   Profile numbers stay withheld until I8.
 - **V-C (where value judgments live) stands and is strengthened.** "Preserve authorial position and adopter decisions
   without silently overwriting either" is what attributed assessment statements do.
-- **V-B and V-D were ruled** on 2026-12-12 (wayfinder `a5a8a42`), pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)); see the revised assessment. V-A and V-C are pending (reframed as invariants in the revised assessment).
+- **V-B and V-D were ruled** on 2026-12-12 (wayfinder `a5a8a42`), pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)); see the revised assessment. V-A and V-C are pending (reframed as invariants in the revised assessment).
 
 **I-1.** Nothing here expands it. [recommendation] E3 may give `DIRECTIVE_034` an applicability condition (for example
 `medium: [source-code]`), so that I-1 marks it inapplicable in drafting. That is content in I-1's existing shape. It
@@ -343,16 +343,16 @@ recommendation.
 | P-1 | **Should Principle have its own identity?** | K4 leaves it open: "Whether Principle warrants a distinct technical artefact type remains open" | Whether paradigms can share a principle, and whether a creed tenet can cite one | (a) keep principles as fields, cited as `paradigm-id#name`; (b) a principle kind, related by an existing relation; (c) leave principles unshared | **(a) first**: no new kind. It gives principles identity without a taxonomy change. Revisit (b) when two packs hold the same principle. |
 | P-2 | **What a soft or intellectual relationship does at adoption** | The meaning of `suggests` and of "relates to" decides whether composing knowledge adopts it (K4 §5, §6, §10) | Today one select with a cascade brought 125 artifacts against 16 without `suggests`, and nothing records why | (a) unchanged; (b) a cascade never selects across `suggests`, as the action context already treats it as a suggestion; (c) a new non-adopting relation | **(b)**: align the cascade with the action context's existing meaning. Record the cascade path as the adoption reason. No new relation. Its implementation belongs to E2. |
 | P-3 | **What an unscoped artifact carries into an action** | Applicability semantics: the ownership rule spreads what a project-wide artifact reaches into every action, past its authors' `scope` | `DIRECTIVE_034` reaches documentation actions through `DIRECTIVE_041` | (a) unchanged; (b) what a project-wide artifact reaches keeps any `scope` its own authors gave it; (c) content only (scope `DIRECTIVE_041`, or I-1 conditions) | **(c) now, (b) to decide.** Content fixes the case. Only (b) stops the class. |
-| V-A to V-D | See the [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/): V-B and V-D ruled 2026-12-12, pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)); V-A and V-C pending (reframed as invariants in the revised assessment) | — | — | — | — |
+| V-A to V-D | See the [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/): V-B and V-D ruled 2026-12-12, pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)); V-A and V-C pending (reframed as invariants in the revised assessment) | — | — | — | — |
 
 **Not referred.**
 
-- **The `rejects` write defect.** Routine; filed as [#720](https://github.com/spec-kitty/spec-kitty-charter/issues/720) (below).
+- **The `rejects` write defect.** Routine; filed as [#720](https://github.com/open-kitty/spec-kitty-charter/issues/720) (below).
 - **Provenance of adopter edges on consulted reads** (§3.2). [recommendation] Add the holding pack and keep the words
   on graph edges. This is A3's L3 and P9, already candidates, and goes to E2.
 - **A reason on an exclusion.** A3's I-4, unchanged.
 
-**Filed as [#720](https://github.com/spec-kitty/spec-kitty-charter/issues/720)** (Bug, `follow-up`, 2026-12-12), on the dispatcher's word. The text as drafted:
+**Filed as [#720](https://github.com/open-kitty/spec-kitty-charter/issues/720)** (Bug, `follow-up`, 2026-12-12), on the dispatcher's word. The text as drafted:
 
 > **putPackRelationship refuses a cross-pack `rejects` edge that a graph document may author.**
 >

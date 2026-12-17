@@ -16,7 +16,7 @@ audience:
 # 2026-11-01 — A 204 is declared only on a DELETE, and the activation corpus pins its reasons
 
 Two residuals of the activation-set review are closed
-([#295](https://github.com/spec-kitty/spec-kitty-charter/issues/295)):
+([#295](https://github.com/open-kitty/spec-kitty-charter/issues/295)):
 
 - **The lint rule `no-content-only-on-delete`.** Only a `delete` operation may declare a `204`. The
   rule `no-content-has-no-body` held a `204` to having no body, but allowed it on any method. The

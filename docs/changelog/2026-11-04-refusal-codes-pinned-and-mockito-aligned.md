@@ -19,11 +19,11 @@ audience:
 Two follow-ups from the [test suite assessment](/plans/engineering-notes/test-suite-assessment-2026-11-03/):
 
 - **Refusal checks pin their code**
-  ([#369](https://github.com/spec-kitty/spec-kitty-charter/issues/369)). The 15 `packs` tests that accepted
+  ([#369](https://github.com/open-kitty/spec-kitty-charter/issues/369)). The 15 `packs` tests that accepted
   any `CharterRefusal` now assert the refusal code the storage or registration path raises. A change that
   refuses with the wrong code now fails a test. No test was added, and no test counts assertion shapes.
 - **Mockito stays, at Spring Boot's version**
-  ([#373](https://github.com/spec-kitty/spec-kitty-charter/issues/373)). No test uses Mockito, but
+  ([#373](https://github.com/open-kitty/spec-kitty-charter/issues/373)). No test uses Mockito, but
   `spring-boot-starter-test` brings it to `deployable` and `packs` anyway, so it stays declared and attached
   as a Java agent, with the reason written beside it. The catalog now pins the version Spring Boot manages
   (5.23.0), so every test JVM resolves one version. The agent resolves consistently with the test runtime

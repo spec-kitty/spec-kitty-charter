@@ -18,7 +18,7 @@ audience:
 
 # 2026-10-31 — A pack whose commit a crash interrupted is restored on the next listing
 
-Fixes [#281](https://github.com/spec-kitty/spec-kitty-charter/issues/281), under
+Fixes [#281](https://github.com/open-kitty/spec-kitty-charter/issues/281), under
 [ADR-0038](/adr/0038-one-configuration-root-a-directory-per-domain/) as amended 2026-10-31.
 
 **Before:** a registration's commit swaps a staged copy into place with two renames. If the service

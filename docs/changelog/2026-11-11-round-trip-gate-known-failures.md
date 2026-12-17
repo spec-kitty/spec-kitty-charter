@@ -18,7 +18,7 @@ audience:
 # 2026-11-11 — The round-trip gate has no known failures left, for what it covers
 
 **The whole-pack round trip now writes `policy.yaml`**
-([#476](https://github.com/spec-kitty/spec-kitty-charter/issues/476)). The gate writes a pack back through
+([#476](https://github.com/open-kitty/spec-kitty-charter/issues/476)). The gate writes a pack back through
 `DomainRepositoryService`, which could read a pack's mutability policy (ADR-0063) but not write one. The built-in
 example pack holds a policy that locks its fallback profile, so the gate listed `policy` as a known failure.
 
@@ -33,7 +33,7 @@ example pack holds a policy that locks its fallback profile, so the gate listed 
   pins that the bytes equal the source. Writing the model there would reformat policy files and drop comments.
 
 **A qualified `overrides` edge onto a dependency's skill composes**
-([#479](https://github.com/spec-kitty/spec-kitty-charter/issues/479)). The project example pack's edge from
+([#479](https://github.com/open-kitty/spec-kitty-charter/issues/479)). The project example pack's edge from
 `skill:project-triage` onto `org-base::skill:issue-triage` was taken out after a refusal: "org-base is outside its
 depends_on closure". The refusal does not reproduce: with the edge in place, all three example packs compose. The
 refusal came from a compose test that removes the project pack's `depends_on` on purpose, and with it removed, the

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
-import ai.speckitty.charter.client.model.Problem;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
+import org.openkitty.charter.client.model.Problem;
 
 /**
  * Reads the error body of an {@link ApiException} as the contract's {@link Problem}.

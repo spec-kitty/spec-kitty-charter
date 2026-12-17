@@ -26,7 +26,7 @@ Follow-ups of [the asset and template round trip](/changelog/2026-10-27-asset-an
 mode, so nothing changes on the wire.
 
 **Validate mode judges asset payloads as the load does**
-([#251](https://github.com/spec-kitty/spec-kitty-charter/issues/251)). Validate mode reports a
+([#251](https://github.com/open-kitty/spec-kitty-charter/issues/251)). Validate mode reports a
 sidecar whose payload the pack does not hold, or that names a payload another sidecar named, and an
 asset file the load does not hold (a link that leaves the pack, or a file it cannot read). It uses
 the load's rule and words. It also lists every payload and template with its kind. On the built-in pack at the
@@ -34,13 +34,13 @@ pin, it now reports the six sidecars the load refuses
 ([open-packs#75](https://github.com/spec-kitty/spec-kitty-open-packs/issues/75)).
 
 **The single payload write refuses a path the pack holds in another case**
-([#252](https://github.com/spec-kitty/spec-kitty-charter/issues/252)). Writing `templates/a.md`
+([#252](https://github.com/open-kitty/spec-kitty-charter/issues/252)). Writing `templates/a.md`
 into a pack that holds `templates/A.md` is refused, `REGISTRATION_CONFLICT`, `payload
 templates/a.md differs only in case from templates/A.md`. On a case-insensitive file system the
 write would have replaced the other file.
 
 **A `template_path` spelled in another case is refused by the file check**
-([#300](https://github.com/spec-kitty/spec-kitty-charter/issues/300)). The check now compares the
+([#300](https://github.com/open-kitty/spec-kitty-charter/issues/300)). The check now compares the
 names the pack lists and reports the pack's spelling, for example `templates/Spec-Template.md
 (named by step 'scoping'): differs only in case from missions/research/templates/spec-template.md`.
 It never asks the file system to open a name, so it agrees with the exact id resolution on

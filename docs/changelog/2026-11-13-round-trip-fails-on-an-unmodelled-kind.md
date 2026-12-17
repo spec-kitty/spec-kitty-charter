@@ -17,9 +17,9 @@ audience:
 
 # 2026-11-13 — The round trip fails loudly on an unmodelled kind
 
-[#547](https://github.com/spec-kitty/spec-kitty-charter/issues/547). Before this change, `drg/fragment.yaml` was
+[#547](https://github.com/open-kitty/spec-kitty-charter/issues/547). Before this change, `drg/fragment.yaml` was
 skipped by the round trip without a message, and it surfaced only through its effect on `spdd`
-([#509](https://github.com/spec-kitty/spec-kitty-charter/issues/509)). Now a file of a kind the round trip does not
+([#509](https://github.com/open-kitty/spec-kitty-charter/issues/509)). Now a file of a kind the round trip does not
 model fails the run that meets it.
 
 - **The drift test judges every file.** `:packs:driftTest` judges each pack through the gate's expectation with no
@@ -36,5 +36,5 @@ model fails the run that meets it.
   - `empty_kinds` is gone. Every modelled kind must have a file in some example pack.
   - A refused file entry pins the whole refusal.
 - **`project` is round-tripped for the first time.** Its `project.graph.yaml` is red on its `impacts` edge, like the
-  `org-base` fragment ([#477](https://github.com/spec-kitty/spec-kitty-charter/issues/477)). Both are pinned, and they
+  `org-base` fragment ([#477](https://github.com/open-kitty/spec-kitty-charter/issues/477)). Both are pinned, and they
   expire when #477 lands.

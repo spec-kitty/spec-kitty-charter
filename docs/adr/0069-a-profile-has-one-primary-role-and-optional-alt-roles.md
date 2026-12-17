@@ -27,7 +27,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-10. Decider: Stijn Dejongh (operator), on
-[charter#458](https://github.com/spec-kitty/spec-kitty-charter/issues/458) (tracking
+[charter#458](https://github.com/open-kitty/spec-kitty-charter/issues/458) (tracking
 [open-packs#70](https://github.com/spec-kitty/spec-kitty-open-packs/issues/70)). It gives
 [ADR-0032](/adr/0032-steps-name-roles-and-profile-selection-order/) decision 2 ("one primary role and optional
 alt-roles") its fields and states decision 3.1 as an explicit order. The operator ruled that the charter's model is
@@ -46,7 +46,7 @@ The operator's slice G rulings of 2026-11-14 ([ADR-0078](/adr/0078-agent-profile
 
 - A profile carries `roles: [...]`; the first entry is the primary role by position only.
 - Core selects with a weighted score in which role is a 10% signal, so a generic profile can beat a specialist
-  ([conceptual model](/context/conceptual-model/), PR [#199](https://github.com/spec-kitty/spec-kitty-charter/pull/199)).
+  ([conceptual model](/context/conceptual-model/), PR [#199](https://github.com/open-kitty/spec-kitty-charter/pull/199)).
 - Core reads a scalar `role:` as a deprecated spelling of `roles`. Core is not a consumer of this contract until the
   service is incorporated (charter, 2026-10-28); it aligns then, through the generated client.
 
@@ -114,6 +114,6 @@ Not chosen: it lets a generic profile win over a specialist, which ADR-0032 reje
 
 ## References
 
-- [charter#458](https://github.com/spec-kitty/spec-kitty-charter/issues/458),
+- [charter#458](https://github.com/open-kitty/spec-kitty-charter/issues/458),
   [open-packs#70](https://github.com/spec-kitty/spec-kitty-open-packs/issues/70)
 - [ADR-0032](/adr/0032-steps-name-roles-and-profile-selection-order/), [ADR-0068](/adr/0068-a-pack-declares-its-fallback-profile/)

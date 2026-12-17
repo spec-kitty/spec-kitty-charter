@@ -20,11 +20,11 @@ audience:
 # 2026-10-27 — A whole-pack round-trip gate shows what of the built-in pack survives
 
 **Every file of the pinned built-in pack now has a visible round-trip status.** The new gate
-([#187](https://github.com/spec-kitty/spec-kitty-charter/issues/187)) reads the whole pack into the domain, writes it
+([#187](https://github.com/open-kitty/spec-kitty-charter/issues/187)) reads the whole pack into the domain, writes it
 to a fresh directory through the storage service, reads it back and compares each file with its source by meaning,
 not bytes, by the rules of [ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-meaning/). Of 505 files, 229
 round-trip today; 256 are expected red (254 in kinds with no reader and writer yet, and two graph shards with real
-losses) and 20 are excluded with a reason. Each child of epic [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186) turns its own part
+losses) and 20 are excluded with a reason. Each child of epic [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186) turns its own part
 green.
 
 The gate cannot pass by doing nothing: an unexpected red fails it, and so does a listed item that now round-trips, a

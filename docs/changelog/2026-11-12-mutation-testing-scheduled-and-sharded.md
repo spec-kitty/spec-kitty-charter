@@ -16,7 +16,7 @@ audience:
 # 2026-11-12 — Mutation testing runs on a schedule, in three shards
 
 The nightly ran out of its 80-minute step two nights running, with `:packs` still mutating
-([#461](https://github.com/spec-kitty/spec-kitty-charter/issues/461)). The operator's rulings are in the
+([#461](https://github.com/open-kitty/spec-kitty-charter/issues/461)). The operator's rulings are in the
 [ADR-0062 amendment of 2026-11-12](/adr/0062-nightly-mutation-floor/).
 
 - **Renamed, with no timing in its names.** Before: `mutation-nightly.yml`, "Mutation testing (nightly)", label

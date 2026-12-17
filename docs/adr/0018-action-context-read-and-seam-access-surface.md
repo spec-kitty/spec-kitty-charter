@@ -78,8 +78,8 @@ answer `304` to a value the contract answers `200`. The `200` entity therefore c
 `ResponseBodyAdvice` (`ContractDocumentETag`) adds it as the body is written, after that check. A
 later conditional read follows the same shape. No decision of this record changes.
 
-**Amendment 2026-10-31** ([#175](https://github.com/spec-kitty/spec-kitty-charter/issues/175), operator ruling 4
-on [#126](https://github.com/spec-kitty/spec-kitty-charter/issues/126)): the rule "every response declares the
+**Amendment 2026-10-31** ([#175](https://github.com/open-kitty/spec-kitty-charter/issues/175), operator ruling 4
+on [#126](https://github.com/open-kitty/spec-kitty-charter/issues/126)): the rule "every response declares the
 three Charter headers" (D11, as restated in the amendment of 2026-10-25) is narrowed to the two always-on headers.
 Every response still declares `Charter-Contract-Version` and `Charter-Worktree`. `Charter-Source-Fingerprint` is
 declared, and required, only on the 200 of a verified read (`getServiceInfo`, `getOffering`, `listPackArtifacts`
@@ -89,7 +89,7 @@ checks the two always-on headers; `fingerprint-on-verified-reads` and `fingerpri
 fingerprint. The decision text of D11 is unchanged.
 
 **Amendment 2026-11-12** (slice C, operator ruling, Decision Moment `01M774HQ8N5EVYDRTP16MBJCN3`, option B, the
-ownership rule; [#450](https://github.com/spec-kitty/spec-kitty-charter/issues/450)): D5's "selection roots and their
+ownership rule; [#450](https://github.com/open-kitty/spec-kitty-charter/issues/450)): D5's "selection roots and their
 closure" is ruled for the effective action context. D5 carries the ruling where it stands, and D2 and D3 carry an
 annotation on how the effective form reads them. The decision text of D2, D3 and D5 is unchanged, and the offering's
 own walk (D1, D2) is unchanged.
@@ -112,8 +112,8 @@ This record supersedes, point by point:
 
 ## Context
 
-Issues [#95](https://github.com/spec-kitty/spec-kitty-charter/issues/95) and
-[#113](https://github.com/spec-kitty/spec-kitty-charter/issues/113) ask what the
+Issues [#95](https://github.com/open-kitty/spec-kitty-charter/issues/95) and
+[#113](https://github.com/open-kitty/spec-kitty-charter/issues/113) ask what the
 action-context read answers and which reserved 1.0 shapes are wrong. The 2026-10-19 scope audit
 (its contract lens, "lens C") found that none of the items is resolved:
 
@@ -142,7 +142,7 @@ language, and drops kinds by delivery slot. The evidence is in the mission's res
 `getActionContext` stays a contract operation and answers what the offering says governs an
 action: the walk over the merged offering. It never filters by activation, exclusion or
 selection. What applies in one project is a separate read, the effective-context operation of
-the activation contract set (R9, [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103)),
+the activation contract set (R9, [#103](https://github.com/open-kitty/spec-kitty-charter/issues/103)),
 built on this walk inside the service. A 1.0 answer then never changes meaning without the
 client opting in.
 

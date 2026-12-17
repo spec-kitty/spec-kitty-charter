@@ -18,7 +18,7 @@ audience:
 # Decision Records
 
 Decisions taken in this repository. Records are numbered `NNNN-<slug>.md` and copied from
-[the template](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/_meta/templates/adr.template), as in doc-kitty. The *decision* in an accepted record is immutable: a
+[the template](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/_meta/templates/adr.template), as in doc-kitty. The *decision* in an accepted record is immutable: a
 later decision supersedes it rather than editing it. A record may still carry a dated,
 decision-preserving **clarification** (an annotation that sharpens scope or wording without
 changing what was decided); a clarification is labelled and dated, and anything that changes the

@@ -27,7 +27,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-04. Decider: Stijn Dejongh (operator). The operator ruled this point on 2026-11-04, while landing
-pull request [#365](https://github.com/spec-kitty/spec-kitty-charter/pull/365) (pack composition).
+pull request [#365](https://github.com/open-kitty/spec-kitty-charter/pull/365) (pack composition).
 
 The decision extends the `x-refusal` map of `CharterRefusalCode`, which until now gave every code exactly one status.
 It does not change any status a read answers.
@@ -73,7 +73,7 @@ x-refusal:
 *Note 2026-12-12: an operation's entry may also carry `otherwise`, a second status. The operation answers `status`
 under the condition its own description states, and `otherwise` when it does not hold. `createActivation` and
 `replaceActivation` use it for the composition and layer-merge codes: 422 when the write names packs other than those
-the activation builds on, 500 otherwise ([#722](https://github.com/spec-kitty/spec-kitty-charter/issues/722)). Since
+the activation builds on, 500 otherwise ([#722](https://github.com/open-kitty/spec-kitty-charter/issues/722)). Since
 this record, the registration status and the impact-checked writes declare per-operation statuses too. This text is
 unchanged.*
 

@@ -64,7 +64,7 @@ was activated as Wayfinder's governance.
 |---|---|---|
 | `spec-kitty/wayfinder` | `main` `16bd52ea` | `docs/operations/ways-of-working.md` (ratified at `9408114`, recorded 2026-12-05), ratification and direction records, prior composition research |
 | `spec-kitty/spec-kitty-open-packs` | `main` `88c38e6b` | the offering: `packs/{foundation,writing,architecture,planning-analysis,refactoring,testing}` |
-| `spec-kitty/spec-kitty-charter` | `main` `80f820fa` | composition and resolution semantics (`docs/architecture/composition-and-activation-rules.md`, `resolution-model.md`, `logical-model.md`, ADR-0059, ADR-0077), contract schemas, pack-doctor and the service built from this commit |
+| `open-kitty/spec-kitty-charter` | `main` `80f820fa` | composition and resolution semantics (`docs/architecture/composition-and-activation-rules.md`, `resolution-model.md`, `logical-model.md`, ADR-0059, ADR-0077), contract schemas, pack-doctor and the service built from this commit |
 | Charter service release | `service-v0.1.0-rc.3` (native, from investigator A's verified download) | a second, released resolver; used read-only from A's directory, own instance on port 18093 |
 
 Scratch layout (all under `(scratch evidence, not committed)`):

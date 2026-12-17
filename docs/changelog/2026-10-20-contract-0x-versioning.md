@@ -19,8 +19,8 @@ audience:
 
 The operator ruled on 2026-10-20 that the charter contract is published as 0.x while it
 iterates with core's generated client, and that 1.0.0 is minted once it is stable. The decision
-is ADR-0022 (proposed in [#123](https://github.com/spec-kitty/spec-kitty-charter/pull/123)); this change implements its D1 and D2
-([#124](https://github.com/spec-kitty/spec-kitty-charter/issues/124)).
+is ADR-0022 (proposed in [#123](https://github.com/open-kitty/spec-kitty-charter/pull/123)); this change implements its D1 and D2
+([#124](https://github.com/open-kitty/spec-kitty-charter/issues/124)).
 
 ## What changed
 
@@ -36,4 +36,4 @@ is ADR-0022 (proposed in [#123](https://github.com/spec-kitty/spec-kitty-charter
 
 The rules are stated in the `ReleaseGate` class Javadoc and summarized in
 [Versioning and compatibility](/api/compatibility/). Release publishing is tracked in
-[#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45).
+[#45](https://github.com/open-kitty/spec-kitty-charter/issues/45).

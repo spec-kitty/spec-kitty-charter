@@ -15,11 +15,11 @@ audience:
 
 `scripts/release/rehearse-contract-release.sh` refused to run unless `info.version` of
 `contracts/charter/openapi.yaml` was a `-SNAPSHOT`
-([#571](https://github.com/spec-kitty/spec-kitty-charter/issues/571)). Step 1 of "Releasing a contract version"
+([#571](https://github.com/open-kitty/spec-kitty-charter/issues/571)). Step 1 of "Releasing a contract version"
 (`contracts/lint/README.md`) sets the release version in the release pull request, so that pull request's
 `release-rehearsal` job, and with it the required `CI gate / gate`, would have gone red on the first charter
-release ([#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45)). The packs rehearsal had the same flaw and
-was fixed in [#568](https://github.com/spec-kitty/spec-kitty-charter/pull/568).
+release ([#45](https://github.com/open-kitty/spec-kitty-charter/issues/45)). The packs rehearsal had the same flaw and
+was fixed in [#568](https://github.com/open-kitty/spec-kitty-charter/pull/568).
 
 - **Before:** on a commit whose `info.version` is a release, the rehearsal exited 1 ("rehearse on a commit before the
   release").

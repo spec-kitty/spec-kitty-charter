@@ -74,7 +74,7 @@ import org.springframework.stereotype.Service;
  * directory, only the {@code <name>.pack-old-*} aside copy (and the staging copy); for a linked pack the target is
  * missing, its aside copy sits beside it and is named after it, and the link dangles. The next listing of the pack
  * domain repairs it under the pack's write lock ({@link StorageRootLocations}, {@link PackWriteLocks},
- * <a href="https://github.com/spec-kitty/spec-kitty-charter/issues/281">#281</a>): {@link PackDirectories#missingLiveDirectory(Path)}
+ * <a href="https://github.com/open-kitty/spec-kitty-charter/issues/281">#281</a>): {@link PackDirectories#missingLiveDirectory(Path)}
  * finds the missing directory, following a dangling link to its target, and {@link #restoreInterruptedSwap(Path)} moves
  * a sole aside copy back, which restores the last committed state; the interrupted commit was never acknowledged. A
  * successful swap hides its aside copy ({@code .pack-discard-*}) before deleting it, and an aside copy found beside a

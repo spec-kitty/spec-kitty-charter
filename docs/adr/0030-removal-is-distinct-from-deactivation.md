@@ -137,5 +137,5 @@ Not chosen: the operator ruled that only `locked` is fully protected.
 - [Conceptual model working notes](/context/conceptual-model/)
 - [ADR-0012](/adr/0012-pack-mutability-policy/), [ADR-0013](/adr/0013-persistent-deactivation/),
   [ADR-0026](/adr/0026-write-surface-is-functional-registration/)
-- Epics [#55](https://github.com/spec-kitty/spec-kitty-charter/issues/55) and
-  [#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145)
+- Epics [#55](https://github.com/open-kitty/spec-kitty-charter/issues/55) and
+  [#145](https://github.com/open-kitty/spec-kitty-charter/issues/145)

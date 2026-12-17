@@ -168,4 +168,9 @@ tasks.test {
     val switchGateReport = layout.buildDirectory.dir("reports/switch-gate")
     outputs.dir(switchGateReport).withPropertyName("switchGateReport")
     systemProperty("charter.switchGateReport", switchGateReport.get().file("switch-gate.md").asFile.absolutePath)
+    // The released packs contract the build resolved (PacksContractRelease), which GET /info names as
+    // packsContractVersion; the scenario step compares the answer with it.
+    val packsContract = bundledPacksContract()
+    inputs.property("packsContract", packsContract)
+    systemProperty("charter.packsContract", packsContract.get())
 }

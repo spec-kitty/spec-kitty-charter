@@ -35,14 +35,14 @@ audience:
 `pack-doctor-coverage-01M7YMQK` (2026-11-21 to 2026-11-24), held as Decision Moments under that mission's
 `decisions/`, except R-o, which the operator gave in review and the mission's WP01 task file records. Each ruling is
 quoted below, verbatim. The mission delivers issues
-[#629](https://github.com/spec-kitty/spec-kitty-charter/issues/629),
-[#630](https://github.com/spec-kitty/spec-kitty-charter/issues/630) and
-[#154](https://github.com/spec-kitty/spec-kitty-charter/issues/154), and part of
-[#614](https://github.com/spec-kitty/spec-kitty-charter/issues/614) (all but its `ClosureVerdict` clause, deferred
+[#629](https://github.com/open-kitty/spec-kitty-charter/issues/629),
+[#630](https://github.com/open-kitty/spec-kitty-charter/issues/630) and
+[#154](https://github.com/open-kitty/spec-kitty-charter/issues/154), and part of
+[#614](https://github.com/open-kitty/spec-kitty-charter/issues/614) (all but its `ClosureVerdict` clause, deferred
 to #636 slice 7 by R-x) and of
-[#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632), under epics
-[#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549) and
-[#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142).
+[#632](https://github.com/open-kitty/spec-kitty-charter/issues/632), under epics
+[#549](https://github.com/open-kitty/spec-kitty-charter/issues/549) and
+[#142](https://github.com/open-kitty/spec-kitty-charter/issues/142).
 
 **Relation to ADR-0082.** This record follows
 [ADR-0082](/adr/0082-the-domain-owns-every-graph-walk-and-ports-transform-and-interface/): every rule it adds lives in
@@ -180,7 +180,7 @@ Two more problems sat beside these. The checker had no way to repair a manifest 
    since siblings are not in each other's own closure, and `ImpactRelations.cyclesIn` moved into `PackGraph`), the
    relation checks (`ImpactRelations`), the edge-index refusals (`EdgeIndex`) and the own-closure walk
    (`OwnClosureWalk`: the fallback profile, the role pins and the profile enhancements) land in the domain factory with
-   epic [#636](https://github.com/spec-kitty/spec-kitty-charter/issues/636) slices 2 to 4 and 7. Registration keeps
+   epic [#636](https://github.com/open-kitty/spec-kitty-charter/issues/636) slices 2 to 4 and 7. Registration keeps
    refusing each of them. The own-closure rules (`FallbackProfileRule`, `RolePinRule`, `ProfileEnhancementRule`) join
    `PackRulesets` beside `PresetItemRules` in #636 slice 3. #632 is referenced, not closed, for that remainder.
 
@@ -223,7 +223,7 @@ Two more problems sat beside these. The checker had no way to repair a manifest 
     `remediate` runs `validate --round-trip` over the same set. It is `PackRemediation`, a facade at the storage edge
     (`packs.infra.storage`) that composes the existing writer and stamp, judges nothing new, and takes no lock.
 
-    *Amended 2026-11-25 (operator ruling of 2026-11-25, [#651](https://github.com/spec-kitty/spec-kitty-charter/issues/651)):
+    *Amended 2026-11-25 (operator ruling of 2026-11-25, [#651](https://github.com/open-kitty/spec-kitty-charter/issues/651)):
     `remediate` no longer refuses every violation but the manifest gate's. A quoted number in a field the schema types
     `number` or `integer` (`"15"` where the field takes `15`), whose detail now ends `write 15 without quotes, or run
     pack-doctor remediate`, is repaired too: written plain in the work copy, after which the copy is judged again and
@@ -535,15 +535,15 @@ The Decision Moments of R-a to R-m record no options, so only the alternatives t
 
 - Mission `pack-doctor-coverage-01M7YMQK`: `spec.md`, `plan.md` (D1 to D15), `data-model.md`, `decisions/`,
   `research/rule-coverage.md` and `research/squad-dispositions.md`.
-- Issues [#614](https://github.com/spec-kitty/spec-kitty-charter/issues/614),
-  [#629](https://github.com/spec-kitty/spec-kitty-charter/issues/629),
-  [#630](https://github.com/spec-kitty/spec-kitty-charter/issues/630),
-  [#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632),
-  [#154](https://github.com/spec-kitty/spec-kitty-charter/issues/154),
-  [#535](https://github.com/spec-kitty/spec-kitty-charter/issues/535),
-  [#52](https://github.com/spec-kitty/spec-kitty-charter/issues/52),
-  [#636](https://github.com/spec-kitty/spec-kitty-charter/issues/636) and
-  [#158](https://github.com/spec-kitty/spec-kitty-charter/issues/158).
+- Issues [#614](https://github.com/open-kitty/spec-kitty-charter/issues/614),
+  [#629](https://github.com/open-kitty/spec-kitty-charter/issues/629),
+  [#630](https://github.com/open-kitty/spec-kitty-charter/issues/630),
+  [#632](https://github.com/open-kitty/spec-kitty-charter/issues/632),
+  [#154](https://github.com/open-kitty/spec-kitty-charter/issues/154),
+  [#535](https://github.com/open-kitty/spec-kitty-charter/issues/535),
+  [#52](https://github.com/open-kitty/spec-kitty-charter/issues/52),
+  [#636](https://github.com/open-kitty/spec-kitty-charter/issues/636) and
+  [#158](https://github.com/open-kitty/spec-kitty-charter/issues/158).
 - [Check packs](/guides/check-packs/): the pack author's guide to pack-doctor.
 - `contracts/charter/schemas/PackDoctorReport.yaml`, `contracts/charter/schemas/CharterRefusalCode.yaml` and the
   mission's fragments under `contracts/charter/changes/`.

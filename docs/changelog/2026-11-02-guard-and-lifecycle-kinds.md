@@ -21,7 +21,7 @@ audience:
 
 # 2026-11-02 — Guards, lifecycles and executable assets are stored and checked
 
-Work breakdown item 8, [#156](https://github.com/spec-kitty/spec-kitty-charter/issues/156).
+Work breakdown item 8, [#156](https://github.com/open-kitty/spec-kitty-charter/issues/156).
 
 **Before:** ADR-0054 and ADR-0050 described guards and lifecycles; the store held neither.
 

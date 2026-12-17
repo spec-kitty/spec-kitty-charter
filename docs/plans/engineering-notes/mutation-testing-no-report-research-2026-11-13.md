@@ -51,12 +51,12 @@ shard reported (`63d49d55`) and `:artifacts-edge` (`84db84e2`). `pack-validation
 
 | Run | Event | Head | What failed | Cause | Fixed by |
 |---|---|---|---|---|---|
-| [42745064601](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/42745064601) | schedule, 11-10 | `1d962f26` | `:activations` no report | `ActivationWireTokenParityTest` (2 tests) failed with no mutation applied. It reads `charter.contractSchemas`, which only `tasks.test` set. The test hit 120,000 ms before failing. | `95a078e5` passes the property to the minion |
-| [42948335390](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/42948335390) | schedule, 11-11 | `7b9ff348` | `:packs` no report | `PackFileSetExactnessTest.theFingerprintChangesIfAndOnlyIf…` failed with no mutation applied, after coverage took 256 s | `ecd257d9` writes its trees on first use |
-| [43098731862](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/43098731862) | dispatch, 11-11 | `d3d74c31` | `:packs` no report | Mutation step timed out at 80 min. `:activations` finished at 21:20, and `:packs` was still running | shards (`ecd257d9`) |
-| [43143758531](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/43143758531) | schedule, 11-12 | `9cd0ad85` | `:packs` no report | Same: timed out at 80 min, with `:packs` still running. The other six modules all passed | shards (`ecd257d9`) |
-| [43176780670](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/43176780670) | dispatch, 11-12 | `e2d438d1` | `:packs` shard | `:packs` alone on one runner timed out at 90 min (1,106 test classes) | two `:packs` shards (`ecd257d9`) |
-| [43209733136](https://github.com/spec-kitty/spec-kitty-charter/actions/runs/43209733136) | dispatch, 11-12 | `f7ef7dc7` | — | **green** | — |
+| [42745064601](https://github.com/open-kitty/spec-kitty-charter/actions/runs/42745064601) | schedule, 11-10 | `1d962f26` | `:activations` no report | `ActivationWireTokenParityTest` (2 tests) failed with no mutation applied. It reads `charter.contractSchemas`, which only `tasks.test` set. The test hit 120,000 ms before failing. | `95a078e5` passes the property to the minion |
+| [42948335390](https://github.com/open-kitty/spec-kitty-charter/actions/runs/42948335390) | schedule, 11-11 | `7b9ff348` | `:packs` no report | `PackFileSetExactnessTest.theFingerprintChangesIfAndOnlyIf…` failed with no mutation applied, after coverage took 256 s | `ecd257d9` writes its trees on first use |
+| [43098731862](https://github.com/open-kitty/spec-kitty-charter/actions/runs/43098731862) | dispatch, 11-11 | `d3d74c31` | `:packs` no report | Mutation step timed out at 80 min. `:activations` finished at 21:20, and `:packs` was still running | shards (`ecd257d9`) |
+| [43143758531](https://github.com/open-kitty/spec-kitty-charter/actions/runs/43143758531) | schedule, 11-12 | `9cd0ad85` | `:packs` no report | Same: timed out at 80 min, with `:packs` still running. The other six modules all passed | shards (`ecd257d9`) |
+| [43176780670](https://github.com/open-kitty/spec-kitty-charter/actions/runs/43176780670) | dispatch, 11-12 | `e2d438d1` | `:packs` shard | `:packs` alone on one runner timed out at 90 min (1,106 test classes) | two `:packs` shards (`ecd257d9`) |
+| [43209733136](https://github.com/open-kitty/spec-kitty-charter/actions/runs/43209733136) | dispatch, 11-12 | `f7ef7dc7` | — | **green** | — |
 
 No run showed an OOM. Every PIT status line reads `MEMORY_ERROR 0 … RUN_ERROR 0`, and no
 `OutOfMemoryError` appears. The `:deployable` ArchUnit heap issue in #549's handover is in

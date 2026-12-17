@@ -27,7 +27,7 @@ The file names no target. The enhancing pack's graph documents carry the one `en
 
 The shape has no target, range, anchor, position or priority field. Guard and emit additions are fields too, not edges
 (`add_guards`, `add_lifecycle_guards` and `emits`), but they are not in this shape yet: they will be built under
-[#434](https://github.com/spec-kitty/spec-kitty-charter/issues/434) ([ADR-0066 annotation of 2026-11-09](/adr/0066-a-step-enhancement-may-contribute-prompt-fragments/#annotation-2026-11-09-guards-and-emits-are-fields-d6)).
+[#434](https://github.com/open-kitty/spec-kitty-charter/issues/434) ([ADR-0066 annotation of 2026-11-09](/adr/0066-a-step-enhancement-may-contribute-prompt-fragments/#annotation-2026-11-09-guards-and-emits-are-fields-d6)).
 
 ## Layout
 
@@ -56,4 +56,4 @@ At registration the answer is a violation `{pointer, code}` inside `422 validati
 composing read it is `500 pack_unreadable` naming the first faulty file. Two packs at one level that define the same
 enhancement id are refused `pack_sibling_conflict` unless a descriptor `overrides` entry settles it.
 Checks made when packs compose, such as a slot the target prompt does not declare, are planned in the phase-2 mission
-([#438](https://github.com/spec-kitty/spec-kitty-charter/issues/438)).
+([#438](https://github.com/open-kitty/spec-kitty-charter/issues/438)).

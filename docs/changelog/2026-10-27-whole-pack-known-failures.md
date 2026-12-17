@@ -19,7 +19,7 @@ audience:
 # 2026-10-27 — The whole-pack gate carries known pack failures until the pin moves
 
 **A file that fails the round trip because the pack is wrong can now be listed, pinned to its issue.** The whole-pack
-gate ([#247](https://github.com/spec-kitty/spec-kitty-charter/issues/247)) reads a new file,
+gate ([#247](https://github.com/open-kitty/spec-kitty-charter/issues/247)) reads a new file,
 `service/packs/src/test/resources/whole-pack/known-failures.yaml`. Each entry names the file, where it differs, a
 reason and the spec-kitty-open-packs issue that owns the fix, as `spec-kitty/spec-kitty-open-packs#<number>`. The list ships
 empty. The report counts these files as `known failure`, apart from `expected red`.

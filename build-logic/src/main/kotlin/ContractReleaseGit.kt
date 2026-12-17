@@ -54,6 +54,34 @@ fun Project.tagsChangedSince(tags: Provider<List<String>>, paths: List<String>):
 }
 
 /**
+ * The release of the highest `contract-packs-v*` tag merged into HEAD when the packs contract's files at HEAD are those
+ * of that tag, or "" when no such tag is merged or the files changed since. The highest by version, not by commit
+ * distance, and a final release above its candidates (versionsort.suffix), so a final tag cut on its last candidate's
+ * commit is the one taken. One form for the service release gate (charter.service-release) and for the packs contract
+ * the service names on `GET /info` ([bundledPacksContract]), so the two agree.
+ */
+fun Project.packsUnchangedSince(): Provider<String> {
+    val providers = providers
+    val root = rootDir.absolutePath
+    return providers.exec {
+        commandLine(
+            "git", "-C", root, "-c", "versionsort.suffix=-", "tag", "--merged", "HEAD", "--list", "contract-packs-v*",
+            "--sort=-v:refname",
+        )
+        isIgnoreExitValue = true
+    }.standardOutput.asText
+        .map { out -> out.lineSequence().map(String::trim).firstOrNull(String::isNotEmpty).orEmpty() }
+        .flatMap { tag ->
+            if (tag.isEmpty()) {
+                providers.provider { "" }
+            } else {
+                differs(providers, root, tag, PACKS_CONTRACT_FILES)
+                    .map { changed -> if (changed) "" else tag.removePrefix("contract-packs-v") }
+            }
+        }
+}
+
+/**
  * Whether this checkout is a shallow clone, in which a release tag or its history may be missing. A git failure (not
  * a git repository) fails the build.
  */

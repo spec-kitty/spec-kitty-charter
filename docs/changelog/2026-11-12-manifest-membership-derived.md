@@ -19,7 +19,7 @@ audience:
 # 2026-11-12 — The pack manifest lists the whole pack, and every write restamps it
 
 `pack-manifest.yaml` now describes the pack the service holds
-([#110](https://github.com/spec-kitty/spec-kitty-charter/issues/110);
+([#110](https://github.com/open-kitty/spec-kitty-charter/issues/110);
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/), amendment 2026-11-12;
 [ADR-0074](/adr/0074-the-remaining-cutover-reads-and-their-paths/) decision 7).
 

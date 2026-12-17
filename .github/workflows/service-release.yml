@@ -60,6 +60,7 @@ jobs:
       commit: ${{ steps.tag.outputs.commit }}
       version: ${{ steps.gate.outputs.version }}
       prerelease: ${{ steps.gate.outputs.prerelease }}
+      packs-contract: ${{ steps.gate.outputs.packs-contract }}
       contract-note: ${{ steps.gate.outputs.contract-note }}
     steps:
       - name: Check out
@@ -185,6 +186,7 @@ jobs:
     uses: ./.github/workflows/service.yml
     with:
       cache-disabled: true
+      packs-contract: ${{ needs.gate.outputs.packs-contract }}
 
   # The four native executables, each started and checked; `native-<target>` artifacts.
   native:
@@ -192,6 +194,7 @@ jobs:
     uses: ./.github/workflows/service-native.yml
     with:
       cache-disabled: true
+      packs-contract: ${{ needs.gate.outputs.packs-contract }}
 
   # Read-only: names the assets as ADR-0046 does and writes their checksums.
   assemble:

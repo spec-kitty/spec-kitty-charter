@@ -19,7 +19,7 @@ audience:
 # 2026-10-28 — The containerized service's configuration model is proposed
 
 [ADR-0041](/adr/0041-containerized-configuration-model/) (proposed, for
-[#227](https://github.com/spec-kitty/spec-kitty-charter/issues/227)) records how the charter
+[#227](https://github.com/open-kitty/spec-kitty-charter/issues/227)) records how the charter
 service is configured when it runs in a container. It resolves the configuration-key part of
 [ADR-0034](/adr/0034-local-and-hosted-deployment-options/) decision 5; the login flow and token
 format stay open. Under the container profile only, it supersedes in part ADR-0011 decision 2,
@@ -32,4 +32,4 @@ loopback; the container binds all interfaces on a fixed port, requires an existi
 root, checks `Host` against a configured list and keeps the static bearer until the login flow is
 decided. Only `health` is exposed. A configuration change is a redeploy, and Spring Cloud Config is
 rejected for both runtime configuration and pack delivery. Running more than one instance is left
-to [#233](https://github.com/spec-kitty/spec-kitty-charter/issues/233). Nothing is built yet.
+to [#233](https://github.com/open-kitty/spec-kitty-charter/issues/233). Nothing is built yet.

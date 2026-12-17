@@ -18,11 +18,11 @@ audience:
 # 2026-11-11 — The mutation nightly is hardened
 
 A red nightly had no test to blame, and nothing kept PIT out of the required check
-([#387](https://github.com/spec-kitty/spec-kitty-charter/issues/387),
-[#388](https://github.com/spec-kitty/spec-kitty-charter/issues/388),
-[#389](https://github.com/spec-kitty/spec-kitty-charter/issues/389),
-[#461](https://github.com/spec-kitty/spec-kitty-charter/issues/461),
-[#465](https://github.com/spec-kitty/spec-kitty-charter/issues/465)).
+([#387](https://github.com/open-kitty/spec-kitty-charter/issues/387),
+[#388](https://github.com/open-kitty/spec-kitty-charter/issues/388),
+[#389](https://github.com/open-kitty/spec-kitty-charter/issues/389),
+[#461](https://github.com/open-kitty/spec-kitty-charter/issues/461),
+[#465](https://github.com/open-kitty/spec-kitty-charter/issues/465)).
 
 - **PIT can no longer be reached from `verifyAll` or `check`** ([ADR-0062](/adr/0062-nightly-mutation-floor/)).
   Before: nothing stopped a task dependency from pulling `pitest` into the required check. After: the root

@@ -15,8 +15,8 @@ audience:
 
 # 2026-11-11 — Every pack read of one thing carries the pack revision
 
-The follow-up that procedures announced ([#487](https://github.com/spec-kitty/spec-kitty-charter/issues/487)), and a
-clean-up of the graph-walk code ([#488](https://github.com/spec-kitty/spec-kitty-charter/issues/488)).
+The follow-up that procedures announced ([#487](https://github.com/open-kitty/spec-kitty-charter/issues/487)), and a
+clean-up of the graph-walk code ([#488](https://github.com/open-kitty/spec-kitty-charter/issues/488)).
 
 - **One ETag rule for pack reads** ([ADR-0071](/adr/0071-procedures-are-a-served-read-kind/), amendment). Before: a
   tactic, a mission step contract, a mission type, a step and a skeleton answered no `ETag`. After: every pack read of

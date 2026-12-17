@@ -16,7 +16,7 @@ audience:
 # 2026-12-12 — A list of activations
 
 **`GET /activations` now lists the activations the service holds** (`listActivations`,
-[#723](https://github.com/spec-kitty/spec-kitty-charter/issues/723)). Before, the path answered only the create, so a
+[#723](https://github.com/open-kitty/spec-kitty-charter/issues/723)). Before, the path answered only the create, so a
 client that had lost an activation's id could not find it again.
 
 - **What it answers.**

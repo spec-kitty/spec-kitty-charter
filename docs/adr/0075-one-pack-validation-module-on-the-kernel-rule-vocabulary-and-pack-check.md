@@ -42,11 +42,11 @@ audience:
 **Amendment 2026-11-13** ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)): decision 2 drops `MissionStepContractIdentifier`, which slice F deletes with its
 kind.
 
-**Status note 2026-11-19** ([#583](https://github.com/spec-kitty/spec-kitty-charter/issues/583)): decision 2's pack id
+**Status note 2026-11-19** ([#583](https://github.com/open-kitty/spec-kitty-charter/issues/583)): decision 2's pack id
 rule is now enforced by `PackIdentifier`'s constructor, and the descriptor's `pack_id` has a type of its own; see the
 note under decision 2.
 
-**Status note 2026-11-21** ([#631](https://github.com/spec-kitty/spec-kitty-charter/issues/631), operator ruling
+**Status note 2026-11-21** ([#631](https://github.com/open-kitty/spec-kitty-charter/issues/631), operator ruling
 R34): a stray or unmodelled file in a pack never fails; it stays a `file_not_held` warning in both `pack-check` modes.
 The round trip leaves out every file the census does not hold (`TreeCensus.notHeld`, ADR-0073: an excluded file, a file no rule
 covers, a mapped file nothing names). `PackRoundTripResult` carries the census's `NotHeldFile` for each, with its kind and
@@ -59,7 +59,7 @@ needs an outcome": a held file of a schema the round trip does not model still f
 the CLI is renamed pack-doctor, with `validate` and `remediate`; decision 6 gains what `validate --full` composes;
 decision 7's `CLOSURE` gains the preset items and the case-only answer; see the amendment below the landing note.
 
-The work is tracked in epic [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549), slices 1 to 7 (#550 to #556), slice 8 (#478, `pack-check`) and slice 9 (#557), with #547.
+The work is tracked in epic [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549), slices 1 to 7 (#550 to #556), slice 8 (#478, `pack-check`) and slice 9 (#557), with #547.
 
 ### Amendment 2026-11-13 (operator, #553): pack-validation reads the packs load; the packs domain stays
 
@@ -110,7 +110,7 @@ The other decisions follow the reversed direction. Each is confirmed, or changed
 
 ### Amendment 2026-11-15 (operator, #555): the round trip splits into a flow and a verdict
 
-The operator ruled on 2026-11-15 (ruling 2, recorded on [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549))
+The operator ruled on 2026-11-15 (ruling 2, recorded on [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549))
 that the round trip splits in two. Decision 8, and its consequence in the 2026-11-13 amendment, are replaced by this:
 
 - **The production flow is `packs` main code.**
@@ -145,7 +145,7 @@ that the round trip splits in two. Decision 8, and its consequence in the 2026-1
 
 ### Amendment 2026-11-16 (operator, #554): the rules in the packs domain, one reader, and the validation edge
 
-Slice 5 ([#554](https://github.com/spec-kitty/spec-kitty-charter/issues/554)) placed the pack rules. The operator ruled
+Slice 5 ([#554](https://github.com/open-kitty/spec-kitty-charter/issues/554)) placed the pack rules. The operator ruled
 R3 on 2026-11-16 (the rules stay in the packs domain, with no judging port), then, after a shaping squad, S1 to S3 and
 S6, which supersede part of R3. This amendment records R3 as S1 to S3 and S6 left it. It replaces decision 3's "every
 pack check in pack-validation", decision 4's pipeline and the 2026-11-13 amendment's ports, and decision 7's wording.
@@ -227,7 +227,7 @@ rules live.
 
 ### Amendment 2026-11-20 (operator, #556): slice 7, the closure checks behind ports, every fault collected
 
-Slice 7 ([#556](https://github.com/spec-kitty/spec-kitty-charter/issues/556)) put the closure checks behind decision
+Slice 7 ([#556](https://github.com/open-kitty/spec-kitty-charter/issues/556)) put the closure checks behind decision
 6's ports and made each one collect every fault. The operator ruled D1 to D6 on 2026-11-19 (Mission
 `closure-checks-behind-ports-01M7TS43`, decision moments `01M7TS5S…` to `01M7TS64…`). This amendment governs decision 6
 where they differ. [ADR-0082](/adr/0082-the-domain-owns-every-graph-walk-and-ports-transform-and-interface/)
@@ -272,7 +272,7 @@ where they differ. [ADR-0082](/adr/0082-the-domain-owns-every-graph-walk-and-por
 - **Parity (D6).** No parity test is added here. open-packs' `scripts/ci/charter_service_check.py` already checks
   every `tests/fixtures/invalid/*/expected-code` against the pinned charter.
 - **Deferred.** `CompositionFault` (the CLI's) and `ClosureFault` stay two records now that #478 has landed; their
-  unification is [#614](https://github.com/spec-kitty/spec-kitty-charter/issues/614).
+  unification is [#614](https://github.com/open-kitty/spec-kitty-charter/issues/614).
 - **Declared deviations.** `ClosureRoleFacts` and `ProfileEnhancers` stay as they are and `ClosureView` answers
   `ClosureFacts` over them; the commit store's convenience constructors, and its Spring constructor's fallback, build a
   default `ClosureImpactCheck`, so `packs.infra.storage` constructs an application class; `PackRegistrationService`
@@ -286,7 +286,7 @@ title and description stand, and this amendment governs where they differ.
 
 ### Landing note 2026-11-19 (#478): the pack-check CLI ships
 
-Slice 8 ([#478](https://github.com/spec-kitty/spec-kitty-charter/issues/478), mission `pack-check-cli-01M7SASC`)
+Slice 8 ([#478](https://github.com/open-kitty/spec-kitty-charter/issues/478), mission `pack-check-cli-01M7SASC`)
 landed decision 9 under the amendments above, with the operator's rulings D1 to D6 of 2026-11-19. It changes no
 decision; this note records what was built and the calls made on the way.
 
@@ -321,7 +321,7 @@ decision; this note records what was built and the calls made on the way.
   pack's problem has as its `instance` the `file:` URI of the pack's directory. The round trip, which the
   registration does not run, has its own lead sentence, and its violations use the registration's wording.
   `PackCheckReportContractTest` (`deployable`) compares each problem with what `RefusalHandler` renders.
-- **Links are refused everywhere (rulings D1 and D6, [#597](https://github.com/spec-kitty/spec-kitty-charter/issues/597)).**
+- **Links are refused everywhere (rulings D1 and D6, [#597](https://github.com/open-kitty/spec-kitty-charter/issues/597)).**
   No read follows a symbolic link inside a pack root, on any surface. The one reader states `pack_entry_linked`
   (a `VIOLATION`) for each link, so `pack-check`, a registration and the service's load of a configured pack refuse
   it alike. The pack root itself may be a link. Hard links and Windows junctions are not judged.
@@ -393,7 +393,7 @@ decision carries a note where it stands.
     writing nothing; it rewrites each modelled file in the round trip's canonical form and derives and stamps the
     manifest, through the storage edge's `PackRemediation`; then it validates the set with `--round-trip`.
     *Amended 2026-11-25 (operator ruling of 2026-11-25,
-    [#651](https://github.com/spec-kitty/spec-kitty-charter/issues/651)): it also repairs a quoted number in a number
+    [#651](https://github.com/open-kitty/spec-kitty-charter/issues/651)): it also repairs a quoted number in a number
     field, so that fault no longer refuses the pack; see ADR-0083 decision 11's amendment.*
   - A command line with no command word is a usage fault. The exit codes are unchanged.
 - **The manifest gate** (ruling R-b) now refuses a stale hash with `manifest_stale` in validate mode as in
@@ -438,10 +438,10 @@ has not ruled a new title, so both stand as history; this amendment names the to
   policy, the ADR-0068 fallback profile, qualified cross-pack references and the required floor each read every pack
   of the closure. The walker (`kernel.domain.GraphWalker`, driven by `GraphWalk`, `Reachability`, `GovernanceWalk`
   and `ActionContextWalk`) answers reads and validates nothing.
-- **open-packs has to prove its packs against a pinned charter.** ADR-0070 decision 4, as PR [#548](https://github.com/spec-kitty/spec-kitty-charter/pull/548) amends it, gates them in
+- **open-packs has to prove its packs against a pinned charter.** ADR-0070 decision 4, as PR [#548](https://github.com/open-kitty/spec-kitty-charter/pull/548) amends it, gates them in
   open-packs at a pin ([spec-kitty-open-packs#252](https://github.com/spec-kitty/spec-kitty-open-packs/issues/252)).
   It needs a released artifact that runs charter's own checks
-  ([#478](https://github.com/spec-kitty/spec-kitty-charter/issues/478)).
+  ([#478](https://github.com/open-kitty/spec-kitty-charter/issues/478)).
 
 ## Decision
 
@@ -469,7 +469,7 @@ has not ruled a new title, so both stand as history; this amendment names the to
      the regex `^[a-z0-9][a-z0-9-]{0,62}$` in `PackRegistrationService` and `RegistrationAdmission`, and the contract's
      `PackId.yaml`, `PackSource.yaml` and the two `packs_packId` path parameters, which take the same pattern as the
      rule (`^[a-z0-9]+(-[a-z0-9]+)*$`, `maxLength: 63`).
-     *Status note 2026-11-19 ([#583](https://github.com/spec-kitty/spec-kitty-charter/issues/583)): the pack id and
+     *Status note 2026-11-19 ([#583](https://github.com/open-kitty/spec-kitty-charter/issues/583)): the pack id and
      the descriptor's `pack_id` are split. `PackIdentifier` holds only the registered pack id, and its constructor
      refuses any text that is not `slug(63)` with the rule's detail. The descriptor's `pack_id` is a `PackUlid`, which
      admits only a ULID, and no code converts one into the other: the configured packs map them. A directory name
@@ -544,7 +544,7 @@ has not ruled a new title, so both stand as history; this amendment names the to
    - The whole-pack round trip (ADR-0036) moves from the test source set into main code: the production flow into
      `packs` (`PackRoundTrip`), and the verdict over its result into `pack-validation` (`WholePackRoundTripRule`).
    - The drift test and the whole-pack gate call both.
-   - It fails on a file kind it does not model ([#547](https://github.com/spec-kitty/spec-kitty-charter/issues/547)),
+   - It fails on a file kind it does not model ([#547](https://github.com/open-kitty/spec-kitty-charter/issues/547)),
      when the census holds the file *(see the status note of 2026-11-21, #631)*.
 9. **`pack-check` is its own module and jar** *(operator)*.
    - **What it is.** `service/pack-check` is a thin `main` over `pack-validation`, with no Spring and no CLI framework.
@@ -659,12 +659,12 @@ Not chosen *(operator)*: see decision 10.
 
 ## References
 
-- [#478](https://github.com/spec-kitty/spec-kitty-charter/issues/478) (`pack-check` and service releases)
-- [#547](https://github.com/spec-kitty/spec-kitty-charter/issues/547) (the round trip fails on an unmodelled kind)
+- [#478](https://github.com/open-kitty/spec-kitty-charter/issues/478) (`pack-check` and service releases)
+- [#547](https://github.com/open-kitty/spec-kitty-charter/issues/547) (the round trip fails on an unmodelled kind)
 - [spec-kitty-open-packs#252](https://github.com/spec-kitty/spec-kitty-open-packs/issues/252) and
   [#253](https://github.com/spec-kitty/spec-kitty-open-packs/issues/253)
 - The open-packs drift watch research note and the ADR-0070 decision 4 amendment (PR
-  [#548](https://github.com/spec-kitty/spec-kitty-charter/pull/548))
+  [#548](https://github.com/open-kitty/spec-kitty-charter/pull/548))
 - [`modular-validators`](https://github.com/sddevelopment-be/modular-validators) and `kernel-validation-ATTRIBUTION.md`
 
 ## Appendix: the upstream issue

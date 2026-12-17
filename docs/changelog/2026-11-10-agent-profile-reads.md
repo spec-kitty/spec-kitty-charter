@@ -18,8 +18,8 @@ audience:
 
 # 2026-11-10 — Agent profiles are readable through the API
 
-**Agent profiles are readable through the API** ([#407](https://github.com/spec-kitty/spec-kitty-charter/issues/407),
-[#96](https://github.com/spec-kitty/spec-kitty-charter/issues/96)). Before, a client found no profile in a pack. Now it follows
+**Agent profiles are readable through the API** ([#407](https://github.com/open-kitty/spec-kitty-charter/issues/407),
+[#96](https://github.com/open-kitty/spec-kitty-charter/issues/96)). Before, a client found no profile in a pack. Now it follows
 links from the API root to a profile and to every artifact its governance lists. Every contract change is
 additive; see the [service contract](/api/service-contract/).
 

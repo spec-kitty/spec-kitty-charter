@@ -61,8 +61,11 @@ Keep it small; add a step only when a scenario cannot be written without it.
   step writes after its own. `Then the response body is empty` — no body at all, as a `304` has none.
 - `Then the response body, apart from "<field>", is:` — the same, after taking that top-level
   field out of the body, which must have it; for a digest whose value no scenario pins.
-- `Then the field "<field>" of the response body is "<text>"`, `... is a sha256 digest` and
-  `... is the contract version` (the `info.version` of `../openapi.yaml`).
+- `Then the field "<field>" of the response body is "<text>"`, `... is a sha256 digest`,
+  `... is the contract version` (the `info.version` of `../openapi.yaml`) and `... is the packs contract version`
+  (the released packs contract the service under test bundles, `contract-packs-v<version>`: the top heading of
+  `contracts/packs/CHANGELOG.md`, or while that heading is a `-SNAPSHOT`, the newest packs release whose files are
+  unchanged; a runner takes it from the service release it runs, whose notes name it).
 - `Then the field "<field>" of the response body starts with "<text>"` — for a detail whose tail is a third-party
   parser's text (a YAML syntax error), which no scenario pins: only the part the charter wrote.
 - `When I remember the field "<field>" of the response body`, then `Then the field "<field>" of

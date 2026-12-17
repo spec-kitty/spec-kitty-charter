@@ -20,10 +20,10 @@ audience:
 
 **Accepted**, 2026-11-04. Decider: Stijn Dejongh (operator). The operator ruled that performance tests never block a
 pull request, because they are notoriously flaky, while landing pull request
-[#365](https://github.com/spec-kitty/spec-kitty-charter/pull/365).
+[#365](https://github.com/open-kitty/spec-kitty-charter/pull/365).
 
 The decision changes how CI treats the tests tagged `timing`
-([#316](https://github.com/spec-kitty/spec-kitty-charter/issues/316)). It does not change the budgets or the tests.
+([#316](https://github.com/open-kitty/spec-kitty-charter/issues/316)). It does not change the budgets or the tests.
 
 ## Context
 
@@ -94,4 +94,4 @@ Not chosen. A budget loose enough for the slowest runner no longer catches anyth
 ## References
 
 - [Service build guide](/guides/service-build/)
-- [#316](https://github.com/spec-kitty/spec-kitty-charter/issues/316): the CPU-time budgets run alone
+- [#316](https://github.com/open-kitty/spec-kitty-charter/issues/316): the CPU-time budgets run alone

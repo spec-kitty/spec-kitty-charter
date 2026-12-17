@@ -18,7 +18,7 @@ audience:
 # 2026-11-01 — The contract states the registration null-list, null-item and body-size refusals
 
 **The contract now states what the service already refuses** on a directive, paradigm, styleguide or
-toolguide registration ([#310](https://github.com/spec-kitty/spec-kitty-charter/issues/310)). The
+toolguide registration ([#310](https://github.com/open-kitty/spec-kitty-charter/issues/310)). The
 service has done this since #311 and #318:
 
 - It refuses a `null` list, or a `null` item in a list, with `422 validation_failed`.

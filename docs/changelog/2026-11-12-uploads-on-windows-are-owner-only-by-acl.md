@@ -17,7 +17,7 @@ audience:
 # 2026-11-12 — Uploads register on Windows
 
 **A pack upload on the Windows native build no longer answers `500 internal_error`**
-([#510](https://github.com/spec-kitty/spec-kitty-charter/issues/510)). The service created its staging and extraction
+([#510](https://github.com/open-kitty/spec-kitty-charter/issues/510)). The service created its staging and extraction
 files with a POSIX permission attribute, which NTFS does not support, so every upload failed with
 `'posix:permissions' not supported as initial attribute`.
 

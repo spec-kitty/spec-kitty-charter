@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: For contract consumers
 description: Where the charter and packs contracts are published, which release to pin, how to generate a client, and why core writes declared ids through it.
 doc_status: draft
-updated: 2026-12-14T00:00:00Z
+updated: 2026-12-16T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -64,7 +64,7 @@ running service answers.
 
 1. **A GitHub release, `contract-charter-v<version>`** (the reference to pin). Each release, a candidate or final,
    attaches these assets at
-   `https://github.com/spec-kitty/spec-kitty-charter/releases/download/contract-charter-v<version>/`:
+   `https://github.com/open-kitty/spec-kitty-charter/releases/download/contract-charter-v<version>/`:
 
    | Asset | Holds |
    |---|---|
@@ -72,12 +72,14 @@ running service answers.
    | `charter-openapi.yaml.sha256` | Its SHA-256 |
    | `charter-scenarios.tar.gz` | The contract scenarios, the conformance corpus |
    | `ActivationConfig.schema.json` | The JSON Schema of the activation document |
+   | `charter-client-<version>.jar`, `.sha256` | The generated Java client (group `org.open-kitty`, package `org.openkitty.charter.client`, Java 21), from `0.2.0-rc.5` on ([#220](https://github.com/open-kitty/spec-kitty-charter/issues/220)) |
+   | `charter-client-<version>-sources.jar`, `.sha256` | Its sources |
 
    Download and verify it:
 
    ```bash
    version=0.2.0-rc.3
-   base="https://github.com/spec-kitty/spec-kitty-charter/releases/download/contract-charter-v$version"
+   base="https://github.com/open-kitty/spec-kitty-charter/releases/download/contract-charter-v$version"
    curl -fsSLO "$base/charter-openapi.yaml"
    curl -fsSLO "$base/charter-openapi.yaml.sha256"
    sha256sum --check charter-openapi.yaml.sha256
@@ -100,7 +102,7 @@ source.
 ## Which version to pin
 
 Pin one `contract-charter-v<version>` release, the newest one your client is built for. The releases are listed at
-`https://github.com/spec-kitty/spec-kitty-charter/releases?q=contract-charter-v`.
+`https://github.com/open-kitty/spec-kitty-charter/releases?q=contract-charter-v`.
 
 - **Only release candidates exist so far** (operator ruling R1, 2026-11-16): `0.2.0-rc.1` to `0.2.0-rc.3`, published
   as GitHub pre-releases, never marked latest. Pin the newest candidate, and move to the final `0.2.0` once it is

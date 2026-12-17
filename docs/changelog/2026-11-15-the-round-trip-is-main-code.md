@@ -18,7 +18,7 @@ audience:
 
 # 2026-11-15 — The round trip is main code
 
-[#555](https://github.com/spec-kitty/spec-kitty-charter/issues/555), ADR-0075 decision 8 as the operator amended it on
+[#555](https://github.com/open-kitty/spec-kitty-charter/issues/555), ADR-0075 decision 8 as the operator amended it on
 2026-11-15. The whole-pack round trip lived in `:packs`' test source set. It is now production code in two parts.
 
 - **The flow.** `PackRoundTrip.run(source, target)` is in `packs.infra.storage`. It reads a pack into the domain, writes

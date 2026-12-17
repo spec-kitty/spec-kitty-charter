@@ -2,9 +2,11 @@ package ai.speckitty.charter.packs.infra.api;
 
 import ai.speckitty.charter.api.ServiceApi;
 import ai.speckitty.charter.api.model.ApiRoot;
+import ai.speckitty.charter.api.model.PackSchemaVersion;
 import ai.speckitty.charter.api.model.ServiceInfo;
 import ai.speckitty.charter.packs.application.ServiceInfoQuery;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -79,10 +81,19 @@ public class InfoController implements ServiceApi {
                 .headers(headers)
                 .body(new ServiceInfo(
                         ContractVersion.value(),
+                        ContractVersion.packs(),
+                        packSchemaVersions(),
                         ServiceVersion.value(),
                         info.worktree(),
                         info.sourceFingerprint(),
                         Hypermedia.wire(infoLinks)));
+    }
+
+    /** The pack schemas' pinned versions as the contract's entries, sorted by schema name. */
+    private static List<PackSchemaVersion> packSchemaVersions() {
+        return ContractVersion.packSchemas().entrySet().stream()
+                .map(entry -> new PackSchemaVersion(entry.getKey(), entry.getValue()))
+                .toList();
     }
 
     /**

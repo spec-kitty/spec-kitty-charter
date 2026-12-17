@@ -20,7 +20,7 @@ audience:
 
 # 2026-11-02 — Pack ecosystem rulings accepted as ADR-0048 to ADR-0052
 
-Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142).
+Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142).
 
 **The operator's rulings of the 2026-11-02 design session are now Accepted decisions.** Nothing in the schemas, the
 contract or the service changes yet; the open questions in each record still await a ruling.

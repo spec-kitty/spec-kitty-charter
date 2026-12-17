@@ -61,8 +61,8 @@ The four increments, from the assessment:
 | I3 | Fix what usage finds. | both |
 
 R3 keeps the rest of #358 (the gate, the pin, the retirement of the Python rules) a separate undertaking,
-tracked here under [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549) and
-[#632](https://github.com/spec-kitty/spec-kitty-charter/issues/632).
+tracked here under [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549) and
+[#632](https://github.com/open-kitty/spec-kitty-charter/issues/632).
 
 ## 1. R2, as answered: no core or legacy precondition
 
@@ -314,7 +314,7 @@ uses:
    - the R5 points, verbatim, with the blind spots of the fingerprint;
    - where to keep the usage log.
 3. **Internal build:** the two jars of R6, shared with the two users with their sha256. The rc.4 cut
-   ([#666](https://github.com/spec-kitty/spec-kitty-charter/issues/666)) is not the vehicle, because it still
+   ([#666](https://github.com/open-kitty/spec-kitty-charter/issues/666)) is not the vehicle, because it still
    waits on [spec-kitty-open-packs#343](https://github.com/spec-kitty/spec-kitty-open-packs/issues/343).
 4. **Acceptance**, each item run and recorded in the I1 pull request:
    - the script starts the service, and the port file holds the bound port;

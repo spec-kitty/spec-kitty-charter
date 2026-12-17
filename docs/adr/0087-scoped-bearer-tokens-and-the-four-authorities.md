@@ -36,7 +36,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-12-12. The Architect ruled B2-1 to B2-3 and the operator B2-4 to B2-7 of the token reshape's
-decision pack (issue [#127](https://github.com/spec-kitty/spec-kitty-charter/issues/127), ruling C-3), with the scope
+decision pack (issue [#127](https://github.com/open-kitty/spec-kitty-charter/issues/127), ruling C-3), with the scope
 names given with the rulings. The rulings are final; this record states them.
 
 **This record supersedes:**

@@ -21,12 +21,14 @@ Feature: What the service says about itself
       edges: []
       """
 
-  Scenario: The service names its build version
+  Scenario: The service names its build version and the versions of both contracts
     The service version is the build's own, a semantic version apart from the contract version, which
-    names every operation the service serves.
+    names every operation the service serves, and from the packs contract version, which names the pack
+    shapes the service reads.
     When I GET "/info"
     Then the response status is 200
     And the field "contractVersion" of the response body is the contract version
+    And the field "packsContractVersion" of the response body is the packs contract version
     And the field "serviceVersion" of the response body is a semantic version
     And the field "worktree" of the response body is "scenario-worktree"
     And the field "sourceFingerprint" of the response body is a sha256 digest

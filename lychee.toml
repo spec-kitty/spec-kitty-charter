@@ -10,7 +10,7 @@ base_url = "https://docs-site.invalid"
 # the internal checks own them.
 exclude = [
   '^https://docs-site\.invalid',
-  '^https://github\.com/spec-kitty/spec-kitty-charter/(blob|tree)/main/',
+  '^https://github\.com/open-kitty/spec-kitty-charter/(blob|tree)/main/',
   '^https?://localhost',
   '^https?://127\.0\.0\.1',
   # The DOI resolver redirects to publisher sites that answer link checkers with 202 or 403 (bot

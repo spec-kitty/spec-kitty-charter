@@ -59,13 +59,19 @@ dependencies {
     testImplementation(project(":pack-validation"))
 }
 
-// The contract version the service reports (ContractVersion): the info.version of contracts/charter/openapi.yaml,
-// written as a resource so the service never parses the contract at run time.
+// The contract versions the service reports (ContractVersion): the info.version of contracts/charter/openapi.yaml, and
+// the released packs contract this commit bundles (PacksContractRelease: the top heading of contracts/packs/CHANGELOG.md,
+// or, while it is a -SNAPSHOT, the newest merged release whose files are unchanged), so a released service names the
+// packs release its release notes name. Both are written as a resource so the service parses neither at run time.
 val contractVersion = tasks.register("contractVersionResource") {
-    description = "Writes the contract's info.version into contract-version.properties."
+    description = "Writes the charter contract's info.version and the bundled packs contract into contract-version.properties."
     val spec = rootProject.layout.projectDirectory.file("contracts/charter/openapi.yaml")
     val out = layout.buildDirectory.dir("generated/contract-version")
+    val bundledPacks = bundledPacksContract()
+    val packSchemas = rootProject.layout.projectDirectory.dir("contracts/packs/schemas")
     inputs.file(spec).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("contract")
+    inputs.dir(packSchemas).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("packSchemas")
+    inputs.property("packsContract", bundledPacks)
     outputs.dir(out).withPropertyName("resources")
     doLast {
         val version = Regex("""(?m)^info:\n(?:[ ]+.*\n)*?[ ]{2}version:[ ]*(\S+)""")
@@ -74,7 +80,22 @@ val contractVersion = tasks.register("contractVersionResource") {
             ?: throw GradleException("contracts/charter/openapi.yaml has no info.version")
         val file = out.get().file("ai/speckitty/charter/packs/infra/api/contract-version.properties").asFile
         file.parentFile.mkdirs()
-        file.writeText("version=$version\n")
+        // The schema_version each pack schema pins: a const, or a pattern that admits exactly one literal (^1\.0$).
+        // A schema with no schema_version, or one that admits several (charter.yaml's semantic version), is left out.
+        val literal = Regex("""\^((?:[A-Za-z0-9_-]|\\\.)+)\$""")
+        val schemas = packSchemas.asFile.listFiles { f -> f.name.endsWith(".schema.json") }.orEmpty()
+            .sortedBy { it.name }
+            .mapNotNull { f ->
+                @Suppress("UNCHECKED_CAST")
+                val root = groovy.json.JsonSlurper().parse(f) as Map<String, Any?>
+                val properties = root["properties"] as? Map<String, Any?>
+                val declared = properties?.get("schema_version") as? Map<String, Any?> ?: return@mapNotNull null
+                val pinned = declared["const"]?.toString()
+                    ?: (declared["pattern"] as? String)
+                        ?.let { literal.matchEntire(it)?.groupValues?.get(1)?.replace("\\.", ".") }
+                pinned?.let { "schema.${f.name.removeSuffix(".schema.json")}=$it" }
+            }
+        file.writeText((listOf("version=$version", "packs=${bundledPacks.get()}") + schemas).joinToString("\n", postfix = "\n"))
     }
 }
 sourceSets.main { resources.srcDir(contractVersion) }
@@ -102,6 +123,11 @@ tasks.named<Test>("test") {
     val projectVersion = rootProject.version.toString()
     inputs.property("projectVersion", projectVersion)
     systemProperty("charter.projectVersion", projectVersion)
+    // ContractVersionTest checks the written packs contract against the one the build resolved (PacksContractRelease,
+    // whose rule build-logic's PacksContractReleaseTest holds).
+    val packsContract = bundledPacksContract()
+    inputs.property("packsContract", packsContract)
+    systemProperty("charter.packsContract", packsContract.get())
 }
 
 // The pack schemas and the file-kind table are bundled as main resources under packs/, so that

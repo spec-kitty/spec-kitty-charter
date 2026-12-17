@@ -46,5 +46,5 @@ spec-kitty/spec-kitty-open-packs#96 to #100). `openPacksRef` moves to that commi
 46 steps, and 153 retired files removed. What is left is in the
 [epic #186 follow-ups](/development/epic-186-sanitized-shape-follow-ups/).
 
-Issue: [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

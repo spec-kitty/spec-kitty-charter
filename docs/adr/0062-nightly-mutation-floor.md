@@ -25,7 +25,7 @@ audience:
 ## Status
 
 **Accepted**, operator rulings of 2026-11-03, 2026-11-04 and 2026-11-05. Decider: Stijn Dejongh (operator). On
-2026-11-03 the operator adopted [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) as designed (R1 and
+2026-11-03 the operator adopted [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) as designed (R1 and
 W1 of the [test suite assessment](/plans/engineering-notes/test-suite-assessment-2026-11-03/)). On 2026-11-04 and
 2026-11-05 the operator ruled the floors and put `packs.infra.storage`, then `packs.infra.fetch`, in scope with floors
 of their own. The implementation is the mission `test-mutation-floors-01M6NSDR`, in the same pull request as this ADR.
@@ -33,7 +33,7 @@ of their own. The implementation is the mission `test-mutation-floors-01M6NSDR`,
 This ADR ends the "experiment" status of mutation testing, decided as `DM-01M57RMMBAS7275PXGNSYJZBQY`
 ("Nightly, as an experiment; never on every pull request and never a merge gate"). It supersedes the "experiment"
 wording of the PIT-cadence decision and of User Story 5 in the
-[contract-and-build mission's spec](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/charter-contract-and-build-retro-01M57QHJ/spec.md),
+[contract-and-build mission's spec](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/charter-contract-and-build-retro-01M57QHJ/spec.md),
 which FR-009 implements. The rest of that decision stands: mutation testing never runs on a pull request and is never
 a merge gate.
 
@@ -62,7 +62,7 @@ First-run scores, measured on main's tests (JDK 25):
 | packs `infra.storage` | 2092 | 90.7 % |
 | packs `infra.fetch` | 269 | 77.3 % |
 
-After [#384](https://github.com/spec-kitty/spec-kitty-charter/pull/384) merged, the scores are:
+After [#384](https://github.com/open-kitty/spec-kitty-charter/pull/384) merged, the scores are:
 
 | Module / group | Detected / mutants | Score | Margin over floor |
 |---|--:|--:|--:|
@@ -133,7 +133,7 @@ characters in mutator descriptions, so it is not well-formed XML.
 6. **Moving a floor.**
    - **Raise** a floor by pull request when the weekly score is 5 or more points above it.
    - **Lower** a floor only by an amendment to this ADR.
-   - [#384](https://github.com/spec-kitty/spec-kitty-charter/pull/384) has merged, so kernel and profiles qualified
+   - [#384](https://github.com/open-kitty/spec-kitty-charter/pull/384) has merged, so kernel and profiles qualified
      under the raise rule; they are raised to 75 and 90 (see the amendment below).
 7. **Triage of a surviving mutant**, in this order:
    1. kill it by strengthening an **existing** test's assertion;
@@ -195,7 +195,7 @@ measurement: it skips the floor check, and the `floors.json` it leaves may be st
 
 ### Option A: A survivor delta on changed classes
 
-The QA-strategy lens of [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) preferred it, because it
+The QA-strategy lens of [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) preferred it, because it
 never punishes retiring a tautological test. Not chosen: it needs a stored baseline and new tooling, and a fixed floor
 is simpler to read and enforce.
 
@@ -213,7 +213,7 @@ requests for the same reason.
 
 ### Option D: PIT's own `mutationThreshold`, or floors in `gradle.properties`
 
-The first design of [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) set `mutationThreshold` per
+The first design of [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) set `mutationThreshold` per
 module, and asked whether the thresholds should live in `gradle.properties`. Not chosen:
 
 - PIT's threshold is one rounded integer per module, so it cannot hold the packs groups to their own floors;
@@ -223,10 +223,10 @@ module, and asked whether the thresholds should live in `gradle.properties`. Not
 
 ## References
 
-- [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) — the design and the operator's decisions
-- [#384](https://github.com/spec-kitty/spec-kitty-charter/pull/384) — kernel and profiles test gaps; it has merged, and the
+- [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) — the design and the operator's decisions
+- [#384](https://github.com/open-kitty/spec-kitty-charter/pull/384) — kernel and profiles test gaps; it has merged, and the
   kernel and profiles floors are raised to 75 and 90 (amendment below)
-- [#386](https://github.com/spec-kitty/spec-kitty-charter/issues/386) — a pre-existing `Pep440Range.overlaps` defect
+- [#386](https://github.com/open-kitty/spec-kitty-charter/issues/386) — a pre-existing `Pep440Range.overlaps` defect
   found during the kernel triage
 - [The service build guide](/guides/service-build/#mutation-testing) — how to run PIT and read the floors
 - `build-logic/src/main/kotlin/charter.mutation-conventions.gradle.kts` and `MutationFloors.kt`
@@ -367,7 +367,7 @@ The `others` shard's `pitest` reaches the module, and `mutationModules` lists it
 
 Status: Accepted, as an amendment of this accepted ADR. No floor is lowered.
 
-Slice 5 of ADR-0075 ([#554](https://github.com/spec-kitty/spec-kitty-charter/issues/554)) put the validation edge into
+Slice 5 of ADR-0075 ([#554](https://github.com/open-kitty/spec-kitty-charter/issues/554)) put the validation edge into
 `pack-validation` (`PackCheck`, `PackVerdicts` and the placement rules) and the pack rules into `:packs`
 (`packs.domain.rules`, and the storage rules in `packs.infra.storage.rules`). Its operator ruling R3-b (i) asks that the
 margins documented here be re-set from a measurement.
@@ -440,8 +440,8 @@ Status: Accepted, as an amendment of this accepted ADR. No floor is moved.
   1. **A new module's first floor.** One in-mission PIT run is allowed, scoped to the new module only, solely to set
      its initial floor (decision 3's `floor5(score − 3)`). Every later move of that floor comes only from the weekly or
      dispatched run.
-  2. **PIT tuning work** ([#530](https://github.com/spec-kitty/spec-kitty-charter/issues/530),
-     [#531](https://github.com/spec-kitty/spec-kitty-charter/issues/531)). Narrowed local PIT runs are allowed, because
+  2. **PIT tuning work** ([#530](https://github.com/open-kitty/spec-kitty-charter/issues/530),
+     [#531](https://github.com/open-kitty/spec-kitty-charter/issues/531)). Narrowed local PIT runs are allowed, because
      PIT is the subject. The confirmation still goes through `workflow_dispatch`.
 - **The root cause in open-packs.** The testing pack's directive tells agents to run mutation testing on the changed
   scope of each work package; [spec-kitty-open-packs#326](https://github.com/spec-kitty/spec-kitty-open-packs/issues/326)
@@ -488,7 +488,7 @@ shard (infra.storage with infra.archive) went from 40 to 78 minutes.
   packs-storage 77, packs-edges 12 and others 29. **packs-storage is the shard at risk**: on the same storage code it
   took 76 min 21 s (45618347444), 108 min 9 s (45640124780) and 77 min 6 s (45652654509), so a slow runner brings it
   within two minutes of its 110. The plan, ruled by the operator on 2026-11-25 and tracked in
-  [#657](https://github.com/spec-kitty/spec-kitty-charter/issues/657): land the parts with storage at risk, let #530
+  [#657](https://github.com/open-kitty/spec-kitty-charter/issues/657): land the parts with storage at risk, let #530
   and #531 make its mutants cheaper first, and split `infra.storage`, one flat package, into class-pattern parts if a
   weekly run takes it over about 95 minutes.
   Superseded in part by the 2026-11-30 amendment below (#686).

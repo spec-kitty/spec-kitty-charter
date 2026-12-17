@@ -16,8 +16,8 @@ audience:
 
 # 2026-11-09 — Pack id length caps
 
-**A pack with an overlong id is now refused as unreadable, not answered with a bare `500`** ([#440](https://github.com/spec-kitty/spec-kitty-charter/issues/440), [#441](https://github.com/spec-kitty/spec-kitty-charter/issues/441),
-[#442](https://github.com/spec-kitty/spec-kitty-charter/issues/442)). Before, an id of about 10 000 characters, or a long sexagesimal YAML scalar, threw `StackOverflowError`
+**A pack with an overlong id is now refused as unreadable, not answered with a bare `500`** ([#440](https://github.com/open-kitty/spec-kitty-charter/issues/440), [#441](https://github.com/open-kitty/spec-kitty-charter/issues/441),
+[#442](https://github.com/open-kitty/spec-kitty-charter/issues/442)). Before, an id of about 10 000 characters, or a long sexagesimal YAML scalar, threw `StackOverflowError`
 while it was matched and the caller got a bare `500`. Now the value is judged and refused with a code.
 
 - **The caps.** The pack schemas cap these ids:
@@ -39,4 +39,4 @@ while it was matched and the caller got a bare `500`. Now the value is judged an
 - **A guard keeps it that way.** `RegexRecursionGuardTest` in build-logic fails on a repeated regex group in main code
   that is not possessive, unless an allow-list entry says why it is safe.
 
-Charter request ids follow in [#443](https://github.com/spec-kitty/spec-kitty-charter/issues/443).
+Charter request ids follow in [#443](https://github.com/open-kitty/spec-kitty-charter/issues/443).

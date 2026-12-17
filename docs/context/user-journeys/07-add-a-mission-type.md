@@ -102,4 +102,4 @@ flowchart LR
 
 ## Scenarios
 
-[Journey 07 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-07-add-a-mission-type.feature)
+[Journey 07 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-07-add-a-mission-type.feature)

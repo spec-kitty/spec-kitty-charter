@@ -20,8 +20,8 @@ audience:
 # 2026-11-05 — A generated Java client, and how to generate your own
 
 **`:client-java` generates the charter client from the contract bundle**
-([#218](https://github.com/spec-kitty/spec-kitty-charter/issues/218), epic
-[#217](https://github.com/spec-kitty/spec-kitty-charter/issues/217)). It uses openapi-generator's `java` generator and
+([#218](https://github.com/open-kitty/spec-kitty-charter/issues/218), epic
+[#217](https://github.com/open-kitty/spec-kitty-charter/issues/217)). It uses openapi-generator's `java` generator and
 `okhttp-gson` library at the pinned version, compiles for Java 21 on the Java 25 toolchain, and runs inside `verifyAll`:
 
 - A member or an enum value that a later 0.x minor adds is read, not refused. Closed objects are read as open on the
@@ -32,6 +32,6 @@ audience:
 
 Nothing is published yet: the release zip, the JDK matrix and the quickstart wait for contract 0.1.0.
 
-**[Generate your own client](/guides/generate-a-client/)** ([#224](https://github.com/spec-kitty/spec-kitty-charter/issues/224))
+**[Generate your own client](/guides/generate-a-client/)** ([#224](https://github.com/open-kitty/spec-kitty-charter/issues/224))
 shows how to fetch and verify the contract, and how to generate a Java or Python client with the same generator version
 and the same tolerance. The contract is a snapshot until 0.1.0.

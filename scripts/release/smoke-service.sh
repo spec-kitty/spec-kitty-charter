@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Starts a built charter service, native executable or jar, and checks that it answers (ADR-0046 decision 5).
 #
-# Usage: scripts/release/smoke-service.sh <artifact> <service-version> <contract-version> [max-start-seconds] [target-seconds]
+# Usage: scripts/release/smoke-service.sh <artifact> <service-version> <contract-version> <packs-contract-version> \
+#          [max-start-seconds] [target-seconds]
 #
 #   <artifact>          a native executable, or a Spring Boot jar (run with `java -jar`, Java 25 on PATH or JAVA_HOME)
 #   <service-version>   the serviceVersion GET /info must report (gradle.properties `version`)
 #   <contract-version>  the contractVersion GET /info must report (info.version of contracts/charter/openapi.yaml)
+#   <packs-contract-version>  the packsContractVersion GET /info must report: the packs contract the build resolved
+#                       (build-logic's PacksContractRelease), as the `packs` line of the contract-version.properties it
+#                       wrote under service/packs/build/generated/contract-version
 #   max-start-seconds   how long the first answer may take before the check fails; default 60
 #   target-seconds      the start time aimed for (NFR-001); a later first answer is reported as a warning, not a failure
 #
@@ -31,15 +35,17 @@
 # output, on the first failed check.
 set -euo pipefail
 
-if [[ $# -lt 3 || $# -gt 5 ]]; then
-  echo "usage: $0 <artifact> <service-version> <contract-version> [max-start-seconds] [target-seconds]" >&2
+if [[ $# -lt 4 || $# -gt 6 ]]; then
+  echo "usage: $0 <artifact> <service-version> <contract-version> <packs-contract-version> [max-start-seconds]" \
+    "[target-seconds]" >&2
   exit 2
 fi
 artifact="$1"
 service_version="$2"
 contract_version="$3"
-max_start="${4:-60}"
-target="${5:-$max_start}"
+packs_contract_version="$4"
+max_start="${5:-60}"
+target="${6:-$max_start}"
 
 if [[ ! -f "$artifact" ]]; then
   echo "error: no artifact at $artifact" >&2
@@ -173,7 +179,10 @@ info="$(cat "$work/info.json")"
   || fail "GET /info does not report serviceVersion $service_version: $info"
 [[ "$info" == *"\"contractVersion\":\"$contract_version\""* ]] \
   || fail "GET /info does not report contractVersion $contract_version: $info"
-echo "ok: GET /info reports service $service_version, contract $contract_version"
+[[ "$info" == *"\"packsContractVersion\":\"$packs_contract_version\""* ]] \
+  || fail "GET /info does not report packsContractVersion $packs_contract_version: $info"
+[[ "$info" == *'"packSchemaVersions":[{"schema":'* ]] || fail "GET /info names no pack schema version: $info"
+echo "ok: GET /info reports service $service_version, contract $contract_version, packs contract $packs_contract_version"
 
 status="$(http "$work/unauthorized.json" "$base/info")"
 [[ "$status" == "401" ]] || fail "GET /info without the token answered $status, not 401"

@@ -29,10 +29,10 @@ audience:
 ## Status
 
 **Accepted** — 2026-10-31 (proposed 2026-10-30). Amended 2026-10-31 (#277) and 2026-11-01 (#300). Decider: Stijn Dejongh (operator). Records the operator rulings of 2026-10-28 and
-2026-10-30 on [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194) (part of epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), held as decision moments under
+2026-10-30 on [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194) (part of epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), held as decision moments under
 `kitty-specs/mission-type-consolidation-01M65MCK/decisions/`. The second pull request of #194 (PR-B) implements it;
-the operator accepted the record on 2026-10-31, on that pull request ([#275](https://github.com/spec-kitty/spec-kitty-charter/pull/275)). The operator's rulings
+the operator accepted the record on 2026-10-31, on that pull request ([#275](https://github.com/open-kitty/spec-kitty-charter/pull/275)). The operator's rulings
 Q1 (a step's description is for human display; the prompt is for the agent) and Q2 (a step's expected inputs and
 outputs close it as precondition, step, postcondition) followed the post-plan review squad's findings. The operator
 refined Q1 on 2026-10-30: the step description in the mission-type file is the description and is length-bound, and a
@@ -46,12 +46,12 @@ none. Neither record is amended. It reverses in passing statements of ADR-0036, 
 and ADR-0042 that a mission type is no artifact kind or its files are excluded; each carries a dated
 note.
 
-It **takes up** [#148](https://github.com/spec-kitty/spec-kitty-charter/issues/148) for the mission type: the mission
+It **takes up** [#148](https://github.com/open-kitty/spec-kitty-charter/issues/148) for the mission type: the mission
 type becomes an artifact kind. Step contracts stay as they are.
 
 ### Amendment 2026-10-31 (#277): an output's template path is resolved, and kept as written
 
-Made by [#277](https://github.com/spec-kitty/spec-kitty-charter/issues/277). It changes decision 7 and no other
+Made by [#277](https://github.com/open-kitty/spec-kitty-charter/issues/277). It changes decision 7 and no other
 decision. The issue offered two forms; the record takes the second.
 
 - **Kept: the path, as written.** An expected output still holds `template_path` verbatim, so the round trip stays
@@ -85,7 +85,7 @@ decision. The issue offered two forms; the record takes the second.
 
 ### Amendment 2026-11-01 (#300): the named-file check reads the pack's spelling
 
-Made by [#300](https://github.com/spec-kitty/spec-kitty-charter/issues/300), a follow-up of #277. It changes only
+Made by [#300](https://github.com/open-kitty/spec-kitty-charter/issues/300), a follow-up of #277. It changes only
 the named-file check that the amendment above keeps. Decision 7 and the resolution are unchanged.
 
 - **The check compares the names the pack lists.** The read's, the per-file write's and validate mode's check that a
@@ -100,7 +100,7 @@ the named-file check that the amendment above keeps. Decision 7 and the resoluti
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents, which decides
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents, which decides
 the edge authority this record left to #189 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). The original text stands, and each changed point is
 annotated:
 
@@ -185,8 +185,8 @@ The store holds one file per mission type. Its steps are sub-items of two plural
 ([ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/)); its node kind already exists. `mission_step`
 is a domain type, not an artifact kind and not a node kind: it has no file, binding or fragment plural of its own.
 The graph keeps `action:<type>/<step>` as a step's node until edge authority is ruled
-([#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189)). *Amended 2026-11-05: edge authority is decided by
-[ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)); edges live only in the graph documents, where `action:<type>/<step>` stays a step's node.* *Amended 2026-11-13 ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)): the step contract is retired, and its
+([#189](https://github.com/open-kitty/spec-kitty-charter/issues/189)). *Amended 2026-11-05: edge authority is decided by
+[ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)); edges live only in the graph documents, where `action:<type>/<step>` stays a step's node.* *Amended 2026-11-13 ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)): the step contract is retired, and its
 substeps are authored in the step.* `mission_step_contract` stays a separate
 kind: it holds the structural sub-steps of one mission step and what each delegates to. A step's role and expected
 artifacts live on the mission step only. A mission type is a pack-manifest constituent kind.
@@ -397,12 +397,12 @@ no supported pack holds the old layout.
 (ADR-0037 decision 5): a step holds its prompt and guidelines as documents. One value is kept as written: an output's
 `template_path`, `templates/<path>` relative to the mission-type file, is a reference to a template the pack holds
 (the `Template` with the id `<type>/<path>`), checked to name one on read and on write, and not resolved to that
-entity in the domain; resolving it is [#277](https://github.com/spec-kitty/spec-kitty-charter/issues/277), and
+entity in the domain; resolving it is [#277](https://github.com/open-kitty/spec-kitty-charter/issues/277), and
 deciding which of a template's id and its mission type owns its place is a recorded #186 follow-up.
 *(Amended 2026-10-31, #277, see Status: the path is kept as written, spelled as its template's id, and resolved in
 the missions domain against the type's own templates; an unresolved one refuses the type at assembly and before a
 whole-pack write.)* The pack store binds the kind and depends on the module, never the other way; the ArchUnit slice
-rules cover it. *(Note 2026-11-05, [#299](https://github.com/spec-kitty/spec-kitty-charter/issues/299): a step's prompt
+rules cover it. *(Note 2026-11-05, [#299](https://github.com/open-kitty/spec-kitty-charter/issues/299): a step's prompt
 and guidelines check the `markdown` form's line rules when they are built, through the kernel's `kernel.markdown`, so
 the module still reaches only the kernel; see ADR-0040's note of that date.)*
 
@@ -434,7 +434,7 @@ not carried; spec-kitty/spec-kitty-open-packs#95 names the qa rationale they hel
   packs no longer serve core's mission tier (epic #186: the rewrite is designed without regard to core).
 - A non-linear step order cannot be expressed.
 - The `action` node and the `mission_step` domain type name the same thing until #189 rules.
-  *Edge authority is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)), which keeps the `action` node, so both names stay.*
+  *Edge authority is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)), which keeps the `action` node, so both names stay.*
 - Pack fingerprints and ETags change once for packs with mission content.
 - `PUT /packs/{packId}/relationships` with a `mission_type:` source now resolves where it was refused 409: an additive
   behavior change with no schema or operation change, recorded in the contract CHANGELOG.
@@ -465,5 +465,5 @@ not carried; spec-kitty/spec-kitty-open-packs#95 names the qa rationale they hel
 - Research: `kitty-specs/mission-type-consolidation-01M65MCK/research.md` and `research/squad/`.
 - [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) S1 to S8,
   [ADR-0043](/adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides/) S9 to S16 and decision 6.
-- [#148](https://github.com/spec-kitty/spec-kitty-charter/issues/148), [#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189),
+- [#148](https://github.com/open-kitty/spec-kitty-charter/issues/148), [#189](https://github.com/open-kitty/spec-kitty-charter/issues/189),
   DIV-011 in `docs/conformance/divergence-register.md`.

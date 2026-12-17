@@ -31,10 +31,10 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-02. Decider: Stijn Dejongh (operator). Formalizes the operator rulings of 2026-11-02 on
-[#150](https://github.com/spec-kitty/spec-kitty-charter/issues/150) (procedures) and
-[#154](https://github.com/spec-kitty/spec-kitty-charter/issues/154) (anti-patterns, AP1 to AP4), recorded in the
+[#150](https://github.com/open-kitty/spec-kitty-charter/issues/150) (procedures) and
+[#154](https://github.com/open-kitty/spec-kitty-charter/issues/154) (anti-patterns, AP1 to AP4), recorded in the
 [pack ecosystem design notes](/plans/pack-ecosystem-design-notes/) (sections 5 and 6), on epic
-[#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142).
+[#142](https://github.com/open-kitty/spec-kitty-charter/issues/142).
 
 It **supersedes** [ADR-0043](/adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides/)
 (itself Proposed) decision 3 ("anti-patterns: entries, not a kind"), and **supersedes in part**
@@ -56,7 +56,7 @@ this record; the original text stands and each changed point is annotated:
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). One point of this record changes; the original text stands and it is annotated:
 
 - decision 9: no kind carries a `rejects` list, and no field mints `Relation.rejects`. Guidance rejects an
@@ -180,12 +180,12 @@ This note records what is now applied. The original text stands.
    kind's references mint relationships today (directive, tactic, paradigm), and for the styleguide, whose
    relationships are always empty today (FR-013), a `rejects` entry mints the existing
    `Relation.rejects`, never `suggests`; where they mint none until
-   [#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189) rules (procedure, mission type and step), it is
+   [#189](https://github.com/open-kitty/spec-kitty-charter/issues/189) rules (procedure, mission type and step), it is
    kept verbatim like them. Today a `references` entry of `type: anti_pattern` is minted as `suggests`, which the
    cascade follows, so it would activate the anti-pattern; such entries migrate into `rejects`. Styleguides,
    procedures, directives, tactics, paradigms, mission types and steps may carry `rejects`.
 
-   *Amended 2026-11-05: edge authority is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)), decision 12. The `rejects` list is retired before it is built, and no field mints `Relation.rejects`. Guidance rejects an anti-pattern with a `rejects` edge in its pack's graph documents; an anti-pattern reference migrates to that edge.*
+   *Amended 2026-11-05: edge authority is decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)), decision 12. The `rejects` list is retired before it is built, and no field mints `Relation.rejects`. Guidance rejects an anti-pattern with a `rejects` edge in its pack's graph documents; an anti-pattern reference migrates to that edge.*
 10. **AP2, severity** is a three-level ladder: `smell` (worth a remark), `severe` (should block review), `breaking`
     (must block). The same ladder is used by the `gate` kind (ADR-0050 decision 14), to align with core's
     (spec-kitty/spec-kitty#3416).
@@ -288,5 +288,5 @@ Rejected (AP4). Different consumers, shapes and activation.
 ## References
 
 - [Pack ecosystem design notes](/plans/pack-ecosystem-design-notes/), sections 5 and 6.
-- Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142); #150; #154.
+- Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142); #150; #154.
 - spec-kitty-open-packs at `1060bfc` (the census); core spec-kitty/spec-kitty#3416 (severity ladder).

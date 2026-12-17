@@ -18,7 +18,7 @@ audience:
 
 # 2026-11-02 — Activation is explicit, and multi-word URN kind tokens move to kebab case
 
-Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142).
+Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142).
 
 **Before:**
 

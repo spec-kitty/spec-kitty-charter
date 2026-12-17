@@ -41,7 +41,7 @@ the earlier E4 notes.
 
 ## Summary
 
-1. **Rulings recorded.** V-B and V-D are ruled on 2026-12-12, pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)) (section 1).
+1. **Rulings recorded.** V-B and V-D are ruled on 2026-12-12, pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)) (section 1).
    They correct two of E4's earlier recommendations, and the earlier pages now point here.
 2. **The revised concept: three voices, and principles in the middle.**
    - **The voices.** Authors, adopters and actors each make their own statements. No statement of one voice silently
@@ -80,7 +80,7 @@ the earlier E4 notes.
 
 ## 1. Rulings V-B and V-D, recorded
 
-Both rulings are pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)).
+Both rulings are pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)).
 
 | Item | Ruling [approved direction, `a5a8a42` part C] | What changes in E4's pages |
 |---|---|---|
@@ -432,7 +432,7 @@ records and the adoption act stay with the consumer (A4 option D).
 | V2 | **Deterministic value calculations**: profile, alignment, findings, satisfying set, dominance (C1 to C8), unordered | 3.2 per chapter; review | **No** in the service. Demonstrated by the reference calculator with 22 tests [observed]. | After V1. Owner: E4 design, E2 build. |
 | F1 | **An authored question bank as offering content**: stable ids, conditions over facts and answers, links to what each answer affects; a useful addition, not an exhaustive script | rounds 2 and 3 (pack-contributed questions) | **No.** | I-A, with the Architect. Reuse existing kinds and relations before any subsystem (Architect clarification, §3): for example, questions as steps of a tactic or procedure, related to the guidance they inform, with glossary term ids as stable question ids. Note that a `suggests` from such an artefact adopts its target on a cascade (P-2). |
 | ES1 | **Establishment writes bound to what was inspected** | adoption | **Yes.** Activation writes with `If-Match` on the revision and `governanceFingerprint` [observed]. | No actor field (AR-5). |
-| ES2 | **Adopter authoring**: an organization or project pack holding its own principles, outcome directives and edges | 2.1 (`BOOK_001`), 1.3 (tenets realized) | **Yes.** Adopter pack plus `putPackRelationship` [observed, knowledge note §3]. | Cross-pack `rejects` refused ([#720](https://github.com/spec-kitty/spec-kitty-charter/issues/720)). |
+| ES2 | **Adopter authoring**: an organization or project pack holding its own principles, outcome directives and edges | 2.1 (`BOOK_001`), 1.3 (tenets realized) | **Yes.** Adopter pack plus `putPackRelationship` [observed, knowledge note §3]. | Cross-pack `rejects` refused ([#720](https://github.com/open-kitty/spec-kitty-charter/issues/720)). |
 | ES3 | **Recorded reasons for establishment acts**: why adopted (the cascade path), why declined | 2.1 refinement, 3.3 decline, re-interview | **No.** Every adopted artifact reads `reason: selected`, and an exclusion has no reason [observed]. | P-2; A3 I-4. Owner: E2. |
 | ES4 | **Change awareness**: which answered questions an offering revision touches | re-interview | **Partly.** Revisions and ETags on packs and activations [observed]. | No change notice (A4 §7). Owner: E2. |
 
@@ -486,4 +486,4 @@ These are batched. Each is consequential and comes with a recommendation.
 | I-A | The question bank: the Architect's clarification (§3) settles its *character*: a useful offering, not exhaustive, with agent-formulated questions allowed. Open is its *realisation*. | How the bank is represented, and D-4's "No authored question bank" | Supersede D-4's "No authored question bank" for the bank's existence by ADR; until that ruling, D-4 stands. Prototype the bank with existing kinds (a tactic or procedure whose steps are questions, relations to the guidance it informs, term ids as question ids) before proposing any new kind. |
 | P-1 to P-3 | As in the [knowledge note](/plans/engineering-notes/e4-knowledge-composition-2026-12-12/) §6 | — | Unchanged |
 
-V-B and V-D are ruled on 2026-12-12, pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)) (section 1).
+V-B and V-D are ruled on 2026-12-12, pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)) (section 1).

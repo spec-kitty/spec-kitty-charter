@@ -39,7 +39,7 @@ changes below are annotated where they stand. The required check is unchanged.
 - A `pr:pause-ci` label pauses a pull request's CI.
 - `docs-site.yml` no longer builds the service on a pull request. It builds the Javadoc alone.
 
-Extended 2026-11-05 by the operator's ruling on epic [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186):
+Extended 2026-11-05 by the operator's ruling on epic [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186):
 a further concern group, `wholepack`, calls `whole-pack.yml` (the whole-pack round trip) for changes to the contracts,
 the service and the build; `CI gate / gate` counts it like the others, so the round trip is required. The required
 check is unchanged.

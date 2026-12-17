@@ -216,7 +216,7 @@ This states the design that the example exercises. It refines E4 note §3 and ch
 > - **V-A and V-C:** pending, reframed as invariants in the [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/), which
 >   records the rulings and carries this referral forward.
 >
-> V-B and V-D are pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)).
+> V-B and V-D are pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)).
 
 **[recommendation]** This is one referral, replacing the nine separate items DR-1 to DR-9.
 

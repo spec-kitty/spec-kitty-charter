@@ -31,7 +31,7 @@ audience:
 ## Status
 
 **Accepted** — 2026-10-27. Decider: Stijn Dejongh (operator). Proposed earlier the same day for
-[#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189); it changes the order that
+[#189](https://github.com/open-kitty/spec-kitty-charter/issues/189); it changes the order that
 [ADR-0024](/adr/0024-doctrine-artifact-family-contract/)'s amendment of 2026-10-26 set.
 
 Supersedes in part ADR-0024's amendment of 2026-10-26, step 3: a **narrow slice** of the shared
@@ -42,7 +42,7 @@ Extended in part by [ADR-0039](/adr/0039-a-kind-binding-can-carry-companion-file
 decision 4, a kind binding can carry companion files beside its YAML artifact.
 
 Extended in part by [ADR-0040](/adr/0040-content-form-and-payload-kinds/) (2026-10-27, Proposed) on
-[#193](https://github.com/spec-kitty/spec-kitty-charter/issues/193): decision 4 again — how a file
+[#193](https://github.com/open-kitty/spec-kitty-charter/issues/193): decision 4 again — how a file
 is read and compared is the content form its rule declares, and payload kinds (asset files,
 templates) hold bytes; and the single recorded exception to "the kind entities stay free of paths"
 below — the `Pack` aggregate holds its asset files by pack-relative path, because a payload may have
@@ -50,7 +50,7 @@ no sidecar to carry it.
 
 ### Amendment 2026-10-27: a kind that spells itself otherwise, and a kind of another slice
 
-Made by [#190](https://github.com/spec-kitty/spec-kitty-charter/issues/190) (agent profiles), the
+Made by [#190](https://github.com/open-kitty/spec-kitty-charter/issues/190) (agent profiles), the
 first kind that needs both. It changes decisions 4 and 6 and no other decision.
 
 - **Decision 4, the mapping.** A kind no longer needs a schema named by its token. Its binding
@@ -91,7 +91,7 @@ first kind that needs both. It changes decisions 4 and 6 and no other decision.
 
 Extended in part by
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) (2026-10-28) on the operator's rulings of 2026-10-27 and 2026-10-28 on
-[#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195) and the mission's decisions
+[#195](https://github.com/open-kitty/spec-kitty-charter/issues/195) and the mission's decisions
 under `kitty-specs/pack-level-files-round-trip-01M60H1A/decisions/`. It changes decisions 4, 5 and 7 and
 no other decision:
 
@@ -120,7 +120,7 @@ Proposed, pending the operator's acceptance, which the pull request for #195 ask
 
 ### Note 2026-10-30 (#260): the pack document is held
 
-[#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260) builds the last pack-level file
+[#260](https://github.com/open-kitty/spec-kitty-charter/issues/260) builds the last pack-level file
 of decision 4, `pack.md`, under
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/)'s amendment of
 2026-10-30. The `Pack` aggregate holds it as `document()`, a value in the shape of #194's Markdown
@@ -242,7 +242,7 @@ follows the rule of the amendment of 2026-11-09.
 
 ## Context
 
-The whole-pack round trip ([#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186))
+The whole-pack round trip ([#186](https://github.com/open-kitty/spec-kitty-charter/issues/186))
 adds eight kinds in six parallel missions (#190 to #195). Today each kind is wired by hand in the
 `Pack` aggregate (a field, an accessor, a builder slot, two invariants), in
 `FilesystemPackStore` (a `PackRead` field, a read and a write method), in `SerializationStrategy`
@@ -341,14 +341,14 @@ nothing about how a new kind is shaped.
      gone.)*
    - The CRG documents stay outside the aggregate, so the domain's graph merge is unchanged; whether
      it becomes set-based is decided with the authority of an edge (open on #189).
-     *(Edge authority decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)), 2026-11-05: the graph documents are an
+     *(Edge authority decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)), 2026-11-05: the graph documents are an
      edge's only source. Whether their merge is set-based is not ruled there.)*
 
 ### Amendment 2026-10-27 (#191): a binding names its schema
 
 The agent-profile amendment above (#190) relaxed Decision 4 and introduced `KindBinding.schemaName()`
 and `idKey()`. The mission step contract mission
-([#191](https://github.com/spec-kitty/spec-kitty-charter/issues/191)) is the first kind whose schema
+([#191](https://github.com/open-kitty/spec-kitty-charter/issues/191)) is the first kind whose schema
 is not its token to run the full read and write path through that hook, and wires it through the
 store, the strategy, the generic save and the gate adapter: **a binding names its schema, as it
 names its file token.**

@@ -75,7 +75,7 @@ chose. The project owns it, and a hosted service must never change it on its own
    is required ([ADR-0031](/adr/0031-requirement-is-authored-as-a-preset/)). What an *empty*
    active charter means is **not decided here**: ADR-0020 decision 6 (each kind at its default)
    stands until the built-in pack is split down to a minimal offering (epic
-   [#145](https://github.com/spec-kitty/spec-kitty-charter/issues/145)), when the operator revisits
+   [#145](https://github.com/open-kitty/spec-kitty-charter/issues/145)), when the operator revisits
    it. See Open questions.
 6. **It names the offering packs it builds on, by id and version.**
    *(Superseded in part by [ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/), accepted 2026-11-02: packs compose through `depends_on` edges; for sibling packs there is no merge order, and a conflict is refused.)*
