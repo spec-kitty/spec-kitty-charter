@@ -7,7 +7,7 @@ import { specKittyTheme } from '@open-kitty/doc-toolkit/themes/spec-kitty/index.
 // The docs tree lives at the repository root (../docs); this site/ project only
 // renders it. GitHub Pages serves a project site under /<repo>, so BASE is that
 // path. SITE and BASE can be overridden for a local preview at the domain root.
-const SITE = process.env.DK_SITE ?? 'https://spec-kitty.github.io';
+const SITE = process.env.DK_SITE ?? 'https://open-kitty.github.io';
 const BASE = process.env.DK_BASE ?? '/spec-kitty-charter';
 
 export default defineConfig({
@@ -33,7 +33,7 @@ export default defineConfig({
     docsDir: '../docs',
     // Add a source link to each authored page. siteDir is the repo-relative Astro
     // project folder; the loader's page paths lead from it to ../docs.
-    repository: { provider: 'github', repo: 'spec-kitty/spec-kitty-charter', branch: 'main', siteDir: 'site' },
+    repository: { provider: 'github', repo: 'open-kitty/spec-kitty-charter', branch: 'main', siteDir: 'site' },
     // Brain Kitty brand mark (olive bow tie) over the Spec Kitty theme.
     theme: { extends: specKittyTheme, assets: { logo: './src/assets/brain-kitty.png' } },
     markua: true,

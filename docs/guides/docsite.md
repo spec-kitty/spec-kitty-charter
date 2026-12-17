@@ -2,7 +2,7 @@
 title: Building the docsite
 description: How the docs/ tree becomes a doc-kitty site — building and checking it locally, what the CI workflow runs, and the one-time GitHub settings it needs.
 doc_status: active
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -260,7 +260,7 @@ requests: it asks remote sites, which flake. It reports and never fails the run.
 7. `check:built-links` and `check:okf`, as above; the link check walks the Javadoc pages
    too, and the OKF check validates the exported knowledge-format bundle;
 8. on `main` only, upload `site/dist` and deploy it to GitHub Pages at
-   `https://spec-kitty.github.io/spec-kitty-charter/`.
+   `https://open-kitty.github.io/spec-kitty-charter/`.
 
 To see the Javadoc in a local build, run `./gradlew :charter-reports:stageJavadocForSite`
 before `npm run build`.

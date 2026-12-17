@@ -2,7 +2,7 @@
 title: Generate your own client
 description: Fetch the published charter contract, verify its SHA-256, and generate a Java or Python client with the pinned generator and the options that tolerate additive 0.x changes.
 doc_status: draft
-updated: 2026-12-14T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -80,8 +80,8 @@ echo "$digest  openapi.yaml" | sha256sum -c -
 [the API reference](/reference/api/main/):
 
 ```bash
-curl -fsSLO https://spec-kitty.github.io/spec-kitty-charter/reference/api/main/openapi.yaml
-curl -fsSLO https://spec-kitty.github.io/spec-kitty-charter/reference/api/main/openapi.yaml.sha256
+curl -fsSLO https://open-kitty.github.io/spec-kitty-charter/reference/api/main/openapi.yaml
+curl -fsSLO https://open-kitty.github.io/spec-kitty-charter/reference/api/main/openapi.yaml.sha256
 sha256sum -c openapi.yaml.sha256
 ```
 
