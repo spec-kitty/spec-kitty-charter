@@ -179,8 +179,8 @@ checks a release as [Pin the packs contract](../../docs/guides/pin-the-packs-con
 ### Releasing the packs contract
 
 The first releases are release candidates (operator ruling R1, 2026-11-16): `0.1.0-rc.1`, tagged
-`contract-packs-v0.1.0-rc.1`. A candidate's pre-release has the service line's grammar (letters, digits and dots, so
-`rc.1` and never `rc-1`; no build metadata). Release one with the steps below, writing `0.1.0-rc.1` for `0.1.0`.
+`contract-packs-v0.1.0-rc.1`. A candidate's pre-release is `rc.N`, `alpha.N` or `beta.N` (so
+`rc.1` and never `rc-1` or `rc1`; no build metadata; ADR-0022, amended 2026-12-17). Release one with the steps below, writing `0.1.0-rc.1` for `0.1.0`.
 
 1. In a pull request, turn the top heading of `CHANGELOG.md` into the release (`## 0.1.0`), adding `### Breaking` for
    a new minor while the major is 0, and rewrite the section's opening paragraph by hand: no gate reads it.

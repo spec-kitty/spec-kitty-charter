@@ -33,3 +33,6 @@ with a `.sha256`, versioned with the contract, so a consumer pins a tag and a ch
 - **Checked as it is published.** The service job installs the wheel offline over the hashed, pinned dependencies and
   runs the client probes against the jar it built; the release rehearsal checks the wheel's name, checksum, package and
   metadata version; the publish job refuses a release without it.
+- **A contract pre-release is `rc.N`, `alpha.N` or `beta.N`.** The contract release gates refuse any other
+  pre-release before it is tagged, because the wheel's PEP 440 version has no form for it
+  ([ADR-0022](/adr/0022-contract-versions-start-at-0-x/), amended 2026-12-17).
