@@ -184,13 +184,15 @@ SPEC_KITTY_NO_UPGRADE_CHECK=1
 From the repository root:
 
 1. **Install the Spec Kitty CLI**, from a core checkout or from the release index. Releases after
-   4.0.0rc8 are published as GitHub Releases and served through the release index
-   `https://open-kitty.github.io/spec-kitty/simple/`, not PyPI; the CLI's own dependencies still
-   come from PyPI.
+   4.0.0rc8 are published as GitHub Releases and served through the CLI's release index, not PyPI; the
+   CLI's own dependencies still come from PyPI. The CLI documents its index itself: its
+   [README](https://github.com/open-kitty/spec-kitty#readme), "Where Spec Kitty is published", names the
+   index URL. The commands on this page read it from `SPEC_KITTY_INDEX`; set that variable to the URL
+   the README names (on a cloud environment, as one of its environment variables).
 
    ```bash
    uv tool install --force -e ../spec-kitty
-   # or: uv tool install --prerelease allow --index https://open-kitty.github.io/spec-kitty/simple/ spec-kitty-cli
+   # or: uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli
    ```
 
 2. **Check out `spec-kitty-open-packs` at the pinned commit.** The build reads it from
@@ -287,8 +289,9 @@ if ! command -v spec-kitty >/dev/null; then
   # Option A: from a core checkout (untested in a setup script)
   #   git clone --depth 1 https://github.com/spec-kitty/spec-kitty.git /opt/spec-kitty
   #   uv tool install --force -e /opt/spec-kitty
-  # Option B: the released CLI, from the release index
-  uv tool install --prerelease allow --index https://open-kitty.github.io/spec-kitty/simple/ spec-kitty-cli
+  # Option B: the released CLI, from the release index the CLI's README names (SPEC_KITTY_INDEX, Step 3)
+  : "${SPEC_KITTY_INDEX:?set SPEC_KITTY_INDEX to the release index the Spec Kitty README names}"
+  uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli
 fi
 spec-kitty --version
 ```
@@ -296,7 +299,8 @@ spec-kitty --version
 ### Brief checklist for orchestrators
 
 - [ ] Tell the session to run `command -v spec-kitty` first; if it is missing, install the
-      released CLI (`uv tool install --prerelease allow --index https://open-kitty.github.io/spec-kitty/simple/ spec-kitty-cli`), and if that fails, **report**
+      released CLI (`uv tool install --prerelease allow --index "$SPEC_KITTY_INDEX" spec-kitty-cli`, with
+      `SPEC_KITTY_INDEX` set as Step 3 says), and if that fails, **report**
       rather than try other install routes.
 - [ ] Name the sibling repositories to clone read-only; grant no push access to them.
 - [ ] Say where draft issues go (the Mission's research directory) and the placeholder form
