@@ -40,6 +40,6 @@ contract stays `0.1.0-SNAPSHOT`.
 
 Contributors: controllers use `Tactic`, `Directive` and the other schema names directly; the
 release steps are in
-[the contract README](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#releasing-a-contract-version).
+[the contract README](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#releasing-a-contract-version).
 Core: a client generated with the same generator from the split contract needs the same
 `additionalProperties` fix. Core vendors the bundle once 0.1.0 is tagged, which is still to come.

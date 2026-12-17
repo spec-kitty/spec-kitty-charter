@@ -36,7 +36,7 @@ Clarified by [ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-meaning/) (
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). Identity (decision 1) is unchanged. The original text stands, and each changed point is
 annotated:
 
@@ -119,9 +119,9 @@ and compute the reverse discovery behavior elsewhere rather than store it.
 
 - The provenance divergence — `fragment.yaml` hand-authors `requires` while the procedure body's
   typed reference would mint `SUGGESTS` — must be reconciled against core's extractor
-  ([#167](https://github.com/spec-kitty/spec-kitty-charter/issues/167)) before the normalization
+  ([#167](https://github.com/open-kitty/spec-kitty-charter/issues/167)) before the normalization
   lands.
-  *Amended 2026-11-05: decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)), decisions 2 and 10. The procedure's typed reference is dropped and mints nothing; the fragment's `requires` is the edge, so the divergence is gone.*
+  *Amended 2026-11-05: decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)), decisions 2 and 10. The procedure's typed reference is dropped and mints nothing; the fragment's `requires` is the edge, so the divergence is gone.*
 
 ## Alternatives considered
 

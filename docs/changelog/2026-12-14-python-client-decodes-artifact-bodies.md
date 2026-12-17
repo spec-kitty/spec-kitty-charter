@@ -32,7 +32,7 @@ consumer does.**
   `:client-java:generatePythonClient` uses it, and `HowToTest` holds the guide's command to it. If you generated a
   Python client from the guide before today, regenerate it. Regenerating also changes two signatures: the toolguide
   write's body parameter becomes required, and `to_dict()` of the three effective models no longer writes an explicit
-  `"body": null` ([#770](https://github.com/spec-kitty/spec-kitty-charter/pull/770)).
+  `"body": null` ([#770](https://github.com/open-kitty/spec-kitty-charter/pull/770)).
 - **The guide says how to read failures**: a body by its `kind` member, status 0, timeouts and retries.
 - **What CI now reads.** `scripts/ci/generated-client/exercise.py` reads one artifact with its body by pack and under
   an activation, the effective list with and without bodies, the bodies of an action context, an id no pack holds

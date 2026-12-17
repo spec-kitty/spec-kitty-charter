@@ -1,13 +1,7 @@
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ai.speckitty.charter.client.api.ActivationApi;
-import ai.speckitty.charter.client.model.ActivatableKind;
-import ai.speckitty.charter.client.model.ActivationChange;
-import ai.speckitty.charter.client.model.CascadeKind;
-import ai.speckitty.charter.client.model.ExclusionRequest;
-import ai.speckitty.charter.client.model.SelectionRequest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
@@ -22,6 +16,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openkitty.charter.client.api.ActivationApi;
+import org.openkitty.charter.client.model.ActivatableKind;
+import org.openkitty.charter.client.model.ActivationChange;
+import org.openkitty.charter.client.model.CascadeKind;
+import org.openkitty.charter.client.model.ExclusionRequest;
+import org.openkitty.charter.client.model.SelectionRequest;
 
 /**
  * FR-043, IC-21, the client half: a cascading select and deactivate sent through the generated client carry {@code depth}

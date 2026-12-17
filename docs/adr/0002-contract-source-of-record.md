@@ -42,7 +42,7 @@ below is kept as accepted; this amendment changes two of its points:
   files, plain relative `$ref`s, `_index.yaml` lists, the `/api/v1` server prefix, its own
   `info.version` and `CHANGELOG.md`); it does not follow core's conventions "exactly". The
   charter's own conventions are listed in
-  [`contracts/lint/README.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md).
+  [`contracts/lint/README.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md).
 
 ## Context
 

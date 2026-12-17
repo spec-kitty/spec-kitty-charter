@@ -46,7 +46,7 @@ the decisions below. The original text stays. Each point it changes is annotated
 stands in decision 2, marked inline. Every
 difference from core that follows is in the [divergence register](/conformance/divergence-register/),
 and every change the import made to the schemas (C1-C16) is tabled in
-[the mission research](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16).
+[the mission research](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16).
 
 ### Decision changes
 
@@ -120,7 +120,7 @@ schemas in `contracts/packs/schemas/` are canonical here and are edited in place
 them. `contracts/packs/VENDORED.md` and `scripts/packs/sync_schemas.py` are retired, so decision 1's
 `VENDORED.md` and the "imported from core" wording below describe the one-time import only. The
 import's changes C1-C16 are recorded in
-[the mission research](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16)
+[the mission research](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16)
 and in git history. The risk "the imported schemas and core's models drift" now reads: core adapts
 to the schemas, and the doctor parity test (#115) compares verdicts with core's.
 

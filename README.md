@@ -1,4 +1,4 @@
-<p align="center"><img src="site/src/assets/brain-kitty.png" alt="Brain Kitty" width="160"></p>
+<p align="center"><img src=".github/assets/readme-banner.png" alt="Charter: shared principles, contextual guidance. Four bespectacled cats confer over an open book in an observatory library." width="100%"></p>
 
 # spec-kitty-charter
 

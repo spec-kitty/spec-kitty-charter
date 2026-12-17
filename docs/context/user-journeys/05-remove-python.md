@@ -100,4 +100,4 @@ sequenceDiagram
 
 ## Scenarios
 
-[Journey 05 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-05-remove-python.feature)
+[Journey 05 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-05-remove-python.feature)

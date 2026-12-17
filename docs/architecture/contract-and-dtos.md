@@ -98,7 +98,7 @@ do not run here, and where core's conventions differ, the integration seam in co
 The charter's own checks run in `./gradlew verifyAll` through the `:contracts` project: a
 lint ruleset in `contracts/lint/` with at least one planted fixture per rule, the bundle
 core vendors, a Java checker that every response schema is closed, and the breaking-change
-check. The rules and tasks are listed in [`contracts/lint/README.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md).
+check. The rules and tasks are listed in [`contracts/lint/README.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md).
 
 The layout:
 
@@ -151,7 +151,7 @@ The layout:
 - A breaking-change check (`checkContractCompatibility`) compares the bundle with the last
   released version of the same major version. Until the first release there is no baseline,
   and the check says so. How the released version is found, and the release procedure, are in
-  [the released baseline](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline).
+  [the released baseline](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline).
 - A release is tagged on `main` after its pull request merges. The tag publishes the bundle,
   its checksum and the conformance corpus to a GitHub Release (the workflow
   `contract-release.yml`, issue #45). No release is cut yet.

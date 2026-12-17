@@ -17,7 +17,7 @@ audience:
 
 # 2026-10-29 — The container profile's properties are validated at the start
 
-For [#228](https://github.com/spec-kitty/spec-kitty-charter/issues/228), the deployable gains
+For [#228](https://github.com/open-kitty/spec-kitty-charter/issues/228), the deployable gains
 `ContainerProperties`, the validated `charter.container.*` record of
 [ADR-0041](/adr/0041-containerized-configuration-model/) decision 2:
 
@@ -44,9 +44,9 @@ Controllers also become method-validation proxies; a `@Size` breach on a path va
 today, would be a 500 until a follow-up maps it.
 
 Still to come: `application-container.yaml`, the secret import and the token message
-([#229](https://github.com/spec-kitty/spec-kitty-charter/issues/229)); the configuration metadata
-([#230](https://github.com/spec-kitty/spec-kitty-charter/issues/230)); the guard tests and the
-local loopback rule ([#231](https://github.com/spec-kitty/spec-kitty-charter/issues/231)), with the
+([#229](https://github.com/open-kitty/spec-kitty-charter/issues/229)); the configuration metadata
+([#230](https://github.com/open-kitty/spec-kitty-charter/issues/230)); the guard tests and the
+local loopback rule ([#231](https://github.com/open-kitty/spec-kitty-charter/issues/231)), with the
 guard's use of `allowed-hosts` as a follow-up; actuator
-([#232](https://github.com/spec-kitty/spec-kitty-charter/issues/232)). Until the guard is built, a
+([#232](https://github.com/open-kitty/spec-kitty-charter/issues/232)). Until the guard is built, a
 service under the `container` profile still accepts only loopback `Host` names.

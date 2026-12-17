@@ -20,7 +20,7 @@ audience:
 # 2026-10-27 — Agent profiles round-trip through the domain
 
 **Every agent profile of a pack is now read into the domain and written back with its meaning
-intact** ([#190](https://github.com/spec-kitty/spec-kitty-charter/issues/190)). An `AgentProfile`
+intact** ([#190](https://github.com/open-kitty/spec-kitty-charter/issues/190)). An `AgentProfile`
 holds every field of the `agent-profile` schema. A defaulted field the file does not declare stays
 undeclared, so a write never invents the default. Lineage stays a `specializes_from` edge of the
 pack's graph, and a profile mints no edges of its own. Resolving `enhances`, `overrides` or

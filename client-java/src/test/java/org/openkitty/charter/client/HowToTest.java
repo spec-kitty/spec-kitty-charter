@@ -1,4 +1,4 @@
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

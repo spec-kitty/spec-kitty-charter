@@ -32,13 +32,13 @@ audience:
 
 **Accepted**, 2026-11-12, by the operator (Stijn Dejongh), who ruled on the slice B pull request. Raised by the
 slice B mission (`slice-b-real-packs-register-01M7649C`,
-[#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)).
+[#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)).
 
-The operator ruled on 2026-11-11 on [#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451) (the README is
+The operator ruled on 2026-11-11 on [#451](https://github.com/open-kitty/spec-kitty-charter/issues/451) (the README is
 the pack document, `pack.md` and `PROVENANCE.md` are retired, unmodelled Markdown is excluded, the document is served
-at `/doc`), [#431](https://github.com/spec-kitty/spec-kitty-charter/issues/431) (`org-charter.yaml` and
+at `/doc`), [#431](https://github.com/open-kitty/spec-kitty-charter/issues/431) (`org-charter.yaml` and
 `active_charter` are retired; org enforcement is a governing preset plus `policy.yaml`) and
-[#490](https://github.com/spec-kitty/spec-kitty-charter/issues/490) (readers ride out a swap without a read lock).
+[#490](https://github.com/open-kitty/spec-kitty-charter/issues/490) (readers ride out a swap without a read lock).
 Those rulings are recorded where they amend a record: ADR-0042 decision 8 (amendment 2026-11-11), ADR-0036, ADR-0031,
 ADR-0065 D1, ADR-0019 and ADR-0040, each with a dated note.
 
@@ -294,7 +294,7 @@ Authors keep orientation notes in a pack. Refusing them makes every real pack fa
 
 ## References
 
-- Rulings: [#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466#issuecomment-6805477785), #451, #431,
+- Rulings: [#466](https://github.com/open-kitty/spec-kitty-charter/issues/466#issuecomment-6805477785), #451, #431,
   #490, #432; `docs/plans/next-slices-2026-11-11.md`.
 - Mission: `kitty-specs/slice-b-real-packs-register-01M7649C/` (`spec.md`, `research.md` D1 to D9,
   `research/squad-plan-point.md`, `research/doc-read-spike.md`).

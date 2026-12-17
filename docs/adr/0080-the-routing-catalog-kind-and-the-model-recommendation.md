@@ -298,9 +298,9 @@ core tolerates (an undeclared task type reference, a duplicate) is refused at re
 
 ## References
 
-- Issues [#108](https://github.com/spec-kitty/spec-kitty-charter/issues/108),
-  [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94),
-  [#151](https://github.com/spec-kitty/spec-kitty-charter/issues/151)
+- Issues [#108](https://github.com/open-kitty/spec-kitty-charter/issues/108),
+  [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94),
+  [#151](https://github.com/open-kitty/spec-kitty-charter/issues/151)
 - [ADR-0074](/adr/0074-the-remaining-cutover-reads-and-their-paths/) decisions 5, 8 to 14;
   [ADR-0078](/adr/0078-agent-profile-selection-performer-and-effective-profile/);
   [ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/) D1;

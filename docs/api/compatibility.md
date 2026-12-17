@@ -49,7 +49,7 @@ Core versions this surface, not this repository; it stays in core until the cuto
 - A bump that may break needs a `### Breaking` subsection in the contract `CHANGELOG.md` that
   lists each break. The build then shows what the new version breaks against the previous
   release, for information only. How the released version is found:
-  [the released baseline](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline).
+  [the released baseline](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/lint/README.md#the-released-baseline).
 - The core pins one contract release. Raising the pin regenerates its DTOs in the same change,
   and the release's conformance corpus must pass against every implementation still
   answering.

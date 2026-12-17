@@ -86,7 +86,7 @@ The required-check rules this must respect:
    - **Limits.** As ruled by the operator: cyclomatic complexity 15, NPath 1000, 60 lines per
      method and nested-if depth 1.
    - **No grandfathering.** Operator ruling of 2026-11-04. The existing methods over a limit,
-     listed in [#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367), are
+     listed in [#367](https://github.com/open-kitty/spec-kitty-charter/issues/367), are
      refactored below the limits before the gate turns on, so #367 is a prerequisite of the gate.
      They get no suppression and no baseline entry.
    - **The register is unchanged.** `config/checkstyle/suppressions.xml` stays the one register of
@@ -167,7 +167,7 @@ Not chosen, because it leaves duplication, security hotspots and new-code covera
 ### Option C: A JaCoCo coverage threshold
 
 Not chosen. Aggregate coverage is already 95.8 % of lines, and it overstates each module's own
-reach. Mutation floors ([#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239)) are
+reach. Mutation floors ([#239](https://github.com/open-kitty/spec-kitty-charter/issues/239)) are
 the stronger signal.
 
 ## References
@@ -177,8 +177,8 @@ the stronger signal.
   the [`sonar-pr` job in `ci-aggregate.yml`](https://github.com/spec-kitty/spec-kitty/blob/de459ad177eed0fb32a955a07f1c8735f3f0b419/.github/workflows/ci-aggregate.yml#L468),
   and CLAUDE.md [Sonar Expectations](https://github.com/spec-kitty/spec-kitty/blob/c14c045d5fe388a39885b1340a3f59443264257d/CLAUDE.md#L387)
   (spec-kitty/spec-kitty, pinned to commits on its `main`)
-- [#367](https://github.com/spec-kitty/spec-kitty-charter/issues/367) — refactor the existing
+- [#367](https://github.com/open-kitty/spec-kitty-charter/issues/367) — refactor the existing
   over-limit methods; a prerequisite of the complexity gate
-- [#371](https://github.com/spec-kitty/spec-kitty-charter/issues/371) and [#372](https://github.com/spec-kitty/spec-kitty-charter/issues/372) — the complexity gate and the nightly scan
+- [#371](https://github.com/open-kitty/spec-kitty-charter/issues/371) and [#372](https://github.com/open-kitty/spec-kitty-charter/issues/372) — the complexity gate and the nightly scan
 - `.github/workflows/mutation-testing.yml` (`mutation-nightly.yml` until 2026-11-12) — the local nightly, report-only shape (*2026-11-06: amended by [ADR-0062](/adr/0062-nightly-mutation-floor/): the mutation nightly now turns red below a floor; it still gates no pull request.*)
-- [#239](https://github.com/spec-kitty/spec-kitty-charter/issues/239) — mutation floors
+- [#239](https://github.com/open-kitty/spec-kitty-charter/issues/239) — mutation floors

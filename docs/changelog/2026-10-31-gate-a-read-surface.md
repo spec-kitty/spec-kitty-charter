@@ -23,7 +23,7 @@ audience:
 # 2026-10-31 — The API has a root, an offering and one artifact tree, and every answer links onward
 
 **A client needs one address.** The contract adds the API root, `GET /api/v1/`, for
-[#126](https://github.com/spec-kitty/spec-kitty-charter/issues/126). Every JSON success answer carries a required
+[#126](https://github.com/open-kitty/spec-kitty-charter/issues/126). Every JSON success answer carries a required
 `_links`, and every link points to a built operation
 ([ADR-0019](/adr/0019-packs-resource-model-and-hypermedia/)), never to a reserved activation operation
 (ADR-0020 D8). `GET /offering` lists the configured packs in the
@@ -36,11 +36,11 @@ which answers a common envelope. The eight registrations move into the same tree
 without an alias. An unserved path kind is the new refusal `kind_not_found`.
 
 **Headers and refusals say what the service does.** `Charter-Source-Fingerprint` is declared, and required, only
-on the 200 of a verified read ([#175](https://github.com/spec-kitty/spec-kitty-charter/issues/175),
+on the 200 of a verified read ([#175](https://github.com/open-kitty/spec-kitty-charter/issues/175),
 [ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/) as amended). Refusal examples name only raised
-codes ([#176](https://github.com/spec-kitty/spec-kitty-charter/issues/176)). By an operator ruling of the same day,
+codes ([#176](https://github.com/open-kitty/spec-kitty-charter/issues/176)). By an operator ruling of the same day,
 a configured pack without a readable `pack.yaml` is a 500 `pack_unreadable`, and 404 `pack_not_found` means no
 configured pack has that id.
 
 The contract stays the unreleased `0.1.0-SNAPSHOT`; the full list, scenarios included, is under `### Breaking`
-in the contract [CHANGELOG](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md).
+in the contract [CHANGELOG](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md).

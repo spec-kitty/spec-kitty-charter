@@ -17,7 +17,7 @@ audience:
 # 2026-11-19 — Charter's nightly open-packs drift watch is retired
 
 **`.github/workflows/open-packs-drift.yml` is removed**
-([#604](https://github.com/spec-kitty/spec-kitty-charter/issues/604)), as the ADR-0070 amendment of 2026-11-13 planned.
+([#604](https://github.com/open-kitty/spec-kitty-charter/issues/604)), as the ADR-0070 amendment of 2026-11-13 planned.
 spec-kitty-open-packs now runs charter's round trip over its own content
 ([spec-kitty-open-packs#308](https://github.com/spec-kitty/spec-kitty-open-packs/pull/308)).
 

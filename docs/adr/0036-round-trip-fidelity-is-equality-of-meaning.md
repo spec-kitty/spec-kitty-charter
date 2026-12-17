@@ -34,8 +34,8 @@ audience:
 ## Status
 
 **Accepted** — 2026-10-27. Decider: Stijn Dejongh (operator). Records the operator rulings of
-2026-10-27 on [#188](https://github.com/spec-kitty/spec-kitty-charter/issues/188) (part of epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), and the operator's answers to
+2026-10-27 on [#188](https://github.com/open-kitty/spec-kitty-charter/issues/188) (part of epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), and the operator's answers to
 its three open questions the same day (see [Open questions](#open-questions)). The readings in
 Decisions 2 to 7 stand.
 
@@ -56,7 +56,7 @@ binding carries companion files beside its YAML artifact.
 
 Superseded in part by [ADR-0040](/adr/0040-content-form-and-payload-kinds/) (Proposed, 2026-10-27)
 on the operator's rulings of 2026-10-27 on
-[#193](https://github.com/spec-kitty/spec-kitty-charter/issues/193), recorded under
+[#193](https://github.com/open-kitty/spec-kitty-charter/issues/193), recorded under
 `kitty-specs/asset-template-round-trip-01M5YY7G/decisions/`:
 
 - R8 (`DM-01M5YY9WFDRVZT6GZS8X59E2AZ`): how a file is read and compared is the `content_form` its
@@ -80,7 +80,7 @@ which the pull request for #193 asks for.
 
 Superseded in part by
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) (2026-10-28) on the operator's rulings of 2026-10-27 and 2026-10-28 on
-[#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195) and the mission's decisions
+[#195](https://github.com/open-kitty/spec-kitty-charter/issues/195) and the mission's decisions
 under `kitty-specs/pack-level-files-round-trip-01M60H1A/decisions/`:
 
 - `DM-01M60H8A6NGJK8HW57CN8CTC8S`: decision 6 is answered. Every file the round trip covers is a
@@ -109,7 +109,7 @@ Proposed, pending the operator's acceptance, which the pull request for #195 ask
 Superseded in part by
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) and
 [ADR-0040](/adr/0040-content-form-and-payload-kinds/) (amendments of 2026-10-30) for
-[#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260). It changes the per-kind table's
+[#260](https://github.com/open-kitty/spec-kitty-charter/issues/260). It changes the per-kind table's
 `*.md` row for `pack.md` only: `*/pack.md` has the structure schema `pack-document` and compares by
 the `markdown` content form's model. A carriage return or a byte order mark is refused, not
 normalized to LF. Its frontmatter compares as loaded YAML values, stricter than this record's
@@ -119,7 +119,7 @@ stands.
 
 ### Amendment 2026-10-30 (#194): the mission tier is one mission-type file
 
-Superseded in part by [ADR-0044](/adr/0044-mission-types-consolidated-into-one-sanitized-shape/) for [#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194). It changes the per-kind table's two mission rows and the
+Superseded in part by [ADR-0044](/adr/0044-mission-types-consolidated-into-one-sanitized-shape/) for [#194](https://github.com/open-kitty/spec-kitty-charter/issues/194). It changes the per-kind table's two mission rows and the
 mission-step part of the `*.md` row. The old mission files are no longer excluded: each family is
 retired, refused by name in the load and validate mode. A mission type is validated by the closed
 schema `mission-type` and compared as YAML; a step's prompt and guidelines
@@ -130,7 +130,7 @@ decision text below is unchanged, and the rows are annotated where they stand.
 
 ### Amendment 2026-11-05 (#240): edges are compared from the graph documents only
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is authored only in a pack's graph documents
 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). It changes decision 4 and no other decision:
 
 - decision 4: the canonical edge set is the graph documents' set. An artifact file carries no edge, so
@@ -141,9 +141,9 @@ The decision text below is unchanged, and decision 4 is annotated where it stand
 
 ### Amendment 2026-11-11 (#451, #431): the pack document is `README.md`, the org charter is retired, Markdown nothing models is excluded
 
-Made by slice B ([#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of
-2026-11-11 on [#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451) and
-[#431](https://github.com/spec-kitty/spec-kitty-charter/issues/431), recorded in
+Made by slice B ([#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of
+2026-11-11 on [#451](https://github.com/open-kitty/spec-kitty-charter/issues/451) and
+[#431](https://github.com/open-kitty/spec-kitty-charter/issues/431), recorded in
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) (amendment 2026-11-11) and
 [ADR-0073](/adr/0073-real-packs-register-as-they-are/). The decision text below is unchanged; the points
 this note changes are annotated where they stand:
@@ -161,7 +161,7 @@ this note changes are annotated where they stand:
 ### Amendment 2026-11-15 (#555): the round trip is main code
 
 [ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 8, as the
-operator amended it on 2026-11-15 (ruling 2 on [#549](https://github.com/spec-kitty/spec-kitty-charter/issues/549)),
+operator amended it on 2026-11-15 (ruling 2 on [#549](https://github.com/open-kitty/spec-kitty-charter/issues/549)),
 moves the round trip this record defines out of the test source sets. The rules of Decisions 2 to 7 do not change.
 
 - **The flow is production code.** `PackRoundTrip` in `packs.infra.storage` reads a pack into the domain, writes it
@@ -196,7 +196,7 @@ force the decision:
   Edge lists repeat and reorder freely.
 
 Probes on `spec-kitty-open-packs` at `openPacksRef` `01edb4e` (397 schema-mapped files, 1222 edges)
-are in the [mission research](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/round-trip-fidelity-adr-01M5Y2A1/research/grounding-squad.md).
+are in the [mission research](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/round-trip-fidelity-adr-01M5Y2A1/research/grounding-squad.md).
 Refusing unknown fields breaks none of today's files.
 
 ## Decision
@@ -408,7 +408,7 @@ below.)*
 | `*/pack.yaml` | pack-descriptor | YAML | none | yes, once the schema is closed (Decision 3) |
 | *(Superseded in part by ADR-0042, 2026-10-28, on the row above: the schema is closed, so unknown fields are refused.)* | | | | |
 | `**/*.graph.yaml` | graph-shard | YAML | `edges` (`source`, `target`, `relation`); `nodes` (`urn`) | yes |
-| *(Superseded in part by [#554](https://github.com/spec-kitty/spec-kitty-charter/issues/554), open case 6, 2026-11-16, on the row above: the rule is narrowed to `*/*.graph.yaml`, a shard at the pack root. A `*.graph.yaml` below the root, `drg/<kind>.graph.yaml` included, is not held: it is a `file_not_held` warning, and its contents are neither judged nor compared.)* | | | | |
+| *(Superseded in part by [#554](https://github.com/open-kitty/spec-kitty-charter/issues/554), open case 6, 2026-11-16, on the row above: the rule is narrowed to `*/*.graph.yaml`, a shard at the pack root. A `*.graph.yaml` below the root, `drg/<kind>.graph.yaml` included, is not held: it is a `file_not_held` warning, and its contents are neither judged nor compared.)* | | | | |
 | `*/drg/fragment.yaml` | org-fragment | YAML | `edges` (`source`, `target`, `relation`); `nodes` (`kind`, `id`) | yes |
 | `*/org-charter.yaml` | org-charter | YAML; open maps such as `interview_defaults`, `activation_context` | none | yes |
 | *(Retired 2026-11-11, #431, on the row above: `*/org-charter.yaml` is a `retired` rule, refused by name; the `org-charter` schema is deleted.)* | | | | |
@@ -423,7 +423,7 @@ below.)*
 | `**/*.asset.yaml` | asset | YAML; the payload it names compares by bytes | none | yes |
 | *(Superseded in part by ADR-0040, 2026-10-27, on the row above: the payload is an `asset-payload` file of the `bytes` form under `assets/`, classified by its own rule whether or not a sidecar names it; a sidecar whose payload is missing is refused.)* | | | | |
 | `**/charter.yaml` | charter | YAML; open maps such as `overrides`, `activation_context` | none | yes (a project file; not expected in a pack) |
-| *(Superseded by [#554](https://github.com/spec-kitty/spec-kitty-charter/issues/554), open case 6, 2026-11-16, on the row above: the rule is removed. A `charter.yaml` in a pack is not held: it is a `file_not_held` warning, and its contents are neither judged nor compared.)* | | | | |
+| *(Superseded by [#554](https://github.com/open-kitty/spec-kitty-charter/issues/554), open case 6, 2026-11-16, on the row above: the rule is removed. A `charter.yaml` in a pack is not held: it is a `file_not_held` warning, and its contents are neither judged nor compared.)* | | | | |
 | `**/mission-steps/**/step.yaml`, `**/actions/*/index.yaml`, `**/missions/*/mission.yaml`, `**/missions/*/mission-runtime.yaml`, `**/missions/*/expected-artifacts.yaml`, `**/governance-profile.yaml` | none (excluded) | YAML | none until a schema names one | when a schema lands (#194) |
 | `**/mission_types/*.yaml` | none (excluded) | YAML | none until a schema names one | when a schema lands (#194) |
 | *(Superseded by ADR-0044, 2026-10-30, on the two rows above: the exclusions are retired rules, and a file of those families is refused by name. A mission type is `missions/<id>/<id>.mission-type.yaml`, validated by the closed schema `mission-type` and compared as YAML. Unknown fields are refused.)* | | | | |
@@ -527,7 +527,7 @@ Asked on #188 and answered by the operator on 2026-10-27:
   comparator or the domain invariant detects two structural edges on a pair) is #187's to design.
 - The gate compares CRG edges and nodes as sets (#187). Whether the domain's graph merge also
   becomes set-based is for #189 to decide; this record only defines comparison.
-  *Edge authority decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)): the graph documents are an edge's only source, so the
+  *Edge authority decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)): the graph documents are an edge's only source, so the
   merge never combines a field-minted edge with a graph edge. Whether the merge of the graph documents
   is set-based is not ruled there.*
 
@@ -574,11 +574,11 @@ would be a parallel path.
 
 ## References
 
-- Operator rulings: [#188](https://github.com/spec-kitty/spec-kitty-charter/issues/188) (2026-10-27);
-  presets: [#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195).
+- Operator rulings: [#188](https://github.com/open-kitty/spec-kitty-charter/issues/188) (2026-10-27);
+  presets: [#195](https://github.com/open-kitty/spec-kitty-charter/issues/195).
 - `contracts/packs/file-kinds.yaml`; `contracts/packs/schemas/`.
 - `service/packs/src/main/java/ai/speckitty/charter/packs/domain/PackPolicy.java` (`codeFor`,
   the `additionalProperties` rendering); `packs/domain/PackContents.java` (`SchemaViolation`).
 - `contracts/charter/schemas/DiagnosticCode.yaml` (`pack_unknown_key`).
 - [Divergence register](/conformance/divergence-register/): DIV-005, DIV-006.
-- Mission research: [grounding squad](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/round-trip-fidelity-adr-01M5Y2A1/research/grounding-squad.md).
+- Mission research: [grounding squad](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/round-trip-fidelity-adr-01M5Y2A1/research/grounding-squad.md).

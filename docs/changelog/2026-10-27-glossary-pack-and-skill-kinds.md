@@ -44,5 +44,5 @@ round-trips in a corpus test.
 skills (`built-in`, `qa`, `internal`, `event-driven`) change once. **What does not change:** the HTTP contract.
 Glossary packs and skills are not served on the wire.
 
-Issue: [#192](https://github.com/spec-kitty/spec-kitty-charter/issues/192), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#192](https://github.com/open-kitty/spec-kitty-charter/issues/192), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

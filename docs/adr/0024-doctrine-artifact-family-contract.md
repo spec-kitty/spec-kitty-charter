@@ -30,7 +30,7 @@ Superseded in part by [ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pa
 ### Amendment 2026-10-26: when the registry is built
 
 Decision 4 stands, and this amendment says what ends the deferral. The next goal is the whole-pack
-round trip ([#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)): read every
+round trip ([#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)): read every
 Charter Pack file into the domain and write it back. That adds eight kinds (procedure,
 agent_profile, mission_step_contract, glossary_pack, skill, anti_pattern, asset, template) and the
 pack-level files. *(Note 2026-11-13: `mission_step_contract` is retired, its substeps authored in the mission-type step; [ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/).)*
@@ -51,7 +51,7 @@ The registry is still not built first, for two reasons:
   pack-level files are not artifacts at all.
 - **It has no home yet.** ADR-0006 forbids a slice from depending on another slice's domain, so
   where a registry lives is the same open question as
-  [#171](https://github.com/spec-kitty/spec-kitty-charter/issues/171).
+  [#171](https://github.com/open-kitty/spec-kitty-charter/issues/171).
 
 The order is:
 
@@ -61,14 +61,14 @@ The order is:
 2. Hand-build two or three new kinds, at least one of them not YAML-authored (asset or template).
 3. Then extract the shared read, write and registration code (#169) from those real examples,
    with the whole-pack round-trip gate
-   ([#187](https://github.com/spec-kitty/spec-kitty-charter/issues/187)) as the safety net.
+   ([#187](https://github.com/open-kitty/spec-kitty-charter/issues/187)) as the safety net.
 
 The cheap #169 tidy-ups can land at any time: tactic onto the shared read path, and one owner for
 `toDso`.
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05
 that an edge is authored only in a pack's graph documents ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/)). The original text stands, and
 each changed point is annotated:
 
@@ -122,7 +122,7 @@ interface would invert the dependency and break the "no kernel change" guarantee
    `packs.domain`) so a styleguide's nested `structural_lint_config` is modelled in the domain
    rather than held as a raw untyped map, while the domain still treats it as opaque
    passthrough.
-4. **The kind registry is deferred to [#169](https://github.com/spec-kitty/spec-kitty-charter/issues/169).**
+4. **The kind registry is deferred to [#169](https://github.com/open-kitty/spec-kitty-charter/issues/169).**
    Adding a kind today is a wide change (entity, identifier, reference, repository port, DSO,
    two `SerializationStrategy` methods, store read/write, the repository service, a Pack child
    collection and its two invariants, a builder method). The right abstraction needs at least
@@ -146,10 +146,10 @@ interface would invert the dependency and break the "no kernel change" guarantee
 
 - The interim CRG edge relation mapping (typed reference → `SUGGESTS`, bare → `REQUIRES`) is
   provisional pending confirmation against core's extractor
-  ([#167](https://github.com/spec-kitty/spec-kitty-charter/issues/167)). Nothing in production
+  ([#167](https://github.com/open-kitty/spec-kitty-charter/issues/167)). Nothing in production
   assembles these edges yet, so an interim-wrong mapping misleads no consumer today; #167 must
   be resolved before any code consumes `CharterArtifact.edges()`.
-  *Amended 2026-11-05: decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240)), decision 8. The mapping is retired, and no artifact mints an edge from a field.*
+  *Amended 2026-11-05: decided by [ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) ([#240](https://github.com/open-kitty/spec-kitty-charter/issues/240)), decision 8. The mapping is retired, and no artifact mints an edge from a field.*
 
 ## Alternatives considered
 

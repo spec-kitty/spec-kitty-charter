@@ -20,7 +20,7 @@ audience:
 
 # 2026-11-02 — Procedure authoring checklist; one writer per pack
 
-Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142), work breakdown item 6 and the #183 part of item 14.
+Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142), work breakdown item 6 and the #183 part of item 14.
 
 **Before:**
 
@@ -34,7 +34,7 @@ Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142), work b
   load from the three refusals that review applies: no Mission deliverable, no spanning of steps, no rule.
   - Review applies the checklist (ADR-0052 decision 3); the operator confirmed on 2026-11-02 that no CI check does.
   - The schema refuses `type: action` but not an `action:` URN as a reference id. Tightening that is
-    [#350](https://github.com/spec-kitty/spec-kitty-charter/issues/350).
+    [#350](https://github.com/open-kitty/spec-kitty-charter/issues/350).
 - [Service lifecycle](/architecture/service-lifecycle/#one-writer-per-pack) states the rule: one writer process per
   pack, the daemon of its worktree. It also says what a second writer breaks.
   - The per-pack write lock is per JVM.
@@ -42,4 +42,4 @@ Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142), work b
   - Nothing enforces the rule yet: the launcher (#70) is not built, and the service has no cross-process lock.
 - The container guide adds the limit: one container per configuration root.
 - A fail-fast guard against a second process is
-  [#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349) (operator, 2026-11-02).
+  [#349](https://github.com/open-kitty/spec-kitty-charter/issues/349) (operator, 2026-11-02).

@@ -19,7 +19,7 @@ audience:
 # 2026-11-05 — The service composes the real open packs
 
 **`OpenPacksComposeTest` composes the real spec-kitty-open-packs packs through the production offering read**
-([#363](https://github.com/spec-kitty/spec-kitty-charter/issues/363),
+([#363](https://github.com/open-kitty/spec-kitty-charter/issues/363),
 [open-packs#118](https://github.com/spec-kitty/spec-kitty-open-packs/issues/118)). It reads the pinned checkout, composes
 `quality-assurance`, `event-driven`, `spec-kitty-internal` and `cave-kitty` each with `built-in` and all five together,
 and asserts the served pack list, so a refusal cannot pass as a success. Refusal tests change one thing in a copy of a

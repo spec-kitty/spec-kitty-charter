@@ -47,5 +47,5 @@ A skill whose `body_path` names `pack.md` is refused too: the file has an owner 
 [ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/) and
 [ADR-0036](/adr/0036-round-trip-fidelity-is-equality-of-meaning/) carry dated amendments.
 
-Issue: [#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#260](https://github.com/open-kitty/spec-kitty-charter/issues/260), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

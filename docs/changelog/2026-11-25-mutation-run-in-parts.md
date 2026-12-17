@@ -21,7 +21,7 @@ report. `:packs` now runs in five shards ([ADR-0062](/adr/0062-nightly-mutation-
 
 - **Five shards.** `domain+application` runs in three parts (`domain`, `application`, `rules`), with `infra.storage`
   and `infra.fetch` with `infra.archive` beside it. Every shard of the last dispatch (45652654509) finished within its
-  110 minutes. `infra.storage` is the one at risk, at 77 minutes; [#657](https://github.com/spec-kitty/spec-kitty-charter/issues/657) tracks its split.
+  110 minutes. `infra.storage` is the one at risk, at 77 minutes; [#657](https://github.com/open-kitty/spec-kitty-charter/issues/657) tracks its split.
 - **One score per group.** The parts of a group hold disjoint mutants. The summary merges them and scores the group
   once, with the same exact comparison and margins as a whole run. A part's shard never fails on the floor; the
   summary fails when the merged group is below it, so the run is red and the alert fires. A missing part, parts that

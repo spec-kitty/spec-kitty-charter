@@ -140,7 +140,7 @@ Not chosen: it hides a real conflict between two rules that require each other.
   [ADR-0025](/adr/0025-relationships-first-class-and-lazy-repository-walk/),
   [ADR-0027](/adr/0027-drg-relationship-identity-bounded-unidirectional-collapse/)
 - Core ADR [`3.x/2026-07-26-3`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-07-26-3-impacts-edge-subsumes-in-tension-with.md)
-- Epic [#77](https://github.com/spec-kitty/spec-kitty-charter/issues/77)
+- Epic [#77](https://github.com/open-kitty/spec-kitty-charter/issues/77)
 
 ## Requests to core
 

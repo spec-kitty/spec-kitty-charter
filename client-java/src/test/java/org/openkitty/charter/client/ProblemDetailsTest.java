@@ -1,11 +1,11 @@
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ai.speckitty.charter.client.model.Problem;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.openkitty.charter.client.model.Problem;
 
 class ProblemDetailsTest {
 

@@ -24,10 +24,10 @@ any kind now also prunes the directories it leaves empty: removing a pack's last
 The effective mission type reads send no `ETag` and answer no `304`, while the effective profile reads do; that is
 deliberate and deferred.
 
-**Mission types are readable through the API** ([#99](https://github.com/spec-kitty/spec-kitty-charter/issues/99),
-[#148](https://github.com/spec-kitty/spec-kitty-charter/issues/148),
-[#100](https://github.com/spec-kitty/spec-kitty-charter/issues/100),
-[#96](https://github.com/spec-kitty/spec-kitty-charter/issues/96)). Before, no client could read a mission type. Now a
+**Mission types are readable through the API** ([#99](https://github.com/open-kitty/spec-kitty-charter/issues/99),
+[#148](https://github.com/open-kitty/spec-kitty-charter/issues/148),
+[#100](https://github.com/open-kitty/spec-kitty-charter/issues/100),
+[#96](https://github.com/open-kitty/spec-kitty-charter/issues/96)). Before, no client could read a mission type. Now a
 client follows links from the API root to `software-dev`, its steps, their step contracts and its skeletons, from a pack
 or under an activation. The details are in the [service contract](/api/service-contract/).
 

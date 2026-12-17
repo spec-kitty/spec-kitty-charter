@@ -7,6 +7,8 @@ type: object
 additionalProperties: false
 required:
   - contractVersion
+  - packsContractVersion
+  - packSchemaVersions
   - serviceVersion
   - worktree
   - sourceFingerprint
@@ -21,6 +23,38 @@ properties:
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ContractVersion.java
       symbol: ContractVersion.value
+  packsContractVersion:
+    type: string
+    description: >-
+      The released packs contract the service reads packs with, for example 0.1.0, published as
+      contract-packs-v<version>: the top heading of contracts/packs/CHANGELOG.md the service was built
+      from or, while that heading is a -SNAPSHOT, the newest packs contract release whose files the
+      build holds unchanged (the release the service release gate names); a -SNAPSHOT only for a
+      development build whose packs contract changed since its last release. The packs contract (its
+      file kinds and the JSON Schemas of every pack file) is the one version carrier of the pack
+      shapes: a pack whose files that release accepts is a pack this service reads, and a pack
+      written for another version may be refused: validation_failed when it is registered,
+      pack_unreadable when a placed pack is read. It is independent of contractVersion, which names
+      the operations the service serves.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ContractVersion.java
+      symbol: ContractVersion.packs
+  packSchemaVersions:
+    type: array
+    minItems: 1
+    description: >-
+      The schema_version each kind of pack file must declare for the service to read it, one entry
+      per schema of the packs contract named by packsContractVersion, sorted by schema name. Taken from
+      the bundled schemas when the service is built: a schema that pins one version (a const, or a
+      pattern that admits one literal) is listed with it; a schema that declares no schema_version,
+      or admits more than one, is not listed. A pack file whose schema_version differs from the one
+      listed for its schema is refused: validation_failed when its pack is registered,
+      pack_unreadable when a placed pack is read.
+    items:
+      $ref: PackSchemaVersion.yaml
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ContractVersion.java
+      symbol: ContractVersion.packSchemas
   serviceVersion:
     type: string
     pattern: '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$'

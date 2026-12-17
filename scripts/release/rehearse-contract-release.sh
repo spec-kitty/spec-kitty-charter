@@ -19,7 +19,7 @@
 #   6. tags that candidate, reopens <version>-SNAPSHOT above it (heading and info.version together) and expects the
 #      breaking-change check (:contracts:checkContractCompatibility) to pass: a candidate is never its baseline.
 # On the release pull request, where info.version is already the release or a release candidate, it rehearses that
-# release as it stands (#571): it tags it locally and expects the four assets, with a checksum that matches the bundle.
+# release as it stands (#571): it tags it locally and expects the eight assets, with a checksum that matches the bundle.
 # Steps 2, 3 and 5 run this branch, so every change rehearses the release pull request too.
 # The clone has no remote, so its tags can never be pushed. service.yml runs it after verifyAll.
 set -euo pipefail
@@ -44,13 +44,28 @@ release() { # release <tag> <out-dir>: tags HEAD, assembles its assets and check
   # -f: a checkout of the tagged release commit carries the tag already, and the clone has no remote to push it to.
   git tag -f "$1" > /dev/null
   scripts/release/contract-release-assets.sh "$1" "$2"
-  for asset in charter-openapi.yaml charter-openapi.yaml.sha256 charter-scenarios.tar.gz ActivationConfig.schema.json; do
+  local version="${1#contract-charter-v}"
+  for asset in charter-openapi.yaml charter-openapi.yaml.sha256 charter-scenarios.tar.gz ActivationConfig.schema.json \
+    "charter-client-$version.jar" "charter-client-$version.jar.sha256" \
+    "charter-client-$version-sources.jar" "charter-client-$version-sources.jar.sha256"; do
     if [[ ! -s "$2/$asset" ]]; then
       echo "error: the release has no $asset" >&2
       exit 1
     fi
   done
-  (cd "$2" && sha256sum --check --strict charter-openapi.yaml.sha256)
+  (cd "$2" && sha256sum --check --strict charter-openapi.yaml.sha256 \
+    "charter-client-$version.jar.sha256" "charter-client-$version-sources.jar.sha256")
+  # The client is the published package root's: a class of org.openkitty.charter.client, none of ai.speckitty. The
+  # listing is written to a file first: grep -q on a pipe would exit at the first match and kill unzip on SIGPIPE.
+  unzip -Z1 "$2/charter-client-$version.jar" > "$2.client-entries"
+  if ! grep -qx 'org/openkitty/charter/client/api/ServiceApi.class' "$2.client-entries"; then
+    echo "error: the client jar has no org/openkitty/charter/client/api/ServiceApi.class" >&2
+    exit 1
+  fi
+  if grep -q '^ai/speckitty/' "$2.client-entries"; then
+    echo "error: the client jar holds a class under ai/speckitty" >&2
+    exit 1
+  fi
   # grep reads the whole listing: grep -q would exit at the first match and tar would die on SIGPIPE under pipefail.
   tar -tzf "$2/charter-scenarios.tar.gz" | grep -x 'scenarios/README.md' >/dev/null
   tar -tzf "$2/charter-scenarios.tar.gz" | grep -x 'scenarios/switch-gate.yaml' >/dev/null

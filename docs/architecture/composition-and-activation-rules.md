@@ -56,7 +56,7 @@ read and carries a **⚠ Unclear** note. The prose pages remain the design: [Log
 > PR C built on 2026-11-09: the effective graph and the action context, the relaxed write rule, and the operator
 > rulings of that date (the step enhancer's binding, the one step predicate, the node predicate, the floor of
 > activatable kinds). **Built (slice C)** marks a rule the slice C mission (`effective-step-and-action-context-01M774HB`,
-> [#467](https://github.com/spec-kitty/spec-kitty-charter/issues/467)) built on 2026-11-12: the ownership rule of the
+> [#467](https://github.com/open-kitty/spec-kitty-charter/issues/467)) built on 2026-11-12: the ownership rule of the
 > effective action context, the compose checks of a step enhancement, the effective step prompt, and the operator
 > rulings on #439 and #447. Every rule marked so names the tests and scenarios that pin it.
 >
@@ -1695,10 +1695,10 @@ A step enhancement adds Markdown prompt fragments to named, empty slots of the s
 ([ADR-0066](/adr/0066-a-step-enhancement-may-contribute-prompt-fragments/)). The service holds the enhancement and its
 `*.prompt-fragment.md` companions as parts of its pack, checks them when a pack is loaded, and writes them back with
 equal meaning. This section states what is **built** (the step-enhancement service-alignment mission, phase 1,
-[#428](https://github.com/spec-kitty/spec-kitty-charter/issues/428) and
-[#424](https://github.com/spec-kitty/spec-kitty-charter/issues/424)). Checks made when packs compose, and the read of a
+[#428](https://github.com/open-kitty/spec-kitty-charter/issues/428) and
+[#424](https://github.com/open-kitty/spec-kitty-charter/issues/424)). Checks made when packs compose, and the read of a
 step's effective prompt, are **planned** in the phase-2 mission
-([#438](https://github.com/spec-kitty/spec-kitty-charter/issues/438)); no rule below depends on them. The phase-2 mission adds their
+([#438](https://github.com/open-kitty/spec-kitty-charter/issues/438)); no rule below depends on them. The phase-2 mission adds their
 sub-headings after this one when it builds them.
 *Note 2026-11-12:* the slice C mission builds them (#438): the compose checks are C37, C38 and the inherited lock of
 C22 and C25 in section 2, judged when packs compose, and the read is F8. Their sub-headings follow the load rules.

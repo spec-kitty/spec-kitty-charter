@@ -135,7 +135,7 @@ the service does not enforce that pairing.
 The refusal in "Negative" above stands for now: a closure that cannot be composed refuses the write, even one that
 would repair it. The operator ruled on 2026-11-06 that repair writes are allowed, a write that makes a broken compose
 valid being let through. That is not built; it is tracked in
-[#404](https://github.com/spec-kitty/spec-kitty-charter/issues/404).
+[#404](https://github.com/open-kitty/spec-kitty-charter/issues/404).
 
 ## Amendment 2026-11-07: REMOVE and the staged closure
 

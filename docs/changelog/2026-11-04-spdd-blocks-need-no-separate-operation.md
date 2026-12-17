@@ -17,7 +17,7 @@ audience:
 # 2026-11-04 — The SPDD/REASONS blocks need no separate operation
 
 **Cutover read R17 is decided: the contract gains no separate shape for the SPDD/REASONS blocks**
-([#111](https://github.com/spec-kitty/spec-kitty-charter/issues/111)). The blocks are text in the built-in pack's
+([#111](https://github.com/open-kitty/spec-kitty-charter/issues/111)). The blocks are text in the built-in pack's
 `software-dev` step prompts, so they arrive with the mission-type read that serves those prompts (R5). Whether a
 project should see them depends on its effective artifacts, which R9 answers.
 

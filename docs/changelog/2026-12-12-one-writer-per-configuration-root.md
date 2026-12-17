@@ -17,7 +17,7 @@ audience:
 # 2026-12-12 — One writer per configuration root, enforced
 
 **A second charter service on one configuration root now refuses to start**
-([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)).
+([#349](https://github.com/open-kitty/spec-kitty-charter/issues/349)).
 
 - **Before.** Two processes over one root could each copy a pack before either swapped it in. The later swap
   discarded the earlier commit, which had already been acknowledged. Only the documentation said not to do it.
@@ -26,7 +26,7 @@ audience:
   service". The application contexts of one process share the lock.
 - **What it does not do.** It does not support several writers, and it does not detect a hand edit. A root the service
   cannot write to takes no lock. (A root that does not exist when the service starts is created and locked since
-  [#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729).)
+  [#729](https://github.com/open-kitty/spec-kitty-charter/issues/729).)
 - **When it refuses besides.** A writable root whose lock file cannot be opened (left by another user), or a file
   system that refuses the lock, refuses the start rather than running unguarded.
 - **Tests.** The deployable module's tests run with a `user.home` of their own, so a test that boots the service

@@ -26,7 +26,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-19. Decider: Stijn Dejongh (operator). The operator ruled D1 to D10 of issue
-[#517](https://github.com/spec-kitty/spec-kitty-charter/issues/517) through the orchestrating session, each a Decision
+[#517](https://github.com/open-kitty/spec-kitty-charter/issues/517) through the orchestrating session, each a Decision
 Moment of Mission `pack-delete-and-update-guard-01M7SANQ` (`kitty-specs/pack-delete-and-update-guard-01M7SANQ/decisions/`).
 Decision 2 reverses [ADR-0065](/adr/0065-pack-registration-replaces-the-whole-pack/) D2 and its ruling B1
 (`DM-01M6RA9BKJY7X9BFV93QW1KM1T`); the operator acknowledged the reversal.
@@ -53,7 +53,7 @@ and the activations' root sets) and every artifact of another pack that refers t
 `PackDependents` (packs application) finds a pack's direct dependents over the existing finders. #556's `ImpactCheck`
 implements or absorbs it later; this decision adds no rule, no fault collection and no parity test of #556.
 
-*Note 2026-11-20 ([#556](https://github.com/spec-kitty/spec-kitty-charter/issues/556)):* `ImpactCheck` absorbed it.
+*Note 2026-11-20 ([#556](https://github.com/open-kitty/spec-kitty-charter/issues/556)):* `ImpactCheck` absorbed it.
 `PackDependents` and `ClosurePackDependents` are deleted; the finders moved into the impact check
 (`ClosureImpactCheck`, `RemovalDependents`), which judges a removal's dependents first, as one
 `409 pack_has_dependents` naming every dependent, and composes nothing when there is one. The refusal and the dry run

@@ -23,7 +23,7 @@ pack by copying the five kinds across by hand, so a sixth kind would have vanish
 commit. The `Pack` aggregate now keys its artifacts by kind, and a registration adds or replaces
 one artifact with `Pack.with`, keeping everything else
 ([ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/), proposed, for
-[#189](https://github.com/spec-kitty/spec-kitty-charter/issues/189)).
+[#189](https://github.com/open-kitty/spec-kitty-charter/issues/189)).
 
 Adding a kind no longer edits the aggregate, the store, the format or the registration services.
 Storage binds each kind once (`KindBinding`, listed in `KindBindings`, with one YAML format each and
@@ -38,5 +38,5 @@ and returns beside it where each artifact's file sat, both CRG document shapes w
 models yet. It writes all of that to a new directory through a staging directory and a rename,
 putting each file back at its path; it refuses an existing target, a pack with unreadable files and
 a `pack.yaml` with undeclared keys, rather than drop content without a word. This is the seam the whole-pack round-trip
-gate ([#187](https://github.com/spec-kitty/spec-kitty-charter/issues/187)) drives, and the kind
+gate ([#187](https://github.com/open-kitty/spec-kitty-charter/issues/187)) drives, and the kind
 missions (#190 to #195) each register their kind into it.

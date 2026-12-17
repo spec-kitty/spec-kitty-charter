@@ -28,7 +28,7 @@ audience:
 **Accepted** — 2026-10-27 (provisional since 2026-10-19). Decider: Stijn Dejongh (operator). Taken on
 2026-10-19 and ratified on 2026-10-27, this decision is still revisited as the system evolves,
 on the triggers under [Revisit when](#revisit-when). Tracked by epic
-[#56](https://github.com/spec-kitty/spec-kitty-charter/issues/56) and its steps #62 to #67.
+[#56](https://github.com/open-kitty/spec-kitty-charter/issues/56) and its steps #62 to #67.
 
 Activation state belongs to core: core ADR
 [`4.x/2026-10-16-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md)
@@ -184,7 +184,7 @@ delays it.
 
 ## References
 
-- Epic [#56](https://github.com/spec-kitty/spec-kitty-charter/issues/56), steps #62 to #67;
+- Epic [#56](https://github.com/open-kitty/spec-kitty-charter/issues/56), steps #62 to #67;
   core [#2526](https://github.com/spec-kitty/spec-kitty/issues/2526).
 - [ADR-0012](/adr/0012-pack-mutability-policy/) (mutability levels and `required_*`).
 - [ADR-0009](/adr/0009-contract-1-0-reservations-and-additive-contract-sets/) (contract 1.0 reservations and additive contract sets).

@@ -21,7 +21,7 @@ audience:
 
 # 2026-11-06 — The service serves the per-artifact activation writes and their cascade
 
-The second half of [#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291) builds the five per-artifact
+The second half of [#291](https://github.com/open-kitty/spec-kitty-charter/issues/291) builds the five per-artifact
 writes of [ADR-0020](/adr/0020-offering-and-activations/) D6 under
 [ADR-0059](/adr/0059-switch-gate-cascade-edges-and-activation-rulings/) D2 and D6:
 

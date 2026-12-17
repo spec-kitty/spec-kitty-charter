@@ -22,12 +22,12 @@ audience:
 # Descriptor schemas
 
 The structural authority for every descriptor file is the set of JSON Schemas in
-[`contracts/packs/schemas/`](https://github.com/spec-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas)
+[`contracts/packs/schemas/`](https://github.com/open-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas)
 (22 schemas), canonical here and edited in place under
 [ADR-0017](/adr/0017-pack-schemas-imported-as-canonical-json-schema/) and
 [ADR-0015](/adr/0015-charter-repository-is-canonical-for-charter-structure/) (first imported from core's models;
 the import's changes are tabled in the
-[mission research](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16)). The service's YAML adapter validates against them. The authored
+[mission research](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16)). The service's YAML adapter validates against them. The authored
 files and how they nest are drawn in the [pack write model](#pack-write-model). Six diagrams on this
 page draw the decided design of ADR-0048 to ADR-0052 (each names its ADRs in its title), not
 today's schemas or code: the pack write model, the descriptor kinds, the charter kinds, the
@@ -88,7 +88,7 @@ the required floor of the projects whose closure holds the pack; core's org char
 the service (#431, [Enforce presets on an organization's projects](/guides/enforce-org-presets/)).
 
 > **Decided design:** this diagram draws the kinds as decided in ADR-0048 to ADR-0052: `glossary` for
-> `glossary_pack` (built in this service since [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)), an `AntiPattern` kind, `lifecycle`, an ordinary `MissionType` and an event registry
+> `glossary_pack` (built in this service since [#106](https://github.com/open-kitty/spec-kitty-charter/issues/106)), an `AntiPattern` kind, `lifecycle`, an ordinary `MissionType` and an event registry
 > (activation pending ADR-0051 OQ1). For the kinds not built yet, today's code and schemas still have the old shape;
 > the sources for that shape are `src/charter/offering/artifact_kinds.py` and `src/charter/offering/drg/models.py` in
 > core.
@@ -120,7 +120,7 @@ Source: `src/charter/offering/schemas/agent-profile.schema.yaml` (schema-version
 
 > **Built:** the glossary context is the service's shape. The kind `glossary` replaced `glossary_pack` outright
 > ([ADR-0049](/adr/0049-glossary-contexts-and-terms/),
-> [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106)); its schema is
+> [#106](https://github.com/open-kitty/spec-kitty-charter/issues/106)); its schema is
 > `contracts/packs/schemas/glossary.schema.json`, described on the
 > [Glossary context](/architecture/pack-schemas/glossary/) page.
 >

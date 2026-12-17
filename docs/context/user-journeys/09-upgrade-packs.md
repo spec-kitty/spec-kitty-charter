@@ -132,4 +132,4 @@ sequenceDiagram
 
 ## Scenarios
 
-[Journey 09 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-09-upgrade-packs.feature)
+[Journey 09 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-09-upgrade-packs.feature)

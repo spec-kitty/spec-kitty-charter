@@ -41,7 +41,7 @@ Two questions are **open** (see [Open questions](#open-questions)).
 
 Answered by [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/)
 (Proposed, 2026-10-28) on the operator's rulings of 2026-10-27 and 2026-10-28 on
-[#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195) and the mission's decisions
+[#195](https://github.com/open-kitty/spec-kitty-charter/issues/195) and the mission's decisions
 under `kitty-specs/pack-level-files-round-trip-01M60H1A/decisions/`:
 
 - `DM-01M60H6Y9SG0B1J1D0F82CJ9GE`: a preset has a closed, sanitized shape, and each of its items
@@ -58,12 +58,12 @@ for #195 asked for.
 
 ### Amendment 2026-11-11 (#431): `org-charter.yaml` is retired, so #206 is superseded
 
-On the operator's ruling of 2026-11-11 on [#431](https://github.com/spec-kitty/spec-kitty-charter/issues/431), slice B
-([#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)) retires `org-charter.yaml` outright: a pack that
+On the operator's ruling of 2026-11-11 on [#431](https://github.com/open-kitty/spec-kitty-charter/issues/431), slice B
+([#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)) retires `org-charter.yaml` outright: a pack that
 ships it is refused by name (`retired`), its schema is deleted, and `pack.yaml` loses `active_charter`. So the
 `required_<plural>` lists are neither migrated by the service nor read: an org writes the must-have items of a
 governing preset, as this record decides, and locks what must not change with `policy.yaml` (ADR-0063). The
-migration [#206](https://github.com/spec-kitty/spec-kitty-charter/issues/206) asked for is superseded; closing it is
+migration [#206](https://github.com/open-kitty/spec-kitty-charter/issues/206) asked for is superseded; closing it is
 for the slice B closeout. The conversion is in
 [Enforce presets on an organization's projects](/guides/enforce-org-presets/), and the record of the retirement is
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) (amendment 2026-11-11). The decision
@@ -115,7 +115,7 @@ selections, written one way.
   how a pack that has both is treated. Not decided.
   *(Answered by ADR-0042, 2026-10-28: a preset carries no `required_*` key; its closed schema
   refuses one. Migrating `org-charter.yaml`'s `required_<plural>` lists into presets, and then
-  refusing them, is [#206](https://github.com/spec-kitty/spec-kitty-charter/issues/206).)*
+  refusing them, is [#206](https://github.com/open-kitty/spec-kitty-charter/issues/206).)*
   *(Superseded 2026-11-11, #431: `org-charter.yaml` is retired, so nothing is migrated or read; see the amendment
   under Status.)*
 - **Telling a governing preset from a convenience preset.** How the service, a project and a

@@ -23,7 +23,7 @@ Spec Kitty's runtime acts on.
 
 This tree follows the [doc-kitty](https://github.com/spec-kitty/doc-kitty) convention:
 every folder is a section whose `README.md` is its index, every page carries frontmatter,
-and the sections are registered in [`_meta/sections.yaml`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/_meta/sections.yaml).
+and the sections are registered in [`_meta/sections.yaml`](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/_meta/sections.yaml).
 
 > **Status: pre-release.** The contract and the service are built here and released as pre-releases. [What each page's status line means](#status).
 

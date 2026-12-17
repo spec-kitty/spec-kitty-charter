@@ -122,7 +122,7 @@ may not break ties (the four-part test), so it must not manufacture differences 
 
 ## DR-4. What `excludes` does when both sides are in force
 
-> **Ruled 2026-12-12 (V-B, wayfinder `a5a8a42`; pending ADR capture, [#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)):** "Refusal requires a legitimately established binding constraint
+> **Ruled 2026-12-12 (V-B, wayfinder `a5a8a42`; pending ADR capture, [#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)):** "Refusal requires a legitimately established binding constraint
 > applicable to the attempted composition, not merely an attributed statement." The recommended option below is
 > **withdrawn** where it lets an organization's stated `excludes` refuse. The scenario stays as the record of the
 > decision support.
@@ -154,7 +154,7 @@ authorship and governance authority are distinct responsibilities, even where ex
 
 ## DR-5. Effective preference across organization, project and request
 
-> **Ruled 2026-12-12 (V-D, wayfinder `a5a8a42`; pending ADR capture, [#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)):** specificity may decide the effective preference for the display and
+> **Ruled 2026-12-12 (V-D, wayfinder `a5a8a42`; pending ADR capture, [#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)):** specificity may decide the effective preference for the display and
 > calculation policy only, with provenance and tensions kept intelligible. It is not a governance precedence and never
 > overrides an obligation.
 

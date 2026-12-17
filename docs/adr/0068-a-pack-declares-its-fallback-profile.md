@@ -32,10 +32,10 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-10. Decider: Stijn Dejongh (operator), on
-[charter#457](https://github.com/spec-kitty/spec-kitty-charter/issues/457) (tracking
+[charter#457](https://github.com/open-kitty/spec-kitty-charter/issues/457) (tracking
 [open-packs#69](https://github.com/spec-kitty/spec-kitty-open-packs/issues/69)). It settles the declaration that
 [ADR-0032](/adr/0032-steps-name-roles-and-profile-selection-order/) decision 3.3 and the
-[conceptual model](/context/conceptual-model/) of [PR #199](https://github.com/spec-kitty/spec-kitty-charter/pull/199)
+[conceptual model](/context/conceptual-model/) of [PR #199](https://github.com/open-kitty/spec-kitty-charter/pull/199)
 ("Selection order", step 3) leave open. The operator ruled on the two open points: the declared profile resolves in
 the pack's closure and is judged locked along it, and the fallback declares the reserved role `generic`.
 
@@ -55,7 +55,7 @@ annotated:
 ### Amendment 2026-11-20
 
 Slice 7 of [ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/)
-([#556](https://github.com/spec-kitty/spec-kitty-charter/issues/556)) moves where the registration checks of this ADR
+([#556](https://github.com/open-kitty/spec-kitty-charter/issues/556)) moves where the registration checks of this ADR
 run, not what they judge. `FallbackProfileRule` runs behind the `ClosureWalk` port, first in the walk of a declaring
 pack's own closure, before the role pins and the profile enhancements. It reports every breach of the declared profile
 instead of the first: a profile that is held but neither locked nor role-neutral answers `422
@@ -159,7 +159,7 @@ Not chosen (operator): `role: generic` says what the profile is; an absent role 
 
 ## References
 
-- [charter#457](https://github.com/spec-kitty/spec-kitty-charter/issues/457),
+- [charter#457](https://github.com/open-kitty/spec-kitty-charter/issues/457),
   [open-packs#69](https://github.com/spec-kitty/spec-kitty-open-packs/issues/69)
 - [ADR-0032](/adr/0032-steps-name-roles-and-profile-selection-order/), [ADR-0063](/adr/0063-pack-mutability-policy-file/),
   [ADR-0065](/adr/0065-pack-registration-replaces-the-whole-pack/)

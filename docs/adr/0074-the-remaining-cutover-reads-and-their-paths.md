@@ -28,7 +28,7 @@ audience:
 ## Status
 
 **Accepted**, 2026-11-12. Decider: Stijn Dejongh (operator), in the Op that decides the open reads of epic
-[#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94).
+[#94](https://github.com/open-kitty/spec-kitty-charter/issues/94).
 
 - Decisions 1 to 7, one per read, were chosen by the operator from options that named the scope recorded here. Where
   a decision follows an existing convention (camel case, a refusal code), it says so.
@@ -37,9 +37,9 @@ audience:
   2026-11-12. The operator kept ADR-0049's per-kind glossary list and extended it to assets and skills, gave the
   three new kinds literal item paths, and made an asset's `mime` the payload's `Content-Type`.
 
-**Built (slice A2, [#536](https://github.com/spec-kitty/spec-kitty-charter/issues/536)):** decisions 1, 2 and 4, and
+**Built (slice A2, [#536](https://github.com/open-kitty/spec-kitty-charter/issues/536)):** decisions 1, 2 and 4, and
 the paths of decisions 9 to 14 for presets, assets and skills, the activation twins and the references twin of
-decision 12 included. The glossary (decision 3, [#106](https://github.com/spec-kitty/spec-kitty-charter/issues/106))
+decision 12 included. The glossary (decision 3, [#106](https://github.com/open-kitty/spec-kitty-charter/issues/106))
 is pending its own mission. Decision 9 is amended for assets under an activation: see
 [Amendment 2026-11-12](#amendment-2026-11-12).
 
@@ -69,7 +69,7 @@ out of the cutover. Seven reads were still open on 2026-11-12. Here is what main
   ([ADR-0054](/adr/0054-guards-are-enforced-checks-implemented-by-executable-assets/)), so a client that runs a guard
   must read the asset. The glossary schema is still core's `glossary-pack.schema.json`, not ADR-0049's glossary
   contexts and terms. Skill bodies are held as a `text` companion since
-  [#432](https://github.com/spec-kitty/spec-kitty-charter/issues/432) (PR #501), but no operation serves them.
+  [#432](https://github.com/open-kitty/spec-kitty-charter/issues/432) (PR #501), but no operation serves them.
 - **R14, model-task routing (#108).** The catalog and its matcher are in core. Neither an ADR nor the contract
   mentions them.
 - **R15, override and pack policy (#109).** These reads are already answered by the effective reads:
@@ -130,7 +130,7 @@ both to the operator, who ruled on each (decisions 9 to 14).
 5. **R14, model-task routing (#108): stays in the cutover as a contract operation.** The routing catalog moves into a
    pack as pack content, and the service serves it through the contract. ADR-0010 is not amended: the read is
    in scope, as its decision 2 says. How it is built is decision 8.
-   [#151](https://github.com/spec-kitty/spec-kitty-charter/issues/151), the
+   [#151](https://github.com/open-kitty/spec-kitty-charter/issues/151), the
    pipeline that keeps the catalog current, stays open. Once the catalog is pack content, that pipeline edits pack
    content.
 6. **R15, override and pack policy (#109): already served.** The reads listed in the Context answer it, and no
@@ -189,9 +189,9 @@ both to the operator, who ruled on each (decisions 9 to 14).
     instead of `/packs/{packId}`, and it answers the version in force: the per-kind lists, the items, the payload and
     the term read included. Two reads on main do not meet the rule yet and are gaps to fill in a later slice, filed as
     follow-ups: `listArtifactReferences` has no activation twin
-    ([#532](https://github.com/spec-kitty/spec-kitty-charter/issues/532)), and `mission_step_contract` is read by a
+    ([#532](https://github.com/open-kitty/spec-kitty-charter/issues/532)), and `mission_step_contract` is read by a
     literal path under an activation but by the generic read in a pack
-    ([#533](https://github.com/spec-kitty/spec-kitty-charter/issues/533)). A pack-level file that is not an artifact, a preset, is
+    ([#533](https://github.com/open-kitty/spec-kitty-charter/issues/533)). A pack-level file that is not an artifact, a preset, is
     read only in its pack; at `/activations/{activationId}/presets/{presetId}` the noun stays the apply write.
 
     *Built 2026-11-13 (slice A2, #536): the asset and skill lists, items and payload have their twins, and
@@ -287,7 +287,7 @@ Two more calls of the same mission bear on decisions 11 and 13. The operator acc
 
 ## References
 
-- Epic [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94); issues #98, #105 to #110, #151, #432, #532, #533; #109 is served and closed, and #110 is re-scoped to a write concern (decision 7)
+- Epic [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94); issues #98, #105 to #110, #151, #432, #532, #533; #109 is served and closed, and #110 is re-scoped to a write concern (decision 7)
 - [Service contract](/api/service-contract/), "The other reads"
 - [ADR-0019](/adr/0019-packs-resource-model-and-hypermedia/), [ADR-0040](/adr/0040-content-form-and-payload-kinds/), [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/),
   [ADR-0049](/adr/0049-glossary-contexts-and-terms/), [ADR-0063](/adr/0063-pack-mutability-policy-file/)

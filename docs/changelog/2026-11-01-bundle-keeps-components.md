@@ -15,7 +15,7 @@ audience:
 
 # 2026-11-01 — The contract bundle keeps components, and the raised YAML and lint limits come down
 
-Issue [#294](https://github.com/spec-kitty/spec-kitty-charter/issues/294).
+Issue [#294](https://github.com/open-kitty/spec-kitty-charter/issues/294).
 
 **Before:**
 

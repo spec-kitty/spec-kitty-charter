@@ -32,8 +32,8 @@ audience:
 ## Status
 
 **Accepted** — 2026-10-29 (proposed 2026-10-28). Decider: Stijn Dejongh (operator). Records the operator rulings of
-2026-10-27 and 2026-10-28 on [#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195)
-(part of epic [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), and the
+2026-10-27 and 2026-10-28 on [#195](https://github.com/open-kitty/spec-kitty-charter/issues/195)
+(part of epic [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), and the
 operator's ruling of 2026-10-28 on #186 that the rewrite operates as if core does not exist. The
 mission's choices are held under `kitty-specs/pack-level-files-round-trip-01M60H1A/decisions/`. The
 code #195 ships implements this record, so the points it amends are in force for that code. The
@@ -48,7 +48,7 @@ per-kind table gains its `preset` and `pack-manifest` rows.
 
 It extends [ADR-0037](/adr/0037-kind-keyed-pack-registry-and-whole-pack-seam/) (Accepted):
 decision 4's "pack-level files (#195)" is built for presets and the manifest (`pack.md` was split off to
-[#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260), which built it on 2026-10-30; see the amendment below),
+[#260](https://github.com/open-kitty/spec-kitty-charter/issues/260), which built it on 2026-10-30; see the amendment below),
 decision 5's load returns the manifest, and the write's undeclared-keys refusal is gone.
 
 It extends [ADR-0040](/adr/0040-content-form-and-payload-kinds/) (Proposed): decision 9's
@@ -59,8 +59,8 @@ it stands.
 
 ### Amendment 2026-10-30 (#260): `pack.md` is held, decision 8 is done
 
-Made by [#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260) (part of epic
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)), mission
+Made by [#260](https://github.com/open-kitty/spec-kitty-charter/issues/260) (part of epic
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)), mission
 `pack-document-round-trip-01M65MBW`, after #194's first pull request built the `markdown` content
 form. The decision text below is unchanged, and each point this note changes is annotated where it
 stands. #260 cited these decisions as "ADR-0043 decisions 8 to 10"; they are this record's: 0043
@@ -108,9 +108,9 @@ switch a kind off.
 ### Amendment 2026-11-11 (#451, #431): `README.md` is the pack document, and three files are retired
 
 Made by slice B (mission `slice-b-real-packs-register-01M7649C`,
-[#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of 2026-11-11 on
-[#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451) and
-[#431](https://github.com/spec-kitty/spec-kitty-charter/issues/431). The calls the mission made beyond the rulings are
+[#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of 2026-11-11 on
+[#451](https://github.com/open-kitty/spec-kitty-charter/issues/451) and
+[#431](https://github.com/open-kitty/spec-kitty-charter/issues/431). The calls the mission made beyond the rulings are
 in [ADR-0073](/adr/0073-real-packs-register-as-they-are/). The decision text below is unchanged, and each
 point this note changes is annotated where it stands.
 
@@ -133,8 +133,8 @@ point this note changes is annotated where it stands.
 
 ### Amendment 2026-11-12 (#110): the manifest's membership is derived, and every write restamps it
 
-Made by [#110](https://github.com/spec-kitty/spec-kitty-charter/issues/110), the close-out of slice B
-([#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)), as
+Made by [#110](https://github.com/open-kitty/spec-kitty-charter/issues/110), the close-out of slice B
+([#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)), as
 [ADR-0074](/adr/0074-the-remaining-cutover-reads-and-their-paths/) decision 7 asked. It records the operator's rulings
 of 2026-11-12 on three questions the Op (`01M78KRYD8EWWZ57FNW3T1Q7RA`) put. The decision text below is unchanged, and
 decision 5 carries a note where it changes.
@@ -205,7 +205,7 @@ The calls the Op made beyond the rulings, open to review:
 
 ### Amendment 2026-11-18 (#355): the domain gap is closed for the reference closure
 
-Made by [#355](https://github.com/spec-kitty/spec-kitty-charter/issues/355), on the operator's rulings of 2026-11-17
+Made by [#355](https://github.com/open-kitty/spec-kitty-charter/issues/355), on the operator's rulings of 2026-11-17
 recorded there, after [ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/)
 (#554) made validate mode, the load and registration judge one read with one ruleset. Decision 7 carries a note where it
 changes.
@@ -282,7 +282,7 @@ On 2026-10-28 the operator required that every storage object have a sanitized, 
 designed shape. The same day, on #186, the operator ruled that the rewrite operates as if core does
 not exist: the shapes stand on their own merits, and a pinned file in another shape is an
 open-packs issue only. Ground truth and probes are in the
-[grounding squad](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-level-files-round-trip-01M60H1A/research/grounding-squad.md).
+[grounding squad](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-level-files-round-trip-01M60H1A/research/grounding-squad.md).
 
 ## Decision
 
@@ -349,7 +349,7 @@ This answers ADR-0031:
 - **The compatibility reading of `required_*` (open question 1).** A preset never had
   `required_<plural>` lists, and the closed schema refuses any such key. Migrating
   `org-charter.yaml`'s lists into presets, and then refusing them there, is
-  [#206](https://github.com/spec-kitty/spec-kitty-charter/issues/206).
+  [#206](https://github.com/open-kitty/spec-kitty-charter/issues/206).
   *(Superseded 2026-11-11, #431: `org-charter.yaml` is retired and refused by name, so its lists are neither migrated
   nor read; an org writes must-have items of a governing preset instead. See the amendment under Status.)*
 
@@ -452,7 +452,7 @@ one walk serve the check, and the WP05 review accepted it.
 
 **Membership is carried as read.** The write keeps the listed constituents and presets. Which files
 should be constituents, and restamping the manifest after a single-artifact registration, need the
-enumeration rules that [#110](https://github.com/spec-kitty/spec-kitty-charter/issues/110) owns.
+enumeration rules that [#110](https://github.com/open-kitty/spec-kitty-charter/issues/110) owns.
 Until then, a registration leaves the presets byte-identical and the manifest stale.
 *(Amended 2026-11-12, #110: membership is derived from the pack every write holds, never carried as read; every write
 restamps the manifest and generates it where the pack held none; a registration and the gate refuse a manifest whose
@@ -507,11 +507,11 @@ shapes and does neither of core's preset checks. The divergence is DIV-301, in a
 ### 8. `pack.md` uses #194's `markdown` content form (split off to #260; done 2026-10-30)
 
 `pack.md` is held through the `markdown` content form that sibling
-[#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194) builds in its first pull
+[#194](https://github.com/open-kitty/spec-kitty-charter/issues/194) builds in its first pull
 request (`DM-01M60HM8BV7CE17HYE1QS829K4`, which supersedes this mission's earlier `bytes` choice).
 This mission builds no form of its own. The `pack.md` work is not built here: #194's pull request
 had not opened, so the operator split it off to
-[#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260) on 2026-10-28, and #195 closes
+[#260](https://github.com/open-kitty/spec-kitty-charter/issues/260) on 2026-10-28, and #195 closes
 on the scope it delivered. Until #260 lands, `other:pack.md` stays on the gate's expected-red list.
 *(Done by #260 on 2026-10-30; see the amendment under Status. `other:pack.md` is off the list.)*
 *(Amended 2026-11-11, #451: the pack document is `README.md` at the pack root, held through the same form and model;
@@ -616,7 +616,7 @@ corrected copy lists only the modelled constituents until #194 lands.
 The event-driven preset and the fixture are outside the gate: their packs have no `pack.yaml`. The
 pinned `pack.yaml` files and `pack.md` diverge from nothing. The upstream issues are drafted as
 OP-1 (`TBD-preset-shape`: D-P1 to D-P5) and OP-2 (`TBD-manifest-shape`: D-M1 to D-M6), in the
-[draft upstream issues](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-level-files-round-trip-01M60H1A/research/draft-upstream-issues.md).
+[draft upstream issues](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-level-files-round-trip-01M60H1A/research/draft-upstream-issues.md).
 Under the ruling on #186 they are open-packs issues only. No core issue is drafted. That
 `packs/built-in/` is seeded from core today is open-packs' concern.
 
@@ -663,7 +663,7 @@ Under the ruling on #186 they are open-packs issues only. No core issue is draft
 ### Follow-up work
 
 - File OP-1 and OP-2, replace the placeholder keys, and remove the two slugs from the loader.
-- [#260](https://github.com/spec-kitty/spec-kitty-charter/issues/260): `pack.md` through #194's
+- [#260](https://github.com/open-kitty/spec-kitty-charter/issues/260): `pack.md` through #194's
   `markdown` form, once #194's first pull request merges. *(Done 2026-10-30.)*
 - #206: migrate `org-charter.yaml`'s `required_<plural>` lists into presets, then refuse them.
   *(Superseded 2026-11-11 by retiring `org-charter.yaml`, #431: the file is refused by name, and its lists map to a
@@ -743,8 +743,8 @@ and no second pack-level bytes kind.
 
 ## References
 
-- Operator rulings: [#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195)
-  (2026-10-27, 2026-10-28); [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)
+- Operator rulings: [#195](https://github.com/open-kitty/spec-kitty-charter/issues/195)
+  (2026-10-27, 2026-10-28); [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)
   (2026-10-28).
 - Mission: `kitty-specs/pack-level-files-round-trip-01M60H1A/` (`spec.md`, `plan.md`,
   `research.md`, `data-model.md`, `decisions/`).

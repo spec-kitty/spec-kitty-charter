@@ -21,7 +21,7 @@ audience:
 
 # 2026-11-14: The kind taxonomy is served, and the step is the one authoring surface
 
-Slice F ([#537](https://github.com/spec-kitty/spec-kitty-charter/issues/537)), recorded in
+Slice F ([#537](https://github.com/open-kitty/spec-kitty-charter/issues/537)), recorded in
 [ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/). The contract changes are in the change fragments of
 `contracts/charter/changes/`.
 

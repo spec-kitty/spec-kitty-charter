@@ -37,8 +37,8 @@ condition with a severity). The operator ruled instead: "I see them as enforced 
 day ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 16).
 
 This record **supersedes ADR-0050 decision 14** and **amends ADR-0050 decision 12** (the guard entry shape). It
-settles [#156](https://github.com/spec-kitty/spec-kitty-charter/issues/156), which should be renamed to the
-`guard` kind, and [#155](https://github.com/spec-kitty/spec-kitty-charter/issues/155) folds into the guard entry.
+settles [#156](https://github.com/open-kitty/spec-kitty-charter/issues/156), which should be renamed to the
+`guard` kind, and [#155](https://github.com/open-kitty/spec-kitty-charter/issues/155) folds into the guard entry.
 
 ### Amendment 2026-11-13
 
@@ -64,7 +64,7 @@ from the mission's drafts. The original text stands, and decision 12 is annotate
   names "implemented by". The built-in `docs_structural_lint.py.asset.yaml` path is anchored wrongly, the defect
   [ADR-0040](/adr/0040-content-form-and-payload-kinds/) names.
 - **Core already accepted asset-backed gates.** Core ADR `3.x/2026-08-13-2` (carried here as
-  [#156](https://github.com/spec-kitty/spec-kitty-charter/issues/156), from core #3418) designed gates as asset-backed
+  [#156](https://github.com/open-kitty/spec-kitty-charter/issues/156), from core #3418) designed gates as asset-backed
   artifacts with a gate-to-asset edge. Its acceptance was amended on 2026-09-27 with hardening:
   - `interpreter` is checked against a fixed allowlist of vetted tokens, and a shell (`sh`, `bash`, …) or an absolute
     path is refused at load;
@@ -148,7 +148,7 @@ from the mission's drafts. The original text stands, and decision 12 is annotate
    it blocks under the same `blocking` rule, unless the guard itself declares `on_indeterminate: pass` (decision 8),
    which makes it a pass. Indeterminate
    covers exit 2, a timeout, a missing runtime, and an asset whose trust cannot be verified under the policy of
-   [#157](https://github.com/spec-kitty/spec-kitty-charter/issues/157). The client's `force` (ADR-0050 decision 20)
+   [#157](https://github.com/open-kitty/spec-kitty-charter/issues/157). The client's `force` (ADR-0050 decision 20)
    is the only bypass. Until #157 lands, asset-backed guards run only from packs the project explicitly trusts, and
    the project's activation file names them (open question 3, ruled on 2026-11-02); a
    guard from any other pack is refused at load, and that refusal is not an indeterminate verdict, so neither

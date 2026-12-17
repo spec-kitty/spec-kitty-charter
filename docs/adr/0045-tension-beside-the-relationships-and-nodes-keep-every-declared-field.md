@@ -28,12 +28,12 @@ audience:
 ## Status
 
 **Accepted** — 2026-11-18. Decider: Stijn Dejongh (operator), by rulings D1 to D12, F1 to F3 and the example-pack
-ruling on [#602](https://github.com/spec-kitty/spec-kitty-charter/issues/602), relayed by the orchestrating session.
+ruling on [#602](https://github.com/open-kitty/spec-kitty-charter/issues/602), relayed by the orchestrating session.
 
 - **Proposed** 2026-10-31 by the mission agent, from issues
-  [#235](https://github.com/spec-kitty/spec-kitty-charter/issues/235) and
-  [#236](https://github.com/spec-kitty/spec-kitty-charter/issues/236) (epic
-  [#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186)); decision moment
+  [#235](https://github.com/open-kitty/spec-kitty-charter/issues/235) and
+  [#236](https://github.com/open-kitty/spec-kitty-charter/issues/236) (epic
+  [#186](https://github.com/open-kitty/spec-kitty-charter/issues/186)); decision moment
   `specify.domain.tension-representation` under `kitty-specs/drg-tension-and-node-fields-01M68A0T/decisions/`.
 - **Revised at acceptance.** The proposal held a tension as a `Tension` value beside the relationships, off the HTTP
   contract, spelled `in_tension_with` in the pack files. The operator ruled instead (#602, F1 (a), D1 (b), D11 (b))

@@ -81,10 +81,10 @@ delivery slice M1, not yet fixed:
 - **Scope.** One service per person, kept running across projects and sessions. The answers then come
   from that person's packs and activations, not a worktree's. Each activation is its own document
   (ADR-0084), but anyone holding the token can read all of them; scoped access is
-  [#127](https://github.com/spec-kitty/spec-kitty-charter/issues/127).
+  [#127](https://github.com/open-kitty/spec-kitty-charter/issues/127).
 - **Who starts it.** The person, with a start script. It needs no
-  launcher ([#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70)) and no cutover
-  ([#69](https://github.com/spec-kitty/spec-kitty-charter/issues/69)).
+  launcher ([#70](https://github.com/open-kitty/spec-kitty-charter/issues/70)) and no cutover
+  ([#69](https://github.com/open-kitty/spec-kitty-charter/issues/69)).
 - **Port and token.** The service keeps port 0, so it takes a free port at each start; the script
   reads that port from the `Tomcat started on port N` log line into a file. The script exports the
   token from a private mode-600 file as `CHARTER_TOKEN`; the service still reads the token
@@ -113,7 +113,7 @@ and compiled state belong to one worktree and are never shared implicitly.
 
 Only one process writes a pack: the one service over its configuration root. Several writer processes over one
 pack are not supported. The [design notes](/plans/pack-ecosystem-design-notes/#lower-impact-items-defaults-for-the-formalization-pass)
-recorded that as the default for [#183](https://github.com/spec-kitty/spec-kitty-charter/issues/183), and the
+recorded that as the default for [#183](https://github.com/open-kitty/spec-kitty-charter/issues/183), and the
 operator confirmed it on 2026-11-02. ADR-0053 does not name #183. Its decision 24 takes only ADR-0050's
 lower-impact items.
 
@@ -141,12 +141,12 @@ lower-impact items.
     no lock.
 - **What enforces it.** A service takes an exclusive lock on `.charter-service.lock` in its configuration root
   when it starts, and holds it until it stops
-  ([#349](https://github.com/spec-kitty/spec-kitty-charter/issues/349)). A second service started on the same
+  ([#349](https://github.com/open-kitty/spec-kitty-charter/issues/349)). A second service started on the same
   root refuses to start: "charter.config-root is in use by another charter service". The lock is the operating
   system's advisory file lock, so a service that crashes leaves nothing to clean up. The application contexts of
   one process share it, as they share the pack write locks, whichever spelling of the root each names.
   - A root that does not exist when the service starts is created and locked
-    ([#729](https://github.com/spec-kitty/spec-kitty-charter/issues/729)); nothing inside it is created until the
+    ([#729](https://github.com/open-kitty/spec-kitty-charter/issues/729)); nothing inside it is created until the
     first write. A root that cannot be created takes no lock, and logs a warning that the root is unguarded until the service restarts. Under the container profile the
     root is never created: it must be the mounted volume.
   - A root the service cannot write to has no writer to guard: it takes no lock, and logs a warning.

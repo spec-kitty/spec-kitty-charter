@@ -17,7 +17,7 @@ audience:
 
 # 2026-11-01 — governance_policy_violation is marked raised, and the reserved-code test reads the contract
 
-Issue [#293](https://github.com/spec-kitty/spec-kitty-charter/issues/293).
+Issue [#293](https://github.com/open-kitty/spec-kitty-charter/issues/293).
 
 **Before:**
 

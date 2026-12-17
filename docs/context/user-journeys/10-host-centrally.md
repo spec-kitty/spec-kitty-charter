@@ -114,4 +114,4 @@ sequenceDiagram
 
 ## Scenarios
 
-[Journey 10 contract scenarios](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-10-host-centrally.feature)
+[Journey 10 contract scenarios](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/scenarios/journeys/journey-10-host-centrally.feature)

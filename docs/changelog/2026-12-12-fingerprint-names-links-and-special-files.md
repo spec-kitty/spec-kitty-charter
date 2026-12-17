@@ -18,7 +18,7 @@ audience:
 # 2026-12-12 — The source fingerprint names links and special files
 
 **A link or a special file (a FIFO, a socket, a device) in a pack now moves the source fingerprint**
-([#734](https://github.com/spec-kitty/spec-kitty-charter/issues/734)).
+([#734](https://github.com/open-kitty/spec-kitty-charter/issues/734)).
 
 - **Why.** The composing read refuses a pack that holds one (D6, R-ad). The fingerprint digested regular files
   alone, so a link added after a verified read left it unchanged, and a cache keyed on it, such as the composition

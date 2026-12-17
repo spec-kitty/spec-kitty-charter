@@ -43,7 +43,7 @@ This record amends:
   closed (D5).
 - [ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/) decision 2: the service has
   to run only once an operation is routed to it (D5).
-- Issue [#13](https://github.com/spec-kitty/spec-kitty-charter/issues/13) ("core ingests the
+- Issue [#13](https://github.com/open-kitty/spec-kitty-charter/issues/13) ("core ingests the
   contract and returns generated DTOs from the seam") grows from DTOs to the whole generated client
   and the proxy (D2, D3).
 
@@ -76,7 +76,7 @@ The ruling follows the integration direction of the same day, recorded by K4 (th
 mechanisms, "rather than adding another layer", and does "not permanently run duplicate governance authorities". The
 reasoning is in section 11.6 ("What the clarification overtook") of the E7 integration preparation note. That note is
 not in this repository; it is on the branch `claude/e7-client-integration` at `5dd88c89`
-([core-client-integration-2026-12-12.md](https://github.com/spec-kitty/spec-kitty-charter/blob/claude/e7-client-integration/docs/plans/engineering-notes/core-client-integration-2026-12-12.md)).
+([core-client-integration-2026-12-12.md](https://github.com/open-kitty/spec-kitty-charter/blob/claude/e7-client-integration/docs/plans/engineering-notes/core-client-integration-2026-12-12.md)).
 It reads: "ADR-0021's anti-corruption proxy (D3), shadow route (D4) and per-operation switch (D5) are overtaken for
 the same reason: an in-process backend that answers in contract terms is 'another layer'", a premature Core change
 and a dual mechanism, where the direction asks for transfer and removal. Switching per operation also leaves one
@@ -134,7 +134,7 @@ regenerates on every 0.x minor it adopts (ADR-0022 D3).
 - **Generator (default):** `openapi-generator` with its `python` generator, at a pinned version. It
   is the generator this repository already uses for the server interfaces, so both sides resolve
   `$ref`s and closed schemas the same way. The duplicate-DTO defect
-  ([#119](https://github.com/spec-kitty/spec-kitty-charter/issues/119)) must be fixed in the
+  ([#119](https://github.com/open-kitty/spec-kitty-charter/issues/119)) must be fixed in the
   bundle first, or both sides inherit it. Rejected: `openapi-python-client` and
   `datamodel-code-generator`, which would add a second interpretation of the same contract.
 - **Regeneration:** a new minor contract version is regenerated and vendored by core; a client
@@ -193,7 +193,7 @@ service to answer the cutover reads (phase 1).*
 
 Core's adoption waits on the first release. The slowdown is the price of a contract both sides
 code against from the start. Under ADR-0022 the first release is 0.1.0, published from today's
-contract once [#119](https://github.com/spec-kitty/spec-kitty-charter/issues/119) is fixed, so the
+contract once [#119](https://github.com/open-kitty/spec-kitty-charter/issues/119) is fixed, so the
 wait is short: the reshape of ADR-0019 and ADR-0020 follows in 0.x minors, with core regenerating
 on each one. The first route switched to the service needs 1.0.0 (ADR-0022 D6).
 
@@ -277,8 +277,8 @@ per-operation switch, are retired with D3 to D5; see [Amendment 2026-12-12](#ame
   [ADR-0011](/adr/0011-seam-runtime-fail-closed-daemon-and-freshness/),
   [ADR-0016](/adr/0016-conformance-corpus-harness-over-core-cli/).
 - [Strangler transition](/architecture/strangler-transition/).
-- Issues: [#13](https://github.com/spec-kitty/spec-kitty-charter/issues/13),
-  [#14](https://github.com/spec-kitty/spec-kitty-charter/issues/14),
-  [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45),
-  [#70](https://github.com/spec-kitty/spec-kitty-charter/issues/70),
-  [#76](https://github.com/spec-kitty/spec-kitty-charter/issues/76).
+- Issues: [#13](https://github.com/open-kitty/spec-kitty-charter/issues/13),
+  [#14](https://github.com/open-kitty/spec-kitty-charter/issues/14),
+  [#45](https://github.com/open-kitty/spec-kitty-charter/issues/45),
+  [#70](https://github.com/open-kitty/spec-kitty-charter/issues/70),
+  [#76](https://github.com/open-kitty/spec-kitty-charter/issues/76).

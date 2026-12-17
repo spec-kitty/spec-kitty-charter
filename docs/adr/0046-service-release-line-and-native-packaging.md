@@ -29,8 +29,8 @@ audience:
 
 ## Status
 
-**Accepted**: 2026-10-31, for [#241](https://github.com/spec-kitty/spec-kitty-charter/issues/241) and
-[#71](https://github.com/spec-kitty/spec-kitty-charter/issues/71).
+**Accepted**: 2026-10-31, for [#241](https://github.com/open-kitty/spec-kitty-charter/issues/241) and
+[#71](https://github.com/open-kitty/spec-kitty-charter/issues/71).
 
 - **Decider:** Stijn Dejongh (operator).
 - **Sources:**
@@ -47,7 +47,7 @@ Core's requests that follow from it are
 
 ### Amendment 2026-11-19 (#478): the pack-check jar joins the asset set
 
-[#478](https://github.com/spec-kitty/spec-kitty-charter/issues/478) ships `pack-check`, the pack checker of
+[#478](https://github.com/open-kitty/spec-kitty-charter/issues/478) ships `pack-check`, the pack checker of
 [ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 9, on this
 line. Decision 4's table gains one asset, and nothing is renamed or removed, so the change is additive under decision
 4's own rule ("Adding a target is additive"):
@@ -71,7 +71,7 @@ of them, and the pin of the service's own assets reads as before. Decision 4's b
 
 ### Amendment 2026-11-25 (#650): every release bundles released contracts
 
-The operator's rulings of 2026-11-25 ([#650](https://github.com/spec-kitty/spec-kitty-charter/issues/650)): *"Charter
+The operator's rulings of 2026-11-25 ([#650](https://github.com/open-kitty/spec-kitty-charter/issues/650)): *"Charter
 must publish/distribute it's openAPI config so downstream consumers ( incl core ) may generate/implement a client
 against it"*, and a charter release is cut *"only if the openAPI publishing is included"*. So the contract a service
 serves is always one a consumer can download and pin. Decisions 3 and 7 now read:
@@ -96,7 +96,7 @@ serves is always one a consumer can download and pin. Decisions 3 and 7 now read
 `scripts/release/rehearse-service-release.sh` rehearses every case. Consumers read
 [For contract consumers](/development/contract-consumers/).
 
-**Decided** ([the operator's rulings of 2026-11-25](https://github.com/spec-kitty/spec-kitty-charter/pull/653#issuecomment-7155881768) on PR #653; first raised as open review items of #650):
+**Decided** ([the operator's rulings of 2026-11-25](https://github.com/open-kitty/spec-kitty-charter/pull/653#issuecomment-7155881768) on PR #653; first raised as open review items of #650):
 
 1. **Accepted:** R1's rule that a final service release bundles no candidate
    ([ADR-0022](/adr/0022-contract-versions-start-at-0-x/), note of 2026-11-16) covers the packs contract too.
@@ -124,7 +124,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 - **The service has a version but no release.** `version` in `gradle.properties` is reported as
   `serviceVersion` by `GET /info`, but nothing publishes it.
 - **The container image needs a trigger.** The container image
-  ([#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234)) needs a release trigger and a version.
+  ([#234](https://github.com/open-kitty/spec-kitty-charter/issues/234)) needs a release trigger and a version.
 - **Core already has a pin model** for external services (core ADR 2026-10-29-1, `kernel/service_pin.py`):
   - a pin names a repository, a tag and a SHA-256 per asset;
   - core downloads `SHA256SUMS` and the asset for its host, and re-hashes the file on every use;
@@ -154,7 +154,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
      - **Minor:** the service implements a new contract minor, or adds a capability or an option.
      - **Patch:** fixes only.
    - The service stays at 0.x, where a minor may break, until contract 1.0.0
-     ([#128](https://github.com/spec-kitty/spec-kitty-charter/issues/128)) and the first route switched to the
+     ([#128](https://github.com/open-kitty/spec-kitty-charter/issues/128)) and the first route switched to the
      service.
 3. **Each release implements exactly one contract version: the one it bundles.**
    - That is `info.version` of `contracts/charter/openapi.yaml` at the tagged commit. `GET /info` reports it
@@ -202,8 +202,8 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 
      ```bash
      sha256sum --check --ignore-missing SHA256SUMS
-     gh attestation verify <asset> --repo spec-kitty/spec-kitty-charter \
-       --signer-workflow spec-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
+     gh attestation verify <asset> --repo open-kitty/spec-kitty-charter \
+       --signer-workflow open-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
        --source-ref refs/tags/<tag>
      ```
 
@@ -304,8 +304,8 @@ It would cost a core change and gain nothing.
   `services/resolution.py` (the jar fallback), `services/vendor.py` (`map_assets`, which maps `SHA256SUMS` names by
   exact match; spec-kitty `4890242`) and core ADR 2026-10-29-1
 - spec-kitty-events ADR-0003: the reference pipeline
-- Issues [#241](https://github.com/spec-kitty/spec-kitty-charter/issues/241),
-  [#71](https://github.com/spec-kitty/spec-kitty-charter/issues/71),
-  [#234](https://github.com/spec-kitty/spec-kitty-charter/issues/234),
-  [#478](https://github.com/spec-kitty/spec-kitty-charter/issues/478) and
+- Issues [#241](https://github.com/open-kitty/spec-kitty-charter/issues/241),
+  [#71](https://github.com/open-kitty/spec-kitty-charter/issues/71),
+  [#234](https://github.com/open-kitty/spec-kitty-charter/issues/234),
+  [#478](https://github.com/open-kitty/spec-kitty-charter/issues/478) and
   [spec-kitty#6909](https://github.com/spec-kitty/spec-kitty/issues/6909)

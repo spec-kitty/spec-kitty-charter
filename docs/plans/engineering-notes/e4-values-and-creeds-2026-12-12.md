@@ -799,7 +799,7 @@ flowchart LR
 >   option (c) is withdrawn.
 > - **DR-5 / V-D:** ruled for the display and calculation policy only.
 >
-> Both rulings are pending ADR capture ([#725](https://github.com/spec-kitty/spec-kitty-charter/issues/725)).
+> Both rulings are pending ADR capture ([#725](https://github.com/open-kitty/spec-kitty-charter/issues/725)).
 >
 > The current state is in the
 > [revised assessment](/plans/engineering-notes/e4-revised-assessment-2026-12-12/).

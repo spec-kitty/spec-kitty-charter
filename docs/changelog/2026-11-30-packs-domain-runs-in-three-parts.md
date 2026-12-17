@@ -28,4 +28,4 @@ audience:
   and 30 % of the old shard's test runs. A build-logic test holds the workflow's shards to the declared parts. The
   floors, the PIT scope, the cron and the budget are unchanged.
 - **`infra.storage`** can be split the same way when it needs to be
-  ([#657](https://github.com/spec-kitty/spec-kitty-charter/issues/657)).
+  ([#657](https://github.com/open-kitty/spec-kitty-charter/issues/657)).

@@ -15,7 +15,7 @@ audience:
 
 # 2026-12-12 — The GraalVM archive is verified
 
-**The compiler of the native executables is verified before use** ([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)).
+**The compiler of the native executables is verified before use** ([#701](https://github.com/open-kitty/spec-kitty-charter/issues/701)).
 `service-native.yml`, which builds the released executables, used to let `graalvm/setup-graalvm` download GraalVM CE
 25.0.2 on every run. That action (v1.6.7) checks a checksum only on its Oracle GDS path, so this download had no check
 beyond TLS.

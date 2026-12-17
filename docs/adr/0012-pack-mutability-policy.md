@@ -29,7 +29,7 @@ audience:
 **Accepted** — 2026-10-27 (provisional since 2026-10-19). Decider: Stijn Dejongh (operator). Taken on
 2026-10-19 and ratified on 2026-10-27, this decision is still revisited as the system evolves,
 on the triggers under [Revisit when](#revisit-when). Tracked by epic
-[#55](https://github.com/spec-kitty/spec-kitty-charter/issues/55) and its steps #57 to #61.
+[#55](https://github.com/open-kitty/spec-kitty-charter/issues/55) and its steps #57 to #61.
 
 Clarification 2026-10-19 (the decision is unchanged): the org precedence prerequisite is met.
 Core's `59d190a7` makes the later-declared org pack win for every URN and every restated edge,
@@ -124,7 +124,7 @@ introduces. Today:
    artifacts.
 7. **`required_*` means presence only.** A required artifact is always active. Its content is
    as open as its level says. Deactivating a required artifact is refused, and the error names
-   the owning or requiring pack ([#67](https://github.com/spec-kitty/spec-kitty-charter/issues/67)).
+   the owning or requiring pack ([#67](https://github.com/open-kitty/spec-kitty-charter/issues/67)).
    `locked` implies required.
    *Superseded in part by ADR-0031: the required set is derived from a preset's must-have items, not authored as `required_*` lists.*
 8. **The rule is stated over merge order, not over a fixed tier ladder.** The owner of an
@@ -221,8 +221,8 @@ pack.
 
 ## References
 
-- Epic [#55](https://github.com/spec-kitty/spec-kitty-charter/issues/55), steps #57 to #61;
-  [#67](https://github.com/spec-kitty/spec-kitty-charter/issues/67).
+- Epic [#55](https://github.com/open-kitty/spec-kitty-charter/issues/55), steps #57 to #61;
+  [#67](https://github.com/open-kitty/spec-kitty-charter/issues/67).
 - [Resolution model](/architecture/resolution-model/), [Descriptors](/architecture/descriptors/).
 - [ADR-0009](/adr/0009-contract-1-0-reservations-and-additive-contract-sets/) (contract 1.0 reservations and additive contract sets), ADR-0013 (persistent
   deactivation).

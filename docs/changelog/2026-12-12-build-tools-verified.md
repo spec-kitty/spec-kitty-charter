@@ -16,7 +16,7 @@ audience:
 
 # 2026-12-12 — Build tools verified by checksum
 
-**Two tools that entered the build unverified are now checked** ([#701](https://github.com/spec-kitty/spec-kitty-charter/issues/701)).
+**Two tools that entered the build unverified are now checked** ([#701](https://github.com/open-kitty/spec-kitty-charter/issues/701)).
 
 - **Gradle wrapper.** `gradle-wrapper.properties` carries `distributionSha256Sum` for Gradle 9.8.1. The sum was
   taken from `services.gradle.org`, matched against `gradle.org/release-checksums/`, and matched again against a

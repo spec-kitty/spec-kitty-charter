@@ -37,7 +37,7 @@ Superseded in part by [ADR-0030](/adr/0030-removal-is-distinct-from-deactivation
 
 ### Amendment 2026-11-05
 
-The operator ruled on [#240](https://github.com/spec-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is written through one relationship operation
+The operator ruled on [#240](https://github.com/open-kitty/spec-kitty-charter/issues/240) on 2026-11-05 that an edge is written through one relationship operation
 ([ADR-0064](/adr/0064-graph-documents-are-the-only-source-of-relationships/) decision 4). The original text stands, and each changed point is annotated:
 
 - decision 1.2: an artifact registration body carries the artifact's fields only, not its relationships;
@@ -74,9 +74,9 @@ API writes and how it is framed.
       create-or-replace). The body carries the artifact's fields **and its relationships**, as
       generated contract DTOs ([ADR-0004](/adr/0004-public-api-returns-generated-dtos/)); the storage
       DSO is never exposed. One family per kind: tactics, directives, styleguides, paradigms,
-      toolguides (procedures pending [#150](https://github.com/spec-kitty/spec-kitty-charter/issues/150)).
+      toolguides (procedures pending [#150](https://github.com/open-kitty/spec-kitty-charter/issues/150)).
 
-      *Amended 2026-10-31 (operator ruling 2 on [#126](https://github.com/spec-kitty/spec-kitty-charter/issues/126)),
+      *Amended 2026-10-31 (operator ruling 2 on [#126](https://github.com/open-kitty/spec-kitty-charter/issues/126)),
       paths only:* the registrations moved into the artifact tree of
       [ADR-0019](/adr/0019-packs-resource-model-and-hypermedia/) D2. They are now
       `POST /packs/{packId}/artifacts/<kind>` and `PUT /packs/{packId}/artifacts/<kind>/{artifactId}`, with the

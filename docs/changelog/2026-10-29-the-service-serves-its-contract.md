@@ -19,7 +19,7 @@ audience:
 # 2026-10-29 — The service serves GET /openapi.yaml, the contract it was built from
 
 **A client can now fetch the charter contract from the service it talks to.** For
-[#209](https://github.com/spec-kitty/spec-kitty-charter/issues/209), `GET /api/v1/openapi.yaml` no
+[#209](https://github.com/open-kitty/spec-kitty-charter/issues/209), `GET /api/v1/openapi.yaml` no
 longer answers `501`. It answers the bundled contract the service was built from, byte for byte, as
 `application/yaml`, with `ETag: "sha256:<digest>"`. The digest is the SHA-256 of those bytes, the same
 value as the checksum the contract build writes beside the bundle. A request whose `If-None-Match`
@@ -36,4 +36,4 @@ such as `garbage "sha256:…"` or a lower-case `w/` prefix, matches nothing and 
 Spring's own check would have answered `304`.
 
 The contract is unchanged. Its scenarios come with
-[#210](https://github.com/spec-kitty/spec-kitty-charter/issues/210).
+[#210](https://github.com/open-kitty/spec-kitty-charter/issues/210).

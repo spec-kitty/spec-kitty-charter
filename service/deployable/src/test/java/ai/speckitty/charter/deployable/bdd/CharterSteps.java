@@ -550,6 +550,14 @@ public class CharterSteps {
         assertThat(http.response().getHeader(name)).isEqualTo(CONTRACT.version());
     }
 
+    @Then("the field {string} of the response body is the packs contract version")
+    public void packsContractVersionField(String field) throws Exception {
+        // The released packs contract the build resolved (build-logic's PacksContractRelease), which :deployable's test
+        // task passes in.
+        assertThat(JSON.readTree(http.body()).path(field).asString())
+                .isEqualTo(System.getProperty("charter.packsContract"));
+    }
+
     @Then("the field {string} of the response body is the contract version")
     public void contractVersionField(String field) throws Exception {
         assertThat(JSON.readTree(http.body()).path(field).asString()).isEqualTo(CONTRACT.version());

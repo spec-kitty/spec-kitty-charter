@@ -39,5 +39,5 @@ records the decisions, with amendments to ADR-0031, 0036, 0037 and 0040. `pack.m
 **What changes for an operator:** fingerprints and ETags of packs holding presets or a manifest
 change once. **What does not change:** the shape of the HTTP contract.
 
-Issue: [#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195), part of
-[#186](https://github.com/spec-kitty/spec-kitty-charter/issues/186).
+Issue: [#195](https://github.com/open-kitty/spec-kitty-charter/issues/195), part of
+[#186](https://github.com/open-kitty/spec-kitty-charter/issues/186).

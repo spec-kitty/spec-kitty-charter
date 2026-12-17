@@ -26,15 +26,18 @@ generator name; the [caveats](#caveats-for-any-language) hold for every language
 
 **The published contract is the newest `contract-charter-v*` release.** Every service release bundles one
 ([For contract consumers](/development/contract-consumers/)). Only release candidates exist so far (operator ruling R1):
-`0.2.0-rc.1` to `0.2.0-rc.3`, published as GitHub pre-releases. Pin the newest one, and move to the final `0.2.0` once
+`0.2.0-rc.1` to `0.2.0-rc.4`, published as GitHub pre-releases. Pin the newest one, and move to the final `0.2.0` once
 it is released. While the major is 0 a minor may break, so read a release's `### Breaking` notes before you raise your
 pin ([compatibility](/api/compatibility/)). The snapshot of `main` on the docsite is the next version, still changing
 (`info.version` ends in `-SNAPSHOT`): look at it, but do not pin it.
 
-Java consumers can also use the client this repository generates in its build (`client-java/`,
-[Building the service](/guides/service-build/#the-java-client)). It is not published yet; its release zip is
-[#220](https://github.com/spec-kitty/spec-kitty-charter/issues/220). No Python client is published; generate
-your own (Step 4).
+Java consumers can also take the client this repository generates (`client-java/`,
+[Building the service](/guides/service-build/#the-java-client)): from `0.2.0-rc.5` on, each `contract-charter-v*`
+release carries `charter-client-<version>.jar` and its `-sources.jar`, each with a `.sha256` (group `org.open-kitty`,
+package `org.openkitty.charter.client`, Java 21). Check a download with `sha256sum -c charter-client-<version>.jar.sha256`
+and put the jar on your classpath with the client's five runtime dependencies, at the versions
+`gradle/libs.versions.toml` pins: `com.squareup.okhttp3:okhttp`, `com.squareup.okhttp3:logging-interceptor`,
+`com.google.code.gson:gson`, `io.gsonfire:gson-fire` and `jakarta.annotation:jakarta.annotation-api`. No Python client is published; generate your own (Step 4).
 
 ## Before you start
 
@@ -51,11 +54,11 @@ the file `openapi.yaml`.
 
 **From a release** (the one to pin). Each release `contract-charter-v<version>`, candidate or final, carries the
 contract as `charter-openapi.yaml` with `charter-openapi.yaml.sha256`. Name the release you pin; the newest is listed
-at `https://github.com/spec-kitty/spec-kitty-charter/releases?q=contract-charter-v`:
+at `https://github.com/open-kitty/spec-kitty-charter/releases?q=contract-charter-v`:
 
 ```bash
-version=0.2.0-rc.3
-base="https://github.com/spec-kitty/spec-kitty-charter/releases/download/contract-charter-v$version"
+version=0.2.0-rc.4
+base="https://github.com/open-kitty/spec-kitty-charter/releases/download/contract-charter-v$version"
 curl -fsSLO "$base/charter-openapi.yaml"
 curl -fsSLO "$base/charter-openapi.yaml.sha256"
 sha256sum -c charter-openapi.yaml.sha256

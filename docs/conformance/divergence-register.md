@@ -47,7 +47,7 @@ Entries are grouped by block, one block per mission, so that two missions never 
 - **Model-task routing (DIV-701..799, ADR-0080)** is last. Its entries are `open`: the reads are built.
 
 The register has two forms of one list. This page is for readers. The file
-[`divergences.yaml`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/conformance/divergences.yaml)
+[`divergences.yaml`](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/conformance/divergences.yaml)
 is for programs: it holds every entry of every block (pack schemas, context read, the proposed
 activation block, pack-level files, procedures and toolguide guides, and mission types) and
 documents its own schema at the top. The
@@ -66,10 +66,10 @@ informs core of what changes when it switches; it does not gate the switch. Each
 The conformance gate (#72) and the pack doctor parity test (#115) read `divergences.yaml`; a
 difference from core that the register does not list with status `open` fails them. The parity
 test's design is in the mission plan, section
-[#115 doctor parity test design](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/plan.md#115-doctor-parity-test-design-fr-016-designed-not-implemented).
+[#115 doctor parity test design](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/plan.md#115-doctor-parity-test-design-fr-016-designed-not-implemented).
 
 The first three entries of the context-read block lived in the provisional section of
-[`contracts/charter/CHANGELOG.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md).
+[`contracts/charter/CHANGELOG.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md).
 That section still links them. They were decided in [ADR-0018](/adr/0018-action-context-read-and-seam-access-surface/).
 
 ## Context read (DIV-101..110, ADR-0018)
@@ -129,7 +129,7 @@ The pack-schema mission (#114) decided these in [ADR-0017](/adr/0017-pack-schema
 and its amendment of 2026-10-19. Core's behavior is cited at the pinned core commit `9554e7b2`.
 The schemas are canonical in this repository and edited in place (R20). The changes the one-time
 import made to core's export, C1-C16, are tabled in the mission's
-[`research.md`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16),
+[`research.md`](https://github.com/open-kitty/spec-kitty-charter/blob/main/kitty-specs/pack-schemas-and-level-policy-01M5AFMA/research.md#import-changes-c1-c16),
 and the evidence lines below cite them by id. Each entry states core's behavior, the service's, the rationale, the
 ruling, its status and the evidence.
 
@@ -142,7 +142,7 @@ ruling, its status and the evidence.
 - **Status:** withdrawn. The same difference is recorded as DIV-101 in the context-read block above.
 - **Evidence:**
   - Core: `activation/context.py`
-  - Charter: [`contracts/charter/CHANGELOG.md`, Provisional, the second item](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md#provisional)
+  - Charter: [`contracts/charter/CHANGELOG.md`, Provisional, the second item](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md#provisional)
 
 ### DIV-002: A scope edge to a node the graph does not declare
 
@@ -153,7 +153,7 @@ ruling, its status and the evidence.
 - **Status:** withdrawn. The same difference is recorded as DIV-102 in the context-read block above.
 - **Evidence:**
   - Core: `activation/context_renderers/delivery_table.py`
-  - Charter: [`contracts/charter/CHANGELOG.md`, Provisional, the third item](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md#provisional)
+  - Charter: [`contracts/charter/CHANGELOG.md`, Provisional, the third item](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md#provisional)
 
 ### DIV-003: pack_level_missing, the diagnostic for a missing pack level
 
@@ -165,7 +165,7 @@ ruling, its status and the evidence.
 - **Evidence:**
   - Core: `offering/packs/pack_validator.py:727-767`
   - Core: `offering/drg/org_pack_loader.py:519-566`
-  - Charter: [`contracts/charter/CHANGELOG.md`, Provisional, the `PackSummary.diagnostics` item](https://github.com/spec-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md#provisional)
+  - Charter: [`contracts/charter/CHANGELOG.md`, Provisional, the `PackSummary.diagnostics` item](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/CHANGELOG.md#provisional)
   - Charter: `docs/plans/open-questions.md, Q13`
 
 ### DIV-004: pack.yaml, pack_version
@@ -472,7 +472,7 @@ ruling, its status and the evidence.
 
 Give it the next free id in its block, state both answers, name the corpus case, and cite the ruling. Link the
 entry from the contract scenario that pins it. Add it to
-[`divergences.yaml`](https://github.com/spec-kitty/spec-kitty-charter/blob/main/docs/conformance/divergences.yaml)
+[`divergences.yaml`](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/conformance/divergences.yaml)
 too, with the same id and status.
 
 ## Activation (DIV-201..245, ADR-0020)
@@ -483,8 +483,8 @@ response, mirrored on #9). They were `proposed` while the effective reads answer
 2026-11-08, so they are `open` and the gate enforces them.
 
 DIV-203 to DIV-205 were added on 2026-11-05 by mission `activation-register-and-closure-01M6NXBD`
-([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291),
-[#360](https://github.com/spec-kitty/spec-kitty-charter/issues/360)), which builds the activation register
+([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291),
+[#360](https://github.com/open-kitty/spec-kitty-charter/issues/360)), which builds the activation register
 (`createActivation`, `getActivation`, `replaceActivation`, `deleteActivation`) and the closure read
 (`listActivationPacks`). They are `open`: the operations that carry them are built, and the behavioral scenarios in
 `contracts/charter/scenarios/activation-register.feature` pin them. Under
@@ -536,8 +536,8 @@ predicate, D16). DIV-204 is updated for the write rule. DIV-238 is claimed by th
   enhancer's binding), DIV-244 (the context's suggestions, `enhancements` and order).
 
 DIV-245 was added on 2026-11-12 by mission `effective-step-and-action-context-01M774HB` (slice C,
-[#467](https://github.com/spec-kitty/spec-kitty-charter/issues/467); the scoping half of
-[#450](https://github.com/spec-kitty/spec-kitty-charter/issues/450)). It records the operator's ruling of that date
+[#467](https://github.com/open-kitty/spec-kitty-charter/issues/467); the scoping half of
+[#450](https://github.com/open-kitty/spec-kitty-charter/issues/450)). It records the operator's ruling of that date
 (Decision Moment `01M774HQ8N5EVYDRTP16MBJCN3`, option B, the ownership rule; ADR-0018 D5 as amended and rule E16) as
 one entry with two parts: the context lists the in-force directives, tactics and paradigms that no action and no
 mission type scopes, and those its own mission type scopes, with their closure; and mission-type scope is honoured,
@@ -559,7 +559,7 @@ by level then URN (rule E9). Core has no counterpart for either member, so this 
 | DIV-201 | A required or locked artifact is active on read, even under an explicit allow list that omits it (ADR-0020 D7); the exceptions are those of E9: a required or locked enhancer with no target in force, or an artifact bound to a mission type not in force, stays out of force (DIV-224, DIV-225) | Does not add it under such an allow list; doctor and list warn | ADR-0020 | `required-under-allow-list` |
 | DIV-202 | The required floor is derived from the packs at read time and never stored (ADR-0020 D4) | Promotes org `required_*` into the allow list at write time | ADR-0020 | `required-promoted-at-write` |
 | DIV-203 | An absent `selected.<kind>` (a mission type included) means none, the same as `[]`; `activatedKinds` and `missionTypes` are no longer members (DIV-212, DIV-214). This holds for `skill` too, which loses its "only the required skills" default. `packs` is required (ruling B3-4, #704) | A per-kind default when the key is absent: every available artifact, or only the required skills for `skill` | ADR-0053 d10; decision `DM-01M6NXQJ61D2GSFJFK02XW6F9N`. Holds until core's named-packs split ([ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/)) | `absent-kind-means-none` |
-| DIV-204 | A create or replace whose deny list names a locked artifact, or a required one that no active override satisfies, or a deactivate that adds such an entry, is refused `409` (`artifact_locked`, `artifact_required`), naming the pack, and nothing is stored (A1, DIV-205: The requirement of a governing preset id is the union, across the levels (built-in, org, project), of the must-have items of the copy in force at each level. Within one level the copy of the pack last in closure order replaces the others, a child pack's copy its parent's, and a replaced copy requires nothing. A deny of an artifact only an earlier level's copy requires, which a later level's copy replaced, is 409 artifact_required naming that earlier level's pack.). A deny entry on a required, not locked artifact is accepted when an active override of it satisfies the requirement in the document as it will be stored (operator ruling Q9): the in-force resolution judges it (E5, DIV-225), so an enhancement never satisfies and a deny entry accepted on write is one the next read applies; a locked artifact is never satisfied by an override. A create judges every deny entry of the body; a replace judges only the deny entries it adds; a deactivate judges the named target whether or not its deny entry is already stored; a preset applied with `force` and a select with `includeDeactivated` add no deny entry and judge none; and a replace that adds the override and the deny entry together is accepted. A later write that removes the override is not refused: the read lists the deny entry in `denyNotApplied`. The floor judgement of a create, a replace and a deactivate asks the resolution only for a deny entry on a required artifact; the per-artifact writes ask it whenever they apply anything (DIV-230). A layer merge that refuses (DIV-217, DIV-218) therefore reaches a write as its `500` (`override_not_permitted` for a forbidden layer override since #639), where it answered `409` before PR C; a create or replace that names packs other than those the activation builds on answers it `422` since #722. The write and the read can still disagree in three places ([#447](https://github.com/spec-kitty/spec-kitty-charter/issues/447)), the first two failing closed on the write: an overrider of a non-activatable kind (a template, a guard, a lifecycle) hides a required artifact in the read but satisfies nothing on the write, so the deny entry is refused; a deny entry on a required artifact that pruning already removed from force is refused by the write, while the read applies it silently; and a deny entry stored over a closure whose layer merge refuses is accepted (`201`), while every effective read of it is `500` (the merge-refusal control of `activation-deny-satisfied.feature`). A stored entry is tolerated by every write that neither adds nor names it | Accepts the entry and ignores it, or warns | ADR-0020 D9; ADR-0059 D4 and amendment R6; decisions `01M6YKZRM7VF19A57E40D59N81`, `01M6ZCXAJ9MTTF9XJSR89F3NYG`, `DM-01M6R3YX23H46PXGNEFC31E6CT` | `deny-required-refused-at-write` |
+| DIV-204 | A create or replace whose deny list names a locked artifact, or a required one that no active override satisfies, or a deactivate that adds such an entry, is refused `409` (`artifact_locked`, `artifact_required`), naming the pack, and nothing is stored (A1, DIV-205: The requirement of a governing preset id is the union, across the levels (built-in, org, project), of the must-have items of the copy in force at each level. Within one level the copy of the pack last in closure order replaces the others, a child pack's copy its parent's, and a replaced copy requires nothing. A deny of an artifact only an earlier level's copy requires, which a later level's copy replaced, is 409 artifact_required naming that earlier level's pack.). A deny entry on a required, not locked artifact is accepted when an active override of it satisfies the requirement in the document as it will be stored (operator ruling Q9): the in-force resolution judges it (E5, DIV-225), so an enhancement never satisfies and a deny entry accepted on write is one the next read applies; a locked artifact is never satisfied by an override. A create judges every deny entry of the body; a replace judges only the deny entries it adds; a deactivate judges the named target whether or not its deny entry is already stored; a preset applied with `force` and a select with `includeDeactivated` add no deny entry and judge none; and a replace that adds the override and the deny entry together is accepted. A later write that removes the override is not refused: the read lists the deny entry in `denyNotApplied`. The floor judgement of a create, a replace and a deactivate asks the resolution only for a deny entry on a required artifact; the per-artifact writes ask it whenever they apply anything (DIV-230). A layer merge that refuses (DIV-217, DIV-218) therefore reaches a write as its `500` (`override_not_permitted` for a forbidden layer override since #639), where it answered `409` before PR C; a create or replace that names packs other than those the activation builds on answers it `422` since #722. The write and the read can still disagree in three places ([#447](https://github.com/open-kitty/spec-kitty-charter/issues/447)), the first two failing closed on the write: an overrider of a non-activatable kind (a template, a guard, a lifecycle) hides a required artifact in the read but satisfies nothing on the write, so the deny entry is refused; a deny entry on a required artifact that pruning already removed from force is refused by the write, while the read applies it silently; and a deny entry stored over a closure whose layer merge refuses is accepted (`201`), while every effective read of it is `500` (the merge-refusal control of `activation-deny-satisfied.feature`). A stored entry is tolerated by every write that neither adds nor names it | Accepts the entry and ignores it, or warns | ADR-0020 D9; ADR-0059 D4 and amendment R6; decisions `01M6YKZRM7VF19A57E40D59N81`, `01M6ZCXAJ9MTTF9XJSR89F3NYG`, `DM-01M6R3YX23H46PXGNEFC31E6CT` | `deny-required-refused-at-write` |
 | DIV-205 | The required floor is the must-have items of every governing preset in the activation's closure; since PR B the effective reads take it from the merged closure, by one rule (A1): The requirement of a governing preset id is the union, across the levels (built-in, org, project), of the must-have items of the copy in force at each level. Within one level the copy of the pack last in closure order replaces the others, a child pack's copy its parent's, and a replaced copy requires nothing. The writes' floor refusal (DIV-204) and the registration notices `floorAdded` and `floorRemoved` follow the same rule | The org packs' `required_*` lists | Operator ruling of 2026-11-06, decision `DM-01M6R0TK6F4CC0Z00CZTS21V72`, which ratifies the closure scope that decision `DM-01M6PCWSA65497T9A7J80K6V56` had assumed; decision `DM-01M6RA7FHRC5K8QPX7KN5FZ4S8` (A1); decision `01M6YKZRM7VF19A57E40D59N81`; ruling `01M6ZCXAJ9MTTF9XJSR89F3NYG` | `floor-closure-scoped` |
 | DIV-206 | A cascade passes through every `specializes_from` ancestor of a profile it reaches, up the whole chain, following only `requires` and `scope` from each ancestor. An ancestor passed through is neither put in force nor reported. A denied ancestor stops the pass-through and is reported in `skippedDeactivated`; what lies only behind it is in `unreachedBehindDeactivated`. With `includeDeactivated` a denied ancestor of a kind in the `cascade` scope is passed through and never selected, and its deny entry is kept, because `includeDeactivated` clears only the deny entries of what the walk reaches and selects (B5, 2026-11-07); one outside the scope stops the pass-through. `requiredBy` never names an ancestor passed through; it leads back to the descendant. A cascading deactivate's own walk passes through the lineage as a select's does, so the two round-trip, but stops at no deny entry: it crosses a denied ancestor a select would stop at, as it crosses a denied artifact on the forward relations | Does not follow `specializes_from` in its cascade | ADR-0059 D2.4, its 2026-11-06 amendment and its 2026-11-07 amendment (B5) | `cascade-lineage-pass-through` |
 | DIV-207 | The write cascade walks `enhances` as one of its relations, from the enhancer to what it enhances: a cascading select of an enhancer selects its target, a select of the target selects no enhancer, and a cascading deactivate of an enhancer unselects its target unless another active artifact needs it (`skippedShared`). There is no `enhances` pull, at write or at read | Does not follow `enhances` in its cascade | ADR-0059 D2 as amended on 2026-11-06 (A4) | `cascade-enhances-relation` |
@@ -664,10 +664,10 @@ core's seam reads as part of the service's answer.
 ## Pack-level files (DIV-301..399, ADR-0042)
 
 The block of mission `pack-level-files-round-trip-01M60H1A`
-([#195](https://github.com/spec-kitty/spec-kitty-charter/issues/195),
+([#195](https://github.com/open-kitty/spec-kitty-charter/issues/195),
 [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/)), and DIV-302 and DIV-303 of mission `slice-b-real-packs-register-01M7649C`
-([#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451),
-[#431](https://github.com/spec-kitty/spec-kitty-charter/issues/431)).
+([#451](https://github.com/open-kitty/spec-kitty-charter/issues/451),
+[#431](https://github.com/open-kitty/spec-kitty-charter/issues/431)).
 
 ### DIV-301: Validate mode, presets and the pack manifest
 
@@ -683,7 +683,7 @@ The block of mission `pack-level-files-round-trip-01M60H1A`
 
 ### DIV-302: The pack document, README.md, and the retired pack.md and PROVENANCE.md
 
-- **Core:** Reads no pack document: the pack loader (`charter/offering/packs` at `78c48ce9`) neither models nor refuses a pack's `README.md` or `pack.md`. Core does use a root `PROVENANCE.md`: `charter synthesize` writes `.kittify/charter-packs/PROVENANCE.md`, the project pack's root, as a required artifact of the fresh project seed (`_fresh_project_layer.py:22,34`; `synthesize.py:157`), and the freshness check reads it as the legacy seed marker (`freshness/computer.py:739`). The service refuses that file as `retired`, so core's fresh project pack does not register as it is ([#452](https://github.com/spec-kitty/spec-kitty-charter/issues/452)).
+- **Core:** Reads no pack document: the pack loader (`charter/offering/packs` at `78c48ce9`) neither models nor refuses a pack's `README.md` or `pack.md`. Core does use a root `PROVENANCE.md`: `charter synthesize` writes `.kittify/charter-packs/PROVENANCE.md`, the project pack's root, as a required artifact of the fresh project seed (`_fresh_project_layer.py:22,34`; `synthesize.py:157`), and the freshness check reads it as the legacy seed marker (`freshness/computer.py:739`). The service refuses that file as `retired`, so core's fresh project pack does not register as it is ([#452](https://github.com/open-kitty/spec-kitty-charter/issues/452)).
 - **Service:** `README.md` at the pack root is the pack document: held as a `PackDocument`, validated by the `pack-document` structure schema, digested in the pack-level tail and served at `GET /packs/{packId}/doc`. `pack.md` and `PROVENANCE.md` at the root are retired and refused by name (violation code `retired`), as is a root file that differs from a rule's file only in letter case. Other Markdown that no rule models is excluded and reported as `file_not_held`.
 - **Rationale:** Every pack already ships a README; one document, served, replaces a second file few authors keep, and the charter's model is canonical (no reader of the old file beside the new).
 - **Ruling:** operator ruling on #451 (2026-11-11); [ADR-0042](/adr/0042-pack-level-files-sanitized-shapes-and-the-derived-manifest/) decision 8 as amended 2026-11-11; [ADR-0073](/adr/0073-real-packs-register-as-they-are/)
@@ -709,7 +709,7 @@ The block of mission `pack-level-files-round-trip-01M60H1A`
 ## Procedures and toolguide guides (DIV-401..499, ADR-0043)
 
 The block of mission `procedure-antipattern-toolguide-round-trip-01M60H9B`
-([#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194),
+([#194](https://github.com/open-kitty/spec-kitty-charter/issues/194),
 [ADR-0043](/adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides/)). The service
 operates as if core does not exist (the #186 ruling): core follows when it cuts over to the service.
 Core paths are at spec-kitty `3131fffa`.
@@ -764,7 +764,7 @@ Core paths are at spec-kitty `3131fffa`.
 ## Mission types (DIV-501..599, ADR-0044)
 
 The block of mission `mission-type-consolidation-01M65MCK`
-([#194](https://github.com/spec-kitty/spec-kitty-charter/issues/194),
+([#194](https://github.com/open-kitty/spec-kitty-charter/issues/194),
 [ADR-0044](/adr/0044-mission-types-consolidated-into-one-sanitized-shape/)). As for the previous
 block, the service operates as if core does not exist (the #186 ruling): core follows when it cuts
 over to the service. Core paths are at spec-kitty `c678037c`.

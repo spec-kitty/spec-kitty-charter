@@ -36,7 +36,7 @@ audience:
 
 **Accepted**, 2026-11-02. Decider: Stijn Dejongh (operator). Formalizes the operator rulings of 2026-11-02
 recorded in the [pack ecosystem design notes](/plans/pack-ecosystem-design-notes/) (section 2, "Glossaries", and
-section 3, "API paths"), on epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142).
+section 3, "API paths"), on epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142).
 
 It **supersedes in part** these Accepted records, and each carries a "superseded in part by ADR-0049"
 note in its `decision_status`:
@@ -267,7 +267,7 @@ Rejected. They duplicate the pack level and cannot be extended by a pack.
 ## References
 
 - [Pack ecosystem design notes](/plans/pack-ecosystem-design-notes/), sections 2 and 3.
-- Epic [#142](https://github.com/spec-kitty/spec-kitty-charter/issues/142); #163 (stack scope); #164 (requirement
+- Epic [#142](https://github.com/open-kitty/spec-kitty-charter/issues/142); #163 (stack scope); #164 (requirement
   kinds, D1/Q5).
 - [Contextive](https://contextive.tech/) definitions file format.
 - E. Evans, *Domain-Driven Design*, Addison-Wesley, 2003: bounded context and ubiquitous language.

@@ -45,7 +45,7 @@ names the alternative it rejected.
 
 **Implementation note, 2026-10-24.** PR #139 removed the action-context read, so D1's "move under
 `/offering`" is now its return there, on the canonical `Pack` model
-([#126](https://github.com/spec-kitty/spec-kitty-charter/issues/126)).
+([#126](https://github.com/open-kitty/spec-kitty-charter/issues/126)).
 
 This record supersedes or amends, point by point:
 
@@ -87,10 +87,10 @@ questions 1 and 2 are ruled. See [Amendment 2026-10-31](#amendment-2026-10-31-th
 
 ADR-0019 gave `/packs` one meaning and left the composition of the charter, "which packs are in
 force and in which merge order", to a resource it named `/charter`. The cutover read inventory
-(epic [#94](https://github.com/spec-kitty/spec-kitty-charter/issues/94)) needs that resource for
-the merged graph (R3, [#97](https://github.com/spec-kitty/spec-kitty-charter/issues/97)), mission
-types (R5, [#99](https://github.com/spec-kitty/spec-kitty-charter/issues/99)) and, above all, the
-effective sets (R9, [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103)), which
+(epic [#94](https://github.com/open-kitty/spec-kitty-charter/issues/94)) needs that resource for
+the merged graph (R3, [#97](https://github.com/open-kitty/spec-kitty-charter/issues/97)), mission
+types (R5, [#99](https://github.com/open-kitty/spec-kitty-charter/issues/99)) and, above all, the
+effective sets (R9, [#103](https://github.com/open-kitty/spec-kitty-charter/issues/103)), which
 gate cutover stage 3 (ADR-0018 D5).
 
 Today's records assume one service per worktree that reads the project's `config.yaml` and
@@ -109,7 +109,7 @@ owned by core (ADR-0013 D1, D6). The operator overturned that premise on 2026-10
 A design squad (architecture, core-fidelity and contract-review lenses) ran on 2026-10-20 before
 this record. Its findings that shape the decisions:
 
-- **No release exists.** No tag is cut and [#45](https://github.com/spec-kitty/spec-kitty-charter/issues/45)
+- **No release exists.** No tag is cut and [#45](https://github.com/open-kitty/spec-kitty-charter/issues/45)
   is open. The contract is published as 0.x until it is stable
   ([ADR-0022](/adr/0022-contract-versions-start-at-0-x/)), so every reshape below can land in a
   0.x minor. After 1.0.0, each one is breaking.
@@ -571,7 +571,7 @@ These need a ruling before 1.0.0, because each is a closed shape. Core's integra
    carry `self` until the writes are built.)*
 
 Added 2026-10-31 by the pre-PR review of #125; each needs a ruling before the operation it names is built
-([#291](https://github.com/spec-kitty/spec-kitty-charter/issues/291) builds them). The numbering continues from the
+([#291](https://github.com/open-kitty/spec-kitty-charter/issues/291) builds them). The numbering continues from the
 list above (questions 4 to 7 are referenced by number in the follow-ups):
 
 <!-- markdownlint-disable MD029 -->
@@ -611,7 +611,7 @@ list above (questions 4 to 7 are referenced by number in the follow-ups):
 
 ## Amendment 2026-10-31: the activation set is declared (#125)
 
-The schema issue this record names ([#125](https://github.com/spec-kitty/spec-kitty-charter/issues/125)) declared
+The schema issue this record names ([#125](https://github.com/open-kitty/spec-kitty-charter/issues/125)) declared
 the activation set in the contract. The operator ruled on its open points on 2026-10-31 (all as the mission's
 research recommended, one later changed); they are recorded here, and the decisions above carry notes where they
 change.
@@ -750,6 +750,6 @@ longer answers the `ETag` that `getActivation` sent, which is the closure tag.
   [ADR-0009](/adr/0009-contract-1-0-reservations-and-additive-contract-sets/).
 - [Development conventions](/development/): [HTTP status codes](/development/http-status-codes/),
   [Hypermedia and HATEOAS](/development/hypermedia-hateoas/).
-- Issues: [#44](https://github.com/spec-kitty/spec-kitty-charter/issues/44) (register an active
-  charter), [#103](https://github.com/spec-kitty/spec-kitty-charter/issues/103) (R9),
-  [#24](https://github.com/spec-kitty/spec-kitty-charter/issues/24) (hosted service).
+- Issues: [#44](https://github.com/open-kitty/spec-kitty-charter/issues/44) (register an active
+  charter), [#103](https://github.com/open-kitty/spec-kitty-charter/issues/103) (R9),
+  [#24](https://github.com/open-kitty/spec-kitty-charter/issues/24) (hosted service).

@@ -20,7 +20,7 @@ audience:
 
 **A pack can be linked in, not only copied in.** A symbolic link under `<config-root>/packs/` to a
 directory is now a pack named after the link, at the level its target's `pack.yaml` declares
-([#174](https://github.com/spec-kitty/spec-kitty-charter/issues/174),
+([#174](https://github.com/open-kitty/spec-kitty-charter/issues/174),
 [ADR-0038](/adr/0038-one-configuration-root-a-directory-per-domain/) as amended 2026-10-31).
 Before, a link was skipped without a word.
 

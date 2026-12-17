@@ -1,9 +1,7 @@
-package ai.speckitty.charter.client;
+package org.openkitty.charter.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ai.speckitty.charter.client.api.ActivationApi;
-import ai.speckitty.charter.client.model.Activation;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
@@ -18,6 +16,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openkitty.charter.client.api.ActivationApi;
+import org.openkitty.charter.client.model.Activation;
 
 /**
  * FR-042, the client half (decision DM-01M6RN62PPCMSH6M54D2HXYZEQ): a GET then a PUT of the fetched config through the

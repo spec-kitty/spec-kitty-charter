@@ -35,7 +35,7 @@ rulings of the phase A delta squad:
 
 - `DM-01M6TQ62HXYF362GAFS2BZ3PGF`: a relationship `DELETE` removes only a registered edge;
 - `DM-01M6TQ67C9ZTNGZB9CY28JS54F`: PR A is strict, and the repair writes of
-  [#404](https://github.com/spec-kitty/spec-kitty-charter/issues/404) are out of scope;
+  [#404](https://github.com/open-kitty/spec-kitty-charter/issues/404) are out of scope;
 - `DM-01M6TR1KDAJ64GMJD6AYNZKT59`: the runner's follow-ups (the artifact `DELETE` against authored edges, a pair held
   in both kinds of graph document, and the edge gate on a whole-pack replace);
 - `DM-01M6RA8225EXG6GAT1MM2R9T6C` (A5): registration is asynchronous and impact-checked;
@@ -61,9 +61,9 @@ The text of D2, D4 and D9 below is kept as decided on 2026-11-07; read it with t
 
 ### Amendment 2026-11-11 (#451, #490): excluded files, and readers during a swap
 
-Made by slice B ([#466](https://github.com/spec-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of
-2026-11-11 on [#451](https://github.com/spec-kitty/spec-kitty-charter/issues/451) and
-[#490](https://github.com/spec-kitty/spec-kitty-charter/issues/490); the calls beyond the rulings are
+Made by slice B ([#466](https://github.com/open-kitty/spec-kitty-charter/issues/466)) on the operator's rulings of
+2026-11-11 on [#451](https://github.com/open-kitty/spec-kitty-charter/issues/451) and
+[#490](https://github.com/open-kitty/spec-kitty-charter/issues/490); the calls beyond the rulings are
 [ADR-0073](/adr/0073-real-packs-register-as-they-are/) decisions 4, 11 and 12. The decision text below is
 unchanged, and D1 and D12 are annotated where they stand.
 
@@ -80,7 +80,7 @@ unchanged, and D1 and D12 are annotated where they stand.
 
 ### Amendment 2026-11-15 (#554, operator ruling Q1, and open case 6): an unmodelled file is not held
 
-Made by slice 5 of ADR-0075 ([#554](https://github.com/spec-kitty/spec-kitty-charter/issues/554)) on the operator's
+Made by slice 5 of ADR-0075 ([#554](https://github.com/open-kitty/spec-kitty-charter/issues/554)) on the operator's
 ruling Q1 of 2026-11-15 (`DM-01M7FARH7YMGS2X0BRV1HKH47B`): pack authors may add docs and reference files that do not
 affect the service, so such a file is warned about, then ignored. The decision text below is unchanged, and D1 is
 annotated where it stands.
@@ -232,7 +232,7 @@ naming the pack, and the startup census logs them.
 
 A registration or a `DELETE` whose resulting closures fail to compose or break a rule is refused, even when the write
 would repair a closure that is already broken (`DM-01M6TQ67C9ZTNGZB9CY28JS54F`). The 2026-11-06 repair-write
-amendment to ADR-0063 (refuse only new violations, [#404](https://github.com/spec-kitty/spec-kitty-charter/issues/404))
+amendment to ADR-0063 (refuse only new violations, [#404](https://github.com/open-kitty/spec-kitty-charter/issues/404))
 is **not applied** in PR A and stays as a tracked follow-up.
 
 ### D8. Registration is asynchronous
