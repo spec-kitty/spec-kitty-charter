@@ -2,7 +2,7 @@
 title: Set up a Claude Code cloud session
 description: Prepare a Claude Code cloud environment for this repository — Java 25, allowed domains, per-session steps — and run several cloud sessions in parallel.
 doc_status: draft
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -52,6 +52,7 @@ session picks them up.
 | `repo1.maven.org` | Maven Central |
 | `maven-central.storage-download.googleapis.com` | Google's Maven Central mirror, used by the optional mirror below to avoid HTTP 429 |
 | `spec-kitty.github.io` | The Spec Kitty org docsites (this repository's docsite and the others) |
+| `open-kitty.github.io` | The Spec Kitty CLI release index, from which the CLI is installed (Step 3) |
 
 The npm and PyPI registries the docs checks use (`npm ci --ignore-scripts --prefix tools/docs-lint`
 for cspell and markdownlint-cli2, `pip`) are covered by **Allow package managers**. The docsite build
@@ -176,16 +177,20 @@ SPEC_KITTY_NO_UPGRADE_CHECK=1
 - `JAVA_HOME` makes Gradle itself run on Java 25. Gradle finds the toolchain in `/usr/lib/jvm`
   either way.
 - `SPEC_KITTY_NO_NAG=1` and `SPEC_KITTY_NO_UPGRADE_CHECK=1` quiet the `spec-kitty` CLI's version
-  banner and its PyPI check.
+  banner and its upgrade check.
 
 ## Step 3: Prepare each session
 
 From the repository root:
 
-1. **Install the Spec Kitty CLI**, from a core checkout or from PyPI:
+1. **Install the Spec Kitty CLI**, from a core checkout or from the release index. Releases after
+   4.0.0rc8 are published as GitHub Releases and served through the release index
+   `https://open-kitty.github.io/spec-kitty/simple/`, not PyPI; the CLI's own dependencies still
+   come from PyPI.
 
    ```bash
-   uv tool install --force -e ../spec-kitty   # or: uv tool install --prerelease allow spec-kitty-cli
+   uv tool install --force -e ../spec-kitty
+   # or: uv tool install --prerelease allow --index https://open-kitty.github.io/spec-kitty/simple/ spec-kitty-cli
    ```
 
 2. **Check out `spec-kitty-open-packs` at the pinned commit.** The build reads it from
@@ -273,7 +278,8 @@ ruling of 2026-11-25.
 ### Setup-script addition for the CLI
 
 Add this to the setup script after the `uv` line. It is **untested** as a setup script; the
-PyPI install itself is the fallback the sessions above used.
+sessions above installed the CLI by hand (from PyPI at the time; it now comes from the release
+index).
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -281,16 +287,16 @@ if ! command -v spec-kitty >/dev/null; then
   # Option A: from a core checkout (untested in a setup script)
   #   git clone --depth 1 https://github.com/spec-kitty/spec-kitty.git /opt/spec-kitty
   #   uv tool install --force -e /opt/spec-kitty
-  # Option B: the PyPI release
-  uv tool install --prerelease allow spec-kitty-cli
+  # Option B: the released CLI, from the release index
+  uv tool install --prerelease allow --index https://open-kitty.github.io/spec-kitty/simple/ spec-kitty-cli
 fi
 spec-kitty --version
 ```
 
 ### Brief checklist for orchestrators
 
-- [ ] Tell the session to run `command -v spec-kitty` first; if it is missing, install the PyPI
-      release (`uv tool install --prerelease allow spec-kitty-cli`), and if that fails, **report**
+- [ ] Tell the session to run `command -v spec-kitty` first; if it is missing, install the
+      released CLI (`uv tool install --prerelease allow --index https://open-kitty.github.io/spec-kitty/simple/ spec-kitty-cli`), and if that fails, **report**
       rather than try other install routes.
 - [ ] Name the sibling repositories to clone read-only; grant no push access to them.
 - [ ] Say where draft issues go (the Mission's research directory) and the placeholder form
