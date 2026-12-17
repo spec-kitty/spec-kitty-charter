@@ -33,8 +33,9 @@ properties:
       development build whose packs contract changed since its last release. The packs contract (its
       file kinds and the JSON Schemas of every pack file) is the one version carrier of the pack
       shapes: a pack whose files that release accepts is a pack this service reads, and a pack
-      written for another version may be refused as pack_unreadable. It is independent of
-      contractVersion, which names the operations the service serves.
+      written for another version may be refused: validation_failed when it is registered,
+      pack_unreadable when a placed pack is read. It is independent of contractVersion, which names
+      the operations the service serves.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/infra/api/ContractVersion.java
       symbol: ContractVersion.packs
@@ -47,7 +48,8 @@ properties:
       the bundled schemas when the service is built: a schema that pins one version (a const, or a
       pattern that admits one literal) is listed with it; a schema that declares no schema_version,
       or admits more than one, is not listed. A pack file whose schema_version differs from the one
-      listed for its schema is refused as pack_unreadable.
+      listed for its schema is refused: validation_failed when its pack is registered,
+      pack_unreadable when a placed pack is read.
     items:
       $ref: PackSchemaVersion.yaml
     x-source:

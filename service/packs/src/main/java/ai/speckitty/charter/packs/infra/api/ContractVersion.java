@@ -11,8 +11,10 @@ import java.util.TreeMap;
 /**
  * The versions of the two contracts this service was built against: the {@code info.version} of the charter contract,
  * which names the operations it serves, and the version of the packs contract, which names the pack shapes it reads.
- * The build writes them from {@code contracts/charter/openapi.yaml} and the top heading of
- * {@code contracts/packs/CHANGELOG.md} into the resource {@code contract-version.properties} beside this class.
+ * The build writes them from {@code contracts/charter/openapi.yaml} and the released packs contract the commit bundles
+ * (the top heading of {@code contracts/packs/CHANGELOG.md}, or while it is a {@code -SNAPSHOT} the newest packs release
+ * whose files are unchanged, as the service release gate names it) into the resource
+ * {@code contract-version.properties} beside this class.
  */
 final class ContractVersion {
 
@@ -36,7 +38,8 @@ final class ContractVersion {
     /**
      * The packs contract version.
      *
-     * @return the top heading of {@code contracts/packs/CHANGELOG.md}, for example {@code 0.1.0}
+     * @return the released packs contract the build resolved, for example {@code 0.1.0}; a {@code -SNAPSHOT} only for a
+     *     development build whose packs contract changed since its last release
      */
     static String packs() {
         return PACKS;

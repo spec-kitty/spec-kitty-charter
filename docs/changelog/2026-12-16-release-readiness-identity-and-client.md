@@ -23,10 +23,9 @@ An integration run against current packs (Operation Bring Down the House) found 
 not read them, that `GET /info` did not say which pack shapes it reads, that the documented token variable did not
 match the release, and that the client was unpublished. This change prepares the release that closes those gaps.
 
-- **`GET /info` answers `packsContractVersion`.** This is the version of the packs contract the service reads packs
-  with: the top heading of `contracts/packs/CHANGELOG.md`, released as `contract-packs-v<version>`. With
-  `contractVersion` and `packSchemaVersions` (the `schema_version` each pack file must declare), one read names
-  both contracts. An additive change toward contract `0.2.0-rc.5`.
+- **`GET /info` answers `packsContractVersion`.** This is the released packs contract the service reads packs with
+  (`contract-packs-v<version>`), the one the service release gate names. With `contractVersion` and
+  `packSchemaVersions` (the `schema_version` each pack file must declare), one read names both contracts. An additive change toward contract `0.2.0-rc.5`.
 - **The Java client is published.** Each `contract-charter-v*` release from `0.2.0-rc.5` on carries
   `charter-client-<version>.jar` and `charter-client-<version>-sources.jar`, each with a `.sha256`. The release
   job builds them with the client's own checks and refuses to publish when one is missing or does not match its

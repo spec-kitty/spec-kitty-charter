@@ -101,8 +101,8 @@ A built-in pack is only ever placed there: registration writes org and project p
 4. Check which contracts the service implements. `contractVersion` names the operations it serves (the charter
    contract, released as `contract-charter-v<version>`), and `packsContractVersion` the pack shapes it reads (the packs
    contract, released as `contract-packs-v<version>`), and `packSchemaVersions` the `schema_version` each kind of pack
-   file must declare. A pack must be written for that packs contract; one written for another version may be refused
-   as `pack_unreadable`.
+   file must declare. A pack must be written for that packs contract; one written for another version may be refused:
+   `422 validation_failed` when you register it, `500 pack_unreadable` when a placed pack is read.
 
    ```bash
    curl -sS -H "$auth" "$api/info" | jq '{serviceVersion, contractVersion, packsContractVersion, packSchemaVersions}'
