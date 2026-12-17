@@ -47,7 +47,7 @@ the experiment only.
 
 | Increment | What | Where |
 | --- | --- | --- |
-| **I0. Make the content readable** (R3) | Only the content part of [spec-kitty-open-packs#358](https://github.com/spec-kitty/spec-kitty-open-packs/issues/358): the directive-code rewrite and the manifest restamp. Then current spec-kitty-open-packs content loads in current charter `main` | spec-kitty-open-packs |
+| **I0. Make the content readable** (R3) | Only the content part of [open-packs#358](https://github.com/open-kitty/open-packs/issues/358): the directive-code rewrite and the manifest restamp. Then current spec-kitty-open-packs content loads in current charter `main` | spec-kitty-open-packs |
 | **I1. A personal start** (R4) | A start script, a one-page quickstart and an internal build of charter `main`, paired with the I0 spec-kitty-open-packs commit | This repository |
 | **I2. Agent access** (R4) | A minimal, read-only agent script over a few calls: what is in force, the context for a task, an artifact with its text, a role's profile, and why an artifact applies | This repository |
 | **I3. Fix what usage finds** (not ruled) | A usage log, reviewed after two weeks of use | Either |
@@ -107,7 +107,7 @@ semantics of update or adoption ([#73](https://github.com/open-kitty/spec-kitty-
 Row 35 of the [open questions](/plans/open-questions/) is decided by ADR-0085; the provenance mechanism
 (ADR-0085 decision 5) and limitation 2 (row 36) stay open.
 
-[direction]: https://github.com/spec-kitty/wayfinder/blob/9f8068812ba77cae79479d5ff0be515f91ad0e52/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md
+[direction]: https://github.com/open-kitty/wayfinder/blob/9f8068812ba77cae79479d5ff0be515f91ad0e52/docs/context/architect-direction-2026-12-01-wayfinder-and-charter.md
 
 ## Operating risks
 
@@ -132,7 +132,7 @@ These come from the assessment. The operator named #349, and the port handling i
 First Light runs on an exact baseline, rebuildable from its commits. The operator relayed it on
 2026-12-01 from the First Light planning session. A change of any value below is a new baseline, recorded here with its date.
 
-The I0 split, [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361),
+The I0 split, [open-packs#361](https://github.com/open-kitty/open-packs/pull/361),
 merged by rebase on 2026-12-01 at 19:50Z, so the spec-kitty-open-packs row names `main` at that merge.
 
 | Item | Value |
@@ -142,7 +142,7 @@ merged by rebase on 2026-12-01 at 19:50Z, so the spec-kitty-open-packs row names
 | JDK | Temurin 25.0.5+8 LTS |
 | Service jar | `service/deployable/build/libs/deployable-0.1.0-SNAPSHOT.jar` (Spring Boot 4.1.1), sha256 `42c11744d318fb8f99470fb6db051bb59e3e9ffe978a7ce9a308e13da5a26f57` |
 | `pack-doctor` jar | `service/pack-doctor/build/pack-doctor/pack-doctor-0.1.0-SNAPSHOT.jar`, sha256 `1a9aea274d21cdd2782106577307caa7c248998b3ef48213df401c909ebf4060` |
-| spec-kitty-open-packs | `main` at `1c8959f246a8a20998f1fab3a13f8a95aac24d47`, where [spec-kitty-open-packs#361](https://github.com/spec-kitty/spec-kitty-open-packs/pull/361) merged: the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal `e64ab36b`, #361's head when this baseline was first set: `f608be11` plus the I0 rewrite |
+| spec-kitty-open-packs | `main` at `1c8959f246a8a20998f1fab3a13f8a95aac24d47`, where [open-packs#361](https://github.com/open-kitty/open-packs/pull/361) merged: the directive-code rewrite `a4292038` plus 7 landing commits. Its pack directories equal `e64ab36b`, #361's head when this baseline was first set: `f608be11` plus the I0 rewrite |
 | Configuration root | The packs `built-in`, `foundation`, `writing`, `testing`, `refactoring`, `architecture` and `planning-analysis`, copied into `<root>/packs/` |
 
 The jars are byte-reproducible: the Gradle 9.8.1 wrapper builds reproducible archives by default (fixed
