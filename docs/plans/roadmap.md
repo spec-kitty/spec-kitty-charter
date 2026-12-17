@@ -35,9 +35,9 @@ Each step ends in something checkable. The cutover is built in two phases
   It waits for phase 1. Core adapts to the contract, unless the contract itself is at fault
   ([Core adapts to the contract](#core-adapts-to-the-contract)).
 
-The seam work is the import-move precondition of core ADR [`2026-10-12-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (D-2). It is done:
+The seam work is the import-move precondition of core ADR [`2026-10-12-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (D-2). It is done:
 spec-kitty#6188 moved the imports onto the offering seam, as core ADR
-[`2026-10-16-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md) records.
+[`2026-10-16-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md) records.
 
 | # | Step | Done when | Depends on |
 |---|---|---|---|
@@ -182,12 +182,12 @@ the shadow comparison stay in core.
 - **Core:** amend step P4 (spec-kitty#6288) of ADR `2026-10-16-1`: the Python offering does not
   move here ([ADR-0008](/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts/)).
 - **Core:** amend ADR `2026-10-12-2` so it names the Java direction and this repository's
-  role. ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (the staged Java service strangler) is accepted, with an amendment that
+  role. ADR [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (the staged Java service strangler) is accepted, with an amendment that
   points its contract here and records rewrite-and-replace.
 - **Core:** reconcile `docs/architecture/charter-backend-service-future.md`, which still
   lists the runtime service as backlog.
 - **Core and spec-kitty-events:** the one canonical event writer (core ADR
-  [`4.x/2026-10-14-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-14-1-event-native-core-one-canonical-event-writer.md), Accepted), which writes only spec-kitty-events contract events, each
+  [`4.x/2026-10-14-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-14-1-event-native-core-one-canonical-event-writer.md), Accepted), which writes only spec-kitty-events contract events, each
   with its `schema_version`. Not a dependency of this repository, but the events that cite
   charter identifiers will go through it.
 

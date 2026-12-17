@@ -21,13 +21,13 @@ audience:
 
 The Gradle modules of the Java service and the one dependency rule that organizes them: infrastructure depends inward on a plain-Java domain.
 
-> **Status:** built for the first slice. The skeleton under `service/` is now `kernel`, `packs`, `profiles` (the agent-profile domain), `charter-api` and `deployable` (renamed from `bootstrap`) (with `charter-reports` and convention plugins in `build-logic/`), the realization of [ADR-0006](/adr/0006-onion-vertical-slices-archunit/); the earlier flat modules (`charter-domain`, `charter-read-app`, `adapter-in-rest`, `adapter-out-yaml`, `charter-service`) are superseded. [Architectural patterns applied](/architecture/architectural-patterns-applied/) shows the realized layout. The further slices in the table below remain design. Core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (the staged Java service strangler) fixes the dependency direction, not the names. [What the labels mean](/#status).
+> **Status:** built for the first slice. The skeleton under `service/` is now `kernel`, `packs`, `profiles` (the agent-profile domain), `charter-api` and `deployable` (renamed from `bootstrap`) (with `charter-reports` and convention plugins in `build-logic/`), the realization of [ADR-0006](/adr/0006-onion-vertical-slices-archunit/); the earlier flat modules (`charter-domain`, `charter-read-app`, `adapter-in-rest`, `adapter-out-yaml`, `charter-service`) are superseded. [Architectural patterns applied](/architecture/architectural-patterns-applied/) shows the realized layout. The further slices in the table below remain design. Core ADR [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (the staged Java service strangler) fixes the dependency direction, not the names. [What the labels mean](/#status).
 >
 > **Module shape updated.** [ADR-0006](/adr/0006-onion-vertical-slices-archunit/) partitions the service **top-level by vertical concern slice** (one Gradle module per slice, layers as packages within), not by the earlier horizontal read/write module split. The read/write distinction survives as a **sub-split inside each slice's application ring**, and core ADR `2026-10-03-1`'s staged read-first/write-later strangler runs within that shape. The [pack registration and distribution](/architecture/pack-registration-distribution/) design is the worked example.
 
 ## Stack
 
-The charter service follows the Mission Status Read API (core ADR [`2026-10-01-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md) (the Mission Status Read API),
+The charter service follows the Mission Status Read API (core ADR [`2026-10-01-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md) (the Mission Status Read API),
 Amendment 2026-10-03):
 
 - **Runtime:** Java 25, Spring Boot 4, Spring MVC on virtual threads.
@@ -60,7 +60,7 @@ One Gradle module per **vertical concern slice** ([ADR-0006](/adr/0006-onion-ver
 | `deployable` | every slice | The composition root, renamed from `bootstrap`: the `@SpringBootApplication`, an aggregate `DeployableConfiguration` that imports each layer's `@Configuration`, loopback binding and credential checks, and `StartupRefusalAnalyzer`, which reports a startup refusal as its one line. The only module that knows every slice; it owns the ArchUnit gate |
 | `charter-conformance` | the slices, fixtures | Runs the conformance corpus against the service |
 
-Within a slice, the read and write use cases are packages inside its `application` ring, not separate modules: core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md)'s staged read-first/write-later strangler runs within each slice.
+Within a slice, the read and write use cases are packages inside its `application` ring, not separate modules: core ADR [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md)'s staged read-first/write-later strangler runs within each slice.
 
 ## The rule
 

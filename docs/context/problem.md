@@ -28,7 +28,7 @@ bar runtime code from importing it directly. The manifest is not yet the seam th
 strangler needs: it fronts no context read and no write path. Meanwhile about 130 files in
 `specify_cli`, `runtime` and `glossary` import charter internals directly (`charter.drg`,
 `charter.activation.pack_context`, `charter.bundle`, `charter.activation.charter_yaml_io`,
-the compiler, the resolver, and more; core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (the staged Java service strangler) counts the imports by
+the compiler, the resolver, and more; core ADR [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (the staged Java service strangler) counts the imports by
 module).
 
 As long as that holds:
@@ -38,7 +38,7 @@ As long as that holds:
 - no other implementation can replace the Python one, because callers do not go through a
   single surface.
 
-Core ADR [`2026-10-12-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) decided that the charter becomes an external contract
+Core ADR [`2026-10-12-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) decided that the charter becomes an external contract
 package (core's term for a package consumed only through its public surface) in its own
 repository, like `spec-kitty-events` and `spec-kitty-tracker`. Core marked it superseded on
 2026-10-19 by [ADR-0008](/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts/) and
@@ -71,7 +71,7 @@ answer until the old one retires.
 The operator chose Java for the charter (2026-10-13, recorded in
 [ADR-0001](/adr/0001-java-service-with-openapi-contract/)). That follows the direction
 core ADR `2026-10-03-1` proposed (a per-worktree Java read service, writes later) and matches
-the Mission Status Read API (core ADR [`2026-10-01-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md)): Java 25, Spring Boot 4, one
+the Mission Status Read API (core ADR [`2026-10-01-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md)): Java 25, Spring Boot 4, one
 Gradle build, contract-first OpenAPI 3.1.
 
 The OpenAPI contract is what keeps two languages honest. The core ingests it and generates

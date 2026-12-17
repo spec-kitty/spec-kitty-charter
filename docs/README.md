@@ -21,7 +21,7 @@ contract it is built against. The charter is the governance authority of the
 [Brain Kitty](/glossary/product-lines/#brain-kitty) product line. It resolves Charter Packs (built-in, org and project) into the guidance that
 Spec Kitty's runtime acts on.
 
-This tree follows the [doc-kitty](https://github.com/spec-kitty/doc-kitty) convention:
+This tree follows the [doc-kitty](https://github.com/open-kitty/doc-kitty) convention:
 every folder is a section whose `README.md` is its index, every page carries frontmatter,
 and the sections are registered in [`_meta/sections.yaml`](https://github.com/open-kitty/spec-kitty-charter/blob/main/docs/_meta/sections.yaml).
 
@@ -52,11 +52,11 @@ and the sections are registered in [`_meta/sections.yaml`](https://github.com/op
 
 ## Quick reference
 
-- Core CLI: [`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty)
-- Event contracts: [`spec-kitty/spec-kitty-events`](https://github.com/spec-kitty/spec-kitty-events)
-- Open Charter Packs: [`spec-kitty/spec-kitty-open-packs`](https://github.com/spec-kitty/spec-kitty-open-packs)
-- Docs toolkit: [`spec-kitty/doc-kitty`](https://github.com/spec-kitty/doc-kitty)
-- Extraction epic: [spec-kitty#6099](https://github.com/spec-kitty/spec-kitty/issues/6099).
+- Core CLI: [`open-kitty/spec-kitty`](https://github.com/open-kitty/spec-kitty)
+- Event contracts: [`open-kitty/spec-kitty-events`](https://github.com/open-kitty/spec-kitty-events)
+- Open Charter Packs: [`open-kitty/open-packs`](https://github.com/open-kitty/open-packs)
+- Docs toolkit: [`open-kitty/doc-kitty`](https://github.com/open-kitty/doc-kitty)
+- Extraction epic: [spec-kitty#6099](https://github.com/open-kitty/spec-kitty/issues/6099).
   Its import-move precondition is done (spec-kitty#6188)
 
 ## Status
@@ -74,7 +74,7 @@ page opens with what it gives you, then carries one status line, using these lab
 - **Designed API.** A part of the public service contract designed here but not yet built.
   No contract version has been released from this repository.
 
-The governing decisions are core ADR [`2026-10-12-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (the charter gets its own repository),
-core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (a staged Java service strangler) and this repository's
+The governing decisions are core ADR [`2026-10-12-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (the charter gets its own repository),
+core ADR [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) (a staged Java service strangler) and this repository's
 [ADR-0001](/adr/0001-java-service-with-openapi-contract/) (Java, contract-first). Where the
 Python charter lives while the strangler runs is decided in [open question 2](/plans/open-questions/).

@@ -1,7 +1,7 @@
 # Vendored shared vocabulary
 
 These files come from `contracts/_shared/` of
-[spec-kitty/spec-kitty](https://github.com/spec-kitty/spec-kitty) at commit
+[spec-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty) at commit
 `0746bec30cbb473329d9a02333bafada716ecfd7` (ADR-0002, decision 2).
 
 This repository's copy is canonical (operator ruling 2026-10-19, ADR-0015 (PR #91); Decision

@@ -13,7 +13,7 @@ contract**, released and versioned on its own.
 
 The service and its contract are built and released as pre-releases. A person can run the service on
 their own, register open-packs content and read guidance from it. Core's CLI still runs its own Python charter
-([`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty), `src/charter/`) and does not call this
+([`open-kitty/spec-kitty`](https://github.com/open-kitty/spec-kitty), `src/charter/`) and does not call this
 service yet.
 
 | Part | What it is | State |
@@ -36,7 +36,7 @@ service yet.
   not move here.
 - **Not an event producer.** Events come from the core CLI's one canonical event writer,
   which the runtime calls as Missions move through their lifecycle, and follow the
-  [`spec-kitty-events`](https://github.com/spec-kitty/spec-kitty-events) contracts. The
+  [`spec-kitty-events`](https://github.com/open-kitty/spec-kitty-events) contracts. The
   charter service answers questions; it does not write to the ledger.
 
 ## Governing decisions
@@ -47,7 +47,7 @@ service yet.
   [ADR-0010](docs/adr/0010-cutover-scope-and-seam-boundary.md): the Python charter stays in
   core until it is retired, and nothing Python moves here. Its precondition, moving core's
   callers onto `charter.offering.api`, is done (spec-kitty#6188, under epic
-  [spec-kitty#6099](https://github.com/spec-kitty/spec-kitty/issues/6099)).
+  [spec-kitty#6099](https://github.com/open-kitty/spec-kitty/issues/6099)).
 - Core ADR `2026-10-03-1` (Accepted 2026-10-19, with the amendment that it governs only the
   seam routing): a staged Java service strangler for charter reads and writes.
 - [ADR-0001](docs/adr/0001-java-service-with-openapi-contract.md): the charter is a Java

@@ -47,7 +47,7 @@ The service reads only configured inputs, never directory presence:
 
 The retired `doctrine.org.packs` key and the `.kittify/doctrine/` root are not read: core's
 charter-pack cutover removes every read-side fallback after a one-time upgrade migration
-(core ADR [`2026-10-06-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-06-2-charter-offering-active-charter-and-activation-presets.md) §7). The Java service starts on the cut-over vocabulary.
+(core ADR [`2026-10-06-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-06-2-charter-offering-active-charter-and-activation-presets.md) §7). The Java service starts on the cut-over vocabulary.
 
 ## Pipeline
 
@@ -62,10 +62,10 @@ flowchart LR
 ```
 
 1. **Load.** Each pack's `pack.yaml` is read and its `pack_level` checked against where it
-   is configured (core ADR [`2026-10-11-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-11-2-a-pack-declares-its-level-in-pack-yaml.md), a pack declares its level). A mismatch refuses with
+   is configured (core ADR [`2026-10-11-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-11-2-a-pack-declares-its-level-in-pack-yaml.md), a pack declares its level). A mismatch refuses with
    `pack_level_mismatch`. A missing level does not stop the load: it is the diagnostic
    `pack_level_missing`, and [`DiagnosticCode`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/schemas/DiagnosticCode.yaml) in the contract states when it applies.
-2. **Merge.** The three layers merge into one graph under core ADR [`2026-05-16-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-05-16-1-doctrine-layer-merge-semantics.md) (how the layers merge). Edge
+2. **Merge.** The three layers merge into one graph under core ADR [`2026-05-16-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-05-16-1-doctrine-layer-merge-semantics.md) (how the layers merge). Edge
    endpoints are URNs `<kind>:<id>` everywhere, so there is no endpoint resolution step and
    `unresolved_edge_endpoint` is no longer raised (DIV-007); a value that is not a URN never
    gets this far, because the load refuses it as `drg_schema_error`. Edges from an org pack's `drg/fragment.yaml`

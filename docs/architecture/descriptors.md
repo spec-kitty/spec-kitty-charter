@@ -29,7 +29,7 @@ descriptor kind. The structural authority is the set of JSON Schemas in
 [`contracts/packs/schemas/`](https://github.com/open-kitty/spec-kitty-charter/tree/main/contracts/packs/schemas),
 canonical here, first imported from core's models ([ADR-0017](/adr/0017-pack-schemas-imported-as-canonical-json-schema/));
 this page explains them and does not restate them. Where this page and a schema disagree about structure, the schema
-wins. Core ([`spec-kitty/spec-kitty`](https://github.com/spec-kitty/spec-kitty)) stays the oracle for
+wins. Core ([`open-kitty/spec-kitty`](https://github.com/open-kitty/spec-kitty)) stays the oracle for
 governance content, and every deliberate difference is in the
 [Divergence register](/conformance/divergence-register/). The concepts behind the files are in
 [Logical model](/architecture/logical-model/); entity diagrams are in
@@ -55,7 +55,7 @@ a pack the layout below holds.
 | `project` | `.kittify/charter-packs/` | `directive/`, `tactic/`, `styleguide/`, `procedure/` (singular); every other kind plural | project fragment |
 
 Where each level is configured: `built-in` ships with Spec Kitty (source home moving to
-`spec-kitty-open-packs`, core ADR [`2026-08-16-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-08-16-2-open-packs-is-source-of-truth-for-built-in-doctrine.md)) and uses sharded graph files plus a generated
+`spec-kitty-open-packs`, core ADR [`2026-08-16-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-08-16-2-open-packs-is-source-of-truth-for-built-in-doctrine.md)) and uses sharded graph files plus a generated
 `pack-manifest.yaml`; `org` packs are listed under `charter_packs.org.packs` in
 `.kittify/config.yaml` (core's `packs/internal/` is an org pack that never ships to
 consumers); the `project` pack sits under `.kittify/charter-packs/`.
@@ -80,7 +80,7 @@ Authored, never machine-rewritten. Identifies the pack and declares its level.
 | `pack_version` | semantic version of the pack content; required at every level (open question 13; DIV-004) |
 | `name` | human handle and the `<name>::` qualifier of a cross-pack reference, so it is a pack id: `^[a-z0-9]+(-[a-z0-9]+)*$`, at most 63 characters, lower-case letters and digits in hyphen-separated runs (#582) |
 | `parent_pack` | parent pack, or `null` for a root pack; lineage only, and a pack may take one only at its own level or one nearer built-in |
-| `pack_level` | required when `depends_on` is non-empty, otherwise optional; `built-in`, `org` or `project` (core ADR [`2026-10-11-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-11-2-a-pack-declares-its-level-in-pack-yaml.md)); a mismatch with where the pack is configured refuses with `pack_level_mismatch`; a missing value is the diagnostic `pack_level_missing` ([`DiagnosticCode`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/schemas/DiagnosticCode.yaml)) |
+| `pack_level` | required when `depends_on` is non-empty, otherwise optional; `built-in`, `org` or `project` (core ADR [`2026-10-11-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-11-2-a-pack-declares-its-level-in-pack-yaml.md)); a mismatch with where the pack is configured refuses with `pack_level_mismatch`; a missing value is the diagnostic `pack_level_missing` ([`DiagnosticCode`](https://github.com/open-kitty/spec-kitty-charter/blob/main/contracts/charter/schemas/DiagnosticCode.yaml)) |
 | `requires_core` | optional; a PEP 440 range of supported core versions; a malformed value refuses the pack with `pack_unreadable` |
 | `pack_drg` | org packs: path to the graph fragment, usually `drg/fragment.yaml` |
 | `depends_on` | optional; the packs this pack builds on, each a closed item `{pack_id, range}` where `pack_id` is a ULID and `range` is a PEP 440 specifier set ([ADR-0048](/adr/0048-pack-composition-and-the-named-packs-split/), [ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 4). A pack that declares one must also declare `pack_level`. A pack may depend only on packs at its own level or one nearer built-in. The offering read resolves the compose and refuses a broken one; each refusal is in the table of [Compose packs](/guides/compose-packs/#read-a-refusal) |
@@ -371,7 +371,7 @@ One ubiquitous-language bounded context and its terms, the artifact of the kind 
 
 ### Pack skill — `*.skill.yaml` plus body
 
-A shared, parameterized entry point (core ADR [`2026-09-27-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-09-27-1-pack-skills-share-commands-through-charter-packs.md)). Schema: `skill.schema.yaml`.
+A shared, parameterized entry point (core ADR [`2026-09-27-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/3.x/2026-09-27-1-pack-skills-share-commands-through-charter-packs.md)). Schema: `skill.schema.yaml`.
 
 - **Required:** `schema_version` (`"1.0"`), `id`, `title`, `description`, `form`.
 - **Key fields:** `triggers`, `body_path` (prompt form, for example `<id>.skill.md`),

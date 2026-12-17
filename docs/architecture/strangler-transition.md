@@ -21,7 +21,7 @@ audience:
 
 # Strangler transition
 
-The stages come from core ADR [`2026-10-03-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) ("Staged ownership"), accepted in core on 2026-10-18. The Java service is a rewrite that
+The stages come from core ADR [`2026-10-03-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-03-1-charter-read-write-service-strangler.md) ("Staged ownership"), accepted in core on 2026-10-18. The Java service is a rewrite that
 replaces the Python charter, which stays in core as the oracle until its reads and writes
 retire ([ADR-0008](/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts/)), so the
 seam and the shadow comparison run in core and the service runs from this repository.
@@ -75,7 +75,7 @@ The 4.x cutover is stage 4, with stage 3 folded into it. It is done when:
   core's seam;
 - that includes the reads `charter.activation` makes of offering data, while activation's own
   state logic stays in core until its post-GA rework (core ADR
-  [`2026-10-16-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md));
+  [`2026-10-16-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md));
 - the Python offering read code in core is removed or inactive.
 
 **Compile is the one exemption.** It keeps a Python read path, held by a ratchet, until it
@@ -138,9 +138,9 @@ participated.
 
 ## Relation to the 4.0.0 gate
 
-Stage 1 is the import-move precondition of core ADR [`2026-10-12-2`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (D-2), and it gates 4.0.0
+Stage 1 is the import-move precondition of core ADR [`2026-10-12-2`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-12-2-charter-extraction-to-its-own-repository.md) (D-2), and it gates 4.0.0
 GA. It is done: spec-kitty#6188 moved the `specify_cli → charter` imports onto the offering
-seam, as core ADR [`2026-10-16-1`](https://github.com/spec-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md) (Accepted) records. That ADR's step P4
+seam, as core ADR [`2026-10-16-1`](https://github.com/open-kitty/spec-kitty/blob/main/docs/adr/4.x/2026-10-16-1-extract-charter-offering-first-activation-rework-post-ga.md) (Accepted) records. That ADR's step P4
 (spec-kitty#6288) still plans to move the Python offering into this repository; under
 [ADR-0008](/adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts/) it does not move, so
 core is asked to amend P4 ([ADR-0010](/adr/0010-cutover-scope-and-seam-boundary/)). Stages 2 onward do not gate GA: core
