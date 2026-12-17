@@ -3,7 +3,12 @@
 # build generates (:client-java:generatePythonClient, the guide's generator, options, normalizer rule and enum-template
 # change) answers exercise.py's probes against the jar built from the same commit, over the charter-owned example packs (ADR-0070).
 #
-#   scripts/ci/generated-client/ci-check.sh <service-jar> <generated-client-dir>
+#   scripts/ci/generated-client/ci-check.sh <service-jar> <generated-client-dir | published-client-wheel>
+#
+# Given a directory, it checks the guide's recipe (package charter_client). Given the wheel a contract release
+# publishes (openkitty_charter_client-<version>-py3-none-any.whl, scripts/release/python-client-wheel.py), it installs
+# that wheel, offline, over the same pinned dependencies, and runs the same probes against its package: the probes are
+# written against charter_client, and a copy with that name replaced by openkitty_charter_client is run.
 #
 # The client's dependencies come from requirements.txt, pinned with hashes (--require-hashes, wheels only); the check
 # then proves, without an index, that they meet the floors the generated client declares. The generated package is put
@@ -12,15 +17,23 @@
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-  echo "usage: $0 <service-jar> <generated-client-dir>" >&2
+  echo "usage: $0 <service-jar> <generated-client-dir | published-client-wheel>" >&2
   exit 2
 fi
 [[ -f "$1" ]] || { echo "no jar at $1" >&2; exit 2; }
-[[ -d "$2/charter_client" ]] || { echo "no generated client under $2" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
 jar=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
-client=$(cd "$2" && pwd)
+wheel=""
+client=""
+if [[ -f "$2" && "$2" == *.whl ]]; then
+  wheel=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+  package=openkitty_charter_client
+else
+  [[ -d "$2/charter_client" ]] || { echo "no generated client under $2, and $2 is no wheel" >&2; exit 2; }
+  client=$(cd "$2" && pwd)
+  package=charter_client
+fi
 
 work=$(mktemp -d)
 service_pid=""
@@ -44,11 +57,21 @@ python3 -m venv "$work/venv" || could_not_run "python3 -m venv"
 pip=("$work/venv/bin/pip" --quiet --disable-pip-version-check)
 "${pip[@]}" install --require-hashes --only-binary :all: -r "$here/requirements.txt" \
   || could_not_run "the hashed install of requirements.txt"
-# The pinned set must satisfy what the generated client asks for; --no-index fetches nothing.
-"${pip[@]}" install --no-index -r "$client/requirements.txt" \
-  || could_not_run "requirements.txt no longer meets the generated client's requirements.txt; recompile it"
-site=$("$work/venv/bin/python" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
-echo "$client" > "$site/charter_client_generated.pth"
+if [[ -n "$wheel" ]]; then
+  # The wheel itself, offline: pip refuses it unless the pinned set meets its Requires-Dist.
+  "${pip[@]}" install --no-index "$wheel" \
+    || could_not_run "the wheel does not install over requirements.txt (its Requires-Dist are not met?)"
+else
+  # The pinned set must satisfy what the generated client asks for; --no-index fetches nothing.
+  "${pip[@]}" install --no-index -r "$client/requirements.txt" \
+    || could_not_run "requirements.txt no longer meets the generated client's requirements.txt; recompile it"
+  site=$("$work/venv/bin/python" -I -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+  echo "$client" > "$site/charter_client_generated.pth"
+fi
+# The probes, against the package under check: exercise.py as it stands for the guide's recipe, a renamed copy for the
+# published wheel. The copy keeps exercise.py's file name, so its messages read the same.
+mkdir -p "$work/probes"
+sed -E "s/\bcharter_client\b/$package/g" "$here/exercise.py" > "$work/probes/exercise.py"
 
 mkdir -p "$work/root/packs"
 cp -R "$repo/service/packs/src/testFixtures/resources/example-packs/." "$work/root/packs/"
@@ -87,5 +110,5 @@ done
 # answered above and our service exited; checking it is still alive catches that. Binding in the service would close it.
 kill -0 "$service_pid" 2>/dev/null || { cat "$work/service.log" >&2; could_not_run "the service exited after the port answered (port taken?)"; }
 
-"$work/venv/bin/python" -I "$here/exercise.py" "http://127.0.0.1:$port" "$work/token" \
+"$work/venv/bin/python" -I "$work/probes/exercise.py" "http://127.0.0.1:$port" "$work/token" \
   || { rc=$?; cat "$work/service.log" >&2; exit $rc; }

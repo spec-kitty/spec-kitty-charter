@@ -19,7 +19,7 @@
 #   6. tags that candidate, reopens <version>-SNAPSHOT above it (heading and info.version together) and expects the
 #      breaking-change check (:contracts:checkContractCompatibility) to pass: a candidate is never its baseline.
 # On the release pull request, where info.version is already the release or a release candidate, it rehearses that
-# release as it stands (#571): it tags it locally and expects the eight assets, with a checksum that matches the bundle.
+# release as it stands (#571): it tags it locally and expects the ten assets, with a checksum that matches the bundle.
 # Steps 2, 3 and 5 run this branch, so every change rehearses the release pull request too.
 # The clone has no remote, so its tags can never be pushed. service.yml runs it after verifyAll.
 set -euo pipefail
@@ -64,6 +64,26 @@ release() { # release <tag> <out-dir>: tags HEAD, assembles its assets and check
   fi
   if grep -q '^ai/speckitty/' "$2.client-entries"; then
     echo "error: the client jar holds a class under ai/speckitty" >&2
+    exit 1
+  fi
+  # The Python client's wheel, at the version's PEP 440 form (mapped here independently of build-logic's
+  # PythonPackageVersion), with its checksum, its package and the version in its metadata.
+  local pep440
+  pep440="$(sed -E 's/-rc\.([0-9]+)$/rc\1/; s/-alpha\.([0-9]+)$/a\1/; s/-beta\.([0-9]+)$/b\1/' <<<"$version")"
+  local wheel="openkitty_charter_client-$pep440-py3-none-any.whl"
+  if [[ ! -s "$2/$wheel" || ! -s "$2/$wheel.sha256" ]]; then
+    echo "error: the release has no $wheel with its .sha256" >&2
+    exit 1
+  fi
+  (cd "$2" && sha256sum --check --strict "$wheel.sha256")
+  unzip -Z1 "$2/$wheel" > "$2.wheel-entries"
+  if ! grep -qx 'openkitty_charter_client/__init__.py' "$2.wheel-entries"; then
+    echo "error: $wheel holds no openkitty_charter_client package" >&2
+    exit 1
+  fi
+  unzip -p "$2/$wheel" "openkitty_charter_client-$pep440.dist-info/METADATA" > "$2.wheel-metadata"
+  if ! grep -qx "Version: $pep440" "$2.wheel-metadata"; then
+    echo "error: $wheel's metadata does not name the version $pep440" >&2
     exit 1
   fi
   # grep reads the whole listing: grep -q would exit at the first match and tar would die on SIGPIPE under pipefail.

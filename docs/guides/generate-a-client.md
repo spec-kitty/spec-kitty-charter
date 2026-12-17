@@ -2,7 +2,7 @@
 title: Generate your own client
 description: Fetch the published charter contract, verify its SHA-256, and generate a Java or Python client with the pinned generator and the options that tolerate additive 0.x changes.
 doc_status: draft
-updated: 2026-12-16T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -37,7 +37,18 @@ release carries `charter-client-<version>.jar` and its `-sources.jar`, each with
 package `org.openkitty.charter.client`, Java 21). Check a download with `sha256sum -c charter-client-<version>.jar.sha256`
 and put the jar on your classpath with the client's five runtime dependencies, at the versions
 `gradle/libs.versions.toml` pins: `com.squareup.okhttp3:okhttp`, `com.squareup.okhttp3:logging-interceptor`,
-`com.google.code.gson:gson`, `io.gsonfire:gson-fire` and `jakarta.annotation:jakarta.annotation-api`. No Python client is published; generate your own (Step 4).
+`com.google.code.gson:gson`, `io.gsonfire:gson-fire` and `jakarta.annotation:jakarta.annotation-api`. Python consumers can take the published Python client, from `0.2.0-rc.5` on: each `contract-charter-v*` release
+carries `openkitty_charter_client-<version>-py3-none-any.whl` with its `.sha256` (distribution
+`openkitty-charter-client`, import package `openkitty_charter_client`, Python 3.10 or later). Its version is the
+contract's in PEP 440 form, so `0.2.0-rc.5` is `0.2.0rc5`. It is not on PyPI: pin the release's tag and the wheel's
+SHA-256, check the download with `sha256sum -c`, and install the file, for example
+`pip install ./openkitty_charter_client-0.2.0rc5-py3-none-any.whl`. pip then resolves its four runtime requirements
+(`urllib3`, `python-dateutil`, `pydantic`, `typing-extensions`) from an index, unpinned. To pin them too, install
+the set CI checks the wheel with first, `scripts/ci/generated-client/requirements.txt` at the release's tag (hashed,
+compiled for CPython 3.12): `pip install --require-hashes -r requirements.txt`, then
+`pip install --no-index ./openkitty_charter_client-0.2.0rc5-py3-none-any.whl`. It is generated with the
+generator, options, normalizer rule and enum template of Step 4, so Step 4 also shows how to use it, with
+`openkitty_charter_client` in place of `charter_client`.
 
 ## Before you start
 
@@ -45,7 +56,7 @@ and put the jar on your classpath with the client's five runtime dependencies, a
   `shasum -a 256 -c` and `shasum -a 1 -c` in their place.
 - Java 21 or 25, to run the generator and to build the Java client.
 - For the Java section: Python 3 with PyYAML, to prepare the contract, and Maven or Gradle to build.
-- For the Python section: Python 3.9 or later.
+- For the Python section: Python 3.10 or later.
 
 ## Step 1: Get the contract and verify it
 

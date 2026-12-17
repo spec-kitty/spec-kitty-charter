@@ -3,7 +3,7 @@ okf_version: "0.2"
 title: For contract consumers
 description: Where the charter and packs contracts are published, which release to pin, how to generate a client, and why core writes declared ids through it.
 doc_status: draft
-updated: 2026-12-16T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -74,6 +74,7 @@ running service answers.
    | `ActivationConfig.schema.json` | The JSON Schema of the activation document |
    | `charter-client-<version>.jar`, `.sha256` | The generated Java client (group `org.open-kitty`, package `org.openkitty.charter.client`, Java 21), from `0.2.0-rc.5` on ([#220](https://github.com/open-kitty/spec-kitty-charter/issues/220)) |
    | `charter-client-<version>-sources.jar`, `.sha256` | Its sources |
+   | `openkitty_charter_client-<pep440>-py3-none-any.whl`, `.sha256` | The generated Python client (distribution `openkitty-charter-client`, Python 3.10 or later), at the version's PEP 440 form (`0.2.0rc5`), from `0.2.0-rc.5` on |
 
    Download and verify it:
 

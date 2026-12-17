@@ -283,6 +283,19 @@ jobs:
           ./gradlew :client-java:generatePythonClient
           scripts/ci/generated-client/ci-check.sh "$JAR" client-java/build/generated/client-python
 
+      # The wheel each contract release publishes, built as the release builds it, installed over the pinned
+      # dependencies and run against the same jar (ADR-0021 amendment of 2026-12-17).
+      - name: Check the published Python client wheel against the jar
+        env:
+          JAR: ${{ steps.smoke.outputs.jar }}
+        run: |
+          set -euo pipefail
+          ./gradlew :client-java:generatePythonClientPackage
+          mkdir -p "$RUNNER_TEMP/wheel"
+          wheel="$(python3 -I scripts/release/python-client-wheel.py client-java/build/generated/client-python-package \
+            openkitty_charter_client openkitty-charter-client "$RUNNER_TEMP/wheel")"
+          scripts/ci/generated-client/ci-check.sh "$JAR" "$wheel"
+
       - name: Upload the jar
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

@@ -119,8 +119,9 @@ the later `0.2.0-rc.2`, `0.2.0-SNAPSHOT` and `0.2.0` sections need not repeat it
 Pushing the tag in step 2 publishes the release: `.github/workflows/contract-release.yml` rebuilds
 the bundle at the tag and attaches `charter-openapi.yaml`, `charter-openapi.yaml.sha256`,
 `charter-scenarios.tar.gz` (the contract scenarios), `ActivationConfig.schema.json` (the canonical activation
-document) and the generated Java client, `charter-client-<version>.jar` and its `-sources.jar`, each with a `.sha256`
-(#220), to a GitHub Release of the tag; a release candidate's tag makes a GitHub pre-release, never
+document), the generated Java client, `charter-client-<version>.jar` and its `-sources.jar` (#220), and the
+generated Python client's wheel, `openkitty_charter_client-<pep440>-py3-none-any.whl`, each with a `.sha256`, to a
+GitHub Release of the tag; a release candidate's tag makes a GitHub pre-release, never
 marked latest. It refuses,
 and publishes nothing, unless the tag, `info.version` and the top heading name one release or release
 candidate (a malformed pre-release is refused) (`./gradlew :contracts:checkReleaseTag -PreleaseTag=<tag>`), the contract checks pass and
@@ -143,12 +144,12 @@ after the service is tagged.
 Nothing publishes without a tag. `service.yml` rehearses the whole path on every change
 (`scripts/release/rehearse-contract-release.sh`): in a throwaway clone with no remote it expects
 the unreleased commit to be refused, a release that leaves a changelog fragment unassembled to be
-refused, and a synthetic release, its fragments assembled, to yield the eight assets. It does the same
+refused, and a synthetic release, its fragments assembled, to yield the ten assets. It does the same
 for a release candidate: a malformed candidate tag and another candidate's tag are refused, the
-candidate yields the eight assets, and the `-SNAPSHOT` reopened after it passes the breaking-change
+candidate yields the ten assets, and the `-SNAPSHOT` reopened after it passes the breaking-change
 check. On the release pull request, where `info.version` is already the release or a candidate, it
 rehearses that release as it stands:
-it yields the eight assets, or fails where the publishing gate refuses the tag. To
+it yields the ten assets, or fails where the publishing gate refuses the tag. To
 rehearse a real release, run `scripts/release/contract-release-assets.sh <tag> <out-dir>`, or the
 workflow by hand (workflow_dispatch) with the tag, on the release pull request's branch after
 step 1: both assemble the assets and create no Release. On `main` before step 1 they refuse,

@@ -2,7 +2,7 @@
 title: "ADR-0021: Core adopts the generated client now, behind a proxy that routes each operation"
 description: Decides that the published contract is core's seam, with a generated client; D3 to D5 retired as the target architecture on 2026-12-12; D1, D2 and D6 stand.
 doc_status: active
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-17T00:00:00Z
 decision_status: Accepted; the D5 switch gate answered by ADR-0059 (2026-11-04); D3 to D5 retired as the target architecture (2026-12-12)
 decision_date: '2026-10-24'
 type: ADR
@@ -126,6 +126,14 @@ repository owns the contract (ADR-0015); core does not add it locally.
 
 *Amended 2026-11-03 ([ADR-0055](/adr/0055-cutover-sequencing-the-java-service-first/) D1): "now" no longer holds. Core vendors the client in phase 2, once the service
 answers the cutover reads, not as soon as 0.1.0 is published.*
+
+*Amended 2026-12-17 (operator decision, Operation Saving Grace): core no longer generates the client itself. This
+repository generates both clients from the contract, Java (`org.openkitty.charter.client`) and Python (distribution
+`openkitty-charter-client`, import package `openkitty_charter_client`, the contract's version in PEP 440 form), and
+attaches each, with its `.sha256`, to every `contract-charter-v*` release from `0.2.0-rc.5` on. Core pins the Python
+wheel by release tag, commit and SHA-256, with no build step of its own, and consumes it through a narrow boundary. The
+release asset is the distribution: no package index lists it. The generator, its options and the enum-template change
+stay those of [Generate your own client](/guides/generate-a-client/), so the rest of this decision holds.*
 
 Core vendors the released, checksummed bundle (#45) and generates a Python client from it. It does
 so as soon as 0.1.0 is published, before any operation is served by the service, and

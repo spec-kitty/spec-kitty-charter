@@ -157,9 +157,9 @@ val checkClientReproducible = tasks.register<CheckTreesIdentical>("checkClientRe
     marker = layout.buildDirectory.file("reports/client-reproducible.txt")
 }
 
-// The Python client of "Generate your own client" (Step 4), generated here only so CI can check the recipe works: the
-// same generator, options, normalizer rule and enum-template change, from the same bundle. Nothing Python is published
-// (#716).
+// The Python client of "Generate your own client" (Step 4), generated here so CI can check the recipe works: the
+// same generator, options, normalizer rule and enum-template change, from the same bundle. The published Python client
+// is generatePythonClientPackage below, with the same settings under the published names.
 // It lives in this plugin because it shares the contract bundle and the generator pin with the Java client.
 // The service job installs it and runs it against the built jar (scripts/ci/generated-client/ci-check.sh).
 /** The guide's `--additional-properties` for the Python client; HowToTest holds the guide to this string. */
@@ -185,6 +185,37 @@ tasks.register<GenerateTask>("generatePythonClient") {
     generateApiDocumentation = false
     generateModelDocumentation = false
     additionalProperties = keyValues(pythonClientOptions)
+    openapiNormalizer = keyValues(clientNormalizer)
+}
+
+// The published Python client (operator decision of 2026-12-17, ADR-0021 amendment of that date): the same generator, options, normalizer rule and enum
+// template as the guide's recipe above, under the published names, at the contract's version in its PEP 440 form.
+// scripts/release/python-client-wheel.py packs it as a wheel; each contract release attaches the wheel and its .sha256.
+/** The published Python client's import package. */
+val publishedPythonPackage = "openkitty_charter_client"
+/** The published Python client's distribution name, the name pip installs. */
+val publishedPythonDistribution = "openkitty-charter-client"
+tasks.register<GenerateTask>("generatePythonClientPackage") {
+    group = "build"
+    description = "Generates the published Python client (openkitty_charter_client) at the contract's PEP 440 version."
+    inputs.files(contractBundleFiles).withPathSensitivity(PathSensitivity.NAME_ONLY).withPropertyName("contractBundle")
+    generatorName = "python"
+    inputSpec = bundle
+    outputDir = layout.buildDirectory.dir("generated/client-python-package")
+    templateDir = pythonTemplates.flatMap { it.templateDir }
+    packageName = publishedPythonPackage
+    cleanupOutput = true
+    generateApiTests = false
+    generateModelTests = false
+    generateApiDocumentation = false
+    generateModelDocumentation = false
+    additionalProperties = keyValues(pythonClientOptions) + mapOf(
+        "projectName" to publishedPythonDistribution,
+        "packageUrl" to "https://github.com/open-kitty/spec-kitty-charter",
+    )
+    // Mapped when the task runs, not when the build is configured: a contract version with no PEP 440 form fails this
+    // task alone (and so the contract release's assets), never an unrelated build.
+    additionalProperties.put("packageVersion", contractInfoVersion.map(PythonPackageVersion::of))
     openapiNormalizer = keyValues(clientNormalizer)
 }
 
