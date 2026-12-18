@@ -2,8 +2,8 @@
 title: "ADR-0044: Mission types consolidated into one sanitized shape"
 description: One mission-type file per type holds its steps as sub-items, with Markdown prompt and guideline companions; eight file families retired; a missions module.
 doc_status: active
-updated: 2026-11-14T00:00:00Z
-decision_status: Accepted (2026-10-31), with Amendments 2026-11-05 (ADR-0064) and 2026-11-13 (ADR-0077); decisions 3 to 6 superseded in part by ADR-0050 (2026-11-02)
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted (2026-10-31), with Amendments 2026-11-05 (ADR-0064), 2026-11-13 (ADR-0077) and 2026-12-17 (ADR-0089, accepted 2026-12-18); decisions 3 to 6 superseded in part by ADR-0050 (2026-11-02)
 decision_date: '2026-10-30'
 type: ADR
 kind: ADR
@@ -119,6 +119,19 @@ The operator's slice F rulings of 2026-11-13 ([ADR-0077](/adr/0077-kind-taxonomy
 - decision 3: a step gains `substeps`; `template_set`, already dropped here, is refused by its name, and leaves the
   project charter schema too ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/) decision 7).
 
+### Amendment 2026-12-17
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) was accepted on 2026-12-18 (operator); the points below are in force.
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) gives the mission type a reference to its executable work-package lifecycle, and a step
+its relation to Work Packages. The original text stands, and decision 3 is annotated:
+
+- decision 3: the mission type gains an optional `work_package_lifecycle` (a lifecycle reference and the guards the type
+  adds to the lifecycle's transitions; absent means the
+  mission has no work-package lifecycle), and a step gains optional `work_package_moves` and `completes_when`
+  ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decisions 1 to 7). The field names
+  are proposed there; the schema work names them. No `submachine` field is added.
+
 ## Context
 
 Issue #194 asks the whole-pack round trip to cover the mission tier. At `openPacksRef` `5df92a5d` three packs hold it
@@ -197,6 +210,10 @@ artifacts live on the mission step only. A mission type is a pack-manifest const
 
 *Amended 2026-11-13 ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/) decisions 2 and 7): a step and an on-demand step may carry `substeps`, and an authored
 `template_set` or `action_sequence` is refused as an unknown field by its name.*
+
+*Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decisions 1 to 7, accepted 2026-12-18): the type gains an optional `work_package_lifecycle`, and a step an
+optional `work_package_moves` and `completes_when`. The tables below do not list them yet; the schema work adds them
+with the field names it settles.*
 
 `contracts/packs/schemas/mission-type.schema.json`, closed at every level:
 
