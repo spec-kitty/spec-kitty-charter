@@ -23,8 +23,8 @@ audience:
 
 **The Operator decided on 18 December 2026** to retire the GraalVM native-image build and its release machinery on
 every platform: [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/). The next release,
-a jar-only `service-v0.1.0-rc.5` as the Operator decided, is the first without native executables; its tagging is
-the Operator's.
+`service-v0.1.0-rc.6`, is the first without native executables. The `service-v0.1.0-rc.5` tag names an unpublished
+native attempt and stays as it is.
 
 **Before:**
 
