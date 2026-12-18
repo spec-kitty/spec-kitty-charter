@@ -2,7 +2,7 @@
 title: Run the service
 description: From the service jar to a running charter service with packs and an activation, and the effective guidance of that activation; packs placed at the start or registered at run time.
 doc_status: draft
-updated: 2026-12-16T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -24,11 +24,15 @@ audience:
 This page takes you from the service jar to the effective guidance of an activation. It has two ways to give the
 service packs: place them in its configuration root before the start, or register them while it runs.
 `scripts/usability/quickstart.sh` runs both ways end to end over the charter's example packs and checks every step.
-It needs bash 3.2 or later, Java 25, `curl`, `jq`, `openssl` and `python3`, with GNU or BSD (macOS) tools.
+It needs bash 3.2 or later, Java 25 or later, `curl`, `jq`, `openssl` and `python3`, with GNU or BSD (macOS) tools.
 
 ## What you need
 
-- **Java 25.**
+- **Java 25 or later, any vendor** (Temurin, for example), on `JAVA_HOME` or `PATH`. The jar is the service's only
+  distribution: there is no native executable
+  ([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)). Each release is qualified on
+  linux-x64, linux-arm64, macOS arm64 and Windows x64; another host with Java 25 is expected to work but is not
+  qualified. `java -version` shows the version that `java` runs.
 - **The jar.** Take `spec-kitty-charter-service-<version>.jar` from a `service-v<version>` release and check it as
   [Building the service](/guides/service-build/#release-a-service-version) shows, or build it from a checkout with
   `./gradlew :deployable:bootJar`, which writes `service/deployable/build/libs/deployable-<version>.jar`. The examples
@@ -272,6 +276,14 @@ The project pack that Spec Kitty core synthesizes into `.kittify/charter-packs` 
 older shape: no `pack_version`, singular kind directories, a `graph.yaml` instead of `drg/fragment.yaml`, keys the
 schemas do not declare (`procedures` on a directive) and unqualified references. The service refuses it with
 `validation_failed`, naming each fault. Rewrite it in the shape above; the service has no reader for the older one.
+
+## When the jar does not start
+
+- **`java.lang.UnsupportedClassVersionError` at the start.** The message says the jar `has been compiled by a more
+  recent version of the Java Runtime (class file version 69.0)` and that `this version of the Java Runtime only
+  recognizes class file versions up to 65.0` (Java 21), or another number below 69.0. The `java` that ran it is older
+  than Java 25. Install Java 25 or later, put it first on `PATH` or set `JAVA_HOME`, check it with `java -version`, and
+  start the jar again.
 
 ## When something is refused
 

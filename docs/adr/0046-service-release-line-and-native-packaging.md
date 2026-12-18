@@ -2,8 +2,8 @@
 title: "ADR-0046: The service releases on its own service-v* line, native per OS with the jar as fallback"
 description: A service-v tag line apart from the contract's; the service's own SemVer; four native executables and the jar under names core pins, with SHA256SUMS and provenance.
 doc_status: active
-updated: 2026-11-25T00:00:00Z
-decision_status: Accepted; decision 5's build-on-every-change superseded by ADR-0060 (2026-11-05); decision 4's asset set amended to add the pack-check jar (2026-11-19, #478); the pack-check jar renamed `pack-doctor-<ver>.jar` by ADR-0083 decision 6 (2026-11-22); decisions 3 and 7 amended: every release bundles released contracts (2026-11-25, #650); decision 7 amended: the tag ruleset precedes the first final tag, not the first tag (2026-11-25, #196)
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted; decision 5's build-on-every-change superseded by ADR-0060 (2026-11-05); decision 4's asset set amended to add the pack-check jar (2026-11-19, #478); the pack-check jar renamed `pack-doctor-<ver>.jar` by ADR-0083 decision 6 (2026-11-22); decisions 3 and 7 amended: every release bundles released contracts (2026-11-25, #650); decision 7 amended: the tag ruleset precedes the first final tag, not the first tag (2026-11-25, #196); native executables (decisions 4, 5, 7) superseded by ADR-0090 (2026-12-18)
 decision_date: '2026-10-31'
 type: ADR
 kind: ADR
@@ -44,6 +44,14 @@ time").
 
 Core's requests that follow from it are
 [spec-kitty#6909](https://github.com/spec-kitty/spec-kitty/issues/6909). None of them blocks a release here.
+
+### 2026-12-18: superseded in part by ADR-0090
+
+[ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/) records the Operator's decision of 2026-12-18: the service is distributed as its jar only, and GraalVM
+native-image is retired on every platform. It supersedes decision 5's native executables, the four native rows of
+decision 4's asset set and decision 7's "every target", and it retires NFR-001's start bound, whose premise was the
+per-worktree daemon in the context below. The release line, the jar's name, `SHA256SUMS`, the attestation and the
+publishing rules stand. Each point is annotated where it stands below.
 
 ### Amendment 2026-11-19 (#478): the pack-check jar joins the asset set
 
@@ -165,6 +173,8 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
    - A **final release** requires the tag `contract-charter-v<info.version>` to be merged into the tagged
      commit. So a released service never claims an unreleased contract.
 4. **A release carries exactly these assets.** `<ver>` is the tag without `service-v`:
+   *2026-12-18: the four native rows are removed by [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/); a release carries the service jar and the
+   pack-doctor jar (renamed from pack-check by ADR-0083), one `.sha256` each, and `SHA256SUMS`: 5 files, 2 lines.*
 
    | Asset | Content |
    |---|---|
@@ -184,6 +194,8 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
      has its own line.
    - Adding a target is additive. Renaming or removing an asset needs a new ADR.
 5. **Native per OS, with the jar as fallback.**
+   *2026-12-18: superseded by [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/): the jar is the only distribution, on every host, with Java 25 or
+   later. The start checks below run against the jar on four platforms, with a governed read and a restart.*
    - The service is built with Spring AOT and GraalVM native-image for linux-x64, linux-arm64, macos-arm64
      and windows-x64.
    - Every other host, an Intel Mac included, runs the jar and needs Java 25. Java is needed only there.
@@ -209,6 +221,8 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 
      Without the signer and ref flags, any workflow of the repository would pass.
    - Core does not check the attestation yet (spec-kitty#6909).
+     *2026-12-18: Core's vendoring now verifies each asset's attestation with this signer workflow and the tag's
+     ref (Core `pins/README.md` at `8ddce869`).*
 7. **Publishing refuses rather than guesses.** A tag pushed at a commit publishes only if:
    - the tag has the form above and is not the placeholder;
    - the commit is on `main`;
@@ -216,6 +230,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
    - a final release's contract is released (decision 3);
      *2026-11-25: amended (#650): every release's charter and packs contracts are released and published.*
    - every target and the jar were built and checked;
+     *2026-12-18: the jar built and passed its jar journey on every supported platform ([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)).*
    - the tag still names the built commit when publishing starts.
 
    Further rules:
@@ -235,6 +250,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 
 - **Core pins without code changes:** the asset names and the tag are those core's model already expects.
 - **No Java on the four supported targets**, and a start fast enough for a per-worktree daemon.
+  *2026-12-18: no longer so: every host needs Java 25, and the daemon premise is gone (ADR-0090).*
 - **Checkable downloads:** every download can be checked by digest and by provenance, independently of this
   repository's CI logs.
 - **Independent cadences:** the service and the contract release on their own schedules. A service fix
@@ -246,6 +262,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 ### Negative
 
 - **Each release builds on five runners**, one per target plus the jar. A failed target blocks the release.
+  *2026-12-18: one build, and a jar journey on four platforms that blocks the release when one fails (ADR-0090).*
 - **A missing native reachability hint shows up only in a native build.** CI therefore builds the native
   executables on every change to the service or the build, not only on release.
   *2026-11-05: superseded by [ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/): nightly and per release.*

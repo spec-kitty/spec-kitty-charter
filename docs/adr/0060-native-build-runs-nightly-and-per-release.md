@@ -2,8 +2,8 @@
 title: "ADR-0060: The native executables are built nightly and per release, not on each pull request"
 description: "Operator ruling of 2026-11-05: the slow native build leaves CI gate / gate and runs nightly on main, on each service release and on demand."
 doc_status: active
-updated: 2026-11-20T00:00:00Z
-decision_status: Accepted
+updated: 2026-12-18T00:00:00Z
+decision_status: Superseded by ADR-0090 (2026-12-18)
 decision_date: '2026-11-05'
 type: ADR
 kind: ADR
@@ -21,6 +21,10 @@ audience:
 # ADR-0060: The native executables are built nightly and per release, not on each pull request
 
 ## Status
+
+*2026-12-18: **superseded** by [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/). GraalVM native-image is retired, so there is no native build to
+schedule. The jar journeys that replace it run on `main`, on demand and per release, not on a pull request, for much the
+same reason this record gave.*
 
 **Accepted**, 2026-11-05. Decider: Stijn Dejongh (operator). The operator ruled: "the native executable build is very
 slow on each PR. let's move it to a nightly and per release execution."

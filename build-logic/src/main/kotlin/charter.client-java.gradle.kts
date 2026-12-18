@@ -1,7 +1,7 @@
 // The Java client of the charter contract (#217, #218): openapi-generator's `java` generator with its `okhttp-gson`
 // library, run on the single-file bundle the contract build publishes, plus one hand-written class (ProblemDetails).
-// The generated sources live in their own source set, `generated`, outside every gate, as Spring's AOT sources do in
-// charter.native-image; the hand-written main and test sources keep every gate of `charter.hand-written`.
+// The generated sources live in their own source set, `generated`, outside every gate; the hand-written main and test
+// sources keep every gate of `charter.hand-written`.
 // Everything compiles with --release 21 on the build's toolchain: consumers run Java 21 or 25 (operator, #217).
 import net.ltgt.gradle.errorprone.errorprone
 import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
@@ -103,9 +103,8 @@ val generated = sourceSets.create("generated") {
     java.srcDir(files(generatedDir.map { it.dir("src/main/java") }).builtBy(generateClient))
 }
 
-// Generated code is outside the gates, by name, as in charter.native-image (both are named in the register of
-// exemptions at the head of charter.hand-written): no lint as errors, no Error Prone, no
-// Checkstyle. Spotless only ever reads src/.
+// Generated code is outside the gates, by name (named in the register of exemptions at the head of
+// charter.hand-written): no lint as errors, no Error Prone, no Checkstyle. Spotless only ever reads src/.
 tasks.named<JavaCompile>(generated.compileJavaTaskName) {
     options.compilerArgs.removeAll(listOf("-Xlint:all", "-Werror"))
     options.errorprone.enabled = false

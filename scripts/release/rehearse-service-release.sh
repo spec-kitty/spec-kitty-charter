@@ -17,8 +17,11 @@
 # counts (a final above its candidates). A released version is the bytes of its release (review probe P1): a packs or
 # charter contract file edited without reopening the version as a -SNAPSHOT is refused, a CHANGELOG or README edit is not.
 # It then assembles the asset set from placeholder build outputs (scripts/release/service-release-assets.sh) and
-# expects exactly the ADR's 13 files (ADR-0046 as amended 2026-11-19, #478: the pack-doctor jar joins), 6 lines in
-# SHA256SUMS and checksums that verify, a refusal when the pack-doctor jar is missing, and one when a target is missing.
+# expects exactly the ADR's 5 files (ADR-0046 as amended 2026-11-19, #478, and by ADR-0090: the service jar and the
+# pack-doctor jar), 2 lines in SHA256SUMS and checksums that verify, a refusal when either jar is missing, and no
+# native executable taken even when a build output holds one. Last, the jar journeys
+# (scripts/release/check-jar-journeys.sh): a release is refused when a platform's journey is missing or names another
+# jar, and let through when every platform passed with this jar.
 # Not rehearsed here, because they need the remote: the tagged commit being on main, both contract releases being
 # published with their assets, and the tag still naming the built commit when publishing; service-release.yml checks
 # them. The clone has no remote, so nothing can be pushed.
@@ -176,48 +179,75 @@ passes service-v0.3.2 "contract=0.3.0" "packsContract=0.3.0"
 echo "== 5. The asset set"
 in="$work/in"
 prefix=spec-kitty-charter-service
-for target in linux-x64 linux-arm64 macos-arm64; do
-  mkdir -p "$in/native-$target"
-  printf 'placeholder %s\n' "$target" > "$in/native-$target/$prefix"
-done
-mkdir -p "$in/native-windows-x64" "$in/service-jar" "$in/pack-doctor-jar"
-printf 'placeholder windows-x64\n' > "$in/native-windows-x64/$prefix.exe"
+mkdir -p "$in/service-jar" "$in/pack-doctor-jar" "$in/native-linux-x64"
 printf 'placeholder jar\n' > "$in/service-jar/deployable-0.2.0-rc.1.jar"
 printf 'placeholder pack-doctor jar\n' > "$in/pack-doctor-jar/pack-doctor-0.2.0-rc.1.jar"
+# A build output the release no longer takes (ADR-0090): it must not reach the asset set.
+printf 'placeholder linux-x64\n' > "$in/native-linux-x64/$prefix"
 "$root/scripts/release/service-release-assets.sh" 0.2.0-rc.1 "$in" "$work/assets"
 count="$(ls "$work/assets" | wc -l | tr -d ' ')"
-if [[ "$count" != 13 ]]; then
-  echo "error: the release has $count files, not 13" >&2
+if [[ "$count" != 5 ]]; then
+  echo "error: the release has $count files, not 5" >&2
   exit 1
 fi
 (cd "$work/assets" && sha256sum --check --strict --quiet SHA256SUMS)
-if [[ "$(wc -l < "$work/assets/SHA256SUMS" | tr -d ' ')" != 6 ]]; then
-  echo "error: SHA256SUMS does not list exactly the six assets" >&2
+if [[ "$(wc -l < "$work/assets/SHA256SUMS" | tr -d ' ')" != 2 ]]; then
+  echo "error: SHA256SUMS does not list exactly the two assets" >&2
   exit 1
 fi
-if ! grep -qE '^[0-9a-f]{64}  pack-doctor-0\.2\.0-rc\.1\.jar$' "$work/assets/SHA256SUMS"; then
-  echo "error: SHA256SUMS does not list pack-doctor-0.2.0-rc.1.jar" >&2
+for asset in "$prefix-0.2.0-rc.1.jar" pack-doctor-0.2.0-rc.1.jar; do
+  if ! grep -qE "^[0-9a-f]{64}  ${asset//./\\.}\$" "$work/assets/SHA256SUMS"; then
+    echo "error: SHA256SUMS does not list $asset" >&2
+    exit 1
+  fi
+done
+if ls "$work/assets" | grep -q -- '-linux-x64'; then
+  echo "error: a native executable was taken into the release" >&2
   exit 1
 fi
-mv "$in/pack-doctor-jar/pack-doctor-0.2.0-rc.1.jar" "$work/pack-doctor.jar"
-if "$root/scripts/release/service-release-assets.sh" 0.2.0-rc.1 "$in" "$work/no-pack-doctor" 2> "$work/no-pack-doctor.log"; then
-  echo "error: a release without its pack-doctor jar was assembled" >&2
+echo "as expected: 5 files, the two jars in SHA256SUMS, and no native executable"
+for missing in service-jar/deployable-0.2.0-rc.1.jar pack-doctor-jar/pack-doctor-0.2.0-rc.1.jar; do
+  mv "$in/$missing" "$work/held.jar"
+  if "$root/scripts/release/service-release-assets.sh" 0.2.0-rc.1 "$in" "$work/partial" 2> "$work/partial.log"; then
+    echo "error: a release without $missing was assembled" >&2
+    exit 1
+  fi
+  if ! grep -q "no .*${missing//./\\.}" "$work/partial.log"; then
+    echo "error: the assets script refused a release without $missing, but did not name it:" >&2
+    cat "$work/partial.log" >&2
+    exit 1
+  fi
+  rm -rf "$work/partial"
+  mv "$work/held.jar" "$in/$missing"
+  echo "refused, as expected: an asset set without $missing"
+done
+
+echo "== 6. The jar journeys"
+jar="$in/service-jar/deployable-0.2.0-rc.1.jar"
+sum="$(sha256sum "$jar")"
+sum="${sum%% *}"
+journeys="$work/journeys"
+for platform in linux-x64 linux-arm64 macos-arm64; do
+  mkdir -p "$journeys/jar-journey-$platform"
+  echo "$platform $sum" > "$journeys/jar-journey-$platform/$platform"
+done
+if "$root/scripts/release/check-jar-journeys.sh" "$journeys" "$jar" 2> "$work/journeys.log"; then
+  echo "error: a release with no windows-x64 jar journey was let through" >&2
   exit 1
 fi
-if ! grep -q "no .*pack-doctor-jar/pack-doctor-0\.2\.0-rc\.1\.jar" "$work/no-pack-doctor.log"; then
-  echo "error: the assets script refused a release without its pack-doctor jar, but did not name it:" >&2
-  cat "$work/no-pack-doctor.log" >&2
+grep -q "no passed jar journey on windows-x64" "$work/journeys.log"
+echo "refused, as expected: no jar journey on windows-x64"
+mkdir -p "$journeys/jar-journey-windows-x64"
+echo "windows-x64 $(printf '0%.0s' $(seq 64))" > "$journeys/jar-journey-windows-x64/windows-x64"
+if "$root/scripts/release/check-jar-journeys.sh" "$journeys" "$jar" 2> "$work/journeys.log"; then
+  echo "error: a jar journey of another jar was accepted" >&2
   exit 1
 fi
-echo "refused, as expected: an asset set without the pack-doctor jar"
-mv "$work/pack-doctor.jar" "$in/pack-doctor-jar/pack-doctor-0.2.0-rc.1.jar"
-rm "$in/native-macos-arm64/$prefix"
-if "$root/scripts/release/service-release-assets.sh" 0.2.0-rc.1 "$in" "$work/partial" 2> "$work/partial.log"; then
-  echo "error: a release without its macos-arm64 executable was assembled" >&2
-  exit 1
-fi
-grep -q "no .*native-macos-arm64" "$work/partial.log"
-echo "refused, as expected: an asset set without macos-arm64"
+grep -q "the jar journey on windows-x64 names another jar" "$work/journeys.log"
+echo "refused, as expected: a windows-x64 jar journey of another jar"
+printf 'windows-x64 %s\r\n' "$sum" > "$journeys/jar-journey-windows-x64/windows-x64"
+"$root/scripts/release/check-jar-journeys.sh" "$journeys" "$jar" > /dev/null
+echo "passed, as expected: every platform's jar journey names this jar (a Windows line ending included)"
 
 echo "not rehearsed here (they need the remote; service-release.yml checks them): the tagged commit on main, both contract releases published with their assets, the tag still naming the built commit"
 echo "service release rehearsal: every case behaved; nothing was published"

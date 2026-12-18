@@ -11,8 +11,6 @@ name: CI gate
 # The called workflows keep their own `push` (main) and `workflow_dispatch` triggers for main CI;
 # they no longer trigger on `pull_request` directly — this orchestrator is the PR entry point, so
 # nothing double-runs. See docs/adr/0023-ci-gate-required-check.md.
-# The native executables are not part of the gate: service-native.yml runs nightly, per release and on demand
-# (ADR-0060).
 #
 # Merge queue (ADR-0047): the gate also runs on `merge_group`, so the queue tests each pull request (or
 # group of them) against the main it will land on. The called workflows inherit the event. On a queue
@@ -86,10 +84,9 @@ jobs:
           changed="$(git diff --name-only "$BASE...$HEAD")"
           printf 'changed files:\n%s\n' "$changed"
           # Mirror the path filters of service.yml, docs-cleanliness.yml and whole-pack.yml exactly; a
-          # change to this gate workflow itself re-runs every group (fail-safe). The four native executables are
-          # not a concern group: service-native.yml builds them nightly and per release (ADR-0060).
+          # change to this gate workflow itself re-runs every group (fail-safe).
           # The docs group also runs the unit tests of scripts/ci (the mutation run's summary and these detectors), so it takes those
-          # scripts and that workflow too, and service-native.yml, whose GraalVM matrix test_install_graalvm.py reads (#701); the floors.json fixture under scripts/ci/fixtures is also the service
+          # scripts and that workflow too; the floors.json fixture under scripts/ci/fixtures is also the service
           # group's, whose build-logic tests hold it to the writer. The wholepack group runs the whole-pack round
           # trip (epic #186) for what :packs reads: every contract, the service and the build.
           # Match with a here-string, never by piping the list into a quiet grep: under pipefail, grep -q's early
@@ -97,7 +94,7 @@ jobs:
           # (#579; scripts/ci/test_change_detectors.py holds every detector to this).
           service_re='^(contracts/|service/|build-logic/|config/|gradle/|deploy/|scripts/ci/fixtures/|\.gitignore$|(.*/)?\.env|[^/]+\.gradle\.kts$|gradle\.properties$|gradlew$|scripts/release/|scripts/packs/|packs/open-packs\.lock\.yaml$|\.github/workflows/(service|ci|sonar|contract-release|packs-contract-release|service-release|client-packages)\.yml$|client-java/|docs/guides/generate-a-client\.md$|scripts/ci/generated-client/)'
           wholepack_re='^(contracts/|service/|build-logic/|gradle/|[^/]+\.gradle\.kts$|gradle\.properties$|gradlew$|\.github/workflows/(whole-pack|ci)\.yml$)'
-          docs_re='^(docs/|site/|scripts/docs/|scripts/ci/|tools/docs-lint/|\.markdownlint-cli2\.jsonc$|cspell\.json$|\.github/workflows/(docs-cleanliness|ci|mutation-testing|service-native)\.yml$)'
+          docs_re='^(docs/|site/|scripts/docs/|scripts/ci/|tools/docs-lint/|\.markdownlint-cli2\.jsonc$|cspell\.json$|\.github/workflows/(docs-cleanliness|ci|mutation-testing)\.yml$)'
           if grep -Eq "$service_re" <<<"$changed"; then echo "service=true"; else echo "service=false"; fi >> "$GITHUB_OUTPUT"
           if grep -Eq "$docs_re" <<<"$changed"; then echo "docs=true"; else echo "docs=false"; fi >> "$GITHUB_OUTPUT"
           if grep -Eq "$wholepack_re" <<<"$changed"; then echo "wholepack=true"; else echo "wholepack=false"; fi >> "$GITHUB_OUTPUT"

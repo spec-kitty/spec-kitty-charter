@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Starts a built charter service, native executable or jar, and checks that it answers (ADR-0046 decision 5).
+# Starts the charter service's jar and checks the journey a consumer takes with it (ADR-0090): it launches, gets
+# ready, serves a governed read, stops, and serves the same read again after a restart on the same configuration root.
 #
 # Usage: scripts/release/smoke-service.sh <artifact> <service-version> <contract-version> <packs-contract-version> \
 #          [max-start-seconds] [target-seconds]
 #
-#   <artifact>          a native executable, or a Spring Boot jar (run with `java -jar`, Java 25 on PATH or JAVA_HOME)
+#   <artifact>          the service's Spring Boot jar, run with `java -jar` (Java 25 or later, JAVA_HOME or PATH), with
+#                       the JVM option variables (JAVA_TOOL_OPTIONS, JDK_JAVA_OPTIONS, _JAVA_OPTIONS) removed, as core
+#                       removes them when it runs the jar
 #   <service-version>   the serviceVersion GET /info must report (gradle.properties `version`)
 #   <contract-version>  the contractVersion GET /info must report (info.version of contracts/charter/openapi.yaml)
 #   <packs-contract-version>  the packsContractVersion GET /info must report: the packs contract the build resolved
 #                       (build-logic's PacksContractRelease), as the `packs` line of the contract-version.properties it
 #                       wrote under service/packs/build/generated/contract-version
-#   max-start-seconds   how long the first answer may take before the check fails; default 60
-#   target-seconds      the start time aimed for (NFR-001); a later first answer is reported as a warning, not a failure
+#   max-start-seconds   how long the first answer may take before the check fails (a liveness limit, not a start
+#                       requirement; ADR-0090 retires NFR-001's 5 s); default 60
+#   target-seconds      optional: a start time to report against; a later first answer is a warning, not a failure
 #
 # Start 1, with a token (CHARTER_TOKEN), the smoke pack (scripts/release/smoke/config-root) and a guide-fetch allowlist:
 #   - GET /api/v1/info answers 200 with both versions, within the limit; the time is printed;
@@ -21,18 +25,22 @@
 #     validation_failed (binding, Bean Validation and the domain's refusal);
 #   - registration is switched on (charter.registration.enabled, off by default): a tar.gz and a zip upload of a pack
 #     (PUT /api/v1/packs/{packId}) are each answered 202 with a status URI, and polling it ends `succeeded` with the
-#     outcome `created` (the archive extractor, the registration job, the status read and the registration DTOs, which
-#     in a native executable need their reflection hints), and the stored pack is read back with GET /packs/{packId};
+#     outcome `created`, and the stored pack is read back with GET /packs/{packId};
+#   - a governed read: an activation of the smoke pack that selects its tactic is created (POST /activations, 201),
+#     and its context (GET /activations/{id}/context) lists the tactic as active;
 #   - the allowlist makes the start require the DNS-rebinding guard of the guide fetch: without it the service
 #     refuses to start.
+# Restart, on the same configuration root: the service is stopped (a polite stop, forced after 10 s: on Windows the
+# stop is always a hard one), its port is free again within 10 s, and a new start serves the same governed read and the
+# registered pack. The stop is reported as polite or forced; what is checked is what a consumer relies on afterwards.
 # Start 2, under the container profile with every rule met but charter.container.allowed-hosts: the service must
 # refuse to start, naming that property (the profile is read at run time, not when the image was built).
 # Start 3, under the container profile with every setting it requires: the service starts and answers (the settings
-# are bound and validated, which in a native executable needs the validator's reflection hints), and its health check
+# are bound and validated), and its health check
 # answers {"status":"UP"} without the token.
 #
-# Portable bash and curl only, for Linux, macOS and Git Bash on Windows. Exits non-zero, printing the service's own
-# output, on the first failed check.
+# Portable bash and curl only, for Linux, macOS and Git Bash on Windows; times in milliseconds (perl where bash has
+# no EPOCHREALTIME, as macOS's bash 3.2). Exits non-zero, printing the service's own output, on the first failed check.
 set -euo pipefail
 
 if [[ $# -lt 4 || $# -gt 6 ]]; then
@@ -45,11 +53,15 @@ service_version="$2"
 contract_version="$3"
 packs_contract_version="$4"
 max_start="${5:-60}"
-target="${6:-$max_start}"
+target="${6:-}"
 
 if [[ ! -f "$artifact" ]]; then
   echo "error: no artifact at $artifact" >&2
   exit 1
+fi
+if [[ "$artifact" != *.jar ]]; then
+  echo "error: $artifact is not a jar; the service is distributed as a jar only (ADR-0090)" >&2
+  exit 2
 fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,7 +69,8 @@ work="$(mktemp -d)"
 pid=""
 log=""
 
-# Stops the service within 10 s: a polite kill, then a forced one (on Windows, taskkill on the native process).
+# Stops the service within 10 s: a polite kill, then a forced one (on Windows, taskkill on java.exe's Windows pid).
+stopped_how=""
 stop() {
   if [[ -n "$pid" ]] && kill -0 "$pid" 2> /dev/null; then
     kill "$pid" 2> /dev/null || true
@@ -66,7 +79,9 @@ stop() {
       sleep 0.1
       waited=$(( waited + 1 ))
     done
+    stopped_how="politely"
     if kill -0 "$pid" 2> /dev/null; then
+      stopped_how="forcibly, after 10 s"
       if [[ -r "/proc/$pid/winpid" ]] && command -v taskkill > /dev/null 2>&1; then
         taskkill //F //PID "$(cat "/proc/$pid/winpid")" > /dev/null 2>&1 || true
       fi
@@ -93,31 +108,34 @@ fail() {
   exit 1
 }
 
-# A path the service itself can read: on Windows a native executable takes a Windows path.
+# A path the service itself can read: on Windows, java.exe takes a Windows path.
 native_path() {
   if command -v cygpath > /dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
+# Milliseconds. bash 5 has EPOCHREALTIME; macOS's own bash 3.2 has not, and BSD date has no sub-second format, so it
+# asks perl (part of macOS and of Git for Windows); whole seconds only where neither is there, and the run says so.
 now_ms() {
   if [[ -n "${EPOCHREALTIME:-}" ]]; then
     local t="${EPOCHREALTIME/,/.}"
     printf '%s' "$(( ${t%.*} * 1000 + 10#$(printf '%.3s' "${t#*.}") ))"
+  elif command -v perl > /dev/null 2>&1; then
+    perl -MTime::HiRes=time -e 'printf "%d", time() * 1000'
   else
     printf '%s' "$(( $(date +%s) * 1000 ))"
   fi
 }
+if [[ -z "${EPOCHREALTIME:-}" ]] && ! command -v perl > /dev/null 2>&1; then
+  echo "note: no millisecond clock here (no EPOCHREALTIME, no perl): times are whole seconds"
+fi
 
-start() { # start <log> <args...>: starts the artifact in the background
+start() { # start <log> <args...>: starts the jar in the background, without the JVM option variables
   log="$1"
   shift
-  case "$artifact" in
-    *.jar)
-      local java="java"
-      if [[ -n "${JAVA_HOME:-}" ]]; then java="$JAVA_HOME/bin/java"; fi
-      "$java" -jar "$(native_path "$artifact")" "$@" > "$log" 2>&1 &
-      ;;
-    *) "$artifact" "$@" > "$log" 2>&1 & ;;
-  esac
+  local java="java"
+  if [[ -n "${JAVA_HOME:-}" ]]; then java="$JAVA_HOME/bin/java"; fi
+  env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+    "$java" -jar "$(native_path "$artifact")" "$@" > "$log" 2>&1 &
   pid=$!
 }
 
@@ -148,31 +166,46 @@ auth="@$(native_path "$work/authorization")"
 cp -R "$here/smoke/config-root" "$work/root"
 root="$(native_path "$work/root")"
 
+# Readiness: the first 200 from GET /info with the token, timed from the start. Each poll is timed from when it was
+# sent: on Windows a refused loopback connect takes about 2 s, so a poll sent before the limit may return after it. A
+# run fails only when a poll sent after the limit still gets no answer.
+await_ready() { # await_ready <label>
+  local began sent
+  began="$(now_ms)"
+  status="000"
+  while :; do
+    sent="$(now_ms)"
+    status="$(http "$work/info.json" -H "$auth" "$base/info")"
+    [[ "$status" == "200" ]] && break
+    kill -0 "$pid" 2> /dev/null || fail "the service exited before it answered GET /info ($1)"
+    if (( sent - began > max_start * 1000 )); then
+      fail "no 200 from GET /info within ${max_start}s ($1; last status $status)"
+    fi
+    sleep 0.1
+  done
+  elapsed=$(( sent - began ))
+  echo "ready: first answer after ${elapsed} ms ($1; limit ${max_start} s)"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    echo "- \`$(basename "$artifact")\`, $1: first answer to GET /info after ${elapsed} ms" >> "$GITHUB_STEP_SUMMARY"
+  fi
+  if [[ -n "$target" ]] && (( elapsed > target * 1000 )); then
+    echo "::warning::$(basename "$artifact") answered GET /info after ${elapsed} ms ($1), later than ${target} s"
+  fi
+}
+
+# The governed read: the context of the activation created in start 1, which lists the smoke pack's tactic in force.
+governed_read() { # governed_read <label>
+  status="$(http "$work/context.json" -H "$auth" "$base/activations/$activation/context")"
+  [[ "$status" == "200" ]] || fail "GET /activations/$activation/context answered $status ($1): $(cat "$work/context.json")"
+  [[ "$(cat "$work/context.json")" == *'"artifactId":"smoke-check"'* \
+    && "$(cat "$work/context.json")" == *'"state":"active"'* ]] \
+    || fail "the context does not list the smoke tactic in force ($1): $(cat "$work/context.json")"
+}
+
 echo "== Start 1: $artifact on port $port"
 start "$work/start-1.log" "--server.port=$port" --configRootLocation "$root" \
   --charter.guide-fetch.allowed-hosts=example.org --charter.registration.enabled=true
-began="$(now_ms)"
-status="000"
-# Each poll is timed from when it was sent: on Windows a refused loopback connect takes about 2 s, so a poll sent
-# before the limit may return after it. A run fails only when a poll sent after the limit still gets no answer.
-while :; do
-  sent="$(now_ms)"
-  status="$(http "$work/info.json" -H "$auth" "$base/info")"
-  [[ "$status" == "200" ]] && break
-  kill -0 "$pid" 2> /dev/null || fail "the service exited before it answered GET /info"
-  if (( sent - began > max_start * 1000 )); then
-    fail "no 200 from GET /info within ${max_start}s (last status $status)"
-  fi
-  sleep 0.1
-done
-elapsed=$(( sent - began ))
-echo "first answer after ${elapsed} ms (target ${target} s, limit ${max_start} s)"
-if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-  echo "- \`$(basename "$artifact")\`: first answer to GET /info after ${elapsed} ms (target ${target} s)" >> "$GITHUB_STEP_SUMMARY"
-fi
-if (( elapsed > target * 1000 )); then
-  echo "::warning::$(basename "$artifact") answered GET /info after ${elapsed} ms, later than the ${target} s target"
-fi
+await_ready "first start"
 
 info="$(cat "$work/info.json")"
 [[ "$info" == *"\"serviceVersion\":\"$service_version\""* ]] \
@@ -252,6 +285,30 @@ fi
 register_pack 01ARWG13C0000000000000ZPPK smoke-upload-zip application/zip "$work/upload/smoke-upload-zip.zip"
 echo "ok: a zip upload is accepted (202), registered and read back"
 echo "ok: the service started with a guide-fetch allowlist, so the DNS-rebinding guard is installed"
+
+status="$(http "$work/activation.json" -X POST -H "$auth" -H 'Content-Type: application/json' \
+  --data '{"schemaVersion":2,"packs":[{"packId":"smoke"}],"selected":{"tactic":["smoke-check"]}}' "$base/activations")"
+[[ "$status" == "201" ]] || fail "POST /activations answered $status: $(cat "$work/activation.json")"
+activation="$(sed -n 's/^{"activationId":"\([^"]*\)".*/\1/p' "$work/activation.json")"
+[[ -n "$activation" ]] || fail "the 201 of POST /activations names no activationId: $(cat "$work/activation.json")"
+governed_read "first start"
+echo "ok: a governed read: activation $activation is created, and its context lists the smoke tactic in force"
+
+echo "== Restart: stop the service, then start it again on the same configuration root"
+stop
+freed="$(now_ms)"
+while [[ "$(http /dev/null "$base/info")" != "000" ]]; do
+  (( $(now_ms) - freed <= 10000 )) || fail "port $port still answers 10 s after the service was stopped"
+  sleep 0.1
+done
+echo "ok: the service stopped ${stopped_how}, and port $port is free again"
+start "$work/restart.log" "--server.port=$port" --configRootLocation "$root" \
+  --charter.guide-fetch.allowed-hosts=example.org --charter.registration.enabled=true
+await_ready "restart"
+governed_read "restart"
+status="$(http "$work/stored.json" -H "$auth" "$base/packs/smoke-upload-gz")"
+[[ "$status" == "200" ]] || fail "after the restart, GET /packs/smoke-upload-gz answered $status: $(cat "$work/stored.json")"
+echo "ok: after the restart, the same governed read is served and the registered pack is still there"
 stop
 
 echo "== Start 2: the container profile without charter.container.allowed-hosts"

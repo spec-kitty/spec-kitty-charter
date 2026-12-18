@@ -2,7 +2,7 @@
 title: Contributing to spec-kitty-charter
 description: How work lands in spec-kitty-charter during the bootstrap — branches and pull requests, documentation rules, the contract-first order, and where decisions go.
 doc_status: draft
-updated: 2026-12-13T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 type: Guide
 kind: How-To
 audience:
@@ -74,9 +74,9 @@ The conformance corpus joins these checks with roadmap step 3.
 
 - The one required check is `CI gate / gate`
   ([ADR-0023](/adr/0023-ci-gate-required-check/)). It runs the service build, the whole-pack
-  round trip and the docs checks for the parts of the repository the pull request changes. The native
-  executables are not part of it: they are built nightly on `main` and for each service release
-  ([ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/)).
+  round trip and the docs checks for the parts of the repository the pull request changes. Its jar job runs the jar
+  journey on linux-x64; the journey on the other supported platforms runs on `main` and for each service release
+  ([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)).
 - A pull request lands on `main` by a direct squash merge, made by the maintainer or by a landing session
   the operator commissioned, once the gate is green on its head. There is no merge queue: the ruleset on
   `main` enforces none, although [ADR-0047](/adr/0047-generated-indexes-and-merge-queue/) decided one and

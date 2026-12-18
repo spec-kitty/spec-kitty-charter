@@ -2,8 +2,8 @@
 title: "ADR-0079: Dependencies resolve through a Maven Central mirror first, with bounded retries"
 description: "Google's Maven Central mirror is asked first, plugins then from the portal, with five tries on a transient error, so a Central HTTP 429 fails no build."
 doc_status: active
-updated: 2026-12-12T00:00:00Z
-decision_status: Accepted
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted; decision 7 and the native amendments superseded by ADR-0090 (2026-12-18)
 decision_date: '2026-11-18'
 type: ADR
 kind: ADR
@@ -80,7 +80,8 @@ What the evidence shows:
    from whichever repository it came.
 6. **The release's cold path can be rehearsed on any branch:** a manual run of `service.yml` or
    `service-native.yml` takes `cache-disabled`, as the release passes it.
-7. **A native build has 60 minutes, not 45.** With the cache off, `macos-arm64` took 35 minutes
+7. *2026-12-18: superseded by [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/): there is no native build.*
+   **A native build has 60 minutes, not 45.** With the cache off, `macos-arm64` took 35 minutes
    (run 44249066154), against 26.5 minutes warm, too close to 45 for a release's tag push.
 
 A cold build (`-Pcharter.native=true help` with an empty Gradle User Home) made 472 requests to the
@@ -145,12 +146,17 @@ It would also re-run real failures until they pass. Not considered further.
 
 ## Amendment 2026-12-12: the verified GraalVM archive cache
 
+*2026-12-18: moot. [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/) retires GraalVM, and with it the archive and its cache.*
+
 Operator ruling, 2026-12-12 (#701, PR #708): the GraalVM CE archive cache of `service-native.yml` is exempt from
 `cache-disabled`, so a release restores it too. It is not a build cache: each hit is checked against the archive's
 pinned SHA-256 (`scripts/ci/graalvm-ce.sha256`) exactly as a fresh download is, and a mismatch fails the job. The
 Gradle cache stays off for a release, as decided above.
 
 ## Amendment 2026-12-18: the native build's 60 minutes
+
+*2026-12-18, later the same day: superseded by [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/). The native build it measured is retired. Its
+findings stay as the record of why.*
 
 Decision 7's margin no longer held: `macos-arm64` took 32 to 53 minutes cold in December 2026 and passed 60 on the
 `service-v0.1.0-rc.5` tag (run 50099188384). The cause was memory, not the dependency path this ADR is about. In one

@@ -9,8 +9,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The RFC 8785 JSON Canonicalization Scheme (JCS), over the subset the activation document uses: objects, arrays,
- * strings, integers and booleans. It gives the document one byte form on the JVM and in the native image, which the
- * revision hashes (FR-005).
+ * strings, integers and booleans. It gives the document one byte form, whatever the platform, which the revision
+ * hashes (FR-005).
  *
  * <p>Research R3 has the canonicaliser walk Jackson's {@code JsonNode}. The activation domain names no library
  * (ADR-0006), so this one serialises the domain's own value tree instead: a {@link Map} with {@link String} keys, a

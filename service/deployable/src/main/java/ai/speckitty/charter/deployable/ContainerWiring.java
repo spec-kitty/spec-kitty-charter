@@ -19,12 +19,11 @@ import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
  * Binds and validates {@link ContainerProperties} under the {@code container} profile only (ADR-0041 decision 1).
  * Without the profile nothing at {@code charter.container.*} is bound, so the local start is unchanged.
  *
- * <p>The profile is read when the service starts, not declared with {@code @Profile}: Spring AOT decides a profile when
- * the native image is built, and an image built without the profile would then never bind or check the namespace
- * (ADR-0046 decision 5). This bean is always registered, so one image serves both starts, and it binds the record
- * itself under the profile; {@code @EnableConfigurationProperties} would bind and validate it whatever the profile.
- * The native image's binding hints for the record are registered by {@code CharterRuntimeHints}. The binding stays
- * eager under {@code spring.main.lazy-initialization}, so no setting can skip the validation.
+ * <p>The profile is read when the service starts, not declared with {@code @Profile}: this bean is always registered,
+ * so the service registers the same beans with and without the profile and no bean definition decides whether the
+ * namespace is checked. It binds the record itself under the profile; {@code @EnableConfigurationProperties} would bind
+ * and validate it whatever the profile. The binding stays eager under {@code spring.main.lazy-initialization}, so no
+ * setting can skip the validation.
  */
 @Configuration(proxyBeanMethods = false)
 public class ContainerWiring implements InitializingBean {

@@ -14,10 +14,10 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Profile;
 
 /**
- * The service's beans do not depend on the active profile (ADR-0046 decision 5). Spring AOT decides {@code @Profile}
- * when the native image is built, so a bean gated by a profile is fixed by the profiles active at build time: a native
- * executable built without the {@code container} profile and started with it would leave out the profile's checks
- * (ADR-0041), failing open. A profile is read at run time instead, with {@code Environment.matchesProfiles}.
+ * The service's beans do not depend on the active profile. A bean gated by {@code @Profile} is left out of the context
+ * when its profile is not active, so the {@code container} profile's checks (ADR-0041) would exist only if the bean
+ * definition said so, and a gate that missed would fail open. The beans are always registered and read the profile at
+ * run time instead, with {@code Environment.matchesProfiles}, deciding for themselves whether they apply.
  */
 class NoBuildTimeProfilesTest {
 
@@ -28,7 +28,7 @@ class NoBuildTimeProfilesTest {
         noClasses()
                 .should()
                 .beAnnotatedWith(Profile.class)
-                .because("Spring AOT fixes a profile when the native image is built (ADR-0046 decision 5)")
+                .because("a profile is read at run time, so the container checks are always registered (ADR-0041)")
                 .check(SERVICE);
     }
 
@@ -37,13 +37,13 @@ class NoBuildTimeProfilesTest {
         noMethods()
                 .should()
                 .beAnnotatedWith(Profile.class)
-                .because("Spring AOT fixes a profile when the native image is built (ADR-0046 decision 5)")
+                .because("a profile is read at run time, so the container checks are always registered (ADR-0041)")
                 .check(SERVICE);
     }
 
     /**
-     * What AOT records is the set of bean definitions. The container wiring registers the same beans whether or not the
-     * profile is active, so the image AOT builds serves both starts.
+     * The container wiring registers the same beans whether or not the profile is active, so one build serves both
+     * starts and the profile's checks are present in each.
      */
     @Test
     void theContainerWiringRegistersTheSameBeansWithAndWithoutTheProfile(@TempDir Path root) {

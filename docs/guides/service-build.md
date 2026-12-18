@@ -2,7 +2,7 @@
 title: Building the service
 description: How to build and test the charter service, what each verification task checks, how to change the contract or a dependency, and how a release is cut.
 doc_status: active
-updated: 2026-12-17T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 type: Guide
 kind: How-To
 related:
@@ -11,7 +11,7 @@ related:
   - adr/0008-rewrite-and-replace-against-bdd-and-openapi-contracts
   - adr/0043-sanitized-artifact-shapes-procedures-and-toolguide-guides
   - adr/0046-service-release-line-and-native-packaging
-  - adr/0060-native-build-runs-nightly-and-per-release
+  - adr/0090-the-service-is-distributed-as-a-jar-native-image-retired
   - guides/generate-a-client
   - adr/0062-nightly-mutation-floor
   - guides/compose-packs
@@ -573,15 +573,25 @@ it here when there is reason to, and list the change in `contracts/_shared/VENDO
 ## Release a service version
 
 The service releases on its own line, `service-v<version>`, separate from the contract's
-([ADR-0046](/adr/0046-service-release-line-and-native-packaging/)). A release attaches:
+([ADR-0046](/adr/0046-service-release-line-and-native-packaging/)). The service is distributed as its jar only;
+GraalVM native-image is retired on every platform
+([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)). A release attaches 5 files:
 
-- a native executable for each of linux-x64, linux-arm64, macos-arm64 and windows-x64;
-- the jar, for every other host with Java 25;
+- `spec-kitty-charter-service-<version>.jar`, the service. It needs Java 25 or later, any vendor (Temurin, for
+  example), on `JAVA_HOME` or `PATH` ([Run the service](/guides/run-the-service/));
 - `pack-doctor-<version>.jar`, the pack checker
   ([ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 9), a jar
   only, which needs Java 25 ([Check packs](/guides/check-packs/));
-- one `.sha256` file per asset, and `SHA256SUMS`, which lists the six assets: 13 files in all;
-- a build-provenance attestation of every asset.
+- one `.sha256` file per asset, and `SHA256SUMS`, which lists the two assets in 2 lines.
+
+Every asset carries a build-provenance attestation.
+
+The supported platforms are linux-x64, linux-arm64, macOS arm64 and Windows x64. On every release, the jar journey
+qualifies the jar on each of them: the `jar-journey` jobs of `service.yml` run `scripts/release/smoke-service.sh`, which
+launches the jar, waits for readiness on `GET /api/v1/info`, runs the smoke checks and a governed read (an activation's
+context), stops it, and restarts it to serve the same read. Another host with Java 25 is expected to work but is not
+qualified. Startup time is reported in milliseconds and not gated beyond a 60 s liveness limit; NFR-001's 5 s cold
+start is retired (ADR-0090).
 
 Core's service pin fetches and verifies these assets by name.
 
@@ -624,13 +634,11 @@ Core's service pin fetches and verifies these assets by name.
    ```
 
    It names the cause of a refusal, or writes `build/service-release/gate.properties`.
-4. **Merge the pull request.** Run `service-native.yml` with `workflow_dispatch` at the merge commit, and tag only
-   when it is green. The dispatch has no commit input and builds the head of the ref it is given: give it the contract
-   tag at the merge commit, or `main` while the merge commit is still its head, and turn the cache off as a release
-   does (`gh workflow run service-native.yml --ref contract-charter-v<version> -f cache-disabled=true`). The CI
-   gate (`CI gate / gate`) no longer proves the native build
-   ([ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/)). The operator then tags the merge commit on
-   `main` and pushes the tag:
+4. **Merge the pull request.** The release runs the jar journey on the four supported platforms itself, and a
+   platform that fails it stops the release. To see the journeys pass before you tag, run `service.yml` with
+   `workflow_dispatch` on `main` while the merge commit is its head, with the cache off as a release does
+   (`gh workflow run service.yml --ref main -f cache-disabled=true`). The pull request's CI runs the journey on
+   linux-x64 only. The Operator then tags the merge commit on `main` and pushes the tag:
 
    ```bash
    git tag service-v0.2.0 <merge-commit> && git push origin service-v0.2.0
@@ -647,8 +655,9 @@ Pushing the tag runs `.github/workflows/service-release.yml`.
 - **What it does:**
   - judges the tag;
   - runs `verifyAll`;
-  - builds the jar and the four native executables, and starts each one with
-    `scripts/release/smoke-service.sh`;
+  - builds the jar, and runs its journey (`scripts/release/smoke-service.sh`) on linux-x64, linux-arm64, macOS arm64
+    and Windows x64;
+  - checks that every platform's journey named the very jar released (`scripts/release/check-jar-journeys.sh`);
   - builds the pack-doctor jar and runs `validate --round-trip` over the example packs, in under 20 s;
   - assembles the assets with `scripts/release/service-release-assets.sh`;
   - checks them, attests them, and creates a GitHub release that is never marked latest. A tag with a
@@ -662,7 +671,7 @@ Pushing the tag runs `.github/workflows/service-release.yml`.
   - a bundled contract's files changed since its released version's tag, or differ from that release's published
     assets: reopen the version as a `-SNAPSHOT` and release the changed contract first;
   - a final release bundles a contract release candidate;
-  - any target fails;
+  - the jar's journey fails, or leaves no record, on any supported platform;
   - the tag moved while the assets were built;
   - a release of the tag already exists.
 - **Rehearsals:**
@@ -688,61 +697,13 @@ To check a download:
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify spec-kitty-charter-service-0.2.0-linux-x64 --repo open-kitty/spec-kitty-charter \
+gh attestation verify spec-kitty-charter-service-0.2.0.jar --repo open-kitty/spec-kitty-charter \
   --signer-workflow open-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
   --source-ref refs/tags/service-v0.2.0
 gh attestation verify pack-doctor-0.2.0.jar --repo open-kitty/spec-kitty-charter \
   --signer-workflow open-kitty/spec-kitty-charter/.github/workflows/service-release.yml \
   --source-ref refs/tags/service-v0.2.0
 ```
-
-The native executables are built in CI only, on each runner, by `.github/workflows/service-native.yml`. It runs
-nightly on `main` and for each service release, not on a pull request, and it is not part of `CI gate / gate`
-([ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/)). To build them for a branch whose change
-risks the native build (a new reflective path, a dependency bump, a change to `service-native.yml`,
-`scripts/release/smoke-service.sh` or `charter.native-image.gradle.kts`), run the workflow on that branch with
-`workflow_dispatch`.
-
-The GraalVM CE archive each job builds with is verified before use
-([#701](https://github.com/open-kitty/spec-kitty-charter/issues/701)). Its SHA-256 per target is pinned in
-`scripts/ci/graalvm-ce.sha256`, and `scripts/ci/install_graalvm.sh` checks the archive against it on every run, whether
-it came from the Actions cache or from a fresh download, and installs nothing on a mismatch. `graalvm/setup-graalvm` should then
-find the verified install, and the next step checks that `GRAALVM_HOME` is that install and that `native-image` comes
-from it (`scripts/ci/check_graalvm_home.sh`). A release uses this cache too, although it builds with the Gradle cache off:
-a hit is checked against the same pin as a download
-([ADR-0079](/adr/0079-dependencies-resolve-through-a-maven-central-mirror/), amendment of 2026-12-12). If the check fails, the job log says where the archive came from:
-
-- **From the Actions cache:** the cache entry is bad. Every later run fails on it too, because a hit is never saved
-  again. Delete it (`gh cache delete graalvm-ce-<archive>-<hash>`, the key the restore step logs) and run the job again.
-- **From a fresh download:** the published archive differs from the one that was pinned. Treat it as a supply-chain
-  incident: stop, report it, and do not change the pin until the publisher's checksum and a download are checked again.
-
-To move to another GraalVM release:
-
-1. Change `GRAALVM_VERSION` in the `native` job of `service-native.yml`; the matrix holds only each target's archive
-   suffix. `spec-kitty-events` pins the same GraalVM release, so the two move together.
-2. Replace the four lines of `scripts/ci/graalvm-ce.sha256`; do not append to them. Take each sum from the publisher's
-   checksum file,
-   `https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-<version>/<archive>.sha256`, and check that it
-   matches `sha256sum` of a download of the archive.
-3. Run `python3 -m unittest discover -s scripts/ci -p 'test_*.py'`, which checks that the matrix and the pins agree.
-4. Run `service-native.yml` on the branch with `workflow_dispatch`. The new pins change the cache key, so each target
-   downloads and verifies the new archive.
-
-Locally,
-`./gradlew :deployable:nativeCompile -Pcharter.native=true`
-needs a GraalVM 25 with `native-image` on `JAVA_HOME`. `verifyAll` never needs one. On Windows, where the contract
-tools have no pinned binary, pass a bundle built elsewhere with `-PcontractBundle=<file>`, absolute or relative to the
-repository root, as the Windows job does. A path that names no file fails `processResources` with
-`-PcontractBundle names no file: <path>`.
-
-On a machine short of memory, build in two invocations, as `service-native.yml` does:
-`./gradlew --no-daemon -Pcharter.native=true -Pkotlin.compiler.execution.strategy=in-process :deployable:nativeCompileInputs`,
-then the same command for `:deployable:nativeCompile`. The first builds everything native-image needs. In the second,
-every build task is up to date (only the contract tools' checksum checks rerun), and native-image runs alone. In one
-invocation the Gradle daemon, its compiler workers and the Kotlin compile daemon stay resident while native-image runs,
-and the 7 GB macOS runner swapped on every cold build. Use the same `-P` flags in both invocations, or the second
-rebuilds what the first built.
 
 ## The Java client
 
@@ -817,7 +778,7 @@ Review the diff of `gradle/verification-metadata.xml`; never edit it by hand, ex
 oasdiff binaries are not Gradle dependencies: their versions and SHA-256 checksums are pinned
 in `contracts/build.gradle.kts`.
 
-Three more pins keep tools outside the Gradle graph verified
+Two more pins keep tools outside the Gradle graph verified
 ([#701](https://github.com/open-kitty/spec-kitty-charter/issues/701)):
 
 - **The Gradle distribution.** `gradle/wrapper/gradle-wrapper.properties` carries the
@@ -831,9 +792,6 @@ Three more pins keep tools outside the Gradle graph verified
   records each package's integrity hash; `npm ci` refuses a mismatch. Bump one in that directory with
   `npm install --save-exact --package-lock-only --ignore-scripts cspell@<version>` (or `markdownlint-cli2@<version>`),
   which updates `package.json` and the lockfile together, and review the lockfile diff.
-- **The GraalVM CE archives of the native build.** `scripts/ci/graalvm-ce.sha256` pins the SHA-256 of each archive, and
-  the native build installs nothing that differs; see [Release a service version](#release-a-service-version) for how to move
-  to another release.
 
 A module that is not a Spring module may still import the Spring Boot BOM as a platform, to
 pin a transitive dependency to the version the service uses. `packs` does this for
@@ -844,22 +802,16 @@ the Jackson and slf4j versions that networknt's JSON Schema validator brings in.
 Gradle adds entries to the metadata but never removes them. To prune, copy the file aside
 first, then empty the `<components>` element and keep `<configuration>` as it is. Then
 regenerate over every task family CI runs. `help` records every configuration Gradle can
-resolve, including those `-Pcharter.native=true` adds; the other lines add what the CI tasks
-resolve while they run. Some entries are therefore resolved by no CI job today, such as
-`junit-platform-native` through `nativeImageTestClasspath`:
+resolve; the other lines add what the CI tasks resolve while they run. Some entries are therefore resolved by no CI
+job today:
 
 ```bash
 ./gradlew --write-verification-metadata sha256 help
-./gradlew --write-verification-metadata sha256 -Pcharter.native=true help
 ./gradlew --write-verification-metadata sha256 verifyAll -PrequireSymlinks=true
 ./gradlew --write-verification-metadata sha256 pitest
 ./gradlew --write-verification-metadata sha256 :pack-validation:wholePackRoundTrip :packs:timingBudgets \
   :deployable:bootJar :charter-reports:aggregateJavadoc :contracts:bundleContract
-./gradlew --write-verification-metadata sha256 :deployable:nativeCompile -Pcharter.native=true
 ```
-
-The last line is there for the dependencies the native build resolves. Without GraalVM's
-`native-image` it fails after it has resolved them; that is enough.
 
 Run the whole set twice: once with your usual `GRADLE_USER_HOME`, and once with a fresh, empty one
 (`GRADLE_USER_HOME=$(mktemp -d)`). A warm cache skips the BOM `.module` files a cold CI runner
