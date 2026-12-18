@@ -23,7 +23,8 @@ audience:
 
 **The Operator decided on 18 December 2026** to retire the GraalVM native-image build and its release machinery on
 every platform: [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/). The next release,
-`service-v0.1.0-rc.5`, is the first without native executables.
+a jar-only `service-v0.1.0-rc.5` as the Operator decided, is the first without native executables; its tagging is
+the Operator's.
 
 **Before:**
 
@@ -49,7 +50,7 @@ every platform: [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-
 - **NFR-001's 5-second start is retired.** Its premise, a daemon that Core started on demand, is gone: Core consumes a
   running endpoint. Readiness is still checked, and startup is reported in milliseconds.
 - **No machinery is left behind:** no GraalVM, no runtime hints and no nightly native build. The native-distribution
-  research is kept in Wayfinder.
+  research is proposed for retention in Wayfinder (#81, draft).
 
 **For Core:**
 

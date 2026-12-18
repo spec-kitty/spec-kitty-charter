@@ -72,14 +72,18 @@ log=""
 # Stops the service within 10 s: a polite kill, then a forced one (on Windows, taskkill on java.exe's Windows pid).
 stopped_how=""
 stop() {
+  stopped_how="already exited"
   if [[ -n "$pid" ]] && kill -0 "$pid" 2> /dev/null; then
+    # Git Bash ends java.exe with TerminateProcess: no shutdown hooks run, so a Windows stop is a hard one.
+    local hard=""
+    if [[ -r "/proc/$pid/winpid" ]]; then hard="hard (Windows terminates the process)"; fi
     kill "$pid" 2> /dev/null || true
     local waited=0
     while kill -0 "$pid" 2> /dev/null && (( waited < 100 )); do
       sleep 0.1
       waited=$(( waited + 1 ))
     done
-    stopped_how="politely"
+    stopped_how="${hard:-politely}"
     if kill -0 "$pid" 2> /dev/null; then
       stopped_how="forcibly, after 10 s"
       if [[ -r "/proc/$pid/winpid" ]] && command -v taskkill > /dev/null 2>&1; then
@@ -289,7 +293,7 @@ echo "ok: the service started with a guide-fetch allowlist, so the DNS-rebinding
 status="$(http "$work/activation.json" -X POST -H "$auth" -H 'Content-Type: application/json' \
   --data '{"schemaVersion":2,"packs":[{"packId":"smoke"}],"selected":{"tactic":["smoke-check"]}}' "$base/activations")"
 [[ "$status" == "201" ]] || fail "POST /activations answered $status: $(cat "$work/activation.json")"
-activation="$(sed -n 's/^{"activationId":"\([^"]*\)".*/\1/p' "$work/activation.json")"
+activation="$(grep -o '"activationId":"[^"]*"' "$work/activation.json" | head -n 1 | sed 's/^"activationId":"//; s/"$//')"
 [[ -n "$activation" ]] || fail "the 201 of POST /activations names no activationId: $(cat "$work/activation.json")"
 governed_read "first start"
 echo "ok: a governed read: activation $activation is created, and its context lists the smoke tactic in force"
@@ -301,7 +305,7 @@ while [[ "$(http /dev/null "$base/info")" != "000" ]]; do
   (( $(now_ms) - freed <= 10000 )) || fail "port $port still answers 10 s after the service was stopped"
   sleep 0.1
 done
-echo "ok: the service stopped ${stopped_how}, and port $port is free again"
+echo "ok: the service stopped: ${stopped_how}; port $port is free again"
 start "$work/restart.log" "--server.port=$port" --configRootLocation "$root" \
   --charter.guide-fetch.allowed-hosts=example.org --charter.registration.enabled=true
 await_ready "restart"

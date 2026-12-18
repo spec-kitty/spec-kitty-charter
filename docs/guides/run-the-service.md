@@ -31,7 +31,7 @@ It needs bash 3.2 or later, Java 25 or later, `curl`, `jq`, `openssl` and `pytho
 - **Java 25 or later, any vendor** (Temurin, for example), on `JAVA_HOME` or `PATH`. The jar is the service's only
   distribution: there is no native executable
   ([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)). Each release is qualified on
-  linux-x64, linux-arm64, macOS arm64 and Windows x64; another host with Java 25 is expected to work but is not
+  linux-x64, linux-arm64, macOS arm64 and Windows x64; another host with Java 25 or later is expected to work but is not
   qualified. `java -version` shows the version that `java` runs.
 - **The jar.** Take `spec-kitty-charter-service-<version>.jar` from a `service-v<version>` release and check it as
   [Building the service](/guides/service-build/#release-a-service-version) shows, or build it from a checkout with
