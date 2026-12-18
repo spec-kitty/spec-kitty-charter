@@ -738,11 +738,11 @@ repository root, as the Windows job does. A path that names no file fails `proce
 
 On a machine short of memory, build in two invocations, as `service-native.yml` does:
 `./gradlew --no-daemon -Pcharter.native=true -Pkotlin.compiler.execution.strategy=in-process :deployable:nativeCompileInputs`,
-then the same command for `:deployable:nativeCompile`. The first builds everything native-image needs. The second finds
-it up to date and runs native-image alone. In one invocation the Gradle daemon, its compiler workers and the Kotlin
-compile daemon stay resident while native-image runs. The 7 GB macOS runner then swapped on every cold build, and
-native-image spent about half its time in GC. Use the same `-P` flags in both invocations, or the second rebuilds what
-the first built.
+then the same command for `:deployable:nativeCompile`. The first builds everything native-image needs. In the second,
+every build task is up to date (only the contract tools' checksum checks rerun), and native-image runs alone. In one
+invocation the Gradle daemon, its compiler workers and the Kotlin compile daemon stay resident while native-image runs,
+and the 7 GB macOS runner swapped on every cold build. Use the same `-P` flags in both invocations, or the second
+rebuilds what the first built.
 
 ## The Java client
 

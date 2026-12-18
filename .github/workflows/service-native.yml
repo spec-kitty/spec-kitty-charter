@@ -125,7 +125,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # A release builds with the cache off (ADR-0079). With native-image sharing the runner with the Gradle and Kotlin
     # JVMs of the same invocation, macos-arm64 took 32-53 min cold in December 2026 and passed 60 on the
-    # service-v0.1.0-rc.5 tag; the build step below now gives native-image the runner to itself.
+    # service-v0.1.0-rc.5 tag. With the build step below giving native-image the runner to itself, three cold runs on
+    # 2026-12-18 (50224183694, 50228966012, 50234432563) took 35, 39 and 40 min, with no swap (ADR-0079, amendment
+    # 2026-12-18).
     timeout-minutes: 60
     defaults:
       run:
@@ -244,9 +246,10 @@ jobs:
       # Two Gradle invocations, so that native-image has the runner to itself. The first builds everything
       # nativeCompile depends on (charter.native-image: nativeCompileInputs): the contract, the modules, Spring AOT. Its
       # Gradle daemon, compiler workers and generator classes end with it, and the Kotlin compiler runs inside it, so
-      # no Kotlin compile daemon outlives it. The second finds every task up to date and runs only native-image, from a
-      # small Gradle JVM. In one invocation those JVMs stayed resident beside native-image: the macOS runner (7 GB)
-      # swapped 0.6-0.9 GB on every cold build, and native-image spent 45-54 % of its time in GC (4.5 min on Linux).
+      # no Kotlin compile daemon outlives it. The second finds every build task up to date (only the contract tools'
+      # checksum checks rerun) and runs native-image from a small Gradle JVM. In one invocation those JVMs stayed
+      # resident beside native-image: the macOS runner (7 GB) swapped 0.6-0.9 GB on every cold build. native-image's GC
+      # share (about 45 % on macOS, 10.7 % on Linux) comes from its 4g heap, not from them (#801).
       # Both invocations take the same -P flags, or the second would rebuild what the first built.
       - name: Build the native executable
         env:
@@ -264,10 +267,23 @@ jobs:
           fi
           ./gradlew --no-daemon "${common[@]}" "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
             :deployable:nativeCompileInputs
-          # What is left running before native-image starts: no Gradle or Kotlin JVM should be.
+          # The first invocation's single-use daemon can still be exiting when gradlew returns (seen on macOS: a
+          # 1.5 GB `(java)` a second later), so native-image waits until no JVM is left, for at most 60 s, and the
+          # step lists whatever is still running when it starts.
+          # A JVM is a process whose executable is java (Gradle's daemon and workers, the Kotlin daemon); one with 0 RSS
+          # has already exited. The list is read into a variable: grep -q on a pipe can end ps with SIGPIPE, which
+          # pipefail would read as "no JVM".
           if [ "$RUNNER_OS" != Windows ]; then
+            pids=""
+            for _ in $(seq 60); do
+              pids="$(ps -axo pid=,rss=,comm= \
+                | awk '$2 > 0 && $3 ~ /(^|\/)java$/ { printf "%s%s", sep, $1; sep = "," }')"
+              [ -z "$pids" ] && break
+              sleep 1
+            done
             echo "JVMs alive before nativeCompile:"
-            ps -axo rss=,command= | grep -E '[j]ava|[G]radle|[K]otlin' | cut -c1-160 || echo "  none"
+            if [ -n "$pids" ]; then ps -o rss=,command= -p "$pids" | cut -c1-160 || true; else echo "  none"; fi
+            echo "- JVMs alive before native-image: ${pids:-none}" >> "$GITHUB_STEP_SUMMARY"
           fi
           ./gradlew --no-daemon "${common[@]}" "-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=384m -Dfile.encoding=UTF-8" \
             :deployable:nativeCompile
