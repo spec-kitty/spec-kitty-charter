@@ -51,9 +51,11 @@ written ruling.
   And: "Preserve the research, retire the machinery."
 
 - **The release**, at about 09:15 UTC: "Release Charter after the coherent removal of the GraalVM native distribution
-  machinery. Do not retry the incumbent native release." And: "After the removal, jar-only rc.5." The tag
-  `service-v0.1.0-rc.5` already names the commit of the failed native attempt (`8a4e635`), with no release published,
-  so how the jar-only rc.5 is tagged is the Operator's to decide.
+  machinery. Do not retry the incumbent native release." He first said "After the removal, jar-only rc.5." The tag
+  `service-v0.1.0-rc.5` already names the commit of the failed native attempt (`8a4e635`), and no release was
+  published from it. At about 10:10 UTC he decided: "Cut it as rc.6, don't move the tag." So `service-v0.1.0-rc.5`
+  stays an unpublished native attempt, and the first jar-only release is `service-v0.1.0-rc.6`, which the Operator
+  cuts.
 
 - **NFR-001**, the same morning:
 
