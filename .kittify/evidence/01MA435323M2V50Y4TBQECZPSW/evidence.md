@@ -1,0 +1,1 @@
+Superseded: the Operator's direction of 2026-12-18 ~09:10 UTC retires native-image on every platform. #803 (macOS-only removal) closed unmerged; its reusable parts carried into #805 (Op 01MA46QC6ZA3NVJF0KDJY7FMX9).
