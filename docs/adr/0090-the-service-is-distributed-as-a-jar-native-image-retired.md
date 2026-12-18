@@ -31,40 +31,68 @@ audience:
 ## Status
 
 **Accepted**, 2026-12-18. This is an Operator decision. The Operator gave it in the Custodian Lab dispatcher's session,
-and the dispatcher relayed it to the session that wrote this record. The words below are quoted as relayed, not from a
-written ruling.
+and the dispatcher relayed it to the session that wrote this record. The Operator's words are quoted from Wayfinder's
+source record of them, [Native distribution of the Java services: direction of 18 December 2026, as relayed](https://github.com/open-kitty/wayfinder/blob/42373c18446ea9996f296edfcadd7d353876a19e/docs/context/architect-direction-2026-12-18-native-distribution.md)
+(draft, at `42373c1`), which records each text verbatim with its approximate time; they are not confirmed in a public
+record. The ecosystem-level statement this record implements for Charter is Wayfinder's **proposed**
+[ADR-0010](https://github.com/open-kitty/wayfinder/blob/42373c18446ea9996f296edfcadd7d353876a19e/docs/adr/0010-a-qualified-jvm-journey-on-every-supported-os-native-distribution-optional.md), "A qualified JVM journey on every supported OS; native distribution optional" (draft, Wayfinder pull
+request 86, at `42373c1`). It is proposed, not accepted. If it is accepted in a form that differs from this record,
+this record is revisited.
 
-- **The direction**, at about 09:10 UTC:
+- **The direction**, at about 09:10 UTC (source record, section 5):
 
-  > Revise the distribution direction for Charter. Retire the GraalVM native-image build and associated native release
-  > machinery across all platforms, rather than merely excluding macOS. The JVM distribution is sufficient for our
-  > current intended consumer journeys. Qualify those journeys and document the Java prerequisite. Investigate the
-  > affected build, publication, documentation and consumer-resolution paths. Prefer coherent removal over disabling
-  > machinery that we would then continue maintaining. Preserve meaningful functional guarantees, not tests or
-  > configuration that exist solely to support native compilation. Retain the native distribution research in Wayfinder
-  > as architectural knowledge. We may revisit native compilation when demonstrated consumer needs or deployment
-  > constraints justify the investment. Do not introduce alternative packaging machinery using jlink, AOT caches,
-  > bundled runtimes or compatibility layers. Coordinate with SG-3 to establish whether its Charter consumption and
-  > provisioning work requires adjustment. The objective is a useful, reliable, releasable Charter service. Native
-  > compilation is not an objective in itself.
+  > For Charter, retire the GraalVM native-image distribution machinery altogether. Qualify the JVM distribution
+  > instead, and coordinate the consequences with Saving Grace.
+  >
+  > Preserve the research, retire the machinery.
+  >
+  > Revise the distribution direction for Charter.
+  >
+  > Retire the GraalVM native-image build and associated native release machinery across all platforms, rather than
+  > merely excluding macOS.
+  >
+  > The JVM distribution is sufficient for our current intended consumer journeys. Qualify those journeys and document
+  > the Java prerequisite.
+  >
+  > Investigate the affected build, publication, documentation and consumer-resolution paths. Prefer coherent removal
+  > over disabling machinery that we would then continue maintaining.
+  >
+  > Preserve meaningful functional guarantees, not tests or configuration that exist solely to support native
+  > compilation.
+  >
+  > Retain the native distribution research in Wayfinder as architectural knowledge. We may revisit native compilation
+  > when demonstrated consumer needs or deployment constraints justify the investment.
+  >
+  > Do not introduce alternative packaging machinery using jlink, AOT caches, bundled runtimes or compatibility layers.
+  >
+  > Coordinate with SG-3 to establish whether its Charter consumption and provisioning work requires adjustment.
+  >
+  > The objective is a useful, reliable, releasable Charter service. Native compilation is not an objective in itself.
 
-  And: "Preserve the research, retire the machinery."
-
-- **The release**, at about 09:15 UTC: "Release Charter after the coherent removal of the GraalVM native distribution
-  machinery. Do not retry the incumbent native release." He first said "After the removal, jar-only rc.5." The tag
-  `service-v0.1.0-rc.5` already names the commit of the failed native attempt (`8a4e635`), and no release was
-  published from it. At about 10:10 UTC he decided: "Cut it as rc.6, don't move the tag." So `service-v0.1.0-rc.5`
+- **The release**, at about 09:15 UTC (section 6): "After the removal, jar-only rc.5 ." And: "Release Charter after
+  the coherent removal of the GraalVM native distribution machinery. Do not retry the incumbent native release." The
+  tag `service-v0.1.0-rc.5` already named the commit of the failed native attempt (`8a4e635`), and no release was
+  published from it. At about 10:10 UTC (section 7): "Cut it as rc.6, don't move the tag". So `service-v0.1.0-rc.5`
   stays an unpublished native attempt, and the first jar-only release is `service-v0.1.0-rc.6`, which the Operator
   cuts.
 
-- **NFR-001**, the same morning:
+- **NFR-001**, at about 09:15 UTC (section 6):
 
-  > revisit the rationale and applicability of NFR-001, the five-second startup requirement. Core no longer installs,
-  > launches or manages Charter. It consumes an available service endpoint. Distinguish cold startup, operational
-  > readiness and request-response latency. Establish which guarantees are actually desirable in the intended
-  > architecture. Do not introduce optimisations or compensatory machinery merely to satisfy a requirement inherited
-  > from a previous deployment model. Preserve meaningful requirements. Reconcile or retire those whose underlying
-  > premises no longer hold. Then qualify and release the JVM distribution.
+  > In addition, revisit the rationale and applicability of NFR-001, the five-second startup requirement.
+  >
+  > Core no longer installs, launches or manages Charter. It consumes an available service endpoint.
+  >
+  > Distinguish cold startup, operational readiness and request-response latency. Establish which guarantees are
+  > actually desirable in the intended architecture.
+  >
+  > Do not introduce optimisations or compensatory machinery merely to satisfy a requirement inherited from a previous
+  > deployment model.
+  >
+  > Preserve meaningful requirements. Reconcile or retire those whose underlying premises no longer hold.
+  >
+  > Then qualify and release the JVM distribution.
+
+- **This record's choices**, at about 10:25 UTC (section 8), quoted under decision 4 below.
 
 The direction replaces an earlier decision of the same morning, which dropped only the macOS native executable
 ("Option C for now"). The native-distribution research it rests on is proposed for retention in Wayfinder, as the
@@ -126,11 +154,10 @@ new record, so this is one.
      attestation of every asset by `.github/workflows/service-release.yml` (Core verifies that signer).
 4. **The jar journey is qualified on every supported platform, and a release requires it.**
    - **The platforms:** linux-x64, linux-arm64, macOS arm64 and Windows x64, the four ADR-0046 named, now on the JVM.
-     The Operator, clarifying the morning's option C at about 08:19–08:20 UTC (relayed through the Events service's
-     session and the dispatcher): "Do not confuse the absence of a particular distribution format with the absence of
-     platform support." At about 10:25 UTC he agreed the set (relayed by the dispatcher): "JVM distribution across the
-     four supported platforms is agreed." Another host with Java 25 or later is expected to work, but is not
-     qualified.
+     The Operator, clarifying the morning's option C at about 08:19–08:20 UTC (source record, section 4): "Do not
+     confuse the absence of a particular distribution format with the absence of platform support." At about 10:25 UTC
+     he agreed the set (source record, section 8): "JVM distribution across the four supported platforms is agreed."
+     Another host with Java 25 or later is expected to work, but is not qualified.
    - **The check.** `service.yml`'s `jar-journey` jobs run the very jar the release attaches, with stock Temurin 25,
      through `scripts/release/smoke-service.sh`. On each platform the journey covers:
      - launch;
@@ -139,10 +166,10 @@ new record, so this is one.
        profile);
      - a governed read: an activation's context lists the smoke pack's tactic in force;
      - termination and cleanup, below.
-   - **Termination and cleanup.** The Operator, at about 10:25 UTC (relayed): "Restate the proposed shutdown criterion
-     and its rationale. The desired guarantee is reliable process termination and appropriate resource cleanup, not
-     compliance with an arbitrary stopwatch." After a stop, the journey checks four things, each for what a consumer
-     or operator relies on next:
+   - **Termination and cleanup.** The Operator, at about 10:25 UTC (source record, section 8): "Restate the proposed
+     shutdown criterion and its rationale. The desired guarantee is reliable process termination and appropriate
+     resource cleanup, not compliance with an arbitrary stopwatch." After a stop, the journey checks four things, each
+     for what a consumer or operator relies on next:
      - **The process has ended.** A stop that leaves the service running would leave a second writer on the root.
      - **Its port is released**, so a new service, or another tool, can bind it.
      - **Its lock on the configuration root is released.** The service holds an exclusive lock file on its root
@@ -161,7 +188,7 @@ new record, so this is one.
      or stale journey refuses the release.
    - The journeys run on `main`, on demand and per release. A pull request runs the same journey on linux-x64, in the
      `jar` job.
-   - **Nothing platform-specific is distributed.** The Operator, at about 10:25 UTC (relayed): "Avoid
+   - **Nothing platform-specific is distributed.** The Operator, at about 10:25 UTC (source record, section 8): "Avoid
      platform-specific distribution machinery unless actual platform requirements necessitate it." The release is one
      jar for every platform. Only the qualification adapts to each platform, and only where the platform requires it:
      - **Windows.** The checkout keeps LF line endings (Git's CRLF conversion breaks bash scripts). Paths given to
@@ -177,10 +204,10 @@ new record, so this is one.
    - **Operational readiness: kept, and now qualified.** A consumer needs to know when the service is ready. The
      signals are `GET /api/v1/info` answering 200 with the token, and, under the container profile, an unauthenticated
      `GET /actuator/health` answering `{"status":"UP"}` (ADR-0041). The jar journey checks both.
-   - **Request-response latency: no requirement is set here.** None existed, and none is invented. A consumer's bound
-     is its own. The Saving Grace Mission, for instance, reported (relayed, 18 December 2026) that its NFR-002 reports
-     or refuses within 3 s when a provider cannot be reached, and SG-3's client has its own timeouts. A latency requirement on the service would come from a
-     consumer that needs it.
+   - **Request-response latency: no requirement is set here.** None existed, and none is invented. A consumer's bound is
+     its own. The Saving Grace Mission, for instance, reported (relayed, 18 December 2026) that its NFR-002 reports or
+     refuses within 3 s when a provider cannot be reached, and SG-3's client has its own timeouts. A latency requirement
+     on the service would come from a consumer that needs it.
 6. **Native compilation may be revisited** "when demonstrated consumer needs or deployment constraints justify the
    investment". That needs a new record. The removed machinery is in the history of #800 and this record's pull
    request, and the research is proposed for retention in Wayfinder (#81, draft).
@@ -200,11 +227,11 @@ new record, so this is one.
 
 - **Every user needs Java 25 or later.** The common installs are 17 and 21.
 - **A slower start and more memory than native.**
-  - The jar's first answer took 4.1 to 4.6 s on linux-x64 in #81's measurements, and 8.5 s on a macOS arm64 runner.
-    The macOS figure is from #803's macOS journey (run 50263077261, timed in milliseconds; an earlier run timed in whole
-    seconds read 5 s), before the governed read and the restart were added. NFR-001's 5 s target would have
-    warned on macOS; its failing bounds were 30 s native and 60 s for the jar. Core's own start budget, where it
-    starts a service, is 15 s (`launcher.py`).
+  - First answers in the four-platform jar journey (run 50279641771, this record's pull request, the start after a
+    cold checkout): linux-x64 6.2 s, linux-arm64 4.2 s, macOS arm64 5.7 s, Windows x64 11.5 s; restarts 3.9 to 7.7 s.
+    Earlier: 4.1 to 4.6 s on linux-x64 in #81's measurements, and 8.5 s on macOS in #803's journey (run 50263077261).
+    NFR-001's 5 s target would have warned on three of the four; its failing bounds were 30 s native and 60 s for the
+    jar. Core's own start budget, where it starts a service, is 15 s (`launcher.py`).
   - Idle memory is 300 to 345 MB, against about 150 MB native.
   - Neither matters to a consumer that reaches a running endpoint.
 - **macOS and Windows have no native executable,** which a user may expect from a CLI-adjacent tool.
@@ -250,5 +277,9 @@ optimisations or compensatory machinery merely to satisfy a requirement inherite
   [ADR-0041](/adr/0041-containerized-configuration-model/).
 - Mission `service-release-native-01M693YF`, `spec.md`: NFR-001 as set.
 - #800 (the native memory fix), #801 and #802 (follow-ups), #803 (the superseded macOS-only removal).
+- Wayfinder, proposed [ADR-0010](https://github.com/open-kitty/wayfinder/blob/42373c18446ea9996f296edfcadd7d353876a19e/docs/adr/0010-a-qualified-jvm-journey-on-every-supported-os-native-distribution-optional.md)
+  and the source record of the Operator's words,
+  [`architect-direction-2026-12-18-native-distribution`](https://github.com/open-kitty/wayfinder/blob/42373c18446ea9996f296edfcadd7d353876a19e/docs/context/architect-direction-2026-12-18-native-distribution.md)
+  (pull request 86, draft, at `42373c1`).
 - Wayfinder [#81](https://github.com/open-kitty/wayfinder/pull/81), [#80](https://github.com/open-kitty/wayfinder/pull/80)
   and [#82](https://github.com/open-kitty/wayfinder/issues/82).
