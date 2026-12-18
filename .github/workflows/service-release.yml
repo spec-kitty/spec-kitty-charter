@@ -16,7 +16,8 @@ name: service-release
 #     published with all their assets, those assets match the commit's contracts (the bundle's checksum, the
 #     scenarios, the activation document, the packs contract's files), and a final release bundles no release
 #     candidate;
-#   - verifyAll, the jar and all four native executables built and passed their start-and-answer check, and the
+#   - verifyAll, the jar and all three native executables (linux-x64, linux-arm64, windows-x64; ADR-0090) built and
+#     passed their start-and-answer check, and the
 #     pack-doctor jar built and checked the example packs;
 #   - the tag still names the built commit when publishing starts.
 # The gate is :checkServiceReleaseTag (ServiceReleaseGate in build-logic); the commit's place on main, the contract

@@ -89,7 +89,8 @@ amendment. ADR-0046 is otherwise unchanged and annotated where it stands.
 - **The release is no longer bounded by the macOS runner.** The three remaining targets took 11 to 20 minutes cold
   in #800's runs, against 35 to 40 on macOS. A release no longer depends on swap-driven variance on a 7 GB runner.
 - **No macOS runner in routine CI**, which is the cost the operator named.
-- **No Core code change.** Core's pin model already sends a host with no pinned target to the jar (#81).
+- **No Core code change**, per #81's research: Core's pin model already sends a host with no pinned target to the
+  jar.
 - **#801 is moot while this holds:** a macOS heap is no longer tuned. #802 (the contract phase) still helps every
   platform.
 
@@ -114,9 +115,11 @@ amendment. ADR-0046 is otherwise unchanged and annotated where it stands.
   - A file-system or process behavior that differs on macOS is no longer exercised by any CI job.
   - **Mitigation:** none in this record. Earlier, macOS was checked only through the native executable.
 - **Core's pin expecting the asset.**
-  - If a Core pin names `macos-arm64` before it is re-pinned, it does not find the asset.
-  - **Mitigation:** #81 observed that Core falls back to the jar when a target is unpinned. Re-pin without the
-    target.
+  - A Core pin that names `macos-arm64` would not find the asset. What Core then does, fall back to the jar or fail
+    the pin, is not verified here.
+  - #81 observed two things at Core `09c76ee`: a host whose target is *unpinned* goes to the jar, and no pin of the
+    Charter service exists yet. So the case does not arise today.
+  - **Mitigation:** pin the Charter service without `macos-arm64`.
 
 ## Alternatives considered
 

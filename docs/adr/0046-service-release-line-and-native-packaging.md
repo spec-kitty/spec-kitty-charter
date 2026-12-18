@@ -1,6 +1,6 @@
 ---
 title: "ADR-0046: The service releases on its own service-v* line, native per OS with the jar as fallback"
-description: A service-v tag line apart from the contract's; the service's own SemVer; four native executables and the jar under names core pins, with SHA256SUMS and provenance.
+description: A service-v tag line apart from the contract's; the service's own SemVer; native executables (three, ADR-0090) and the jar under names core pins, with SHA256SUMS and provenance.
 doc_status: active
 updated: 2026-12-18T00:00:00Z
 decision_status: Accepted; decision 5's build-on-every-change superseded by ADR-0060 (2026-11-05); decision 4's asset set amended to add the pack-check jar (2026-11-19, #478); the pack-check jar renamed `pack-doctor-<ver>.jar` by ADR-0083 decision 6 (2026-11-22); decisions 3 and 7 amended: every release bundles released contracts (2026-11-25, #650); decision 7 amended: the tag ruleset precedes the first final tag, not the first tag (2026-11-25, #196); macos-arm64 dropped from decisions 4, 5 and 7 by ADR-0090 (interim, 2026-12-18)

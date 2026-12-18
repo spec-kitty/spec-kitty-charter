@@ -219,7 +219,8 @@ if "$root/scripts/release/service-release-assets.sh" 0.2.0-rc.1 "$in" "$work/par
 fi
 grep -q "no .*native-linux-arm64" "$work/partial.log"
 echo "refused, as expected: an asset set without linux-arm64"
-# macos-arm64 is no longer a target (ADR-0090): an executable for it is not taken into the release.
+# macos-arm64 is no longer a target (ADR-0090): a build that still leaves one is not released. This guards against
+# the macOS take line coming back without the asset set's expected list.
 mkdir -p "$in/native-linux-arm64" "$in/native-macos-arm64"
 printf 'placeholder linux-arm64\n' > "$in/native-linux-arm64/$prefix"
 printf 'placeholder macos-arm64\n' > "$in/native-macos-arm64/$prefix"

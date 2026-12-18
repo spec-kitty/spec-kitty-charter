@@ -35,5 +35,6 @@ macOS one was built nightly and per release on a 7 GB runner, and its timeout bl
   about 4 s, against about 0.2 s for a native executable; no macOS figure was measured.
 - `service-native.yml` no longer runs on macOS.
 
-**For Core:** a pin that names `macos-arm64` no longer finds that asset. Re-pin without it. Core sends a host with no
-pinned native target to the jar.
+**For Core:** a pin that names `macos-arm64` would no longer find that asset; pin without it. Per the research in
+[Wayfinder #81](https://github.com/open-kitty/wayfinder/pull/81), Core sends a host with no pinned native target to
+the jar, and no Charter service pin exists yet.
