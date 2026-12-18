@@ -577,8 +577,8 @@ The service releases on its own line, `service-v<version>`, separate from the co
 GraalVM native-image is retired on every platform
 ([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)). A release attaches 5 files:
 
-- `spec-kitty-charter-service-<version>.jar`, the service. It needs Java 25 or later, any vendor (Temurin, for
-  example), on `JAVA_HOME` or `PATH` ([Run the service](/guides/run-the-service/));
+- `spec-kitty-charter-service-<version>.jar`, the service. It needs Java 25 or later, on `JAVA_HOME` or `PATH`;
+  CI qualifies it on Eclipse Temurin 25 ([Run the service](/guides/run-the-service/));
 - `pack-doctor-<version>.jar`, the pack checker
   ([ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 9), a jar
   only, which needs Java 25 or later ([Check packs](/guides/check-packs/));
@@ -586,13 +586,14 @@ GraalVM native-image is retired on every platform
 
 Every asset carries a build-provenance attestation.
 
-The supported platforms are linux-x64, linux-arm64, macOS arm64 and Windows x64. On every release, the jar journey
-qualifies the jar on each of them: the `jar-journey` jobs of `service.yml` run `scripts/release/smoke-service.sh`, which
-launches the jar, waits for readiness on `GET /api/v1/info`, runs the smoke checks and a governed read (an activation's
-context), then stops it and checks termination and cleanup: the process has ended, its port and the configuration
-root's lock are released, and a restart on the same root serves the same read with its state intact. Another host
-with Java 25 or later is expected to work but is not qualified. Startup time is reported in milliseconds and not gated beyond a 60 s liveness limit; NFR-001's 5 s cold
-start is retired (ADR-0090).
+The supported platforms are linux-x64, linux-arm64, macOS arm64 and Windows x64. On every release, the jar journey runs
+the jar on each of them, and a release requires it to pass on linux-x64, linux-arm64 and Windows x64; macOS is run and
+reported but does not gate (ADR-0090): the `jar-journey` jobs of `service.yml` run `scripts/release/smoke-service.sh`,
+which launches the jar, waits for readiness on `GET /api/v1/info`, runs the smoke checks and a governed read (an
+activation's context), then stops it and checks termination and cleanup: the process has ended, its port and the
+configuration root's lock are released, and a restart on the same root serves the same read with its state intact.
+Another host with Java 25 or later is expected to work but is not qualified. Startup time is reported in milliseconds
+and not gated beyond a 60 s liveness limit; NFR-001's 5 s cold start is retired (ADR-0090).
 
 Core's service pin fetches and verifies these assets by name.
 
@@ -635,11 +636,11 @@ Core's service pin fetches and verifies these assets by name.
    ```
 
    It names the cause of a refusal, or writes `build/service-release/gate.properties`.
-4. **Merge the pull request.** The release runs the jar journey on the four supported platforms itself, and a
-   platform that fails it stops the release. To see the journeys pass before you tag, run `service.yml` with
-   `workflow_dispatch` on `main` while the merge commit is its head, with the cache off as a release does
-   (`gh workflow run service.yml --ref main -f cache-disabled=true`). The pull request's CI runs the journey on
-   linux-x64 only. The Operator then tags the merge commit on `main` and pushes the tag:
+4. **Merge the pull request.** The release runs the jar journey on the four supported platforms itself. A failure on
+   linux-x64, linux-arm64 or Windows x64 stops the release; macOS is reported and does not gate. To see the journeys
+   pass before you tag, run `service.yml` with `workflow_dispatch` on `main` while the merge commit is its head, with
+   the cache off as a release does (`gh workflow run service.yml --ref main -f cache-disabled=true`). The pull request's
+   CI runs the journey on linux-x64 only. The Operator then tags the merge commit on `main` and pushes the tag:
 
    ```bash
    git tag service-v0.2.0 <merge-commit> && git push origin service-v0.2.0

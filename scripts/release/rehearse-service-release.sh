@@ -20,8 +20,9 @@
 # expects exactly the ADR's 5 files (ADR-0046 as amended 2026-11-19, #478, and by ADR-0090: the service jar and the
 # pack-doctor jar), 2 lines in SHA256SUMS and checksums that verify, a refusal when either jar is missing, and no
 # native executable taken even when a build output holds one. Last, the jar journeys
-# (scripts/release/check-jar-journeys.sh): a release is refused when a platform's journey is missing or names another
-# jar, and let through when every platform passed with this jar.
+# (scripts/release/check-jar-journeys.sh): a release is refused when a gating platform's journey is missing or names
+# another jar, and let through when every gating platform passed with this jar, with or without macOS, which is
+# reported and does not gate.
 # Not rehearsed here, because they need the remote: the tagged commit being on main, both contract releases being
 # published with their assets, and the tag still naming the built commit when publishing; service-release.yml checks
 # them. The clone has no remote, so nothing can be pushed.
@@ -248,6 +249,10 @@ echo "refused, as expected: a windows-x64 jar journey of another jar"
 printf 'windows-x64 %s\r\n' "$sum" > "$journeys/jar-journey-windows-x64/windows-x64"
 "$root/scripts/release/check-jar-journeys.sh" "$journeys" "$jar" > /dev/null
 echo "passed, as expected: every platform's jar journey names this jar (a Windows line ending included)"
+rm -rf "$journeys/jar-journey-macos-arm64"
+"$root/scripts/release/check-jar-journeys.sh" "$journeys" "$jar" > "$work/journeys.log"
+grep -q "no passed jar journey on macos-arm64 .*does not gate the release" "$work/journeys.log"
+echo "passed, as expected: without a macos-arm64 journey, which is reported and does not gate (ADR-0090)"
 
 echo "not rehearsed here (they need the remote; service-release.yml checks them): the tagged commit on main, both contract releases published with their assets, the tag still naming the built commit"
 echo "service release rehearsal: every case behaved; nothing was published"

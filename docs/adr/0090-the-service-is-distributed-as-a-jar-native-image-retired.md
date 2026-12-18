@@ -1,6 +1,6 @@
 ---
 title: "ADR-0090: The service is distributed as a jar; GraalVM native-image is retired"
-description: "Operator decision of 2026-12-18: the service ships as its JVM jar only, qualified on four platforms per release; native-image goes, and NFR-001's start bound is retired."
+description: "Operator decision of 2026-12-18: the service ships as its JVM jar only, qualified on four platforms, three gating a release; native-image goes; NFR-001 is retired."
 doc_status: active
 updated: 2026-12-18T00:00:00Z
 decision_status: Accepted; supersedes ADR-0060, the native parts of ADR-0046 decisions 4, 5 and 7, and ADR-0079 decision 7 and its native amendments
@@ -143,8 +143,10 @@ new record, so this is one.
      tests, and the native release job.
    - The functional guarantees those parts also guarded are kept and run against the jar: the smoke checks, the
      container profile read at run time (ADR-0041), and the Jackson mix-ins that keep the wire shape closed.
-2. **The prerequisite is Java 25 or later, any vendor,** on `JAVA_HOME` or `PATH`. An older Java fails at once with
-   `UnsupportedClassVersionError`; the guides name that symptom.
+2. **The prerequisite is Java 25 or later,** on `JAVA_HOME` or `PATH`. CI qualifies the jar on Eclipse Temurin 25;
+   another vendor's Java 25 or later is expected to work but is not tested. The Operator chose this wording when this
+   session asked, at about 15:00 UTC on 2026-12-18. An older Java fails at once with `UnsupportedClassVersionError`;
+   the guides name that symptom.
    - No launcher, wrapper, bundled runtime, jlink image or AOT cache compensates for a missing Java. The Operator
      excluded them.
 3. **A release carries 5 files:** the service jar and `pack-doctor-<ver>.jar`, one `.sha256` each, and `SHA256SUMS`
@@ -152,12 +154,18 @@ new record, so this is one.
    - These stay as consumers resolve them, as SG-3 asked: the tag line `service-v<semver>`, the jar's name, the
      `SHA256SUMS` line format (`<64 lowercase hex>  <bare name>`, sorted with `LC_ALL=C`), and a build-provenance
      attestation of every asset by `.github/workflows/service-release.yml` (Core verifies that signer).
-4. **The jar journey is qualified on every supported platform, and a release requires it.**
+4. **The jar journey is qualified on every supported platform; a release requires it on three of them.**
    - **The platforms:** linux-x64, linux-arm64, macOS arm64 and Windows x64, the four ADR-0046 named, now on the JVM.
      The Operator, clarifying the morning's option C at about 08:19–08:20 UTC (source record, section 4): "Do not
      confuse the absence of a particular distribution format with the absence of platform support." At about 10:25 UTC
      he agreed the set (source record, section 8): "JVM distribution across the four supported platforms is agreed."
      Another host with Java 25 or later is expected to work, but is not qualified.
+   - **macOS is reported, not gating.** Asked at about 15:00 UTC whether a release should wait for every platform,
+     the Operator answered this session: "we just decided to skip the Mac one as it is too troublesome". Asked which
+     macOS piece he meant (the native build, already removed, or the jar journey), he chose to keep the macOS jar
+     journey without gating. It runs on `main`, on demand and per release, and its result is reported. A release
+     requires the journey on linux-x64, linux-arm64 and Windows x64. macOS stays a supported platform; its hosted
+     runner proved troublesome, and a flaky macOS job must not hold a release.
    - **The check.** `service.yml`'s `jar-journey` jobs run the very jar the release attaches, with stock Temurin 25,
      through `scripts/release/smoke-service.sh`. On each platform the journey covers:
      - launch;
@@ -183,11 +191,12 @@ new record, so this is one.
      the process ending. These bounds tell a hung process from a slow one; no stop is timed against a target. On
      Windows every stop is a hard one, the platform's normal stop: Git Bash and Core both end the process with
      TerminateProcess, so no shutdown hook runs, and the checks above still hold.
-   - **The gate.** Each journey writes a marker naming its platform and the jar's SHA-256.
-     `scripts/release/check-jar-journeys.sh` requires all four markers for the jar being released, so a failed, skipped
-     or stale journey refuses the release.
+   - **The gate.** Each passed journey writes a marker naming its platform and the jar's SHA-256.
+     `scripts/release/check-jar-journeys.sh` requires the markers of linux-x64, linux-arm64 and Windows x64 for the jar
+     being released, so a failed, skipped or stale journey there refuses the release. It reports macOS's either way.
    - The journeys run on `main`, on demand and per release. A pull request runs the same journey on linux-x64, in the
-     `jar` job.
+     `jar` job. The Operator confirmed this trade-off when asked (about 15:00 UTC): a platform-only break surfaces on
+     `main`, before any tag, not in review.
    - **Nothing platform-specific is distributed.** The Operator, at about 10:25 UTC (source record, section 8): "Avoid
      platform-specific distribution machinery unless actual platform requirements necessitate it." The release is one
      jar for every platform. Only the qualification adapts to each platform, and only where the platform requires it:
@@ -240,6 +249,8 @@ new record, so this is one.
 
 - **Java detection is the user's.** Run directly, the jar does not check its Java version. It fails with the JVM's own
   error, which the guides name. Core refuses with its own remedy when it runs the jar.
+- **A macOS-only defect can reach a release.** macOS does not gate a release. A red macOS journey is visible in the
+  release's run and on `main`, and it is the Operator's to act on.
 - **A platform-only defect between releases.** The four-platform journey does not run on a pull request. A change that
   breaks only on Windows or macOS is found on `main` or at the release.
 - **Core's own documents describe native distribution:** the companion wheel's README, `service-pins.md`, and core ADR

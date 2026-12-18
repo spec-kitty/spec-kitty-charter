@@ -1,7 +1,7 @@
 ---
 okf_version: "0.2"
 title: The service is distributed as a jar; GraalVM native-image is retired
-description: "ADR-0090: a release carries the service jar, qualified on four platforms; no native executables; Java 25 or later is the prerequisite; NFR-001 is retired."
+description: "ADR-0090: a release carries the service jar, qualified per release; no native executables; Java 25 or later is the prerequisite; NFR-001 is retired."
 doc_status: active
 updated: 2026-12-18T00:00:00Z
 type: Changelog
@@ -36,9 +36,8 @@ native attempt and stays as it is.
 
 - **What a release carries:** `spec-kitty-charter-service-<ver>.jar` and `pack-doctor-<ver>.jar`, one `.sha256` each,
   and `SHA256SUMS`. That is 5 files, every asset attested as before.
-- **What you need:** Java 25 or later, any vendor. Run the service with `java -jar spec-kitty-charter-service-<ver>.jar`.
-  An older Java fails at once with `UnsupportedClassVersionError`
-  ([Run the service](/guides/run-the-service/)).
+- **What you need:** Java 25 or later, qualified on Temurin 25: `java -jar spec-kitty-charter-service-<ver>.jar`. An
+  older Java fails with `UnsupportedClassVersionError` ([Run the service](/guides/run-the-service/)).
 - **How it is qualified:** on every release, the very jar released is started on linux-x64, linux-arm64, macOS arm64
   and Windows x64. On each it must:
   - get ready;
@@ -46,11 +45,10 @@ native attempt and stays as it is.
   - serve a governed read, an activation's context;
   - stop cleanly: the process ends, and its port and root lock are released; a restart then serves the same read.
 
-  A release is refused unless all four pass.
+  A release is refused unless it passes on Linux and Windows; macOS is run and reported but does not gate.
 - **NFR-001's 5-second start is retired.** Its premise, a daemon that Core started on demand, is gone: Core consumes a
   running endpoint. Readiness is still checked, and startup is reported in milliseconds.
-- **No machinery is left behind:** no GraalVM, no runtime hints and no nightly native build. The native-distribution
-  research is proposed for retention in Wayfinder (#81, draft).
+- **No machinery is left behind:** no GraalVM, no runtime hints, no nightly native build.
 
 **For Core:**
 
