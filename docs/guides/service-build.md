@@ -575,12 +575,13 @@ it here when there is reason to, and list the change in `contracts/_shared/VENDO
 The service releases on its own line, `service-v<version>`, separate from the contract's
 ([ADR-0046](/adr/0046-service-release-line-and-native-packaging/)). A release attaches:
 
-- a native executable for each of linux-x64, linux-arm64, macos-arm64 and windows-x64;
-- the jar, for every other host with Java 25;
+- a native executable for each of linux-x64, linux-arm64 and windows-x64;
+- the jar, for every other host with Java 25, macOS included: there is no macOS native executable for now
+  ([ADR-0090](/adr/0090-macos-runs-the-service-jar-no-macos-native-build/), interim);
 - `pack-doctor-<version>.jar`, the pack checker
   ([ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 9), a jar
   only, which needs Java 25 ([Check packs](/guides/check-packs/));
-- one `.sha256` file per asset, and `SHA256SUMS`, which lists the six assets: 13 files in all;
+- one `.sha256` file per asset, and `SHA256SUMS`, which lists the five assets: 11 files in all;
 - a build-provenance attestation of every asset.
 
 Core's service pin fetches and verifies these assets by name.
@@ -647,7 +648,7 @@ Pushing the tag runs `.github/workflows/service-release.yml`.
 - **What it does:**
   - judges the tag;
   - runs `verifyAll`;
-  - builds the jar and the four native executables, and starts each one with
+  - builds the jar and the three native executables, and starts each one with
     `scripts/release/smoke-service.sh`;
   - builds the pack-doctor jar and runs `validate --round-trip` over the example packs, in under 20 s;
   - assembles the assets with `scripts/release/service-release-assets.sh`;
@@ -741,7 +742,7 @@ On a machine short of memory, build in two invocations, as `service-native.yml` 
 then the same command for `:deployable:nativeCompile`. The first builds everything native-image needs. In the second,
 every build task is up to date (only the contract tools' checksum checks rerun), and native-image runs alone. In one
 invocation the Gradle daemon, its compiler workers and the Kotlin compile daemon stay resident while native-image runs,
-and the 7 GB macOS runner swapped on every cold build. Use the same `-P` flags in both invocations, or the second
+and the 7 GB macOS runner swapped on every cold build while macOS was a target (#800). Use the same `-P` flags in both invocations, or the second
 rebuilds what the first built.
 
 ## The Java client

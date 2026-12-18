@@ -1,11 +1,12 @@
 name: service-release
 
-# Publishes a service release (ADR-0046; issues #241, #71). Pushing a tag service-v<version> at a commit on main whose
-# gradle.properties `version` is <version> builds, checks and attaches the release's assets:
-#   spec-kitty-charter-service-<version>-{linux-x64,linux-arm64,macos-arm64}, -windows-x64.exe (GraalVM native
-#   executables), spec-kitty-charter-service-<version>.jar (the fallback, Java 25), pack-doctor-<version>.jar (the pack
-#   checker of ADR-0075 decision 9, Java 25; ADR-0046 as amended 2026-11-19, #478), one <asset>.sha256 each and
-#   SHA256SUMS, with a build-provenance attestation of every asset: 13 files, 6 lines in SHA256SUMS.
+# Publishes a service release (ADR-0046, ADR-0090; issues #241, #71). Pushing a tag service-v<version> at a commit on
+# main whose gradle.properties `version` is <version> builds, checks and attaches the release's assets:
+#   spec-kitty-charter-service-<version>-{linux-x64,linux-arm64}, -windows-x64.exe (GraalVM native executables; no
+#   macos-arm64 since ADR-0090), spec-kitty-charter-service-<version>.jar (the fallback, macOS included, Java 25),
+#   pack-doctor-<version>.jar (the pack checker of ADR-0075 decision 9, Java 25; ADR-0046 as amended 2026-11-19,
+#   #478), one <asset>.sha256 each and
+#   SHA256SUMS, with a build-provenance attestation of every asset: 11 files, 5 lines in SHA256SUMS.
 # Nothing is published unless:
 #   - the tag has core's form service-vX.Y.Z[-pre] and is not a placeholder or a -SNAPSHOT;
 #   - the tagged commit is on main, and its build version is the tag's;
@@ -188,7 +189,7 @@ jobs:
       cache-disabled: true
       packs-contract: ${{ needs.gate.outputs.packs-contract }}
 
-  # The four native executables, each started and checked; `native-<target>` artifacts.
+  # The three native executables, each started and checked; `native-<target>` artifacts.
   native:
     needs: gate
     uses: ./.github/workflows/service-native.yml
@@ -306,9 +307,9 @@ jobs:
           {
             echo "The charter service ${VERSION}. ${CONTRACT_NOTE}"
             echo
-            echo "- The service: native executables for linux-x64, linux-arm64, macos-arm64 and windows-x64, not"
-            echo "  code-signed. \`spec-kitty-charter-service-${VERSION}.jar\` is the service's fallback on any other host"
-            echo "  with Java 25 (ADR-0046)."
+            echo "- The service: native executables for linux-x64, linux-arm64 and windows-x64, not code-signed."
+            echo "  \`spec-kitty-charter-service-${VERSION}.jar\` is the service on any other host, macOS included, with"
+            echo "  Java 25 (ADR-0046, ADR-0090)."
             echo "- \`pack-doctor-${VERSION}.jar\`: the pack checker, which checks a set of packs on your machine with no"
             echo "  service (ADR-0075 decision 9). It is a jar only, with no native build: run it with Java 25,"
             echo "  \`java -jar pack-doctor-${VERSION}.jar --help\`."

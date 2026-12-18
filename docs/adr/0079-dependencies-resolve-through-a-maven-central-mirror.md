@@ -168,6 +168,11 @@ What remains: native-image still spends about 45 % of its time in GC at its 4 GB
 macOS, against 9.7 and 19 minutes in the two cache-disabled runs before the split (#802). Three runs do not bound
 the spread, so the margin is recorded, not proven.
 
+*2026-12-18, later the same day: [ADR-0090](/adr/0090-macos-runs-the-service-jar-no-macos-native-build/) (interim)
+drops the `macos-arm64` target, so the macOS figures above describe a target no longer built. The three remaining
+targets took 11 to 20 minutes cold in the same runs. Decision 7's 60 minutes is unchanged. #801 is moot while ADR-0090
+holds; #802 still applies to every platform.*
+
 ## References
 
 - [CI dependency resolution research, 2026-11-18](/plans/engineering-notes/ci-dependency-resolution-research-2026-11-18/):

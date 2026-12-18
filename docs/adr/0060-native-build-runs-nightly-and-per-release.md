@@ -2,7 +2,7 @@
 title: "ADR-0060: The native executables are built nightly and per release, not on each pull request"
 description: "Operator ruling of 2026-11-05: the slow native build leaves CI gate / gate and runs nightly on main, on each service release and on demand."
 doc_status: active
-updated: 2026-11-20T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-05'
 type: ADR
@@ -28,6 +28,10 @@ slow on each PR. let's move it to a nightly and per release execution."
 This record supersedes, in part, [ADR-0046](/adr/0046-service-release-line-and-native-packaging/) decision 5 (the
 build on every change) and the `native` concern group that
 [ADR-0023](/adr/0023-ci-gate-required-check/) gained from it.
+
+*2026-12-18: [ADR-0090](/adr/0090-macos-runs-the-service-jar-no-macos-native-build/) (interim) removes `macos-arm64`;
+"four" native executables below now reads three (linux-x64, linux-arm64, windows-x64). This record's decision is
+unchanged.*
 
 ## Context
 

@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Assembles the assets of a service release (ADR-0046 decision 4) from the build's workflow artifacts.
+# Assembles the assets of a service release (ADR-0046 decision 4, as ADR-0090 amends it) from the build's workflow
+# artifacts.
 #
 # Usage: scripts/release/service-release-assets.sh <version> <in-dir> <out-dir>
 #
 # <in-dir> holds the downloaded artifacts, one directory each (actions/download-artifact without merge-multiple):
 #   native-linux-x64/spec-kitty-charter-service       native-linux-arm64/spec-kitty-charter-service
-#   native-macos-arm64/spec-kitty-charter-service     native-windows-x64/spec-kitty-charter-service.exe
+#   native-windows-x64/spec-kitty-charter-service.exe
 #   service-jar/deployable-<version>.jar              pack-doctor-jar/pack-doctor-<version>.jar
-# <out-dir> receives exactly the ADR's asset set (as amended 2026-11-19, #478), nothing else, 13 files:
-#   spec-kitty-charter-service-<version>-{linux-x64,linux-arm64,macos-arm64}, -windows-x64.exe, and -<version>.jar;
+# <out-dir> receives exactly the ADR's asset set (as amended 2026-11-19, #478, and by ADR-0090), nothing else, 11 files:
+#   spec-kitty-charter-service-<version>-{linux-x64,linux-arm64}, -windows-x64.exe, and -<version>.jar;
 #   pack-doctor-<version>.jar, the pack checker (ADR-0075 decision 9; Java 25);
-#   one <asset>.sha256 per asset; SHA256SUMS over the six assets (not the .sha256 files), in sha256sum format with
+#   one <asset>.sha256 per asset; SHA256SUMS over the five assets (not the .sha256 files), in sha256sum format with
 #   bare names, sorted with LC_ALL=C, the file core's service pin reads. Core's pin maps the names it knows and ignores
 #   the rest, so the pack-doctor line does not disturb it.
 # A missing input, an extra output, or a checksum that does not verify fails the run and leaves the cause on stderr.
@@ -41,12 +42,11 @@ take() { # take <source> <asset>
 
 take "$in/native-linux-x64/$prefix" "$prefix-$version-linux-x64"
 take "$in/native-linux-arm64/$prefix" "$prefix-$version-linux-arm64"
-take "$in/native-macos-arm64/$prefix" "$prefix-$version-macos-arm64"
 take "$in/native-windows-x64/$prefix.exe" "$prefix-$version-windows-x64.exe"
 take "$in/service-jar/deployable-$version.jar" "$prefix-$version.jar"
 take "$in/pack-doctor-jar/pack-doctor-$version.jar" "pack-doctor-$version.jar"
 # The executables keep their mode across the artifact round trip only on some runners; a download sets it again.
-chmod 0755 "$out/$prefix-$version-linux-x64" "$out/$prefix-$version-linux-arm64" "$out/$prefix-$version-macos-arm64"
+chmod 0755 "$out/$prefix-$version-linux-x64" "$out/$prefix-$version-linux-arm64"
 
 cd "$out"
 assets=()
@@ -58,7 +58,7 @@ printf '%s\n' "${assets[@]}" | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
 
 expected="$(
   {
-    for target in linux-arm64 linux-x64 macos-arm64; do
+    for target in linux-arm64 linux-x64; do
       echo "$prefix-$version-$target"
       echo "$prefix-$version-$target.sha256"
     done
@@ -72,7 +72,7 @@ expected="$(
   } | LC_ALL=C sort
 )"
 if ! diff -u <(printf '%s\n' "$expected") <(ls | LC_ALL=C sort); then
-  echo "error: the release's files are not exactly the ADR-0046 asset set of 13 files (diff above: - expected, + present)" >&2
+  echo "error: the release's files are not exactly the ADR-0046 asset set of 11 files (diff above: - expected, + present)" >&2
   exit 1
 fi
 # Core reads SHA256SUMS line by line as <64 lowercase hex><space><space or *><bare name>.

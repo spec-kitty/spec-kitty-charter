@@ -1,7 +1,7 @@
 name: service-native
 
-# The charter service's native executables (ADR-0046 decision 5): a GraalVM native image for each of the four targets
-# core pins (linux-x64, linux-arm64, macos-arm64, windows-x64), each started and checked by
+# The charter service's native executables (ADR-0046 decision 5): a GraalVM native image for each of the three targets
+# released (linux-x64, linux-arm64, windows-x64; macos-arm64 dropped by ADR-0090), each started and checked by
 # scripts/release/smoke-service.sh before it is uploaded as the workflow artifact `native-<target>`. A missing native
 # reachability hint shows up only in a native build, so it is built nightly on main and on every service release, not
 # on a pull request (ADR-0060, superseding the per-PR build of ADR-0046 decision 5): it was too slow for each PR. The
@@ -96,38 +96,24 @@ jobs:
             target: linux-x64
             graalvm-asset: linux-x64_bin.tar.gz
             tool-arch: x64
-            native-heap: 5g
             exe: ""
             prebuilt-bundle: false
           - runner: ubuntu-24.04-arm
             target: linux-arm64
             graalvm-asset: linux-aarch64_bin.tar.gz
             tool-arch: arm64
-            native-heap: 5g
-            exe: ""
-            prebuilt-bundle: false
-          - runner: macos-15
-            target: macos-arm64
-            graalvm-asset: macos-aarch64_bin.tar.gz
-            tool-arch: arm64
-            # Measured with the Gradle JVM beside native-image (run 44802926531): 4g built the image in 19 min against
-            # 27.5 at 5g, and 3g thrashed in GC past the job's limit.
-            native-heap: 4g
             exe: ""
             prebuilt-bundle: false
           - runner: windows-2025
             target: windows-x64
             graalvm-asset: windows-x64_bin.zip
             tool-arch: x64
-            native-heap: 5g
             exe: ".exe"
             prebuilt-bundle: true
     runs-on: ${{ matrix.runner }}
-    # A release builds with the cache off (ADR-0079). With native-image sharing the runner with the Gradle and Kotlin
-    # JVMs of the same invocation, macos-arm64 took 32-53 min cold in December 2026 and passed 60 on the
-    # service-v0.1.0-rc.5 tag. With the build step below giving native-image the runner to itself, three cold runs on
-    # 2026-12-18 (50224183694, 50228966012, 50234432563) took 35, 39 and 40 min, with no swap (ADR-0079, amendment
-    # 2026-12-18).
+    # A release builds with the cache off (ADR-0079). The limit was set for macos-arm64, which took 35-40 min cold
+    # after #800 (ADR-0079, amendment 2026-12-18) and is no longer built (ADR-0090). The three remaining targets took
+    # 11-20 min cold in the same runs.
     timeout-minutes: 60
     defaults:
       run:
@@ -149,7 +135,7 @@ jobs:
 
       # GraalVM Community for Java 25: the JDK Gradle runs on and the native-image the build uses (toolchainDetection
       # is off in charter.native-image). The action and the GraalVM release are pinned as spec-kitty-events pins them, so
-      # the four targets of one release are built by one compiler; the version goes to the step summary.
+      # the targets of one release are built by one compiler; the version goes to the step summary.
       # The archive is verified before it is used (#701): its SHA-256 is pinned in scripts/ci/graalvm-ce.sha256, taken
       # from the publisher's .sha256 file and matched against a fresh download. It comes from the Actions cache or, on a
       # miss, from the GraalVM release; either way install_graalvm.sh checks it against the pin and fails closed on a
@@ -248,18 +234,15 @@ jobs:
       # Gradle daemon, compiler workers and generator classes end with it, and the Kotlin compiler runs inside it, so
       # no Kotlin compile daemon outlives it. The second finds every build task up to date (only the contract tools'
       # checksum checks rerun) and runs native-image from a small Gradle JVM. In one invocation those JVMs stayed
-      # resident beside native-image: the macOS runner (7 GB) swapped 0.6-0.9 GB on every cold build. native-image's GC
-      # share (about 45 % on macOS, 10.7 % on Linux) comes from its 4g heap, not from them (#801).
+      # resident beside native-image, and the 7 GB macOS runner swapped on every cold build (#800).
       # Both invocations take the same -P flags, or the second would rebuild what the first built.
       - name: Build the native executable
         env:
           PREBUILT: ${{ matrix.prebuilt-bundle }}
           BUNDLE_DIR: ${{ runner.temp }}/contract-bundle
-          # native-image's heap. The macOS runner has 7 GB in all, so it gets less than Linux and Windows (5g).
-          NATIVE_HEAP: ${{ matrix.native-heap }}
         run: |
           set -euo pipefail
-          common=(-Pcharter.native=true -Pkotlin.compiler.execution.strategy=in-process "-Pcharter.nativeImageHeap=$NATIVE_HEAP")
+          common=(-Pcharter.native=true -Pkotlin.compiler.execution.strategy=in-process)
           if [ "$PREBUILT" = true ]; then
             # The bundle must be the one its checksum names, as the Linux job wrote them.
             (cd "$(cygpath -u "$BUNDLE_DIR")" && sha256sum --check --strict charter-openapi.yaml.sha256)
@@ -267,9 +250,9 @@ jobs:
           fi
           ./gradlew --no-daemon "${common[@]}" "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
             :deployable:nativeCompileInputs
-          # The first invocation's single-use daemon can still be exiting when gradlew returns (seen on macOS: a
-          # 1.5 GB `(java)` a second later), so native-image waits until no JVM is left, for at most 60 s, and the
-          # step lists whatever is still running when it starts.
+          # The first invocation's single-use daemon can still be exiting when gradlew returns (seen on the macOS
+          # runner, #800: a 1.5 GB `(java)` a second later), so native-image waits until no JVM is left, for at most
+          # 60 s, and the step lists whatever is still running when it starts.
           # A JVM is a process whose executable is java (Gradle's daemon and workers, the Kotlin daemon); one with 0 RSS
           # has already exited. The list is read into a variable: grep -q on a pipe can end ps with SIGPIPE, which
           # pipefail would read as "no JVM".
@@ -287,12 +270,6 @@ jobs:
           fi
           ./gradlew --no-daemon "${common[@]}" "-Dorg.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=384m -Dfile.encoding=UTF-8" \
             :deployable:nativeCompile
-
-      - name: Record memory pressure
-        if: runner.os == 'macOS'
-        run: |
-          sysctl hw.memsize hw.ncpu vm.swapusage
-          vm_stat | grep -E 'Pageouts|Swapouts|Compressions'
 
       - name: Read the versions the executable must report
         id: versions

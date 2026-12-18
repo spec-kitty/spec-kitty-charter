@@ -232,7 +232,7 @@ class WorkflowPinsTest(unittest.TestCase):
             self.assertEqual(entry["tool-arch"], {"x64": "x64", "aarch64": "arm64"}[arch], entry)
             self.assertEqual(extension, "zip" if platform == "windows" else "tar.gz", entry)
             archives.add(f"graalvm-community-jdk-{version}_{entry['graalvm-asset']}")
-        self.assertEqual(len(archives), 4)
+        self.assertEqual(len(archives), 3)
         pinned = {}
         for line in PINS.read_text(encoding="utf-8").splitlines():
             digest, name = line.split("  ")

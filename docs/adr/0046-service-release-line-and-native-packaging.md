@@ -2,8 +2,8 @@
 title: "ADR-0046: The service releases on its own service-v* line, native per OS with the jar as fallback"
 description: A service-v tag line apart from the contract's; the service's own SemVer; four native executables and the jar under names core pins, with SHA256SUMS and provenance.
 doc_status: active
-updated: 2026-11-25T00:00:00Z
-decision_status: Accepted; decision 5's build-on-every-change superseded by ADR-0060 (2026-11-05); decision 4's asset set amended to add the pack-check jar (2026-11-19, #478); the pack-check jar renamed `pack-doctor-<ver>.jar` by ADR-0083 decision 6 (2026-11-22); decisions 3 and 7 amended: every release bundles released contracts (2026-11-25, #650); decision 7 amended: the tag ruleset precedes the first final tag, not the first tag (2026-11-25, #196)
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted; decision 5's build-on-every-change superseded by ADR-0060 (2026-11-05); decision 4's asset set amended to add the pack-check jar (2026-11-19, #478); the pack-check jar renamed `pack-doctor-<ver>.jar` by ADR-0083 decision 6 (2026-11-22); decisions 3 and 7 amended: every release bundles released contracts (2026-11-25, #650); decision 7 amended: the tag ruleset precedes the first final tag, not the first tag (2026-11-25, #196); macos-arm64 dropped from decisions 4, 5 and 7 by ADR-0090 (interim, 2026-12-18)
 decision_date: '2026-10-31'
 type: ADR
 kind: ADR
@@ -44,6 +44,13 @@ time").
 
 Core's requests that follow from it are
 [spec-kitty#6909](https://github.com/spec-kitty/spec-kitty/issues/6909). None of them blocks a release here.
+
+### 2026-12-18: superseded in part by ADR-0090 (interim)
+
+[ADR-0090](/adr/0090-macos-runs-the-service-jar-no-macos-native-build/) records the operator's interim decision of
+2026-12-18. It removes `macos-arm64` from the native targets (decision 5), from the asset set (decision 4) and from
+the targets the release gate requires (decision 7). macOS runs the jar on Java 25. Each point is annotated where it
+stands below.
 
 ### Amendment 2026-11-19 (#478): the pack-check jar joins the asset set
 
@@ -170,7 +177,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
    |---|---|
    | `spec-kitty-charter-service-<ver>-linux-x64` | GraalVM native executable |
    | `spec-kitty-charter-service-<ver>-linux-arm64` | GraalVM native executable |
-   | `spec-kitty-charter-service-<ver>-macos-arm64` | GraalVM native executable |
+   | `spec-kitty-charter-service-<ver>-macos-arm64` | GraalVM native executable. *2026-12-18: removed by ADR-0090 (interim); macOS takes the jar* |
    | `spec-kitty-charter-service-<ver>-windows-x64.exe` | GraalVM native executable |
    | `spec-kitty-charter-service-<ver>.jar` | Spring Boot executable jar, the fallback (Java 25) |
    | `pack-check-<ver>.jar` | The pack-check CLI, ADR-0075 decision 9 (Java 25); added 2026-11-19, #478 |
@@ -187,6 +194,8 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
    - The service is built with Spring AOT and GraalVM native-image for linux-x64, linux-arm64, macos-arm64
      and windows-x64.
    - Every other host, an Intel Mac included, runs the jar and needs Java 25. Java is needed only there.
+   - *2026-12-18: superseded in part by [ADR-0090](/adr/0090-macos-runs-the-service-jar-no-macos-native-build/)
+     (interim): macos-arm64 is no longer built, so every Mac runs the jar on Java 25.*
    - Every executable and the jar are started in CI before they are released. The check:
      - asks for the info operation, reads a fixture pack, and refuses an invalid body;
      - runs with the DNS-rebinding guard of the guide fetch;
@@ -216,6 +225,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
    - a final release's contract is released (decision 3);
      *2026-11-25: amended (#650): every release's charter and packs contracts are released and published.*
    - every target and the jar were built and checked;
+     *2026-12-18: the targets are linux-x64, linux-arm64 and windows-x64 (ADR-0090, interim).*
    - the tag still names the built commit when publishing starts.
 
    Further rules:
@@ -235,6 +245,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 
 - **Core pins without code changes:** the asset names and the tag are those core's model already expects.
 - **No Java on the four supported targets**, and a start fast enough for a per-worktree daemon.
+  *2026-12-18: three targets; a Mac needs Java 25 (ADR-0090, interim).*
 - **Checkable downloads:** every download can be checked by digest and by provenance, independently of this
   repository's CI logs.
 - **Independent cadences:** the service and the contract release on their own schedules. A service fix
@@ -246,6 +257,7 @@ before it. Until it is applied, only the release procedure, not GitHub, limits w
 ### Negative
 
 - **Each release builds on five runners**, one per target plus the jar. A failed target blocks the release.
+  *2026-12-18: four runners (ADR-0090, interim).*
 - **A missing native reachability hint shows up only in a native build.** CI therefore builds the native
   executables on every change to the service or the build, not only on release.
   *2026-11-05: superseded by [ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/): nightly and per release.*
