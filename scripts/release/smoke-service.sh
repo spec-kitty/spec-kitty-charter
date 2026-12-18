@@ -30,9 +30,12 @@
 #     and its context (GET /activations/{id}/context) lists the tactic as active;
 #   - the allowlist makes the start require the DNS-rebinding guard of the guide fetch: without it the service
 #     refuses to start.
-# Restart, on the same configuration root: the service is stopped (a polite stop, forced after 10 s: on Windows the
-# stop is always a hard one), its port is free again within 10 s, and a new start serves the same governed read and the
-# registered pack. The stop is reported as polite or forced; what is checked is what a consumer relies on afterwards.
+# Termination and cleanup (ADR-0090 decision 4), on the same configuration root: the service is stopped (a polite
+# stop, forced only if the process is still there after 30 s; on Windows every stop is a hard one, the platform's
+# normal stop). Then the process has ended, its port is released, and a new start on the same root is accepted, which
+# it is only once the old process has released the root's lock (#349). The new process can write to the root (it
+# creates an activation), and it serves the same governed read and the registered pack, so the state is intact. The
+# 30 s bounds tell a hung process from a slow one; no stop is timed against a target.
 # Start 2, under the container profile with every rule met but charter.container.allowed-hosts: the service must
 # refuse to start, naming that property (the profile is read at run time, not when the image was built).
 # Start 3, under the container profile with every setting it requires: the service starts and answers (the settings
@@ -69,7 +72,8 @@ work="$(mktemp -d)"
 pid=""
 log=""
 
-# Stops the service within 10 s: a polite kill, then a forced one (on Windows, taskkill on java.exe's Windows pid).
+# Stops the service: a polite kill, then a forced one if it is still running 30 s later (on Windows, taskkill on
+# java.exe's Windows pid).
 stopped_how=""
 stop() {
   stopped_how="already exited"
@@ -79,13 +83,13 @@ stop() {
     if [[ -r "/proc/$pid/winpid" ]]; then hard="hard (Windows terminates the process)"; fi
     kill "$pid" 2> /dev/null || true
     local waited=0
-    while kill -0 "$pid" 2> /dev/null && (( waited < 100 )); do
+    while kill -0 "$pid" 2> /dev/null && (( waited < 300 )); do
       sleep 0.1
       waited=$(( waited + 1 ))
     done
     stopped_how="${hard:-politely}"
     if kill -0 "$pid" 2> /dev/null; then
-      stopped_how="forcibly, after 10 s"
+      stopped_how="forcibly, after 30 s"
       if [[ -r "/proc/$pid/winpid" ]] && command -v taskkill > /dev/null 2>&1; then
         taskkill //F //PID "$(cat "/proc/$pid/winpid")" > /dev/null 2>&1 || true
       fi
@@ -298,17 +302,24 @@ activation="$(grep -o '"activationId":"[^"]*"' "$work/activation.json" | head -n
 governed_read "first start"
 echo "ok: a governed read: activation $activation is created, and its context lists the smoke tactic in force"
 
-echo "== Restart: stop the service, then start it again on the same configuration root"
+echo "== Termination and cleanup: stop the service, then start it again on the same configuration root"
+stopped_pid="$pid"
 stop
+if kill -0 "$stopped_pid" 2> /dev/null; then fail "process $stopped_pid is still running after the stop"; fi
 freed="$(now_ms)"
 while [[ "$(http /dev/null "$base/info")" != "000" ]]; do
-  (( $(now_ms) - freed <= 10000 )) || fail "port $port still answers 10 s after the service was stopped"
+  (( $(now_ms) - freed <= 30000 )) || fail "port $port still answers 30 s after the process ended"
   sleep 0.1
 done
-echo "ok: the service stopped: ${stopped_how}; port $port is free again"
+echo "ok: the process ended (stopped ${stopped_how}), and port $port is released"
 start "$work/restart.log" "--server.port=$port" --configRootLocation "$root" \
   --charter.guide-fetch.allowed-hosts=example.org --charter.registration.enabled=true
 await_ready "restart"
+echo "ok: a new start on the same root is accepted, so the old process released the root's lock"
+status="$(http "$work/activation-2.json" -X POST -H "$auth" -H 'Content-Type: application/json' \
+  --data '{"schemaVersion":2,"packs":[{"packId":"smoke"}]}' "$base/activations")"
+[[ "$status" == "201" ]] || fail "after the restart, POST /activations answered $status: $(cat "$work/activation-2.json")"
+echo "ok: after the restart, the root is writable"
 governed_read "restart"
 status="$(http "$work/stored.json" -H "$auth" "$base/packs/smoke-upload-gz")"
 [[ "$status" == "200" ]] || fail "after the restart, GET /packs/smoke-upload-gz answered $status: $(cat "$work/stored.json")"

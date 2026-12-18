@@ -589,8 +589,9 @@ Every asset carries a build-provenance attestation.
 The supported platforms are linux-x64, linux-arm64, macOS arm64 and Windows x64. On every release, the jar journey
 qualifies the jar on each of them: the `jar-journey` jobs of `service.yml` run `scripts/release/smoke-service.sh`, which
 launches the jar, waits for readiness on `GET /api/v1/info`, runs the smoke checks and a governed read (an activation's
-context), stops it, and restarts it to serve the same read. Another host with Java 25 or later is expected to work but is not
-qualified. Startup time is reported in milliseconds and not gated beyond a 60 s liveness limit; NFR-001's 5 s cold
+context), then stops it and checks termination and cleanup: the process has ended, its port and the configuration
+root's lock are released, and a restart on the same root serves the same read with its state intact. Another host
+with Java 25 or later is expected to work but is not qualified. Startup time is reported in milliseconds and not gated beyond a 60 s liveness limit; NFR-001's 5 s cold
 start is retired (ADR-0090).
 
 Core's service pin fetches and verifies these assets by name.

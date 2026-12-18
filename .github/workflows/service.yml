@@ -13,7 +13,8 @@ name: service
 # service's only distribution).
 # The jar-journey jobs start that same jar on each supported platform (linux-x64, linux-arm64, macOS arm64, Windows
 # x64) with stock Temurin 25, and run scripts/release/smoke-service.sh: launch, readiness, the smoke checks, a governed
-# read, a stop and a restart that serves the read again. Each uploads `jar-journey-<platform>`, naming the jar's
+# read, and termination and cleanup (the process ends, its port and root lock are released, and a restart serves the
+# read again). Each uploads `jar-journey-<platform>`, naming the jar's
 # SHA-256, which a release requires for every platform (scripts/release/check-jar-journeys.sh). They run on main, on
 # demand and per release, not on a pull request, whose jar job runs the same journey on linux-x64.
 # The release-rehearsal job runs every release rehearsal (scripts/release/rehearse-*.sh): it publishes nothing.

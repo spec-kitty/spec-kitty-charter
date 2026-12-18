@@ -44,7 +44,7 @@ native attempt and stays as it is.
   - get ready;
   - pass the smoke checks;
   - serve a governed read, an activation's context;
-  - stop and restart on the same configuration root, serving the same read.
+  - stop cleanly: the process ends, and its port and root lock are released; a restart then serves the same read.
 
   A release is refused unless all four pass.
 - **NFR-001's 5-second start is retired.** Its premise, a daemon that Core started on demand, is gone: Core consumes a
