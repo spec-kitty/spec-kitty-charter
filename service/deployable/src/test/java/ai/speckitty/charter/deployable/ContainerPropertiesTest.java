@@ -21,7 +21,7 @@ import org.springframework.core.env.MapPropertySource;
 /**
  * How {@code charter.container.*} binds (ADR-0041 decision 2): under the {@code container} profile a missing or invalid
  * value fails the start naming the property; without the profile nothing in the namespace is bound or checked. The
- * profile is read when the service starts, not when the native image is built (ADR-0046 decision 5).
+ * profile is read when the service starts.
  */
 class ContainerPropertiesTest {
 

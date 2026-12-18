@@ -1,33 +1,18 @@
 package ai.speckitty.charter.profiles.infra.api;
 
 import ai.speckitty.charter.api.model.AgentProfile;
-import ai.speckitty.charter.api.model.AgentProfileArtifactReference;
-import ai.speckitty.charter.api.model.AgentProfileCollaboration;
-import ai.speckitty.charter.api.model.AgentProfileDirectiveReference;
-import ai.speckitty.charter.api.model.AgentProfileExcluding;
-import ai.speckitty.charter.api.model.AgentProfileFieldValues;
-import ai.speckitty.charter.api.model.AgentProfileModeDefault;
-import ai.speckitty.charter.api.model.AgentProfileSelfReviewProtocol;
-import ai.speckitty.charter.api.model.AgentProfileSelfReviewStep;
 import ai.speckitty.charter.api.model.AgentProfileSpecialization;
-import ai.speckitty.charter.api.model.AgentProfileSpecializationContext;
 import ai.speckitty.charter.api.model.EffectiveAgentProfileRead;
 import ai.speckitty.charter.api.model.EffectiveGovernanceEntry;
 import ai.speckitty.charter.api.model.GovernanceEdgeWords;
-import ai.speckitty.charter.api.model.LineageLink;
-import ai.speckitty.charter.api.model.PackGovernanceEntry;
 import ai.speckitty.charter.api.model.ProfileSelectionCandidate;
 import ai.speckitty.charter.api.model.ProfileSelectionConsidered;
 import ai.speckitty.charter.api.model.ProfileSelectionPin;
 import ai.speckitty.charter.api.model.ProfileSelectionRead;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
-import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
-import org.springframework.aot.hint.RuntimeHints;
-import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.ImportRuntimeHints;
 import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.module.SimpleModule;
 
@@ -43,10 +28,9 @@ import tools.jackson.databind.module.SimpleModule;
  * profile selection has optional members only: an asked dimension is written, an unasked one left out; the role of a
  * selection is left out for a step that names none (FR-012), its pin without a pin the selection considered, and the
  * pin's mark for a profile that writes no conditions. The rule
- * reaches the generated DTOs only through the mix-ins, which a native executable reads by reflection ({@link Hints}).
+ * reaches the generated DTOs only through the mix-ins.
  */
 @Configuration(proxyBeanMethods = false)
-@ImportRuntimeHints(ProfileJson.Hints.class)
 public class ProfileJson {
 
     /** For Spring, which finds the configuration by component scan. */
@@ -113,42 +97,4 @@ public class ProfileJson {
     /** The mix-in of a model whose members are all optional: every {@code null} member is left out. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private abstract static class OmitAbsentMembers {}
-
-    /**
-     * What a native executable needs (ADR-0046 decision 5): the DTOs of the profile read bind through their accessors,
-     * and the mix-ins are read by reflection, for their annotations only.
-     */
-    static class Hints implements RuntimeHintsRegistrar {
-
-        @Override
-        public void registerHints(RuntimeHints hints, @Nullable ClassLoader classLoader) {
-            new BindingReflectionHintsRegistrar()
-                    .registerReflectionHints(
-                            hints.reflection(),
-                            AgentProfile.class,
-                            AgentProfileSpecialization.class,
-                            AgentProfileCollaboration.class,
-                            AgentProfileModeDefault.class,
-                            AgentProfileSpecializationContext.class,
-                            AgentProfileDirectiveReference.class,
-                            AgentProfileArtifactReference.class,
-                            AgentProfileSelfReviewProtocol.class,
-                            AgentProfileSelfReviewStep.class,
-                            AgentProfileExcluding.class,
-                            AgentProfileFieldValues.class,
-                            PackGovernanceEntry.class,
-                            GovernanceEdgeWords.class,
-                            EffectiveAgentProfileRead.class,
-                            EffectiveGovernanceEntry.class,
-                            LineageLink.class,
-                            ProfileSelectionRead.class,
-                            ProfileSelectionCandidate.class,
-                            ProfileSelectionConsidered.class,
-                            ProfileSelectionPin.class);
-            hints.reflection()
-                    .registerType(OptionalProfileMembers.class)
-                    .registerType(OptionalSpecializationMembers.class)
-                    .registerType(OmitAbsentMembers.class);
-        }
-    }
 }

@@ -30,8 +30,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.springframework.aot.hint.RuntimeHints;
-import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
 
 /** The wire form of the read of one artifact: the facts of the winner, and links that follow the effective reads' style. */
 class EffectiveArtifactMapperTest {
@@ -267,15 +265,5 @@ class EffectiveArtifactMapperTest {
                         .get("self")
                         .getHref())
                 .isEqualTo("/api/v1/activations/a-1/artifacts/directive/D");
-    }
-
-    @Test
-    void theNativeExecutableCanWriteTheAnswer() {
-        RuntimeHints hints = new RuntimeHints();
-
-        new ActivationRuntimeHints().registerHints(hints, getClass().getClassLoader());
-
-        assertThat(RuntimeHintsPredicates.reflection().onType(EffectiveArtifactRead.class))
-                .accepts(hints);
     }
 }

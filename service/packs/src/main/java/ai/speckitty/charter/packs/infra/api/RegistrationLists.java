@@ -182,8 +182,7 @@ final class RegistrationLists {
      *
      * @param dto the generated request DTO
      * @return the names its {@link List}-typed {@link JsonProperty} getters carry
-     * @throws IllegalStateException when the DTO shows none, so a guard can never be switched off unseen (in a native
-     *     image without the reflection metadata, say)
+     * @throws IllegalStateException when the DTO shows none, so a guard can never be switched off unseen
      */
     static List<String> of(Class<?> dto) {
         List<String> members = Arrays.stream(dto.getDeclaredMethods())

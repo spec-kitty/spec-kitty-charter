@@ -26,7 +26,7 @@ import org.springframework.core.env.PropertySource;
  * mounts under {@code /run/secrets/kubernetes.io} is left alone. A breach fails the start; the message names the
  * property, the directory or the file, and never a value. Without the profile nothing here runs, so the local start is
  * unchanged, and lazy initialization does not skip it. The profile is read when the service starts, not declared with
- * {@code @Profile}, which Spring AOT would decide when the native image is built (ADR-0046 decision 5).
+ * {@code @Profile}, so the check is always registered and decides for itself whether it applies.
  */
 @Configuration(proxyBeanMethods = false)
 public class ContainerStartupCheck implements InitializingBean {

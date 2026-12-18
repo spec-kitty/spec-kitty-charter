@@ -9,8 +9,13 @@ name: service
 # The jar job builds the service's jar, starts it with scripts/release/smoke-service.sh and uploads it as
 # `service-jar`; then it builds the pack-doctor jar, times `validate --round-trip` over the example packs (NFR-002 of
 # mission pack-doctor-coverage-01M7YMQK: under 20 s) and `validate --round-trip --full` (under 30 s), and uploads it as
-# `pack-doctor-jar`. A service release attaches both (ADR-0046, as amended 2026-11-19); the
-# native executables are service-native.yml's.
+# `pack-doctor-jar`. A service release attaches both (ADR-0046, as amended 2026-11-19; ADR-0090: the jar is the
+# service's only distribution).
+# The jar-journey jobs start that same jar on each supported platform (linux-x64, linux-arm64, macOS arm64, Windows
+# x64) with stock Temurin 25, and run scripts/release/smoke-service.sh: launch, readiness, the smoke checks, a governed
+# read, a stop and a restart that serves the read again. Each uploads `jar-journey-<platform>`, naming the jar's
+# SHA-256, which a release requires for every platform (scripts/release/check-jar-journeys.sh). They run on main, on
+# demand and per release, not on a pull request, whose jar job runs the same journey on linux-x64.
 # The release-rehearsal job runs every release rehearsal (scripts/release/rehearse-*.sh): it publishes nothing.
 # docs-site.yml calls this workflow (workflow_call) and publishes the `javadoc` artifact in the docsite.
 # Mutation testing is not here: it runs only on its schedule (mutation-testing.yml). Nor are the CPU-time budgets
@@ -216,13 +221,18 @@ jobs:
       - name: Run the git-host tests
         run: ./gradlew :packs:gitHostTest -PrequireGitHost=true
 
-  # The service's jar, the fallback a release attaches beside the native executables (ADR-0046 decision 5), started
-  # and checked like them before it is uploaded. Then the pack-doctor jar (ADR-0075 decision 9, #478), which a release
-  # attaches too: run over the example packs and timed, then uploaded.
+  # The service's jar, the service's only distribution (ADR-0090), started and checked (the jar journey, on linux-x64)
+  # before it is uploaded. Then the pack-doctor jar (ADR-0075 decision 9, #478), which a release attaches too: run over
+  # the example packs and timed, then uploaded.
   jar:
     if: github.workflow != 'Docs site'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # The versions the jar reports, for the jar journeys below.
+    outputs:
+      service: ${{ steps.smoke.outputs.service }}
+      contract: ${{ steps.smoke.outputs.contract }}
+      packs: ${{ steps.smoke.outputs.packs }}
     steps:
       - name: Check out
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -262,7 +272,12 @@ jobs:
           fi
           jar="service/deployable/build/libs/deployable-${service}.jar"
           scripts/release/smoke-service.sh "$jar" "$service" "$contract" "$packs" 60
-          echo "jar=$jar" >> "$GITHUB_OUTPUT"
+          {
+            echo "jar=$jar"
+            echo "service=$service"
+            echo "contract=$contract"
+            echo "packs=$packs"
+          } >> "$GITHUB_OUTPUT"
 
       # The generate-a-client guide's Python recipe, proven against this jar (#716): the build generates the client
       # with the guide's generator, options, normalizer rule and enum-template change, and exercise.py runs its probes
@@ -393,6 +408,83 @@ jobs:
         with:
           name: pack-doctor-jar
           path: ${{ steps.pack-doctor.outputs.jar }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # The jar journey on each supported platform (ADR-0090): the very jar the jar job built and a release attaches, run
+  # with stock Temurin 25 and no other runtime. Its marker names the platform and the jar's SHA-256, so a release can
+  # require a passed journey of that jar on every platform, and a skipped or failed journey blocks it.
+  jar-journey:
+    name: jar-journey (${{ matrix.platform }})
+    needs: jar
+    if: github.workflow != 'Docs site' && github.event_name != 'pull_request' && github.event_name != 'merge_group'
+    strategy:
+      # Every platform is part of a release's qualification: one red platform is reported, not hidden.
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-x64
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+          - runner: macos-15
+            platform: macos-arm64
+          - runner: windows-2025
+            platform: windows-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Windows runners convert to CRLF on checkout (core.autocrlf), which breaks the bash scripts under Git Bash.
+      - name: Keep LF line endings on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Download the jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: service-jar
+          path: ${{ runner.temp }}/service-jar
+
+      - name: Run the jar journey
+        env:
+          JAR_DIR: ${{ runner.temp }}/service-jar
+          PLATFORM: ${{ matrix.platform }}
+          SERVICE_VERSION: ${{ needs.jar.outputs.service }}
+          CONTRACT_VERSION: ${{ needs.jar.outputs.contract }}
+          PACKS_CONTRACT_VERSION: ${{ needs.jar.outputs.packs }}
+        run: |
+          set -euo pipefail
+          dir="$JAR_DIR"
+          if command -v cygpath >/dev/null 2>&1; then dir="$(cygpath -u "$dir")"; fi
+          jar="$dir/deployable-$SERVICE_VERSION.jar"
+          {
+            echo "### jar journey ($PLATFORM)"
+            echo "- $(java -version 2>&1 | head -n 1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          scripts/release/smoke-service.sh "$jar" "$SERVICE_VERSION" "$CONTRACT_VERSION" "$PACKS_CONTRACT_VERSION" 60
+          if command -v sha256sum >/dev/null 2>&1; then sum="$(sha256sum "$jar")"; else sum="$(shasum -a 256 "$jar")"; fi
+          mkdir -p "$RUNNER_TEMP/journey"
+          echo "$PLATFORM ${sum%% *}" > "$RUNNER_TEMP/journey/$PLATFORM"
+
+      - name: Upload the journey's marker
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: jar-journey-${{ matrix.platform }}
+          path: ${{ runner.temp }}/journey/${{ matrix.platform }}
           if-no-files-found: error
           retention-days: 7
 

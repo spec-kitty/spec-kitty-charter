@@ -2,7 +2,7 @@
 title: "ADR-0011: At runtime the seam fails closed, a daemon serves every read, and the service stays fresh by fingerprint and push"
 description: No Python fallback or cache; one daemon per worktree (amended by ADR-0086); first-load state stays in core; the service rebuilds on a changed input fingerprint and on write.
 doc_status: active
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 decision_status: Accepted, with Amendment 2026-10-19; superseded in part by ADR-0034 (2026-10-26), ADR-0038 (2026-10-27) and ADR-0041 (2026-10-28); decision 2 amended by ADR-0086 (2026-12-12); decision 2's per-worktree token superseded by ADR-0087 (2026-12-12)
 decision_date: '2026-10-19'
 type: ADR
@@ -138,6 +138,7 @@ After the cutover every offering read crosses a process boundary
   core's own changes.
 - A native image is not ready in time (open question 5). Mitigation: a JVM daemon is slower to
   start but still serves warm reads.
+  *2026-12-18: [ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/) distributes the service as a jar only; Core consumes a running endpoint.*
 
 ## Alternatives considered
 

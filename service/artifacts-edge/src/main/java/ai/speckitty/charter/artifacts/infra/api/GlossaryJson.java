@@ -7,12 +7,8 @@ import ai.speckitty.charter.api.model.GlossaryContextSummary;
 import ai.speckitty.charter.api.model.GlossaryContextTerm;
 import ai.speckitty.charter.api.model.GlossaryTerm;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import org.jspecify.annotations.Nullable;
-import org.springframework.aot.hint.RuntimeHints;
-import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.ImportRuntimeHints;
 import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.module.SimpleModule;
 
@@ -25,7 +21,6 @@ import tools.jackson.databind.module.SimpleModule;
  * {@code ArtifactJson}; the rule reaches the generated DTOs only through the mix-in.
  */
 @Configuration(proxyBeanMethods = false)
-@ImportRuntimeHints(GlossaryJson.Hints.class)
 public class GlossaryJson {
 
     /** For Spring, which finds the configuration by component scan. */
@@ -51,16 +46,4 @@ public class GlossaryJson {
     /** The mix-in: every {@code null} member of the target is left out of the JSON. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private abstract static class OmitAbsentMembers {}
-
-    /**
-     * What a native executable needs to apply the mix-in (ADR-0046 decision 5): it is read only for its class
-     * annotation, so the type alone is registered.
-     */
-    static class Hints implements RuntimeHintsRegistrar {
-
-        @Override
-        public void registerHints(RuntimeHints hints, @Nullable ClassLoader classLoader) {
-            hints.reflection().registerType(OmitAbsentMembers.class);
-        }
-    }
 }

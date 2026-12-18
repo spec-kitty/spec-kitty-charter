@@ -44,7 +44,7 @@ import org.springframework.core.env.Environment;
  *
  * A breach fails the start, and the message names the property, never a value. This check reads the environment
  * only, so it holds whatever the classpath. The profile is read when the service starts, not declared with
- * {@code @Profile} (ADR-0046 decision 5), and lazy initialization does not skip it.
+ * {@code @Profile}, so the check is always registered, and lazy initialization does not skip it.
  */
 @Configuration(proxyBeanMethods = false)
 public class ExposureStartupCheck implements InitializingBean {

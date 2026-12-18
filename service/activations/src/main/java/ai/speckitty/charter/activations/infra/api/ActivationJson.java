@@ -26,7 +26,6 @@ import ai.speckitty.charter.api.model.SkippedReport;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.ImportRuntimeHints;
 import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.module.SimpleModule;
 
@@ -37,12 +36,9 @@ import tools.jackson.databind.module.SimpleModule;
  * {@code null} until it is set ({@code containerDefaultToNull}), and this mix-in leaves a {@code null} member out.
  * As with the shared web transport's {@code ProblemJson}, the rule reaches the generated DTOs only through the mix-in,
  * and only the models with an optional member and no required nullable one, which {@code NullOmissionTest} checks
- * against the schemas. The hypermedia {@code Link} is mixed in once, by {@code ProblemJson}, for every slice. The
- * native executable reads the mix-in by reflection, so {@link ActivationRuntimeHints} registers it and the DTOs it
- * reaches.
+ * against the schemas. The hypermedia {@code Link} is mixed in once, by {@code ProblemJson}, for every slice.
  */
 @Configuration(proxyBeanMethods = false)
-@ImportRuntimeHints(ActivationRuntimeHints.class)
 public class ActivationJson {
 
     /** For Spring, which finds the configuration by component scan. */
@@ -79,15 +75,6 @@ public class ActivationJson {
                 .setMixInAnnotation(ContextTension.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(EffectiveStepPrompt.class, OmitAbsentMembers.class)
                 .setMixInAnnotation(SkippedReport.class, OmitAbsentMembers.class);
-    }
-
-    /**
-     * The mix-in, for the native executable's hints ({@link ActivationRuntimeHints}).
-     *
-     * @return the mix-in class
-     */
-    static Class<?> omitAbsentMembers() {
-        return OmitAbsentMembers.class;
     }
 
     /** The mix-in: every {@code null} member of the target is left out of the JSON. */

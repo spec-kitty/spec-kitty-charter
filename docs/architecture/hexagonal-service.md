@@ -2,7 +2,7 @@
 title: Hexagonal service
 description: The Gradle modules of the Java charter service and the rule that infrastructure depends inward on a plain-Java domain.
 doc_status: draft
-updated: 2026-11-23T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -33,8 +33,8 @@ Amendment 2026-10-03):
 - **Runtime:** Java 25, Spring Boot 4, Spring MVC on virtual threads.
 - **Build:** Gradle multi-project, with strict dependency verification like core's
   `contracts/` build.
-- **Distribution:** a GraalVM native binary per OS is the sibling's model. Whether the charter
-  ships native or as a JVM artifact is a deferred decision ([open questions](/plans/open-questions/)).
+- **Distribution:** the service's jar only, run with Java 25 or later; GraalVM native-image is retired
+  ([ADR-0090](/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired/)).
 
 ## Modules
 
