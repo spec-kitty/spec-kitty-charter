@@ -31,10 +31,10 @@ relation checks registration runs on each pack's closure (`--full`) and the roun
 (`--round-trip`). It writes one report, in the contract's problem JSON
 ([ADR-0083](/adr/0083-one-answer-on-every-surface-preset-items-stale-manifests-and-pack-doctor/)).
 
-It is one file, `pack-doctor-<version>.jar`, and it needs **Java 25**. It has no native build. Run it under a UTF-8
-locale, such as `LC_ALL=C.UTF-8`: under the POSIX locale (`LANG` unset, or `C`, as in many CI containers) Java reads
-file names as ASCII, and a pack holding a file whose name is not ASCII, such as `café.tactic.yaml`, stops the run with
-`pack-doctor: internal error: java.nio.file.InvalidPathException` (exit `2`).
+It is one file, `pack-doctor-<version>.jar`, and it needs **Java 25 or later**. It has no native build. Run it under a
+UTF-8 locale, such as `LC_ALL=C.UTF-8`: under the POSIX locale (`LANG` unset, or `C`, as in many CI containers) Java
+reads file names as ASCII, and a pack holding a file whose name is not ASCII, such as `café.tactic.yaml`, stops the run
+with `pack-doctor: internal error: java.nio.file.InvalidPathException` (exit `2`).
 
 ## Download and verify
 

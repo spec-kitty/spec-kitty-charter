@@ -51,7 +51,9 @@ written ruling.
   And: "Preserve the research, retire the machinery."
 
 - **The release**, at about 09:15 UTC: "Release Charter after the coherent removal of the GraalVM native distribution
-  machinery. Do not retry the incumbent native release." The next release, `service-v0.1.0-rc.5`, is jar-only.
+  machinery. Do not retry the incumbent native release." And: "After the removal, jar-only rc.5." The tag
+  `service-v0.1.0-rc.5` already names the commit of the failed native attempt (`8a4e635`), with no release published,
+  so how the jar-only rc.5 is tagged is the Operator's to decide.
 
 - **NFR-001**, the same morning:
 
@@ -63,10 +65,11 @@ written ruling.
   > premises no longer hold. Then qualify and release the JVM distribution.
 
 The direction replaces an earlier decision of the same morning, which dropped only the macOS native executable
-("Option C for now"). The native-distribution research it rests on is retained in Wayfinder
-([#81](https://github.com/open-kitty/wayfinder/pull/81), `docs/research/native-distribution-2026-12/`), and the
-release-build questions in [#80](https://github.com/open-kitty/wayfinder/pull/80) and
-[#82](https://github.com/open-kitty/wayfinder/issues/82).
+("Option C for now"). The native-distribution research it rests on is proposed for retention in Wayfinder, as the
+Operator directed: draft [#81](https://github.com/open-kitty/wayfinder/pull/81)
+(`docs/research/native-distribution-2026-12/`), with the release-build questions in draft
+[#80](https://github.com/open-kitty/wayfinder/pull/80) and [#82](https://github.com/open-kitty/wayfinder/issues/82).
+Their landing is the Architect's.
 
 This record supersedes [ADR-0060](/adr/0060-native-build-runs-nightly-and-per-release/) as a whole. It also supersedes
 the native parts of [ADR-0046](/adr/0046-service-release-line-and-native-packaging/) decisions 4, 5 and 7, and
@@ -91,11 +94,15 @@ new record, so this is one.
   - Its vendoring accepts a release that carries only the jar. Missing native targets are reported as absent, not as
     failures (`services/vendor.py`, `map_assets`).
   - Its launcher runs `java -jar` with Java 25 or later when no native build is pinned (`kernel/service_hosts.py`,
-    `kernel/host.py`).
-  - SG-3 and Saving Grace confirmed that nothing in their work needs adjusting.
+    `specify_cli/services/host.py`, `DEFAULT_JAVA_MAJOR = 25`).
+  - SG-3 (for Core #8334) and the Saving Grace Mission's session answered on 18 December 2026 that nothing in their
+    work needs adjusting. Their answers were relayed between sessions, not recorded in a repository.
 - **NFR-001's origin.** NFR-001 was set by mission `service-release-native-01M693YF` (`spec.md`, status Proposed):
   "Each native executable starts and answers the info operation quickly enough to serve as a per-worktree daemon",
-  first answer within 5 s, with "the JVM jar gets 60 s". It bound native executables only, for the daemon above.
+  with the threshold "First info answer within 5 s of process start on every target in CI, measured and reported per
+  target (a later answer is a CI warning; the check fails past 30 s; the JVM jar gets 60 s)". So 5 s was a target with
+  a warning, and the failing bounds were 30 s for a native executable and 60 s for the jar. It bound native executables
+  for the daemon above.
 
 ## Decision
 
@@ -117,8 +124,10 @@ new record, so this is one.
      attestation of every asset by `.github/workflows/service-release.yml` (Core verifies that signer).
 4. **The jar journey is qualified on every supported platform, and a release requires it.**
    - **The platforms:** linux-x64, linux-arm64, macOS arm64 and Windows x64, the four ADR-0046 named, now on the JVM.
-     The Operator: "Do not confuse the absence of a particular distribution format with the absence of platform
-     support." Another host with Java 25 is expected to work, but is not qualified.
+     The Operator, clarifying the morning's option C at about 08:19–08:20 UTC (relayed through the Events service's
+     session and the dispatcher): "Do not confuse the absence of a particular distribution format with the absence of
+     platform support." Keeping these four platforms is this record's reading of that sentence, for the Operator to
+     confirm or narrow. Another host with Java 25 or later is expected to work, but is not qualified.
    - **The check.** `service.yml`'s `jar-journey` jobs run the very jar the release attaches, with stock Temurin 25,
      through `scripts/release/smoke-service.sh`. On each platform the journey covers:
      - launch;
@@ -129,7 +138,8 @@ new record, so this is one.
      - a stop, after which the port is free;
      - a restart on the same configuration root, which serves the same read and the registered pack.
    - **Shutdown.** It is judged by what a consumer relies on afterwards, not by an exit status. On Windows a stop is
-     always a hard one: Git Bash and Core both use TerminateProcess.
+     always a hard one: Git Bash and Core both use TerminateProcess. This criterion is
+     this record's choice, for the Operator to confirm.
    - **The gate.** Each journey writes a marker naming its platform and the jar's SHA-256.
      `scripts/release/check-jar-journeys.sh` requires all four markers for the jar being released, so a failed, skipped
      or stale journey refuses the release.
@@ -144,12 +154,12 @@ new record, so this is one.
      signals are `GET /api/v1/info` answering 200 with the token, and, under the container profile, an unauthenticated
      `GET /actuator/health` answering `{"status":"UP"}` (ADR-0041). The jar journey checks both.
    - **Request-response latency: no requirement is set here.** None existed, and none is invented. A consumer's bound
-     is its own. The Saving Grace Mission's NFR-002, for instance, reports or refuses within 3 s when a provider cannot
-     be reached, and SG-3's client has its own timeouts. A latency requirement on the service would come from a
+     is its own. The Saving Grace Mission, for instance, reported (relayed, 18 December 2026) that its NFR-002 reports
+     or refuses within 3 s when a provider cannot be reached, and SG-3's client has its own timeouts. A latency requirement on the service would come from a
      consumer that needs it.
 6. **Native compilation may be revisited** "when demonstrated consumer needs or deployment constraints justify the
    investment". That needs a new record. The removed machinery is in the history of #800 and this record's pull
-   request, and the research is in Wayfinder.
+   request, and the research is proposed for retention in Wayfinder (#81, draft).
 
 ## Consequences
 
@@ -166,9 +176,11 @@ new record, so this is one.
 
 - **Every user needs Java 25 or later.** The common installs are 17 and 21.
 - **A slower start and more memory than native.**
-  - The jar's first answer took 4.1 to 4.6 s on linux-x64 in #81's measurements, and 8.5 s on a macOS arm64 runner
-    (run 50263077261, timed in milliseconds; an earlier run timed in whole seconds read 5 s). A 5 s bound would have
-    failed on macOS. Core's own start budget, where it starts a service, is 15 s (`launcher.py`).
+  - The jar's first answer took 4.1 to 4.6 s on linux-x64 in #81's measurements, and 8.5 s on a macOS arm64 runner.
+    The macOS figure is from #803's macOS journey (run 50263077261, timed in milliseconds; an earlier run timed in whole
+    seconds read 5 s), before the governed read and the restart were added. NFR-001's 5 s target would have
+    warned on macOS; its failing bounds were 30 s native and 60 s for the jar. Core's own start budget, where it
+    starts a service, is 15 s (`launcher.py`).
   - Idle memory is 300 to 345 MB, against about 150 MB native.
   - Neither matters to a consumer that reaches a running endpoint.
 - **macOS and Windows have no native executable,** which a user may expect from a CLI-adjacent tool.

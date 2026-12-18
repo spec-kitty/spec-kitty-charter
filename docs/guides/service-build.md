@@ -581,7 +581,7 @@ GraalVM native-image is retired on every platform
   example), on `JAVA_HOME` or `PATH` ([Run the service](/guides/run-the-service/));
 - `pack-doctor-<version>.jar`, the pack checker
   ([ADR-0075](/adr/0075-one-pack-validation-module-on-the-kernel-rule-vocabulary-and-pack-check/) decision 9), a jar
-  only, which needs Java 25 ([Check packs](/guides/check-packs/));
+  only, which needs Java 25 or later ([Check packs](/guides/check-packs/));
 - one `.sha256` file per asset, and `SHA256SUMS`, which lists the two assets in 2 lines.
 
 Every asset carries a build-provenance attestation.
@@ -589,7 +589,7 @@ Every asset carries a build-provenance attestation.
 The supported platforms are linux-x64, linux-arm64, macOS arm64 and Windows x64. On every release, the jar journey
 qualifies the jar on each of them: the `jar-journey` jobs of `service.yml` run `scripts/release/smoke-service.sh`, which
 launches the jar, waits for readiness on `GET /api/v1/info`, runs the smoke checks and a governed read (an activation's
-context), stops it, and restarts it to serve the same read. Another host with Java 25 is expected to work but is not
+context), stops it, and restarts it to serve the same read. Another host with Java 25 or later is expected to work but is not
 qualified. Startup time is reported in milliseconds and not gated beyond a 60 s liveness limit; NFR-001's 5 s cold
 start is retired (ADR-0090).
 
