@@ -650,6 +650,8 @@ Pushing the tag runs `.github/workflows/service-release.yml`.
   - runs `verifyAll`;
   - builds the jar and the three native executables, and starts each one with
     `scripts/release/smoke-service.sh`;
+  - starts the jar on macOS with stock Java 25, the journey a Mac takes: its first answer, the smoke checks, and a
+    shutdown on SIGTERM ([ADR-0090](/adr/0090-macos-runs-the-service-jar-no-macos-native-build/));
   - builds the pack-doctor jar and runs `validate --round-trip` over the example packs, in under 20 s;
   - assembles the assets with `scripts/release/service-release-assets.sh`;
   - checks them, attests them, and creates a GitHub release that is never marked latest. A tag with a

@@ -1,7 +1,7 @@
 ---
 okf_version: "0.2"
 title: macOS runs the service jar; no macos-arm64 native executable for now
-description: "ADR-0090, interim operator decision: a release has no macos-arm64 native executable; macOS runs the jar on Java 25."
+description: "ADR-0090, interim operator decision: no macos-arm64 native executable; macOS runs the jar on Java 25, qualified on macOS for every release."
 doc_status: active
 updated: 2026-12-18T00:00:00Z
 type: Changelog
@@ -34,6 +34,9 @@ macOS one was built nightly and per release on a 7 GB runner, and its timeout bl
 - Every Mac runs `spec-kitty-charter-service-<ver>.jar` on Java 25. On linux-x64 hardware the jar first answers in
   about 4 s, against about 0.2 s for a native executable; no macOS figure was measured.
 - `service-native.yml` no longer runs on macOS.
+- **The Mac's journey is qualified.** A `jar-journey (macos)` job starts that jar on macOS with stock Java 25. It
+  checks the start, the first healthy answer and a shutdown on SIGTERM, on every push to `main` and every release. A
+  release does not publish unless it passes, and the job reports the macOS start time against NFR-001's 5 s.
 
 **For Core:** a pin that names `macos-arm64` would no longer find that asset; pin without it. Per the research in
 [Wayfinder #81](https://github.com/open-kitty/wayfinder/pull/81), Core sends a host with no pinned native target to

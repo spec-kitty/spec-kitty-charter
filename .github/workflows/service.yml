@@ -11,6 +11,9 @@ name: service
 # mission pack-doctor-coverage-01M7YMQK: under 20 s) and `validate --round-trip --full` (under 30 s), and uploads it as
 # `pack-doctor-jar`. A service release attaches both (ADR-0046, as amended 2026-11-19); the
 # native executables are service-native.yml's.
+# The jar-journey (macos) job starts that same jar on macOS with stock Java 25 and checks its start, its answers and
+# its shutdown: the journey a Mac takes, since there is no macOS native executable (ADR-0090). It runs on main, on
+# demand and per release, not on a pull request.
 # The release-rehearsal job runs every release rehearsal (scripts/release/rehearse-*.sh): it publishes nothing.
 # docs-site.yml calls this workflow (workflow_call) and publishes the `javadoc` artifact in the docsite.
 # Mutation testing is not here: it runs only on its schedule (mutation-testing.yml). Nor are the CPU-time budgets
@@ -223,6 +226,11 @@ jobs:
     if: github.workflow != 'Docs site'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # The versions the jar reports, for the macOS jar journey below.
+    outputs:
+      service: ${{ steps.smoke.outputs.service }}
+      contract: ${{ steps.smoke.outputs.contract }}
+      packs: ${{ steps.smoke.outputs.packs }}
     steps:
       - name: Check out
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -262,7 +270,12 @@ jobs:
           fi
           jar="service/deployable/build/libs/deployable-${service}.jar"
           scripts/release/smoke-service.sh "$jar" "$service" "$contract" "$packs" 60
-          echo "jar=$jar" >> "$GITHUB_OUTPUT"
+          {
+            echo "jar=$jar"
+            echo "service=$service"
+            echo "contract=$contract"
+            echo "packs=$packs"
+          } >> "$GITHUB_OUTPUT"
 
       # The generate-a-client guide's Python recipe, proven against this jar (#716): the build generates the client
       # with the guide's generator, options, normalizer rule and enum-template change, and exercise.py runs its probes
@@ -395,6 +408,58 @@ jobs:
           path: ${{ steps.pack-doctor.outputs.jar }}
           if-no-files-found: error
           retention-days: 7
+
+  # The macOS jar journey (ADR-0090): with no macOS native executable, a Mac runs the release's jar on its own Java 25,
+  # and this qualifies that journey. On macOS, with stock Temurin 25 and no GraalVM, it starts the very jar the jar job
+  # built and uploaded:
+  #   - the service launches and gives its first healthy answer; NFR-001's 5 s is reported against, not failed on;
+  #   - it passes smoke-service.sh's checks;
+  #   - it shuts down on SIGTERM within 10 s (SMOKE_CHECK_SHUTDOWN).
+  # It runs on main, on a manual run and on every release; a release (service-release.yml calls this workflow) does
+  # not publish unless it passes. To spare the macOS runner, it does not run on a pull request or in the merge queue,
+  # nor when the docs site calls this workflow.
+  jar-journey-macos:
+    name: jar-journey (macos)
+    needs: jar
+    if: github.workflow != 'Docs site' && github.event_name != 'pull_request' && github.event_name != 'merge_group'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Download the jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: service-jar
+          path: ${{ runner.temp }}/service-jar
+
+      - name: Start the jar, check it answers, and stop it
+        env:
+          JAR_DIR: ${{ runner.temp }}/service-jar
+          SERVICE_VERSION: ${{ needs.jar.outputs.service }}
+          CONTRACT_VERSION: ${{ needs.jar.outputs.contract }}
+          PACKS_CONTRACT_VERSION: ${{ needs.jar.outputs.packs }}
+          SMOKE_CHECK_SHUTDOWN: "1"
+        run: |
+          set -euo pipefail
+          jar="$JAR_DIR/deployable-$SERVICE_VERSION.jar"
+          {
+            echo "### jar journey (macOS)"
+            echo "- $(sw_vers -productName) $(sw_vers -productVersion), $(uname -m)"
+            echo "- $(java -version 2>&1 | head -n 1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          scripts/release/smoke-service.sh "$jar" "$SERVICE_VERSION" "$CONTRACT_VERSION" "$PACKS_CONTRACT_VERSION" 60 5 \
+            2>&1 | tee "$RUNNER_TEMP/journey.log"
+          grep -E "^ok: the service exited .* after SIGTERM" "$RUNNER_TEMP/journey.log" | sed "s/^ok: /- /" >> "$GITHUB_STEP_SUMMARY" || true
 
   # The release paths of contract-release.yml and packs-contract-release.yml, each run on a synthetic release in a
   # throwaway clone with no remote: an unreleased commit is refused, a released one yields its assets. Nothing is tagged

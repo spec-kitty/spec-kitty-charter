@@ -1,6 +1,6 @@
 ---
 title: "ADR-0090: macOS runs the service jar; no macos-arm64 native build, for now"
-description: "Interim operator decision of 2026-12-18: the macos-arm64 native executable leaves the build and the release; macOS runs the jar on Java 25."
+description: "Interim operator decision of 2026-12-18: no macos-arm64 native executable; macOS runs the jar on Java 25, a journey CI qualifies on macOS for every release."
 doc_status: active
 updated: 2026-12-18T00:00:00Z
 decision_status: Accepted (interim operator decision); supersedes the macos-arm64 parts of ADR-0046 decisions 4, 5 and 7
@@ -22,7 +22,7 @@ audience:
     guidance_text: Read this for what a Mac user needs to run the service, and that the decision is interim.
 ---
 
-<!-- cspell:ignore jlink -->
+<!-- cspell:ignore jlink notarisation optimisation -->
 
 # ADR-0090: macOS runs the service jar; no macos-arm64 native build, for now
 
@@ -38,8 +38,26 @@ audience:
   - drop the macOS native release asset;
   - macOS users run the jar on their own Java 25;
   - native macOS is reconsidered later.
-- **Interim.** "For now" makes the decision interim. It names no trigger for revisiting beyond "once the ecosystem
-  advances".
+- **Interim.** "For now" makes the decision interim.
+- **Clarification.** The operator clarified option C at about 08:19–08:20 UTC the same day, to the Events service's
+  session. That session relayed it to the dispatcher, who relayed it here. It is quoted as relayed:
+
+  > Clarifying Option C:
+  > For the present architectural transition, native macOS GraalVM distribution is not a release requirement. This
+  > should apply to both Charter and Events services wherever a supported Java/JAR installation provides the required
+  > functionality.
+  > A release may proceed without a native macOS executable when the documented alternative consumer journey has been
+  > adequately qualified.
+  > Do not confuse the absence of a particular distribution format with the absence of platform support.
+  > We are currently replacing substantial parts of the ecosystem's implementation. Our priorities are correct domain
+  > allocation, functional capabilities, integration and consumer usability.
+  > Do not invest additional engineering effort in native macOS runners, native signing, notarisation or native-build
+  > timeout optimisation solely to maintain distribution symmetry.
+  > Preserve useful existing material where proportionate. Revisit native distribution when actual consumer demand,
+  > deployment constraints, operational costs or ecosystem maturity justify the investment.
+  > No fixed release milestone or arbitrary cost threshold is required. Record the decision and its rationale rather
+  > than introducing another decision framework.
+  > Qualify the supported JAR journey and proceed.
 
 The decision supersedes the `macos-arm64` parts of [ADR-0046](/adr/0046-service-release-line-and-native-packaging/)
 decisions 4, 5 and 7. ADR-0046 decision 4 says that removing an asset needs a new ADR, so this is a new record, not an
@@ -75,12 +93,29 @@ amendment. ADR-0046 is otherwise unchanged and annotated where it stands.
 
    `scripts/release/service-release-assets.sh` assembles exactly that set. It does not take a macOS executable even
    when a build leaves one.
-3. **macOS runs the jar on Java 25,** Apple Silicon included. That is ADR-0046 decision 5's fallback, which already
-   covered Intel Macs.
-4. **The release gate covers the targets that remain.** ADR-0046 decision 7's "every target and the jar were built and
-   checked" means linux-x64, linux-arm64, windows-x64 and the jar.
-5. **Interim.** A native macOS build may be added back by a later record. Under ADR-0046 decision 4, adding a target
-   is additive.
+3. **macOS is supported through the jar on Java 25,** Apple Silicon included. That is ADR-0046 decision 5's fallback,
+   which already covered Intel Macs. The absence of a native executable is not the absence of platform support.
+4. **The macOS jar journey is qualified, and a release requires it.**
+   - `service.yml`'s `jar-journey (macos)` job runs on a macOS runner with stock Temurin 25 and no GraalVM. It takes
+     the very jar the `jar` job built and a release attaches.
+   - With `scripts/release/smoke-service.sh` it checks that the jar launches and gives its first healthy answer, and
+     that it passes the same checks as every other artifact. With `SMOKE_CHECK_SHUTDOWN=1` it also checks that the
+     service shuts down on SIGTERM within 10 s, rather than being killed.
+   - The first answer's time is reported against NFR-001's 5 s, as a warning, not a failure. That gives the macOS
+     figure the research lacked.
+   - It runs on `main`, on a manual run and on every release, not on a pull request or in the merge queue.
+     `service-release.yml` calls `service.yml`, so a release does not publish unless the journey passes.
+5. **The release gate covers the targets that remain.** ADR-0046 decision 7's "every target and the jar were built and
+   checked" means linux-x64, linux-arm64, windows-x64, the jar, and the macOS jar journey.
+6. **The macOS native job is removed, not kept non-blocking.**
+   - The clarification asks for no further investment in native macOS runners, and a non-blocking nightly macOS
+     native build would keep paying for one.
+   - The material that makes it work is kept: the split build of #800 and `nativeCompileInputs`, which serve every
+     target, and the GraalVM install and verification scripts, which still accept a macOS layout. Adding the target
+     back is one matrix entry and one pin, plus a record.
+7. **Interim.** A native macOS build may be added back by a later record. Under ADR-0046 decision 4, adding a target
+   is additive. The clarification names when to revisit: "when actual consumer demand, deployment constraints,
+   operational costs or ecosystem maturity justify the investment".
 
 ## Consequences
 
@@ -88,7 +123,8 @@ amendment. ADR-0046 is otherwise unchanged and annotated where it stands.
 
 - **The release is no longer bounded by the macOS runner.** The three remaining targets took 11 to 20 minutes cold
   in #800's runs, against 35 to 40 on macOS. A release no longer depends on swap-driven variance on a 7 GB runner.
-- **No macOS runner in routine CI**, which is the cost the operator named.
+- **No macOS native build in routine CI**, which is the cost the operator named. The macOS runner time left is the
+  jar journey's few minutes.
 - **No Core code change**, per #81's research: Core's pin model already sends a host with no pinned target to the
   jar.
 - **#801 is moot while this holds:** a macOS heap is no longer tuned. #802 (the contract phase) still helps every
@@ -101,19 +137,20 @@ amendment. ADR-0046 is otherwise unchanged and annotated where it stands.
   uses about twice the memory: 4.1 to 4.6 s and 300 to 345 MB idle on linux-x64, against about 0.2 s and 150 MB
   native (#81). It was not measured on macOS.
 - **An Apple Silicon Mac gets less than a Linux arm64 machine,** which keeps its native executable.
-- **No CI run starts the service on macOS any more.** The jar is started in CI on Linux only (`service.yml`, the
-  `jar` job).
+- **A macOS runner is still used,** but for a few minutes per release and per push to `main` (the jar journey), not
+  for a 35-to-40-minute native build every night.
 
 ### Risks
 
 - **NFR-001 on macOS.**
-  - The jar is within a second of the 5-second start on the hardware measured. A smaller Mac or a cold disk could
-    exceed it, and no macOS figure exists.
-  - **Mitigation:** none in this record. A JDK AOT cache or a jlink image (#81's option D) is the candidate if it
-    matters.
-- **A macOS-only defect goes unseen.**
-  - A file-system or process behavior that differs on macOS is no longer exercised by any CI job.
-  - **Mitigation:** none in this record. Earlier, macOS was checked only through the native executable.
+  - The jar is within a second of the 5-second start on the linux-x64 hardware measured, and a smaller Mac or a cold
+    disk could exceed it.
+  - **Mitigation:** the jar journey reports the macOS start time against 5 s on every run. A JDK AOT cache or a jlink
+    image (#81's option D) is the candidate if it matters.
+- **A macOS-only defect goes unseen between releases.**
+  - The jar journey does not run on a pull request, so a change that breaks only on macOS is found on `main` or at
+    the release.
+  - **Mitigation:** it runs on every push to `main` that touches the service, so a break is found before a tag.
 - **Core's pin expecting the asset.**
   - A Core pin that names `macos-arm64` would not find the asset. What Core then does, fall back to the jar or fail
     the pin, is not verified here.
@@ -150,9 +187,10 @@ ADR-0046 decisions 4 and 7 forbid a release that lacks a target. It would also m
 
 ## Revisit when
 
-- The operator decides that "the ecosystem advances" enough to add native macOS back: for example, Core adopts the
-  Charter service for users, or a Mac user reports the jar's start or Java requirement as a problem.
-- A cheaper macOS runner becomes available, or the native build's memory need on macOS changes.
+- Actual consumer demand, deployment constraints, operational costs or ecosystem maturity justify the investment, in
+  the operator's words. For example: Core adopts the Charter service for users, or a Mac user reports the jar's start
+  or its Java requirement as a problem.
+- The jar journey's macOS start time passes NFR-001's 5 s.
 
 ## References
 

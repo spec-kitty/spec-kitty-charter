@@ -30,6 +30,8 @@
 # Start 3, under the container profile with every setting it requires: the service starts and answers (the settings
 # are bound and validated, which in a native executable needs the validator's reflection hints), and its health check
 # answers {"status":"UP"} without the token.
+# With SMOKE_CHECK_SHUTDOWN=1, start 3 then ends with SIGTERM: the service must exit within 10 s, with status 0 or 143,
+# rather than be killed (the macOS jar journey, ADR-0090).
 #
 # Portable bash and curl only, for Linux, macOS and Git Bash on Windows. Exits non-zero, printing the service's own
 # output, on the first failed check.
@@ -303,7 +305,24 @@ status="$(http /dev/null "$base/info")"
 status="$(http /dev/null -H "$auth" "http://127.0.0.1:$port/actuator/env")"
 [[ "$status" == "404" ]] || fail "GET /actuator/env with the token under the container profile: $status, not 404"
 echo "ok: under the container profile only the health check skips the token, and /actuator/env is not exposed"
-stop
+if [[ "${SMOKE_CHECK_SHUTDOWN:-}" == 1 ]]; then
+  # The jar journey's shutdown (ADR-0090): a polite stop must end the service, without the forced kill stop() falls
+  # back to. SIGTERM runs the JVM's shutdown hooks; such an exit reports 143 (128 + 15), or 0.
+  echo "== Shutdown: SIGTERM, and the service must exit within 10 s"
+  kill -TERM "$pid" 2> /dev/null || fail "the service was not running at shutdown"
+  stopped="$(now_ms)"
+  while kill -0 "$pid" 2> /dev/null; do
+    (( $(now_ms) - stopped <= 10000 )) || fail "the service did not exit within 10 s of SIGTERM"
+    sleep 0.1
+  done
+  code=0
+  wait "$pid" || code=$?
+  pid=""
+  [[ "$code" == 0 || "$code" == 143 ]] || fail "the service exited $code after SIGTERM, not 0 or 143"
+  echo "ok: the service exited $(( $(now_ms) - stopped )) ms after SIGTERM, with status $code"
+else
+  stop
+fi
 log=""
 
 echo "smoke: all checks passed for $(basename "$artifact")"
