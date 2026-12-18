@@ -128,8 +128,9 @@ new record, so this is one.
    - **The platforms:** linux-x64, linux-arm64, macOS arm64 and Windows x64, the four ADR-0046 named, now on the JVM.
      The Operator, clarifying the morning's option C at about 08:19–08:20 UTC (relayed through the Events service's
      session and the dispatcher): "Do not confuse the absence of a particular distribution format with the absence of
-     platform support." Keeping these four platforms is this record's reading of that sentence, for the Operator to
-     confirm or narrow. Another host with Java 25 or later is expected to work, but is not qualified.
+     platform support." At about 10:25 UTC he agreed the set (relayed by the dispatcher): "JVM distribution across the
+     four supported platforms is agreed." Another host with Java 25 or later is expected to work, but is not
+     qualified.
    - **The check.** `service.yml`'s `jar-journey` jobs run the very jar the release attaches, with stock Temurin 25,
      through `scripts/release/smoke-service.sh`. On each platform the journey covers:
      - launch;
@@ -137,16 +138,37 @@ new record, so this is one.
      - the smoke checks (auth, pack reads, refusals, pack registration, the DNS-rebinding guard, the container
        profile);
      - a governed read: an activation's context lists the smoke pack's tactic in force;
-     - a stop, after which the port is free;
-     - a restart on the same configuration root, which serves the same read and the registered pack.
-   - **Shutdown.** It is judged by what a consumer relies on afterwards, not by an exit status. On Windows a stop is
-     always a hard one: Git Bash and Core both use TerminateProcess. This criterion is
-     this record's choice, for the Operator to confirm.
+     - termination and cleanup, below.
+   - **Termination and cleanup.** The Operator, at about 10:25 UTC (relayed): "Restate the proposed shutdown criterion
+     and its rationale. The desired guarantee is reliable process termination and appropriate resource cleanup, not
+     compliance with an arbitrary stopwatch." After a stop, the journey checks four things, each for what a consumer
+     or operator relies on next:
+     - **The process has ended.** A stop that leaves the service running would leave a second writer on the root.
+     - **Its port is released**, so a new service, or another tool, can bind it.
+     - **Its lock on the configuration root is released.** The service holds an exclusive lock file on its root
+       (#349), and a second process on a locked root refuses to start. So the accepted restart on the same root proves
+       the old process let go. The restarted service also writes to the root (it creates an activation), which proves
+       its handles and locks are its own.
+     - **The state is intact.** The restart serves the same governed read and the registered pack, so nothing written
+       before the stop was lost.
+
+     A polite stop is forced only if the process is still there after 30 s. The port must be released within 30 s of
+     the process ending. These bounds tell a hung process from a slow one; no stop is timed against a target. On
+     Windows every stop is a hard one, the platform's normal stop: Git Bash and Core both end the process with
+     TerminateProcess, so no shutdown hook runs, and the checks above still hold.
    - **The gate.** Each journey writes a marker naming its platform and the jar's SHA-256.
      `scripts/release/check-jar-journeys.sh` requires all four markers for the jar being released, so a failed, skipped
      or stale journey refuses the release.
    - The journeys run on `main`, on demand and per release. A pull request runs the same journey on linux-x64, in the
      `jar` job.
+   - **Nothing platform-specific is distributed.** The Operator, at about 10:25 UTC (relayed): "Avoid
+     platform-specific distribution machinery unless actual platform requirements necessitate it." The release is one
+     jar for every platform. Only the qualification adapts to each platform, and only where the platform requires it:
+     - **Windows.** The checkout keeps LF line endings (Git's CRLF conversion breaks bash scripts). Paths given to
+       java.exe are converted with `cygpath`. A stop that bash's `kill` cannot finish uses `taskkill` on the Windows
+       process id.
+     - **macOS.** The jar's checksum uses `shasum -a 256` (no `sha256sum` on macOS). Times come from `perl`, because
+       macOS's own bash 3.2 has no millisecond clock.
 5. **NFR-001 is retired, and its three concerns are separated.**
    - **Cold startup: no requirement.** Its premise, a daemon started on demand for each command, no longer holds. No
      consumer starts the service on the request path. Startup is measured in milliseconds on every platform and
