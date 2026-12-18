@@ -2,8 +2,8 @@
 title: "ADR-0050: Mission types and lifecycles as declared state machines"
 description: "A mission type declares a state machine (explicit transitions, guards, emit actions); a lifecycle kind holds the per-work-package lanes; packs enhance or override steps."
 doc_status: active
-updated: 2026-11-14T00:00:00Z
-decision_status: 'Accepted, with Amendment 2026-11-02 (ADR-0053; decision 14 superseded by ADR-0054), Amendment 2026-11-05 (ADR-0064), Amendment 2026-11-07 (decision 6 built) and Amendment 2026-11-08 (ADR-0066: prompt fragments; ADR-0053 decision 21: sibling enhancers compose), Amendment 2026-11-13 (ADR-0077: the step contract retires)'
+updated: 2026-12-18T00:00:00Z
+decision_status: 'Accepted, with Amendment 2026-11-02 (ADR-0053; decision 14 superseded by ADR-0054), Amendment 2026-11-05 (ADR-0064), Amendment 2026-11-07 (decision 6 built) and Amendment 2026-11-08 (ADR-0066: prompt fragments; ADR-0053 decision 21: sibling enhancers compose), Amendment 2026-11-13 (ADR-0077: the step contract retires), Amendment 2026-12-17 (ADR-0089, accepted 2026-12-18; decisions 18 and 21 superseded, decision 10 amended)'
 decision_date: '2026-11-02'
 type: ADR
 kind: ADR
@@ -140,6 +140,29 @@ each changed point is annotated:
 - decision 5: the kind is retired outright, its content folded into the step's `substeps` ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/) decisions 2 and 3).
 - the Context's composite state: a step with `substeps` is the composite state; recursive substeps stay with #513.
 
+### Amendment 2026-12-17
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) was accepted on 2026-12-18 (operator); the points below are in force.
+
+It records the direction ratified on 17 December 2026 for Operation Event Horizon and the rulings of the same day
+that agree D-1b (both recorded on Wayfinder's main, and gathered in Wayfinder's ADR-0008, Proposed):
+work-package lifecycles are executable definitions a mission type references,
+operational coordination interprets them, and no component owns a universal lane vocabulary. The original text stands, and each changed point
+is annotated:
+
+- decision 1: the charter supplies the applicable definition in governed operation; an ungoverned executor is
+  supplied one explicitly, without the charter, and nothing here makes it depend on the charter;
+- decision 10: the `review -> implement` example no longer stands for rework; the work-package lifecycle governs
+  rework, and a Mission-level back-edge is declared only where the Mission itself returns (ADR-0089 decision 8);
+- decision 18, as amended by ADR-0053 decision 19: the mission type references the lifecycle
+  (`work_package_lifecycle`, which also holds the mission type's `add_guards` on the lifecycle's transitions), steps
+  declare the moves they perform (`work_package_moves`) and their completion over Work Package states
+  (`completes_when`), and `submachine` is replaced outright (ADR-0089 decisions 1 to 7);
+- decision 19: the shipped lifecycle is the software-development recipe's configuration, not a contract default
+  (ADR-0089 decisions 2 and 9), and the aggregate read is ADR-0089 decision 11;
+- decision 21: superseded; the charter ties lifecycle states to no events provider's vocabulary (ADR-0089 decision 9);
+- open question 5: its ruling (`submachine`) is replaced with decision 18's.
+
 ## Context
 
 - **ADR-0044 consolidated the mission type** into one sanitized file: an ordered `steps` list, `on_demand_steps`,
@@ -213,6 +236,7 @@ up the formal meaning of a term used here.
 1. **The charter is the single source of truth for intent and declarations.** It owns the model of a state
    machine (states, transitions, guards, events), its contracts and specifications, and the delivery of pack
    assets, executable code included. Whether a declared action may name such code is open (decision 16).
+   *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/), accepted 2026-12-18): this holds for governed operation. An ungoverned executor is supplied an executable definition explicitly, without the charter (Wayfinder ADR-0007, D-1a).*
 2. **Running, wiring and enforcing the machine is the client's concern** (today core's CLI). The charter service
    does not run a machine and does not check that a client follows it. Every guard and action below is a
    declaration the client evaluates or performs.
@@ -265,6 +289,7 @@ up the formal meaning of a term used here.
 10. **Explicit entries add branches and back-edges**, for example `review -> implement` on `changes_requested`.
     When a step declares `transitions`, it declares all of its outgoing transitions; the implicit "next" is not
     added beside them.
+    *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decision 8, accepted 2026-12-18): the example is withdrawn. A rejected contribution leads the Work Package along its lifecycle to a further attempt; a Mission-level back-edge is declared only where the Mission's own progression returns to an earlier step.*
 11. **`end` is a reserved id**, refused as a step id. The start state is the first item of `steps`.
     `on_demand_steps` stay global transitions reachable by explicit command; they declare no `transitions`, and
     control returns to the state they were invoked from. Inter-step `depends_on` does not come back (ruled, the notes' open
@@ -326,18 +351,21 @@ up the formal meaning of a term used here.
     submachine state, instantiated once per work package. One lifecycle can serve several types, and a type may
     pick a lighter one. The step's exit guard may require every instance to be in a terminal state.
     *Amended 2026-11-02 ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 19): the field is `submachine: {lifecycle: <id>, per: work_package, add_guards?}`.*
+    *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decisions 1 to 7, accepted 2026-12-18): superseded. The mission type references the lifecycle with `work_package_lifecycle`; its instances belong to the Mission, one per Work Package, and outlive any step. Guards the mission type adds attach to the lifecycle's transitions, on the reference (`add_guards`). A step declares the moves it performs (`work_package_moves`) and may state its completion over Work Package states (`completes_when`), which replaces the exit guard above. `submachine` is replaced outright, with no alias.*
 19. **Storage and reads are separate concerns.** Storage keeps the mission type and the lifecycle as separate
     artifacts linked by reference. A read may aggregate them (a mission-type read with its lifecycle embedded) to
     keep callers simple; the service architecture allows such CQRS-style splits. The shipped work-package
     lifecycle is core's lane machine as a pack artifact in the foundation pack, authored from `wp_state.py`'s edge
     and guard tables (`initial: genesis`; terminal `done` and `canceled`; ten guards such as `subtasks_complete` and
     `reviewer_approval`, each a declared gate). Core keeps executing it.
+    *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decisions 2, 9 and 11, accepted 2026-12-18): the lifecycle is executable, and operational coordination (today Core) interprets the referenced definition; the shipped one is the software-development recipe's configuration, not a contract default. The aggregate read is decision 11 of ADR-0089.*
 20. **Forcing a transition stays the client's mechanism.** A lifecycle declares the machine, not its bypass. Core's
     `force` rules, including the two refusals that cannot be forced, stay in core in this cut; declaring them is open
     question 6 below.
 21. **The lane names are shared with the events provider.** While core's status events carry lane names, a
     lifecycle whose states differ from `spec_kitty_events.status.Lane` cannot be used by core without a change on
     that side. The charter does not check this (decision 2); the shipped lifecycle uses the lane names as they are.
+    *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decision 9, accepted 2026-12-18): a lifecycle's states are the authored definition's own; the charter ties them to no events provider's vocabulary, and a client that cannot run other names has an interim limitation, not a charter rule.*
 
 ### Extension from another pack (M3, ruled)
 
@@ -455,6 +483,7 @@ decisions above use the default until then.
    **Ruled 2026-11-02:** as proposed ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 18).
 5. **Lifecycle reference** (decision 18): `work_package_lifecycle` on the step.
    **Ruled 2026-11-02:** the generic `submachine` field ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 19).
+   *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decisions 1 to 7, accepted 2026-12-18): the mission type references the lifecycle (`work_package_lifecycle`), and `submachine` is replaced outright.*
 6. **Declaring `force`** (decision 20): not in this cut; core keeps its rules.
    **Ruled 2026-11-02:** not in this cut ([ADR-0053](/adr/0053-operator-rulings-on-the-pack-ecosystem-open-questions/) decision 20).
 7. **Sibling step enhancements** (decision 23): let add-only enhancements compose, narrowing ADR-0048 decision 9

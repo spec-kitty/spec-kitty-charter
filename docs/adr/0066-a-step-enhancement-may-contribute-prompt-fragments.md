@@ -2,8 +2,8 @@
 title: "ADR-0066: A step enhancement may contribute prompt fragments"
 description: "Operator ruling of 2026-11-08 on open-packs#73: an enhancement pack may insert text into named slots of a base mission's step prompts, so the SPDD blocks can leave built-in."
 doc_status: active
-updated: 2026-11-12T00:00:00Z
-decision_status: Accepted
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted, with Amendment 2026-12-17 (ADR-0089, accepted 2026-12-18; add_lifecycle_guards restated)
 decision_date: '2026-11-08'
 type: ADR
 kind: ADR
@@ -40,6 +40,16 @@ the same point of [ADR-0050](/adr/0050-mission-types-and-lifecycles-as-declared-
 carries a dated amendment and an annotation where the point stands. On review of this record the operator also ruled
 that sibling step enhancers compose; decision 6 relies on that ruling, which ADR-0053 decision 21 carries as an
 annotation.
+
+### Amendment 2026-12-17
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) was accepted on 2026-12-18 (operator); the points below are in force.
+
+- The annotation of 2026-11-09 (D6): `add_lifecycle_guards` mirrored the step-held `submachine.add_guards`, which
+  is replaced. It keeps its entry shape: it adds guards to transitions of the lifecycle that the target
+  step's mission type references, for that mission type, add-only
+  ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decision 6). The annotation of
+  2026-12-17 below states it where the field stands.
 
 ## Context
 
@@ -321,6 +331,19 @@ Operator ruling OD-5, which stands (Decision Moment `01M774HSKK0SSA4147QEG9ZCKR`
   value of the closed `CharterRefusalCode` enum is `### Breaking` on the 0.x line
   ([ADR-0022](/adr/0022-contract-versions-start-at-0-x/)): a client that validates a refusal's code against the
   earlier enum refuses it.
+
+### Annotation 2026-12-17: `add_lifecycle_guards` targets the mission type's lifecycle transitions (ADR-0089, accepted 2026-12-18)
+
+In force since [ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) was accepted on
+2026-12-18 (the amendment under Status). Its decision 6 replaces the step-held
+`submachine` that the annotation of 2026-11-09 mirrored for `add_lifecycle_guards`. The field keeps its purpose and
+entry shape, and its scope is the mission type: an enhancement adds guards, add-only, to transitions of the lifecycle its target step's mission type
+references, for the whole mission type, as the mission type's own `add_guards` do (guards attach to transitions).
+The target step only addresses the mission type; whether the field belongs on an enhancement of the lifecycle
+reference instead is left to #434. It
+cannot declare a move: which activity performs a move is the base step's declaration, and an enhancement adds no
+declaration. The field's final name stays with
+[#434](https://github.com/open-kitty/spec-kitty-charter/issues/434).
 
 ## Alternatives considered
 

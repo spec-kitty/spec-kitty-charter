@@ -2,8 +2,8 @@
 title: "ADR-0054: Guards are enforced checks implemented by executable assets"
 description: "Transitions name guard artifacts, each implemented_by an executable asset or a closed built-in, run to a fixed interface and failing closed; replaces the gate kind."
 doc_status: active
-updated: 2026-11-14T00:00:00Z
-decision_status: Accepted, with Amendment 2026-11-13 (ADR-0077)
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted, with Amendments 2026-11-13 (ADR-0077) and 2026-12-17 (ADR-0089, accepted 2026-12-18)
 decision_date: '2026-11-02'
 type: ADR
 kind: ADR
@@ -47,6 +47,15 @@ in charter: the example pack holds the `review` gate as the guard `spec-kitty-pr
 lifecycle's `in_progress -> for_review` transition, with `on_indeterminate: pass`, and
 `mission-step-contract.schema.json` is removed whole, not trimmed. open-packs authors the same lifecycle and guard
 from the mission's drafts. The original text stands, and decision 12 is annotated.
+
+### Amendment 2026-12-17
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) was accepted on 2026-12-18 (operator); the points below are in force.
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) replaces the step-held `submachine`. The original text stands, and decision 10 is annotated:
+the added guards move from the step onto the mission type's lifecycle reference, with the same entry shape and
+meaning (for this mission type only, add-only), following the operator's direction that guards attach to
+transitions.
 
 ## Context
 
@@ -167,6 +176,8 @@ from the mission's drafts. The original text stands, and decision 12 is annotate
     *Amended 2026-11-03 (operator, #156): the key that names the transition is `transition`, not `on`, because a YAML
     1.1 reader takes a plain `on` key for `true`, the trap that moved the lifecycle transition's trigger to `event`
     (ADR-0050 decision 17 as amended). The entry is now `submachine.add_guards: [{transition: {from, to}, guard: [...]}]`.*
+
+    *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decision 6, accepted 2026-12-18): `submachine` is replaced. The mission type adds the guards on its lifecycle reference, `work_package_lifecycle: {lifecycle, add_guards?: [{transition: {from, to}, guard: [...]}]}`, still for this mission type only and add-only. Any transition of the lifecycle can be guarded, whether or not a step performs it.*
 11. **A cross-pack asset is pinned by the pack, not the reference.** A guard in pack A implemented by an asset in
     pack B relies on A's `depends_on` range on B and B's pack fingerprint, with no digest per reference.
 12. **Migration of today's binding.**

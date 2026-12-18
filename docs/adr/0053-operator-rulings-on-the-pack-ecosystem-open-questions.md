@@ -2,8 +2,8 @@
 title: "ADR-0053: Operator rulings on the pack-ecosystem open questions"
 description: "The operator's rulings of 2026-11-02 on every open question of ADR-0048 to ADR-0052, and the decisions of those records that the rulings amend."
 doc_status: active
-updated: 2026-11-15T00:00:00Z
-decision_status: Accepted; layer-override grain of d6 settled by ADR-0059 (2026-11-04); Amendment 2026-11-05 (ADR-0064); Amendment 2026-11-08 (ADR-0066, prompt fragments and sibling enhancers); Amendment 2026-11-14 (ADR-0078, profile enhancements keep field-merge)
+updated: 2026-12-18T00:00:00Z
+decision_status: Accepted; layer-override grain of d6 settled by ADR-0059 (2026-11-04); Amendment 2026-11-05 (ADR-0064); Amendment 2026-11-08 (ADR-0066, prompt fragments and sibling enhancers); Amendment 2026-11-14 (ADR-0078, profile enhancements keep field-merge); Amendment 2026-12-17 (ADR-0089, accepted 2026-12-18; decision 19 replaced)
 decision_date: '2026-11-02'
 type: ADR
 kind: ADR
@@ -69,6 +69,17 @@ narrows one point. The original text stands and it is annotated:
 - decision 22: the add-only merge is for steps. An agent profile enhancement keeps its field-merge meaning: each
   top-level field the enhancer declares, other than its identity fields, replaces the enhanced profile's, and a
   replacement that loses base content is refused with `profile_enhancement_drops_field`.
+
+### Amendment 2026-12-17
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) was accepted on 2026-12-18 (operator); the points below are in force.
+
+[ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) records the direction ratified on 17 December 2026 (Wayfinder, Operation Event Horizon). One
+point of this record changes; the original text stands and it is annotated:
+
+- decision 19: `submachine` is replaced outright, with no alias. The mission type references its work-package
+  lifecycle and holds its `add_guards` on the lifecycle's transitions; a step declares the Work Package moves it
+  performs and its completion over Work Package states (ADR-0089 decisions 1 to 7).
 
 ## Context
 
@@ -161,6 +172,7 @@ The operator also replaced ADR-0050's `gate` kind with asset-backed guards (ADR-
     instantiated for, and `work_package` is its only value for now. `add_guards` lets the step add guards to the
     lifecycle's transitions, add-only (ADR-0054 decision 10). This amends ADR-0050 decision 18
     (`work_package_lifecycle`).
+    *Amended 2026-12-17 ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/) decisions 1 to 7, accepted 2026-12-18): a step does not hold the lifecycle, because a Work Package outlives the steps that act on it. The mission type references the lifecycle and adds guards to its transitions (`work_package_lifecycle: {lifecycle, add_guards?}`); a step declares its moves (`work_package_moves`) and its completion (`completes_when`). `submachine` and `per` are not kept as an alias.*
 20. **`force` is not declared in this cut** (question 6); core keeps its rules.
 21. **Sibling step enhancements are refused unless the distribution pack settles them** (question 7).
     ADR-0048 decision 9 stands as written, for steps as for every artifact.
