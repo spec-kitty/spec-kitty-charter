@@ -100,10 +100,14 @@ native_path() {
   if command -v cygpath > /dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
+# Milliseconds. bash 5 has EPOCHREALTIME; macOS's own bash 3.2 has not, and BSD date has no sub-second format, so it
+# asks perl (part of macOS), and falls back to whole seconds only where neither is there.
 now_ms() {
   if [[ -n "${EPOCHREALTIME:-}" ]]; then
     local t="${EPOCHREALTIME/,/.}"
     printf '%s' "$(( ${t%.*} * 1000 + 10#$(printf '%.3s' "${t#*.}") ))"
+  elif command -v perl > /dev/null 2>&1; then
+    perl -MTime::HiRes=time -e 'printf "%d", time() * 1000'
   else
     printf '%s' "$(( $(date +%s) * 1000 ))"
   fi
