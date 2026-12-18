@@ -2,7 +2,7 @@
 title: Logical model
 description: How each concept of the conceptual model is represented — packs, levels, artifact kinds, the CRG, activation, mission types, profiles and deployment.
 doc_status: draft
-updated: 2026-12-12T00:00:00Z
+updated: 2026-12-18T00:00:00Z
 type: Architecture
 kind: Explanation
 related:
@@ -670,7 +670,7 @@ runs it, evaluates its guards and sends its events. The charter service runs no 
 |---|---|---|
 | State | a `steps[]` item, plus the implicit start and terminal | the same, with a reserved terminal `end` |
 | Composite state | a step with `substeps` (a separate `mission_step_contract` until [ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)) | unchanged |
-| Submachine state | none; the work-package lanes are hardcoded in core | a step's `submachine: {lifecycle, per: work_package}`, one instance per work package |
+| Submachine state | none; the work-package lanes are hardcoded in core | none: the mission type references its work-package lifecycle (`work_package_lifecycle: {lifecycle, add_guards?}`), one instance per Work Package, owned by the Mission and outliving every step; steps declare the moves they perform ([ADR-0089](/adr/0089-the-mission-type-references-its-work-package-lifecycle/)) |
 | Transition | implicit: list order, step *i* to *i + 1* | `transitions: [{to, event?, guard?, on_transition?}]` (the key `event`, not `on`: ADR-0050 as amended); absent means "next in the list" |
 | Guard | blocking expected input and output artifacts | `guard: [{ref, config?, blocking?}]` naming guard artifacts backed by executable assets ([ADR-0054](/adr/0054-guards-are-enforced-checks-implemented-by-executable-assets/)); blocking artifacts stay the built-in guard |
 | Triggering event | external: the runtime's `next` | `event`, a token the client interprets (`next` when absent) |
