@@ -18,7 +18,7 @@ val generatedDir = layout.buildDirectory.dir("generated/openapi")
 // The generator's ValidateTask declares no output, so Gradle ran it on every build, warm or cold (3-10 min on the
 // macOS native runner), and again in every later invocation of a build split in two (service-native.yml). The stamp
 // is its output: with the whole split tree as input, a passed validation is up to date and comes from the build cache
-// until a contract file changes. A failed validation writes no stamp.
+// until a contract file changes. The stamp is removed before each run and written only when validation passes.
 val validateStamp = layout.buildDirectory.file("validateContract/passed")
 val validateContract = tasks.register<ValidateTask>("validateContract") {
     group = "verification"
@@ -30,6 +30,7 @@ val validateContract = tasks.register<ValidateTask>("validateContract") {
     }
     val stamp = validateStamp // a local: the action must not hold the script (configuration cache)
     outputs.file(stamp).withPropertyName("passed")
+    doFirst { stamp.get().asFile.delete() }
     doLast { stamp.get().asFile.writeText("valid\n") }
 }
 

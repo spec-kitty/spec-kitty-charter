@@ -150,6 +150,24 @@ Operator ruling, 2026-12-12 (#701, PR #708): the GraalVM CE archive cache of `se
 pinned SHA-256 (`scripts/ci/graalvm-ce.sha256`) exactly as a fresh download is, and a mismatch fails the job. The
 Gradle cache stays off for a release, as decided above.
 
+## Amendment 2026-12-18: the native build's 60 minutes
+
+Decision 7's margin no longer held: `macos-arm64` took 32 to 53 minutes cold in December 2026 and passed 60 on the
+`service-v0.1.0-rc.5` tag (run 50099188384). The cause was memory, not the dependency path this ADR is about. In one
+Gradle invocation, the Gradle daemon, its compiler workers and the Kotlin compile daemon stayed resident beside
+native-image on the 7 GB runner. Every cold build swapped 0.6 to 0.9 GB, and native-image took 18 to 37 minutes
+(4.5 on Linux).
+
+`service-native.yml` now builds in two invocations (PR #800): the first builds every input of `nativeCompile`, the
+second runs native-image alone. `validateContract` has an output, so it no longer runs twice. Three cold runs on
+2026-12-18 (50224183694, 50228966012, 50234432563) took 35, 39 and 40 minutes on `macos-arm64`, with no swap.
+native-image took 14 to 18.5 minutes. The limit stays 60 minutes; it was not raised.
+
+What remains: native-image still spends about 45 % of its time in GC at its 4 GB heap, as it did before the split
+(#801). The job reaches native-image after 20 to 21 minutes. The cold contract phase alone takes 14 to 16 minutes on
+macOS, against 9.7 and 19 minutes in the two cache-disabled runs before the split (#802). Three runs do not bound
+the spread, so the margin is recorded, not proven.
+
 ## References
 
 - [CI dependency resolution research, 2026-11-18](/plans/engineering-notes/ci-dependency-resolution-research-2026-11-18/):
