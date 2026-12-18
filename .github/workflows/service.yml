@@ -14,9 +14,10 @@ name: service
 # The jar-journey jobs start that same jar on each supported platform (linux-x64, linux-arm64, macOS arm64, Windows
 # x64) with stock Temurin 25, and run scripts/release/smoke-service.sh: launch, readiness, the smoke checks, a governed
 # read, and termination and cleanup (the process ends, its port and root lock are released, and a restart serves the
-# read again). Each uploads `jar-journey-<platform>`, naming the jar's
-# SHA-256, which a release requires for every platform (scripts/release/check-jar-journeys.sh). They run on main, on
-# demand and per release, not on a pull request, whose jar job runs the same journey on linux-x64.
+# read again). Each passed journey uploads `jar-journey-<platform>`, naming the jar's SHA-256. A release requires one
+# for linux-x64, linux-arm64 and windows-x64; macOS is run and reported but does not gate it
+# (scripts/release/check-jar-journeys.sh). They run on main, on demand and per release, not on a pull request, whose
+# jar job runs the same journey on linux-x64.
 # The release-rehearsal job runs every release rehearsal (scripts/release/rehearse-*.sh): it publishes nothing.
 # docs-site.yml calls this workflow (workflow_call) and publishes the `javadoc` artifact in the docsite.
 # Mutation testing is not here: it runs only on its schedule (mutation-testing.yml). Nor are the CPU-time budgets
@@ -414,7 +415,7 @@ jobs:
 
   # The jar journey on each supported platform (ADR-0090): the very jar the jar job built and a release attaches, run
   # with stock Temurin 25 and no other runtime. Its marker names the platform and the jar's SHA-256, so a release can
-  # require a passed journey of that jar on every platform, and a skipped or failed journey blocks it.
+  # require a passed journey of that jar on every gating platform, and a skipped or failed one there blocks it.
   jar-journey:
     name: jar-journey (${{ matrix.platform }})
     needs: jar
@@ -426,13 +427,21 @@ jobs:
         include:
           - runner: ubuntu-24.04
             platform: linux-x64
+            gating: true
           - runner: ubuntu-24.04-arm
             platform: linux-arm64
+            gating: true
+          # macOS is run and reported but does not gate a release (the Operator, 2026-12-18; ADR-0090): its hosted
+          # runner proved troublesome, and a flaky macOS job must not hold a release.
           - runner: macos-15
             platform: macos-arm64
+            gating: false
           - runner: windows-2025
             platform: windows-x64
+            gating: true
     runs-on: ${{ matrix.runner }}
+    # A red non-gating journey leaves the workflow green; it is reported in its job and has no marker.
+    continue-on-error: ${{ !matrix.gating }}
     timeout-minutes: 15
     defaults:
       run:

@@ -15,10 +15,10 @@ name: service-release
 #     published with all their assets, those assets match the commit's contracts (the bundle's checksum, the
 #     scenarios, the activation document, the packs contract's files), and a final release bundles no release
 #     candidate;
-#   - verifyAll and the jar built, the jar passed its jar journey on every supported platform (linux-x64, linux-arm64,
-#     macos-arm64, windows-x64: launch, readiness, the smoke checks, a governed read, a stop and a restart), each
-#     journey naming the very jar released (scripts/release/check-jar-journeys.sh), and the pack-doctor jar built and
-#     checked the example packs;
+#   - verifyAll and the jar built, the jar passed its jar journey on linux-x64, linux-arm64 and windows-x64 (launch,
+#     readiness, the smoke checks, a governed read, termination and cleanup), each journey naming the very jar released
+#     (scripts/release/check-jar-journeys.sh; macos-arm64 is run and reported but does not gate, ADR-0090), and the
+#     pack-doctor jar built and checked the example packs;
 #   - the tag still names the built commit when publishing starts.
 # The gate is :checkServiceReleaseTag (ServiceReleaseGate in build-logic); the commit's place on main, the contract
 # releases' assets and the tag's stability are checked here, where the remote is. Only the publish job can write, and
@@ -182,7 +182,7 @@ jobs:
           echo "$CONTRACT and $PACKS_CONTRACT are published with this commit's contracts"
 
   # The whole service build (verifyAll) and the jars: the service's jar, started and checked, is the `service-jar`
-  # artifact, and its journey on each supported platform leaves a `jar-journey-<platform>` marker; the pack-doctor jar,
+  # artifact, and each passed journey leaves a `jar-journey-<platform>` marker; the pack-doctor jar,
   # run over the example packs, is the `pack-doctor-jar` artifact.
   jvm:
     needs: gate
@@ -307,10 +307,11 @@ jobs:
           {
             echo "The charter service ${VERSION}. ${CONTRACT_NOTE}"
             echo
-            echo "- The service: \`spec-kitty-charter-service-${VERSION}.jar\`. It needs Java 25 or later (any vendor):"
-            echo "  \`java -jar spec-kitty-charter-service-${VERSION}.jar\`. Its journey (start, readiness, a governed read, stop"
-            echo "  and restart) passed on linux-x64, linux-arm64, macOS arm64 and Windows x64. There are no native"
-            echo "  executables (ADR-0090)."
+            echo "- The service: \`spec-kitty-charter-service-${VERSION}.jar\`. It needs Java 25 or later"
+            echo "  (qualified on Temurin 25): \`java -jar spec-kitty-charter-service-${VERSION}.jar\`."
+            echo "  Its journey (start, readiness, a governed read, termination and cleanup) passed on linux-x64,"
+            echo "  linux-arm64 and Windows x64. macOS arm64 is supported; its journey is reported, not gating."
+            echo "  There are no native executables (ADR-0090)."
             echo "- \`pack-doctor-${VERSION}.jar\`: the pack checker, which checks a set of packs on your machine with no"
             echo "  service (ADR-0075 decision 9). It is a jar only, with no native build: run it with Java 25,"
             echo "  \`java -jar pack-doctor-${VERSION}.jar --help\`."
