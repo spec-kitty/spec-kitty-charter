@@ -9,11 +9,15 @@ here too.
 A contract change does not edit this file: it adds a fragment under `changes/`, which the release
 pull request assembles into the top version section (`changes/README.md`, ADR-0047).
 
-## 0.2.0-SNAPSHOT
+## 0.2.0-rc.6
 
-The work toward the next candidate (`0.2.0-rc.6`) or the final `0.2.0`, after the release candidate
-`0.2.0-rc.5`. What changes is recorded in the fragments under `changes/`, assembled here at
-release; the `### Breaking` of each candidate lists what it breaks against the one before.
+The sixth release candidate, cut together with the service release candidate `0.1.0-rc.6`, which bundles it and
+the packs contract `0.1.0-rc.3` (unchanged since that release). The contract is unchanged since `0.2.0-rc.5`: no
+fragment was added. It is released because a service release bundles a released charter contract, never a
+`-SNAPSHOT` (operator ruling, 2026-11-25), and `0.1.0-rc.6` is the first service release distributed as a jar only
+([ADR-0090](../../docs/adr/0090-the-service-is-distributed-as-a-jar-native-image-retired.md)). Nothing in it breaks a
+consumer of `0.2.0-rc.5`. Like `0.2.0-rc.5`, its release publishes the Java client `charter-client-0.2.0-rc.6.jar`
+with its sources and the Python client `openkitty_charter_client-0.2.0rc6-py3-none-any.whl`, each with a `.sha256`.
 
 ## 0.2.0-rc.5
 
