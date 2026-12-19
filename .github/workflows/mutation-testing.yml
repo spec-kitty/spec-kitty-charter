@@ -14,8 +14,8 @@ name: Mutation testing
 #   invocation in which verifyAll or a check depends on pitest (MutationIsolation, ADR-0060, #387).
 # - PIT runs in nine shards, each on its own runner: :packs's floor groups in eight (#461, #644, #686, #657), and the
 #   other modules. domain+application runs as five parts and infra.storage as two, one shard each; the summary merges
-#   a group's parts and scores the group once. Each shard's PIT reports, floors files and log go up as a `mutation-report-<shard>` artifact, on a red
-#   run too, kept 14 days.
+#   a group's parts and scores the group once. Each shard's PIT reports, floors files and log go up as a
+#   `mutation-report-<shard>` artifact, on a red run too, kept 14 days.
 # - On a scheduled run that does not succeed (red, timed out or cancelled), the alert job opens one issue labelled
 #   `mutation-testing`, or comments on the open one. A green scheduled run never touches the issue. A workflow_dispatch
 #   with force_issue takes the same path whatever the result, marked as a forced test run, so the open-or-comment path
