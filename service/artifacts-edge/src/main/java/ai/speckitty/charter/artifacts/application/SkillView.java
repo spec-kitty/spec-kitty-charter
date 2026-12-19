@@ -138,7 +138,9 @@ public record SkillView(
      * @param arguments the arguments, in authored order, each opaque; empty when none are written
      */
     public record Expansion(
-            Optional<String> consumerCommand, Optional<String> instrument, Optional<String> program,
+            Optional<String> consumerCommand,
+            Optional<String> instrument,
+            Optional<String> program,
             List<String> arguments) {
 
         /**

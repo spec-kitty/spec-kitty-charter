@@ -13,13 +13,11 @@ oneOf:
       - consumerCommand
   - required:
       - program
-dependentRequired:
-  instrument:
-    - consumerCommand
 properties:
   consumerCommand:
     type: string
     minLength: 1
+    pattern: '\S'
     description: A command of the instrument that consumes the skill, by that instrument's name for it.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
@@ -27,6 +25,7 @@ properties:
   instrument:
     type: string
     minLength: 1
+    pattern: '\S'
     description: >-
       The instrument consumerCommand is a command of, when the author names it; left out, the command is the consuming
       instrument's own. Written only beside consumerCommand.
@@ -36,6 +35,7 @@ properties:
   program:
     type: string
     minLength: 1
+    pattern: '\S'
     description: The program the invocation runs, any program, by the name the author writes.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
@@ -44,7 +44,8 @@ properties:
     type: array
     description: >-
       The invocation's arguments, in authored order, each an opaque item that may hold a placeholder the consumer
-      substitutes; Charter states no placeholder syntax. Left out when the file writes none.
+      substitutes; Charter states no placeholder syntax. Each item is a string, so a number is written quoted. Left
+      out when the file writes none or an empty list, which mean the same.
     items:
       type: string
     x-source:

@@ -7,7 +7,8 @@
 Feature: A pack's skills are listed and read, a prompt skill with its body exactly as held
   A client lists a pack's skills to learn which apply, and reads one to run it. A prompt skill is answered with its
   body, the text of the file its body_path names, byte for byte: its final newline, its spacing and every character
-  as the pack holds them. A wrapper skill is answered with what it expands to and no body. The body path, overrides and
+  as the pack holds them. A wrapper skill is answered with the invocation it describes, which the charter does not
+  execute, and no body. The body path, overrides and
   enhances are not answered: the contract answers content, not paths, and edges are read through the references. Every
   read answers the pack revision as its ETag. The pack is judged first: an unknown pack is 404 pack_not_found, then a
   skill the pack does not hold is 404 artifact_not_found.
@@ -174,6 +175,26 @@ Feature: A pack's skills are listed and read, a prompt skill with its body exact
         }
       }
       """
+
+  Scenario: A wrapper skill on a command of the consuming instrument answers the command and the instrument it names
+    Given the org pack "qa" with the file "skills/squash.skill.yaml":
+      """
+      schema_version: "1.0"
+      id: squash
+      title: Squash-merge
+      description: Merges the mission with a squash.
+      form: wrapper
+      expands_to:
+        consumer_command: merge
+        instrument: spec-kitty
+        arguments: [--strategy, squash]
+      """
+    When I GET "/packs/qa/artifacts/skill/squash"
+    Then the response status is 200
+    And the field at "/skill/expandsTo/consumerCommand" is "merge"
+    And the field at "/skill/expandsTo/instrument" is "spec-kitty"
+    And the field at "/skill/expandsTo/arguments/1" is "squash"
+    And the field at "/skill/expandsTo/program" is absent
 
   Scenario: The list and the item answer the pack revision as their ETag
     When I GET "/packs/qa"

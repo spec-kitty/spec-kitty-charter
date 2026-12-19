@@ -66,8 +66,16 @@ class SchemaKeywordCoverageTest {
             "then");
 
     /** Keywords whose violation gets the fixed fallback text, {@code <o>: '<pointer>' breaks schema keyword '<k>'}. */
-    private static final Set<String> FIXED_FALLBACK =
-            Set.of("anyOf", "oneOf", "not", "maxLength", "maxItems", "uniqueItems", "minProperties", "propertyNames");
+    private static final Set<String> FIXED_FALLBACK = Set.of(
+            "anyOf",
+            "oneOf",
+            "not",
+            "maxLength",
+            "maxItems",
+            "uniqueItems",
+            "minProperties",
+            "propertyNames",
+            "dependentRequired");
 
     private static void collect(JsonNode schema, String where, Map<String, Set<String>> found) {
         if (!schema.isObject()) {
@@ -148,7 +156,6 @@ class SchemaKeywordCoverageTest {
 
     @Test
     void aKeywordNoSchemaUsesYetHasNoRow() {
-        assertThat(Wording.handles("dependentRequired")).isFalse();
         assertThat(Wording.handles("format")).isFalse();
         assertThat(Wording.handles("")).isFalse();
     }

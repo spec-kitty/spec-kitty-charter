@@ -117,6 +117,18 @@ class SkillYamlTest {
     }
 
     @Test
+    @DisplayName("an empty arguments list means the same as none")
+    void anEmptyArgumentsListMeansNone() {
+        String empty =
+                PROGRAM_WRAPPER.replace("arguments: [pr, view, \"{pr}\", --json, \"number,title\"]", "arguments: []");
+        String none = PROGRAM_WRAPPER.replace("  arguments: [pr, view, \"{pr}\", --json, \"number,title\"]\n", "");
+
+        assertThat(read(empty)).isEqualTo(read(none));
+        assertThat(MeaningOfTexts.adr0036().compareTexts("skill", empty, throughTheDomain(read(empty))))
+                .isEmpty();
+    }
+
+    @Test
     @DisplayName("a wrapper skill round-trips and names no companion")
     void aWrapperSkillRoundTrips() {
         SkillDso dso = read(WRAPPER);

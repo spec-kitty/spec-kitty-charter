@@ -36,7 +36,8 @@ class SkillTest {
                 .title("Status")
                 .description("Shows the status.")
                 .form(SkillForm.WRAPPER)
-                .expandsTo(Optional.of(new SkillExpansion(Optional.empty(), Optional.empty(), Optional.of("spec-kitty"), List.of("status"))));
+                .expandsTo(Optional.of(new SkillExpansion(
+                        Optional.empty(), Optional.empty(), Optional.of("spec-kitty"), List.of("status"))));
     }
 
     @Test
@@ -84,7 +85,8 @@ class SkillTest {
         assertThatThrownBy(() -> prompt("p").bodyPath(Optional.empty()).build())
                 .isInstanceOf(ConstraintBreachException.class);
         assertThatThrownBy(() -> prompt("p")
-                        .expandsTo(Optional.of(new SkillExpansion(Optional.of("x"), Optional.empty(), Optional.empty(), List.of())))
+                        .expandsTo(Optional.of(
+                                new SkillExpansion(Optional.of("x"), Optional.empty(), Optional.empty(), List.of())))
                         .build())
                 .isInstanceOf(ConstraintBreachException.class);
         assertThatThrownBy(() -> wrapper("w").expandsTo(Optional.empty()).build())
@@ -112,9 +114,11 @@ class SkillTest {
     }
 
     @Test
-    @DisplayName("an expansion holds exactly one of a consumer command or a program, and an instrument only beside the first")
+    @DisplayName(
+            "an expansion holds exactly one of a consumer command or a program, and an instrument only beside the first")
     void expansionForms() {
-        assertThat(new SkillExpansion(Optional.of("merge"), Optional.of("spec-kitty"), Optional.empty(), List.of("--squash"))
+        assertThat(new SkillExpansion(
+                                Optional.of("merge"), Optional.of("spec-kitty"), Optional.empty(), List.of("--squash"))
                         .arguments())
                 .containsExactly("--squash");
         assertThat(new SkillExpansion(Optional.empty(), Optional.empty(), Optional.of("gh"), List.of("pr", "{pr}"))

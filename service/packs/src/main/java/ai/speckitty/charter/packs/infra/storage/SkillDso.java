@@ -121,7 +121,9 @@ record SkillDso(
      * @param arguments the {@code arguments}, in written order; empty when the file writes none
      */
     record Expansion(
-            Optional<String> consumerCommand, Optional<String> instrument, Optional<String> program,
+            Optional<String> consumerCommand,
+            Optional<String> instrument,
+            Optional<String> program,
             List<String> arguments) {
         /**
          * Checks the fields.

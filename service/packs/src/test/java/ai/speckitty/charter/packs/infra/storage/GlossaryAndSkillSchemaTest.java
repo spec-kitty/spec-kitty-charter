@@ -379,15 +379,29 @@ class GlossaryAndSkillSchemaTest {
         "the retired target, additionalProperties, '{target: \"cli:spec-kitty next\"}'"
     })
     void aMalformedExpansionIsRefusedAtExpandsTo(String what, String keyword, String expansion) {
-        String yaml = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:"))
-                + "expands_to: " + expansion + "\n";
+        String yaml = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:")) + "expands_to: "
+                + expansion + "\n";
 
-        assertThat(validate(SKILL, yaml))
-                .extracting(SchemaViolation::keyword)
-                .contains(keyword);
+        assertThat(validate(SKILL, yaml)).extracting(SchemaViolation::keyword).contains(keyword);
         assertThat(validate(SKILL, yaml))
                 .filteredOn(v -> v.keyword().equals(keyword))
                 .allSatisfy(v -> assertThat(v.pointer()).containsExactly("expands_to"));
+    }
+
+    @Test
+    @DisplayName("a blank program or consumer command breaks 'pattern' at its field")
+    void aBlankNameBreaksPattern() {
+        String head = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:"));
+
+        assertThat(validate(SKILL, head + "expands_to: {program: \" \"}\n"))
+                .singleElement()
+                .satisfies(v -> {
+                    assertThat(v.keyword()).isEqualTo("pattern");
+                    assertThat(v.pointer()).containsExactly("expands_to", "program");
+                });
+        assertThat(validate(SKILL, head + "expands_to: {consumer_command: \" \"}\n"))
+                .extracting(SchemaViolation::keyword)
+                .containsExactly("pattern");
     }
 
     @Test
@@ -395,7 +409,8 @@ class GlossaryAndSkillSchemaTest {
     void bothFormsAreValid() {
         String head = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:"));
 
-        assertThat(validate(SKILL, head + "expands_to: {program: gh, arguments: [pr, view]}\n")).isEmpty();
+        assertThat(validate(SKILL, head + "expands_to: {program: gh, arguments: [pr, view]}\n"))
+                .isEmpty();
         assertThat(validate(SKILL, head + "expands_to: {consumer_command: merge, instrument: spec-kitty}\n"))
                 .isEmpty();
     }

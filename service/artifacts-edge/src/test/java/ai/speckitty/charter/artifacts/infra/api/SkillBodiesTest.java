@@ -52,7 +52,10 @@ class SkillBodiesTest {
             List.of(new SkillView.Parameter("mission", Optional.empty(), Optional.empty(), Optional.empty())),
             Optional.empty(),
             Optional.of(new SkillView.Expansion(
-                    Optional.empty(), Optional.empty(), Optional.of("spec-kitty"), List.of("agent", "tasks", "status"))),
+                    Optional.empty(),
+                    Optional.empty(),
+                    Optional.of("spec-kitty"),
+                    List.of("agent", "tasks", "status"))),
             List.of(),
             Optional.empty(),
             List.of(),
@@ -164,7 +167,8 @@ class SkillBodiesTest {
                 List.of(),
                 List.of(),
                 Optional.empty(),
-                Optional.of(new SkillView.Expansion(Optional.of("x"), Optional.of("kit"), Optional.empty(), List.of("--y"))),
+                Optional.of(new SkillView.Expansion(
+                        Optional.of("x"), Optional.of("kit"), Optional.empty(), List.of("--y"))),
                 List.of(),
                 Optional.empty(),
                 List.of(),

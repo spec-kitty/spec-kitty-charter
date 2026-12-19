@@ -20,7 +20,10 @@ import java.util.Optional;
  * @param arguments the {@code arguments}, in authored order, each an opaque item; empty when the file writes none
  */
 public record SkillExpansion(
-        Optional<String> consumerCommand, Optional<String> instrument, Optional<String> program, List<String> arguments) {
+        Optional<String> consumerCommand,
+        Optional<String> instrument,
+        Optional<String> program,
+        List<String> arguments) {
 
     private static final ModularRuleset<Fields> RULES = ModularRuleset.<Fields>emptyRules()
             .must(Constraints.of(
