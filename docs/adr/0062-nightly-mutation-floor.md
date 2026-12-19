@@ -2,7 +2,7 @@
 title: "ADR-0062: Weekly mutation floor"
 description: "The scheduled PIT run stops being an experiment: each mutated module and packs group has a fixed floor that turns the weekly run red, never a pull request."
 doc_status: active
-updated: 2026-11-30T00:00:00Z
+updated: 2026-12-19T00:00:00Z
 decision_status: Accepted
 decision_date: '2026-11-05'
 type: ADR
@@ -536,4 +536,23 @@ Status: Accepted, as an amendment of this accepted ADR, under the PIT-tuning exc
   cron and the 120/110-minute budget are unchanged.
 - **#657.** `infra.storage` can now be split the same way, for example `part("rest", "...infra.storage")` and
   `part("a-k", "...infra.storage.[A-K]*")`, once a weekly run takes packs-storage over about 95 minutes (84 on
-  2026-11-30).
+  2026-11-30). Superseded by the 2026-12-19 amendment below.
+
+## Amendment, 2026-12-19 (#657): infra.storage in two parts
+
+Status: Accepted, as an amendment of this accepted ADR, under the PIT-tuning exception. No floor is moved.
+
+- **Why.** The weekly run of 2026-12-14 (49201080161) was green, but packs-storage took 106 of its 110 minutes (85 on
+  2026-12-07), over the 95 that #657 set as its trigger. The group has 4133 mutants, from 2092 when first measured, at
+  25.6 tests per mutation; its score is 89.6 % (floor 85, margin 191) and its test strength 93.7 %. The time grew with
+  the code under test, not with a slower runner or one costly test: PIT's slowest storage test took 12 s, and PIT runs
+  a mutant's covering tests fastest first and stops at the first kill. A shard that times out writes no report,
+  and the group then has no score.
+- **What the group verifies, and why it stays.** It holds the pack store's tests (reading, parsing and validating
+  pack files, and the file-set fingerprint) to detecting 85 % of the mutants of `infra.storage`, the code through
+  which every pack the service serves is read. The run gates no pull request (Status, above); its cost is runner time
+  once a week. Narrowing its scope or moving its floor is not a PIT-tuning change and is left to the operator.
+- **Change.** `infra.storage` runs as two parts: `storage.a-m` (its top-level classes A to M, about 46 % of its code
+  lines) and `storage` (the rest: classes N to Z, other names, and the sub-packages `config` and `markdown`), shards
+  packs-storage-a-m and packs-storage. The run has nine shards. Floors, the PIT scope, the cron and the 120/110-minute
+  budget are unchanged.

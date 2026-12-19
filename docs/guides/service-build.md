@@ -171,8 +171,9 @@ run splits the packs groups across shards (below). In the first sharded run (432
 shards took 41 and 47 minutes, and every other module together took 13. By 2026-11-23 the packs suite had grown and
 one of them ran out of its 110 minutes (#644). A split into three shards left `domain+application` alone over its time,
 hence parts. On 2026-11-30 the `domain` part took 107 of its 110 minutes (#686), so `packs.domain` runs in three parts
-of its own, and packs in seven shards: `domain+application` in five parts (`domain`, `domain.a-o`, `domain.rules`,
-`application` and `storage.rules`), `infra.storage`, and `infra.fetch` with `infra.archive`.
+of its own. On 2026-12-14 packs-storage took 106 of its 110 minutes (#657), so `infra.storage` runs in two parts, and
+packs in eight shards: `domain+application` in five parts (`domain`, `domain.a-o`, `domain.rules`, `application` and
+`storage.rules`), `infra.storage` in two (`storage` and `storage.a-m`), and `infra.fetch` with `infra.archive`.
 
 **Parts.** A part names packages (each with its sub-packages) or class-name patterns, `<package>.[X-Y]*`: the
 top-level classes directly in the package whose name starts with a capital from `X` to `Y`, nested classes with them.
@@ -205,10 +206,10 @@ fail the check too.
 not a floor measurement: it skips `checkMutationFloors`, and the `floors.json` left from an earlier run may be stale.
 
 **The mutation run.** `.github/workflows/mutation-testing.yml` runs on its schedule and on `workflow_dispatch` only;
-the schedule is the operator's to set. PIT runs in eight shards, each on its own runner with a 120-minute timeout, 110
-of them for the mutation step (#461, #644, #686): `:packs`'s floor groups in seven (`domain+application` in five parts,
-`-PmutationGroups=domain+application/domain`, `/domain.a-o`, `/domain.rules`, `/application` and `/storage.rules`;
-`-PmutationGroups=infra.storage`; and
+the schedule is the operator's to set. PIT runs in nine shards, each on its own runner with a 120-minute timeout, 110
+of them for the mutation step (#461, #644, #686, #657): `:packs`'s floor groups in eight (`domain+application` in five
+parts, `-PmutationGroups=domain+application/domain`, `/domain.a-o`, `/domain.rules`, `/application` and
+`/storage.rules`; `infra.storage` in two, `-PmutationGroups=infra.storage/storage` and `/storage.a-m`; and
 `-PmutationGroups=infra.fetch,infra.archive`) and every other module. A part's shard never checks the floor: the summary
 job merges a group's parts and scores it once, and fails when it is below its floor. A shard mutates and scores only its groups, so
 each group's score is the one a whole-module run gives, and writes `floors-<shard>.json`. Each shard syncs the packs at

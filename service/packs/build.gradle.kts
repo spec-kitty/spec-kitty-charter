@@ -315,6 +315,12 @@ mutationFloors {
         packages.add("$packsPackage.infra.storage")
         excludes.add("$packsPackage.infra.storage.rules")
         floor = 85
+        // #657: one flat package of about 140 classes, which took 106 of its shard's 110 minutes on 2026-12-14
+        // (49201080161; 4133 mutants, from 2092 when first measured). It runs in two parts, by class name: its
+        // top-level classes A to M (about 46 % of its code lines), and the rest (classes N to Z, any other name, and
+        // the sub-packages config and markdown). The summary scores the group once on the merged parts.
+        part("storage", "$packsPackage.infra.storage")
+        part("storage.a-m", "$packsPackage.infra.storage.[A-M]*")
     }
     group("infra.archive") {
         packages.add("$packsPackage.infra.archive")
