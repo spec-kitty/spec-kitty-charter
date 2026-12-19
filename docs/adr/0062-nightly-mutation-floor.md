@@ -546,8 +546,8 @@ Status: Accepted, as an amendment of this accepted ADR, under the PIT-tuning exc
   2026-12-07), over the 95 that #657 set as its trigger. The group has 4133 mutants, from 2092 when first measured, at
   25.6 tests per mutation; its score is 89.6 % (floor 85, margin 191) and its test strength 93.7 %. The time grew with
   the code under test, not with a slower runner or one costly test: PIT's slowest storage test took 12 s, and PIT runs
-  a mutant's covering tests fastest first and stops at the first kill. A timed-out shard writes no report, and the
-  group would go unscored.
+  a mutant's covering tests fastest first and stops at the first kill. A shard that times out writes no report,
+  and the group then has no score.
 - **What the group verifies, and why it stays.** It holds the pack store's tests (reading, parsing and validating
   pack files, and the file-set fingerprint) to detecting 85 % of the mutants of `infra.storage`, the code through
   which every pack the service serves is read. The run gates no pull request (Status, above); its cost is runner time
