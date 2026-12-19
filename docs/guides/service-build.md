@@ -659,7 +659,8 @@ Pushing the tag runs `.github/workflows/service-release.yml`.
   - runs `verifyAll`;
   - builds the jar, and runs its journey (`scripts/release/smoke-service.sh`) on linux-x64, linux-arm64, macOS arm64
     and Windows x64;
-  - checks that every platform's journey named the very jar released (`scripts/release/check-jar-journeys.sh`);
+  - checks that the journeys on linux-x64, linux-arm64 and Windows x64 named the very jar released, and reports
+    macOS's (`scripts/release/check-jar-journeys.sh`);
   - builds the pack-doctor jar and runs `validate --round-trip` over the example packs, in under 20 s;
   - assembles the assets with `scripts/release/service-release-assets.sh`;
   - checks them, attests them, and creates a GitHub release that is never marked latest. A tag with a
@@ -673,7 +674,7 @@ Pushing the tag runs `.github/workflows/service-release.yml`.
   - a bundled contract's files changed since its released version's tag, or differ from that release's published
     assets: reopen the version as a `-SNAPSHOT` and release the changed contract first;
   - a final release bundles a contract release candidate;
-  - the jar's journey fails, or leaves no record, on any supported platform;
+  - the jar's journey fails, or leaves no record, on linux-x64, linux-arm64 or Windows x64 (macOS does not gate);
   - the tag moved while the assets were built;
   - a release of the tag already exists.
 - **Rehearsals:**
