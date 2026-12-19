@@ -12,9 +12,9 @@ name: Mutation testing
 #   modules and their groups come from the build (`mutationModules`, #388), not from a list kept beside it.
 # - The rules of this paragraph are pinned by build-logic's MutationWorkflowGuardTest, and the root build fails any
 #   invocation in which verifyAll or a check depends on pitest (MutationIsolation, ADR-0060, #387).
-# - PIT runs in eight shards, each on its own runner: :packs's floor groups in seven (#461, #644, #686), and the other
-#   modules. domain+application runs as five parts, one shard each; the summary merges them and scores the group
-#   once. Each shard's PIT reports, floors files and log go up as a `mutation-report-<shard>` artifact, on a red
+# - PIT runs in nine shards, each on its own runner: :packs's floor groups in eight (#461, #644, #686, #657), and the
+#   other modules. domain+application runs as five parts and infra.storage as two, one shard each; the summary merges
+#   a group's parts and scores the group once. Each shard's PIT reports, floors files and log go up as a `mutation-report-<shard>` artifact, on a red
 #   run too, kept 14 days.
 # - On a scheduled run that does not succeed (red, timed out or cancelled), the alert job opens one issue labelled
 #   `mutation-testing`, or comments on the open one. A green scheduled run never touches the issue. A workflow_dispatch
@@ -45,7 +45,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # PIT runs in eight shards, each on its own 4-core runner (#461, #644, #686). A full :packs:pitest measured 1h06m34s
+  # PIT runs in nine shards, each on its own 4-core runner (#461, #644, #686, #657). A full :packs:pitest measured 1h06m34s
   # alone on an idle 4-core machine (2026-11-12, 7129 mutants, 69 timed out), and a GitHub runner is ~1.4x slower
   # through the whole mutation phase (run 43176780670 ran out of its 80-minute step), so from #461 :packs ran as two
   # shards of its floor groups, about half of its test runs each (`-PmutationGroups`, charter.mutation-conventions):
@@ -68,6 +68,10 @@ jobs:
   # 41 % of its test runs. The storage rules part is renamed storage.rules, its shard packs-storage-rules.
   # MutationWorkflowGuardTest holds the matrix to the parts the service modules declare. The floors, the PIT scope,
   # the cron and the budget are unchanged.
+  # #657: on 2026-12-14 (49201080161) packs-storage took 106 of its 110 minutes (4133 mutants, from 2092 when first
+  # measured), over the 95 that issue set as its trigger. infra.storage runs in two parts: storage.a-m (its top-level
+  # classes A to M) and storage (the rest), shards packs-storage-a-m and packs-storage. Floors, PIT scope, cron and
+  # budget unchanged.
   # The summary job merges the shards' reports into one table.
   pitest:
     name: pitest (${{ matrix.shard }})
@@ -78,8 +82,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # :packs's floor groups in seven shards (#644, #686): domain+application in five parts, infra.storage alone,
-          # and the two smallest together.
+          # :packs's floor groups in eight shards (#644, #686, #657): domain+application in five parts, infra.storage
+          # in two, and the two smallest together.
           - shard: packs-domain
             tasks: ":packs:pitest -PmutationGroups=domain+application/domain"
           - shard: packs-domain-a-o
@@ -91,7 +95,9 @@ jobs:
           - shard: packs-storage-rules
             tasks: ":packs:pitest -PmutationGroups=domain+application/storage.rules"
           - shard: packs-storage
-            tasks: ":packs:pitest -PmutationGroups=infra.storage"
+            tasks: ":packs:pitest -PmutationGroups=infra.storage/storage"
+          - shard: packs-storage-a-m
+            tasks: ":packs:pitest -PmutationGroups=infra.storage/storage.a-m"
           - shard: packs-edges
             tasks: ":packs:pitest -PmutationGroups=infra.fetch,infra.archive"
           # -x: :packs:pitest is skipped here, and with it its checkMutationFloors finalizer.
@@ -177,7 +183,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # The eight shards' reports in one table, whatever their results.
+  # The nine shards' reports in one table, whatever their results.
   summary:
     needs: pitest
     if: always()
