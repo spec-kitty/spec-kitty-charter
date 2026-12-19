@@ -127,8 +127,11 @@ public class SkillBodies {
     }
 
     private static SkillExpansion expansion(SkillView.Expansion expansion) {
-        SkillExpansion wire = new SkillExpansion(expansion.target());
-        wire.setArgs(expansion.args().orElse(null));
+        SkillExpansion wire = new SkillExpansion();
+        wire.setConsumerCommand(expansion.consumerCommand().orElse(null));
+        wire.setInstrument(expansion.instrument().orElse(null));
+        wire.setProgram(expansion.program().orElse(null));
+        wire.setArguments(expansion.arguments().isEmpty() ? null : expansion.arguments());
         return wire;
     }
 

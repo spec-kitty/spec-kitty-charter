@@ -1,6 +1,6 @@
 summary: >-
   The wrapper skill triage-status of the org-base example pack of the charter (ADR-0070), as getPackSkill answers it:
-  what it expands to, and no body. Its enhances edge is read through listArtifactReferences, not here.
+  the invocation it describes, and no body. Its enhances edge is read through listArtifactReferences, not here.
 value:
   kind: skill
   id: triage-status
@@ -28,8 +28,13 @@ value:
       modelInvocable: true
       sideEffects: []
     expandsTo:
-      target: cli:spec-kitty agent tasks status
-      args: '--mission {mission}'
+      program: spec-kitty
+      arguments:
+        - agent
+        - tasks
+        - status
+        - --mission
+        - '{mission}'
     tools:
       - Bash
     version: 1.0.0

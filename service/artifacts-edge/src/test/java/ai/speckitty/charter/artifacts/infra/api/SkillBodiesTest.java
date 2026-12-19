@@ -51,7 +51,8 @@ class SkillBodiesTest {
             List.of(),
             List.of(new SkillView.Parameter("mission", Optional.empty(), Optional.empty(), Optional.empty())),
             Optional.empty(),
-            Optional.of(new SkillView.Expansion("cli:spec-kitty agent tasks status", Optional.empty())),
+            Optional.of(new SkillView.Expansion(
+                    Optional.empty(), Optional.empty(), Optional.of("spec-kitty"), List.of("agent", "tasks", "status"))),
             List.of(),
             Optional.empty(),
             List.of(),
@@ -110,8 +111,10 @@ class SkillBodiesTest {
         assertThat(written.has("version")).isFalse();
         assertThat(written.has("maintainers")).isFalse();
         assertThat(written.get("form").asString()).isEqualTo("wrapper");
-        assertThat(written.get("expandsTo").get("target").asString()).isEqualTo("cli:spec-kitty agent tasks status");
-        assertThat(written.get("expandsTo").has("args")).isFalse();
+        assertThat(written.get("expandsTo").get("program").asString()).isEqualTo("spec-kitty");
+        assertThat(written.get("expandsTo").get("arguments").get(2).asString()).isEqualTo("status");
+        assertThat(written.get("expandsTo").has("consumerCommand")).isFalse();
+        assertThat(written.get("expandsTo").has("instrument")).isFalse();
         assertThat(written.get("triggers").isEmpty()).isTrue();
         assertThat(written.get("tools").isEmpty()).isTrue();
         JsonNode parameter = written.get("parameters").get(0);
@@ -161,7 +164,7 @@ class SkillBodiesTest {
                 List.of(),
                 List.of(),
                 Optional.empty(),
-                Optional.of(new SkillView.Expansion("builtin:x", Optional.of("--y"))),
+                Optional.of(new SkillView.Expansion(Optional.of("x"), Optional.of("kit"), Optional.empty(), List.of("--y"))),
                 List.of(),
                 Optional.empty(),
                 List.of(),
@@ -169,6 +172,9 @@ class SkillBodiesTest {
 
         assertThat(bodies.artifact(odd).getLinks().get("self").getHref())
                 .isEqualTo("/api/v1/packs/q-a/artifacts/skill/a%20b");
-        assertThat(bodies.skill(odd).getExpandsTo().getArgs()).isEqualTo("--y");
+        assertThat(bodies.skill(odd).getExpandsTo().getConsumerCommand()).isEqualTo("x");
+        assertThat(bodies.skill(odd).getExpandsTo().getInstrument()).isEqualTo("kit");
+        assertThat(bodies.skill(odd).getExpandsTo().getProgram()).isNull();
+        assertThat(bodies.skill(odd).getExpandsTo().getArguments()).containsExactly("--y");
     }
 }

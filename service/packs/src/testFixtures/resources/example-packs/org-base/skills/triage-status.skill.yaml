@@ -1,4 +1,4 @@
-# A wrapper skill: it expands to a spec-kitty command and narrows issue-triage to a status read.
+# A wrapper skill: it describes an invocation of the spec-kitty program and narrows issue-triage to a status read.
 schema_version: "1.0"
 id: triage-status
 title: Show the triage status
@@ -6,8 +6,8 @@ description: Use to list the mission's work packages by lane before a triage pas
 triggers: ["triage status"]
 form: wrapper
 expands_to:
-  target: cli:spec-kitty agent tasks status
-  args: "--mission {mission}"
+  program: spec-kitty
+  arguments: [agent, tasks, status, --mission, "{mission}"]
 parameters:
   - name: mission
     required: false

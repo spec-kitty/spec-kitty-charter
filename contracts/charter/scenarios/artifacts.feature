@@ -304,7 +304,8 @@ Feature: A pack's artifacts are read through one generic list and one generic it
       description: Use to see where a mission stands.
       form: wrapper
       expands_to:
-        target: cli:spec-kitty status
+        program: spec-kitty
+        arguments: [status]
       """
     When I GET "/packs/qa/artifacts?kind=skill"
     Then the response status is 200
@@ -351,7 +352,8 @@ Feature: A pack's artifacts are read through one generic list and one generic it
       description: Use to see where a mission stands.
       form: wrapper
       expands_to:
-        target: cli:spec-kitty status
+        program: spec-kitty
+        arguments: [status]
       """
     When I GET "/packs/qa/artifacts?kind=glossary"
     Then the response status is 200

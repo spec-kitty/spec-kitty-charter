@@ -72,7 +72,7 @@ enum SkillBinding implements KindBinding<SkillDso, Skill> {
                 .form(SkillForm.fromToken(dso.form()))
                 .bodyPath(dso.bodyPath())
                 .body(dso.body())
-                .expandsTo(dso.expandsTo().map(e -> new SkillExpansion(e.target(), e.args())))
+                .expandsTo(dso.expandsTo().map(e -> new SkillExpansion(e.consumerCommand(), e.instrument(), e.program(), e.arguments())))
                 .parameters(dso.parameters().stream()
                         .map(p -> new SkillParameter(p.name(), p.required(), p.description(), p.defaultValue()))
                         .toList())
@@ -96,7 +96,7 @@ enum SkillBinding implements KindBinding<SkillDso, Skill> {
                 skill.triggers(),
                 skill.form().token(),
                 skill.bodyPath(),
-                skill.expandsTo().map(e -> new SkillDso.Expansion(e.target(), e.args())),
+                skill.expandsTo().map(e -> new SkillDso.Expansion(e.consumerCommand(), e.instrument(), e.program(), e.arguments())),
                 skill.parameters().stream()
                         .map(p -> new SkillDso.Parameter(p.name(), p.required(), p.description(), p.defaultValue()))
                         .toList(),

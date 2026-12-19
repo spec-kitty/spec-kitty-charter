@@ -5,5 +5,6 @@ title: Triage the project's issues
 description: Use to triage the project's open issues with the project's own labels.
 form: wrapper
 expands_to:
-  target: builtin:triage
+  consumer_command: triage
+  instrument: spec-kitty
 overrides: issue-triage

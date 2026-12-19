@@ -130,22 +130,30 @@ public record SkillView(
     }
 
     /**
-     * What a wrapper skill expands to.
+     * The invocation a wrapper skill stands for, which the charter describes and does not execute.
      *
-     * @param target the target, a builtin command or a spec-kitty argv
-     * @param args the arguments the expansion takes, when written
+     * @param consumerCommand a command of the consuming instrument, when written
+     * @param instrument the instrument that command belongs to, when written
+     * @param program the program, when written
+     * @param arguments the arguments, in authored order, each opaque; empty when none are written
      */
-    public record Expansion(String target, Optional<String> args) {
+    public record Expansion(
+            Optional<String> consumerCommand, Optional<String> instrument, Optional<String> program,
+            List<String> arguments) {
 
         /**
          * Checks the fields.
          *
-         * @param target the target
-         * @param args the arguments
+         * @param consumerCommand the consumer command, possibly empty
+         * @param instrument the instrument, possibly empty
+         * @param program the program, possibly empty
+         * @param arguments the arguments, possibly empty
          */
         public Expansion {
-            Objects.requireNonNull(target, "target");
-            Objects.requireNonNull(args, "args");
+            Objects.requireNonNull(consumerCommand, "consumerCommand");
+            Objects.requireNonNull(instrument, "instrument");
+            Objects.requireNonNull(program, "program");
+            arguments = List.copyOf(Objects.requireNonNull(arguments, "arguments"));
         }
     }
 }

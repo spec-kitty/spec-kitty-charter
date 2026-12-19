@@ -67,8 +67,8 @@ Feature: A pack's skills are listed and read, a prompt skill with its body exact
       description: Lists the open pull requests before landing one.
       form: wrapper
       expands_to:
-        target: cli:spec-kitty agent tasks status
-        args: "--mission {mission}"
+        program: gh
+        arguments: [pr, status]
       parameters:
         - name: mission
           default: current
@@ -169,7 +169,7 @@ Feature: A pack's skills are listed and read, a prompt skill with its body exact
           "form": "wrapper",
           "triggers": [],
           "parameters": [{"name": "mission", "default": "current"}],
-          "expandsTo": {"target": "cli:spec-kitty agent tasks status", "args": "--mission {mission}"},
+          "expandsTo": {"program": "gh", "arguments": ["pr", "status"]},
           "tools": []
         }
       }

@@ -12,9 +12,10 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A pack skill of a {@link Pack}: a thin, parameterised entry point, identified by its {@link SkillIdentifier}. A
- * prompt skill holds its Markdown body, the text of the file its {@code body_path} names (ADR-0039); a wrapper skill
- * holds the command it expands to. Two skills are equal when they have the same identity, whatever their other fields
+ * A pack skill of a {@link Pack}: a parameterised, invocable entry point, identified by its {@link SkillIdentifier},
+ * which may carry its substance, refer to existing material through edges, or both (#807). A prompt skill holds its
+ * Markdown body, the text of the file its {@code body_path} names (ADR-0039); a wrapper skill holds a description of
+ * the invocation it stands for, which the charter does not execute. Two skills are equal when they have the same identity, whatever their other fields
  * hold.
  *
  * <p>Every field is kept as the file writes it: nothing is defaulted and nothing is forced. Build one with

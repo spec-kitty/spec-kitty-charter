@@ -113,6 +113,7 @@ public final class PacksSkills implements SkillReads {
     }
 
     private static SkillView.Expansion expansionOf(SkillExpansion expansion) {
-        return new SkillView.Expansion(expansion.target(), expansion.args());
+        return new SkillView.Expansion(
+                expansion.consumerCommand(), expansion.instrument(), expansion.program(), expansion.arguments());
     }
 }
