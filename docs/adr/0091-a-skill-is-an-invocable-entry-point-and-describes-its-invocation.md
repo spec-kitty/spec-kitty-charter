@@ -9,8 +9,6 @@ type: ADR
 kind: ADR
 related:
   - adr/0054-guards-are-enforced-checks-implemented-by-executable-assets
-  - adr/0074-the-remaining-cutover-reads-and-their-paths
-  - adr/0039-a-kind-binding-can-carry-companion-files
   - adr/0022-contract-versions-start-at-0-x
 audience:
   - profile: pack-author
@@ -34,14 +32,15 @@ It rests on these decisions:
 
 - **The Architect's answers S1 to S3 of 2026-12-19** on the senses of "skill". The Operator gave them as Architect to
   the Cloud Kitty Root Dispatcher, which relayed them verbatim to the session that wrote this record. Wayfinder records
-  them in its source record `docs/context/architect-answers-2026-12-19-senses-of-skill.md`
-  ([Wayfinder pull request 88](https://github.com/open-kitty/wayfinder/pull/88), draft until it lands).
+  them in its source record
+  [`docs/context/architect-answers-2026-12-19-senses-of-skill.md`](https://github.com/open-kitty/wayfinder/blob/73a2ad41486c6d9128e6be6e7f22f50c659aec90/docs/context/architect-answers-2026-12-19-senses-of-skill.md)
+  (at `73a2ad4`, Wayfinder pull request 88).
 - **The Operator's decisions in the mission session, 2026-12-19:**
   - a built-in target means "a command of the consuming instrument";
   - the wrapper target is structured, not a widened string;
   - at the plan point, "Approve, add instrument": an optional `instrument` field.
 
-The operator's approval at merge makes this record Accepted.
+The Operator's approval at merge makes this record Accepted.
 
 ## Context
 
@@ -53,7 +52,7 @@ The operator's approval at merge makes this record Accepted.
   `^(builtin:.+|cli:spec-kitty( .*)?)$`, in the packs schema and in the API contract.
 - **Where the restriction came from.** Core's ADR
   [`3.x/2026-09-27-1`](https://github.com/open-kitty/spec-kitty/blob/a3422883/docs/adr/3.x/2026-09-27-1-pack-skills-share-commands-through-charter-packs.md)
-  designed the wrapper as "a thin shorthand over an existing command".
+  introduced the wrapper form; its example describes a wrapper as "a thin shorthand over an existing command".
   - Its stated mechanics belong to the executor: "the `specify_cli` adapter validates them against its command set …
     `cli:` targets are limited to `spec-kitty` argv".
   - A neighbouring driver is "Trust: a shared prompt runs with the tool's repository permissions", with a trust
@@ -63,11 +62,12 @@ The operator's approval at merge makes this record Accepted.
   - No record states why `cli:` names only `spec-kitty`. Our reading is closed validation in core plus a deferred
     trust gate. Both are concerns of whoever executes the invocation.
 - **The Architect's answers.**
-  - **S1.** "The three distinctions are semantic concerns that may coexist in the same authored artefact." They are
-    content, governed record and native form. "Authorship, ownership and provenance are orthogonal. Actor competence
-    is outside this artefact classification."
+  - **S1.** "The three distinctions are semantic concerns that may coexist in the same authored artefact." [The three,
+    as the Wayfinder research names them: content, governed record and native form.] "Authorship, ownership and
+    provenance are orthogonal. Actor competence is outside this artefact classification."
   - **S2.** "Charter's skill kind is an invocable entry point. It may contain substantive intellectual material,
-    refer to existing material, or combine both approaches. … Preserve meaning, provenance, independent utility and
+    refer to existing material, or combine both approaches. Core's unconditional "no substance of its own" rule does
+    not reflect the ratified Native Kitty direction. Preserve meaning, provenance, independent utility and
     proportionate delivery. Avoid unnecessary duplication."
   - **S3.** "Charter's general contract must not be restricted to Spec Kitty's command line. A specific authored
     skill may naturally target Spec Kitty or any other appropriate instrument. Distinguish describing an invocation
@@ -82,7 +82,7 @@ The operator's approval at merge makes this record Accepted.
    - "Avoid unnecessary duplication" is authorial guidance, not a validation rule.
    - The charter no longer calls a skill thin.
    - The glossary entry [Skill](/glossary/charter/#skill) says this, and links to Wayfinder for the distinctions the
-     charter does not own: a skill's native projection, its provenance and competence.
+     charter does not own: a skill's native form, its provenance, and an actor's competence.
 2. **A wrapper skill describes its invocation.** `expands_to` holds exactly one of:
    - `consumer_command`: a command of the instrument that consumes the skill, by that instrument's name for it, with
      an optional `instrument` naming that instrument;
@@ -102,10 +102,11 @@ The operator's approval at merge makes this record Accepted.
 4. **Validation stays structural.** The schema and the service refuse, naming `expands_to`:
    - neither form or both forms;
    - an `instrument` beside a `program`;
-   - a blank name;
+   - an empty or blank name (`pattern: \S`);
    - the retired `target`.
 
-   There is no rule on whitespace, paths or placeholders, because such a rule would judge executability.
+   There is no other rule on whitespace, and none on paths or placeholders, because such a rule would judge
+   executability. Each argument is a string, so an author quotes a number.
 5. **The names avoid existing senses.**
    - Not `builtin`: in a guard, `builtin:` names one of a closed list of guards the client implements, and "built-in"
      is a pack tier.
@@ -149,6 +150,6 @@ The operator's approval at merge makes this record Accepted.
 - Charter issue #807; mission `kitty-specs/skill-kind-reconciliation-01MA6EVB/` (spec, plan with the plan-point
   adversarial review).
 - Wayfinder research
-  [The senses of "skill"](https://github.com/open-kitty/wayfinder/blob/research/senses-of-skill/docs/research/senses-of-skill-2026-12/README.md)
-  (evidence, not decision).
+  [The senses of "skill"](https://github.com/open-kitty/wayfinder/blob/73a2ad41486c6d9128e6be6e7f22f50c659aec90/docs/research/senses-of-skill-2026-12/README.md) (at `73a2ad4`; evidence, not
+  decision).
 - Core ADR `3.x/2026-09-27-1` (at `a3422883`); #248; open-kitty/spec-kitty#8359.
