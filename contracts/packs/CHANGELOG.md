@@ -19,6 +19,15 @@ while the major is 0 a minor may break and a patch may not, and a minor bump ove
 The work toward the next candidate (`0.1.0-rc.4`) or the final `0.1.0`, after the release candidate
 `0.1.0-rc.3`.
 
+### Breaking
+
+- `skill.schema.json`: a wrapper skill's `expands_to` holds exactly one of `consumer_command` (a command of the
+  instrument that consumes the skill, with an optional `instrument` naming it) or `program` (any program), and an
+  optional `arguments` list of opaque items. `target` (`builtin:<name>` or `cli:spec-kitty <args>`) and `args` are
+  removed, with no reader of the old shape: a pack that writes them is refused. The charter describes the invocation
+  and does not execute it (#807; the Architect's answers S2 and S3 of 2026-12-19, recorded in Wayfinder). The
+  schema's description no longer calls a skill thin or the schema unchanged from core's.
+
 ## 0.1.0-rc.3
 
 The third release candidate, cut together with the charter contract release candidate `0.2.0-rc.4` and the

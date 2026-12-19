@@ -1,6 +1,6 @@
 # The project pack's generated manifest (ADR-0042): its constituents and preset, each with its content hash.
 schema_version: '1.0'
-manifest_hash: f814ff57a94dc5901b42ddf88c27c47dcbf4f9f63fb9151c8ac664231a815f39
+manifest_hash: 60bcfafb828d5330e406d97d18084d9de5f5614b718dfbc318077a1d53b29b73
 constituents:
 - kind: agent_profile
   id: project-reviewer
@@ -13,7 +13,7 @@ constituents:
 - kind: skill
   id: project-triage
   path: skills/project-triage.skill.yaml
-  content_hash: 023c45321505a9d95eb1d011817d65302e8b53135792b53e20ff6458729ca5a6
+  content_hash: d3feb09e544b8fdbf4b99fc1c1c820fc60468ffa0407a808d82d8f6a25a62a8f
 - kind: styleguide
   id: reasons-canvas-writing
   path: styleguides/reasons-canvas-writing.styleguide.yaml

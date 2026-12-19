@@ -164,7 +164,7 @@ The offering holds two families of artifacts
 
 - **Rules are followed**: [directives](/glossary/charter/#directive),
   [tactics](/glossary/charter/#tactic), [styleguides](/glossary/charter/#styleguide) and similar.
-- **Resources are used**: templates, assets, skills.
+- **Resources are used**: templates, assets, skills. A skill is used by being invoked; it may carry its material, refer to it through edges, or both.
 
 A resource can make a rule **checkable**. A companion asset (say, a dessert detector) lets the
 agent verify its own compliance with a rule deterministically. The resource **supports** the rule

@@ -64,7 +64,7 @@ class SkillsControllerTest {
             List.of(),
             List.of(),
             Optional.empty(),
-            Optional.of(new SkillView.Expansion("builtin:status", Optional.empty())),
+            Optional.of(new SkillView.Expansion(Optional.of("status"), Optional.empty(), Optional.empty(), List.of())),
             List.of(),
             Optional.empty(),
             List.of(),
@@ -168,7 +168,9 @@ class SkillsControllerTest {
         mvc(reads())
                 .perform(get("/api/v1/packs/qa/artifacts/skill/pr-status"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.skill.expandsTo.target").value("builtin:status"))
+                .andExpect(jsonPath("$.skill.expandsTo.consumerCommand").value("status"))
+                .andExpect(jsonPath("$.skill.expandsTo.program").doesNotExist())
+                .andExpect(jsonPath("$.skill.expandsTo.arguments").doesNotExist())
                 .andExpect(jsonPath("$.skill.body").doesNotExist());
     }
 

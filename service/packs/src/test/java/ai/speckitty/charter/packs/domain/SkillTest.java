@@ -36,7 +36,8 @@ class SkillTest {
                 .title("Status")
                 .description("Shows the status.")
                 .form(SkillForm.WRAPPER)
-                .expandsTo(Optional.of(new SkillExpansion("cli:spec-kitty status", Optional.empty())));
+                .expandsTo(Optional.of(new SkillExpansion(
+                        Optional.empty(), Optional.empty(), Optional.of("spec-kitty"), List.of("status"))));
     }
 
     @Test
@@ -84,7 +85,8 @@ class SkillTest {
         assertThatThrownBy(() -> prompt("p").bodyPath(Optional.empty()).build())
                 .isInstanceOf(ConstraintBreachException.class);
         assertThatThrownBy(() -> prompt("p")
-                        .expandsTo(Optional.of(new SkillExpansion("builtin:x", Optional.empty())))
+                        .expandsTo(Optional.of(
+                                new SkillExpansion(Optional.of("x"), Optional.empty(), Optional.empty(), List.of())))
                         .build())
                 .isInstanceOf(ConstraintBreachException.class);
         assertThatThrownBy(() -> wrapper("w").expandsTo(Optional.empty()).build())
@@ -105,10 +107,34 @@ class SkillTest {
         assertThatThrownBy(() -> prompt("p").description(" ").build()).isInstanceOf(ConstraintBreachException.class);
         assertThatThrownBy(() -> new SkillParameter(" ", Optional.empty(), Optional.empty(), Optional.empty()))
                 .isInstanceOf(ConstraintBreachException.class);
-        assertThatThrownBy(() -> new SkillExpansion(" ", Optional.empty()))
+        assertThatThrownBy(() -> new SkillExpansion(Optional.of(" "), Optional.empty(), Optional.empty(), List.of()))
                 .isInstanceOf(ConstraintBreachException.class);
         assertThatThrownBy(() -> SkillForm.fromToken("macro")).isInstanceOf(IllegalArgumentException.class);
         assertThat(SkillForm.fromToken("prompt")).isEqualTo(SkillForm.PROMPT);
+    }
+
+    @Test
+    @DisplayName(
+            "an expansion holds exactly one of a consumer command or a program, and an instrument only beside the first")
+    void expansionForms() {
+        assertThat(new SkillExpansion(
+                                Optional.of("merge"), Optional.of("spec-kitty"), Optional.empty(), List.of("--squash"))
+                        .arguments())
+                .containsExactly("--squash");
+        assertThat(new SkillExpansion(Optional.empty(), Optional.empty(), Optional.of("gh"), List.of("pr", "{pr}"))
+                        .program())
+                .contains("gh");
+        assertThatThrownBy(() -> new SkillExpansion(Optional.empty(), Optional.empty(), Optional.empty(), List.of()))
+                .isInstanceOf(ConstraintBreachException.class)
+                .hasMessageContaining("exactly one of consumer_command or program");
+        assertThatThrownBy(() -> new SkillExpansion(Optional.of("x"), Optional.empty(), Optional.of("gh"), List.of()))
+                .isInstanceOf(ConstraintBreachException.class)
+                .hasMessageContaining("exactly one of consumer_command or program");
+        assertThatThrownBy(() -> new SkillExpansion(Optional.empty(), Optional.of("kit"), Optional.of("gh"), List.of()))
+                .isInstanceOf(ConstraintBreachException.class)
+                .hasMessageContaining("an instrument only beside its consumer_command");
+        assertThatThrownBy(() -> new SkillExpansion(Optional.empty(), Optional.empty(), Optional.of(" "), List.of()))
+                .isInstanceOf(ConstraintBreachException.class);
     }
 
     @Test

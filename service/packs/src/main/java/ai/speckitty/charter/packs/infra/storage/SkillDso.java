@@ -113,21 +113,31 @@ record SkillDso(
     }
 
     /**
-     * What a wrapper skill expands to.
+     * What a wrapper skill expands to, as the file writes it.
      *
-     * @param target the {@code target}
-     * @param args the {@code args}, when written
+     * @param consumerCommand the {@code consumer_command}, when written
+     * @param instrument the {@code instrument}, when written
+     * @param program the {@code program}, when written
+     * @param arguments the {@code arguments}, in written order; empty when the file writes none
      */
-    record Expansion(String target, Optional<String> args) {
+    record Expansion(
+            Optional<String> consumerCommand,
+            Optional<String> instrument,
+            Optional<String> program,
+            List<String> arguments) {
         /**
          * Checks the fields.
          *
-         * @param target the target
-         * @param args the args, possibly empty
+         * @param consumerCommand the consumer command, possibly empty
+         * @param instrument the instrument, possibly empty
+         * @param program the program, possibly empty
+         * @param arguments the arguments, possibly empty
          */
         Expansion {
-            Objects.requireNonNull(target, "target");
-            Objects.requireNonNull(args, "args");
+            Objects.requireNonNull(consumerCommand, "consumerCommand");
+            Objects.requireNonNull(instrument, "instrument");
+            Objects.requireNonNull(program, "program");
+            arguments = List.copyOf(Objects.requireNonNull(arguments, "arguments"));
         }
     }
 

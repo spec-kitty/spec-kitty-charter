@@ -64,7 +64,8 @@ class PacksSkillsTest {
                 .title("Title of " + id)
                 .description("When " + id + " applies.")
                 .form(SkillForm.WRAPPER)
-                .expandsTo(Optional.of(new SkillExpansion("builtin:status", Optional.of("--all"))))
+                .expandsTo(Optional.of(new SkillExpansion(
+                        Optional.of("status"), Optional.empty(), Optional.empty(), List.of("--all"))))
                 .enhances(Optional.of("land-pr"))
                 .build();
     }
@@ -126,7 +127,9 @@ class PacksSkillsTest {
         SkillView skill = new PacksSkills(packs).skill(QA, "status").skill();
 
         assertThat(skill.body()).isEmpty();
-        assertThat(skill.expandsTo()).contains(new SkillView.Expansion("builtin:status", Optional.of("--all")));
+        assertThat(skill.expandsTo())
+                .contains(new SkillView.Expansion(
+                        Optional.of("status"), Optional.empty(), Optional.empty(), List.of("--all")));
         assertThat(skill.invocation()).isEmpty();
         assertThat(skill.version()).isEmpty();
         assertThat(skill.maintainers()).isEmpty();

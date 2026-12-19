@@ -914,7 +914,7 @@ final class GeneratedPackTree {
             // A wrapper skill names no companion, so the tree plants the skill file alone.
             case SKILL ->
                 "id: " + id
-                        + "\nschema_version: '1.0'\ntitle: T\ndescription: D\nform: wrapper\nexpands_to:\n  target: builtin:x\n";
+                        + "\nschema_version: '1.0'\ntitle: T\ndescription: D\nform: wrapper\nexpands_to:\n  consumer_command: x\n";
             default -> throw new IllegalArgumentException(kind + " is not a doctrine kind");
         };
     }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:org.open-kitty:schema:charter/packs/skill.schema.json",
   "title": "Pack skill",
-  "description": "A thin, parameterised pack skill (URN skill:<id>). Mirrors charter.offering.pack_skills.models.PackSkill; form is prompt or wrapper.\n\nImported unchanged in meaning from core's src/charter/offering/schemas/skill.schema.yaml at core 581b5c46da (YAML to JSON); only $schema and $id follow this repository's convention. Closed at every level.",
+  "description": "A pack skill (URN skill:<id>): an invocable entry point that may carry its substance (prompt form, a body), refer to existing material through edges, or both; a wrapper skill describes an invocation. Form is prompt or wrapper.\n\nDerived from core's src/charter/offering/schemas/skill.schema.yaml at core 581b5c46da (YAML to JSON); the wrapper's expands_to was reshaped by the charter (skill kind reconciliation, #807): consumer_command (with an optional instrument) or program, with arguments. Charter describes the invocation and does not execute it. Closed at every level.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -48,16 +48,44 @@
     "expands_to": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "target"
-      ],
-      "properties": {
-        "target": {
-          "type": "string",
-          "pattern": "^(builtin:.+|cli:spec-kitty( .*)?)$"
+      "oneOf": [
+        {
+          "required": [
+            "consumer_command"
+          ]
         },
-        "args": {
-          "type": "string"
+        {
+          "required": [
+            "program"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "instrument": [
+          "consumer_command"
+        ]
+      },
+      "properties": {
+        "consumer_command": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "instrument": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "program": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

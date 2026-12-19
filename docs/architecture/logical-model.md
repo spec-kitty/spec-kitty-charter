@@ -720,8 +720,10 @@ A reference across packs is written `<pack-name>::<urn>` ([ADR-0053](/adr/0053-o
 **What this means:** [Rules and resources](/context/conceptual-model/#rules-and-resources):
 these are resources, used rather than followed.
 
-- A **pack skill** is a thin, parameterized entry point a team shares through a pack
-  (`skill:<id>`). It renders as `<skill_namespace>-<id>/SKILL.md` into each configured
+- A **pack skill** is a parameterized, invocable entry point a team shares through a pack
+  (`skill:<id>`). It may carry its material, refer to it through edges, or both; a wrapper skill describes an
+  invocation the charter does not execute ([Skill](/glossary/charter/#skill)). A consumer projects it into its
+  harness's native form; core renders it as `<skill_namespace>-<id>/SKILL.md` into each configured
   tool's project skill root. In core, a non-built-in skill needs a `skill_namespace`; the service has no
   `skill_namespace`, which lived in the retired `org-charter.yaml` (#431, #381).
 - A **glossary context** contributes terms to the project's vocabulary. Built

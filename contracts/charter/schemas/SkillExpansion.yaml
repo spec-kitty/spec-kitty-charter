@@ -1,23 +1,56 @@
 title: SkillExpansion
-description: What a wrapper skill expands to; present exactly when the skill's form is wrapper.
+description: >-
+  The invocation a wrapper skill stands for; present exactly when the skill's form is wrapper. It holds exactly one of
+  consumerCommand, a command of the instrument that consumes the skill (optionally naming that instrument), or
+  program, any program; arguments follow either. Charter describes the invocation and does not execute it:
+  tokenising, substituting placeholders, executing, choosing the executing instrument and any trust gate are the
+  consumer's, and Charter keeps no list of instruments, commands or programs. Neither, both, or an instrument beside
+  program is refused when the pack is read, whatever a generated client enforces of the oneOf below.
 type: object
 additionalProperties: false
-required:
-  - target
+oneOf:
+  - required:
+      - consumerCommand
+  - required:
+      - program
 properties:
-  target:
+  consumerCommand:
     type: string
-    pattern: '^(builtin:.+|cli:spec-kitty( .*)?)$'
-    description: A builtin command (builtin:<name>) or a spec-kitty argv (cli:spec-kitty <args>).
+    minLength: 1
+    pattern: '\S'
+    description: A command of the instrument that consumes the skill, by that instrument's name for it.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
-      symbol: SkillExpansion.target
-  args:
+      symbol: SkillExpansion.consumerCommand
+  instrument:
     type: string
-    description: The arguments the expansion takes; left out when the file writes none.
+    minLength: 1
+    pattern: '\S'
+    description: >-
+      The instrument consumerCommand is a command of, when the author names it; left out, the command is the consuming
+      instrument's own. Written only beside consumerCommand.
     x-source:
       path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
-      symbol: SkillExpansion.args
+      symbol: SkillExpansion.instrument
+  program:
+    type: string
+    minLength: 1
+    pattern: '\S'
+    description: The program the invocation runs, any program, by the name the author writes.
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
+      symbol: SkillExpansion.program
+  arguments:
+    type: array
+    description: >-
+      The invocation's arguments, in authored order, each an opaque item that may hold a placeholder the consumer
+      substitutes; Charter states no placeholder syntax. Each item is a string, so a number is written quoted. Left
+      out when the file writes none or an empty list, which mean the same.
+    items:
+      type: string
+    x-source:
+      path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
+      symbol: SkillExpansion.arguments
 x-source:
   path: service/packs/src/main/java/ai/speckitty/charter/packs/domain/SkillExpansion.java
   symbol: SkillExpansion

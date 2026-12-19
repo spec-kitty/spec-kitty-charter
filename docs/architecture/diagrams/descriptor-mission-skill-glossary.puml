@@ -27,9 +27,16 @@ class PackSkill <<skill.schema.yaml>> {
   - enhances : string
 }
 class SkillExpansion {
-  + target : string ~ builtin:... | cli:spec-kitty ...
-  - args : string
+  ~ consumer_command : string
+  - instrument : string
+  ~ program : string
+  - arguments : string[]
 }
+note bottom of SkillExpansion
+  exactly one of consumer_command or program;
+  instrument only beside consumer_command.
+  Described, not executed by the charter.
+end note
 class SkillParameter {
   + name : string
   - required : bool = false

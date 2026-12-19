@@ -42,7 +42,7 @@ pages cannot drift from it. For entity diagrams of the descriptor kinds and thei
 - [Procedure](/architecture/pack-schemas/procedure/) — a reusable workflow with entry and exit conditions.
 - [Prompt fragment](/architecture/pack-schemas/prompt-fragment/) — the parsed Markdown structure of a step enhancement's prompt fragment companion.
 - [Routing catalog](/architecture/pack-schemas/routing-catalog/) — the task types, models, routing policy and sources a model recommendation ranks.
-- [Pack skill](/architecture/pack-schemas/skill/) — a thin skill with parameters distributed in a pack.
+- [Pack skill](/architecture/pack-schemas/skill/) — an invocable entry point distributed in a pack, which may carry its material, refer to it, or both.
 - [Step enhancement](/architecture/pack-schemas/step-enhancement/) — the prompt fragments a pack contributes to a mission step.
 - [Styleguide](/architecture/pack-schemas/styleguide/) — the conventions, anti-patterns and quality tests of one scope.
 - [Tactic](/architecture/pack-schemas/tactic/) — a reusable behavior pattern made of ordered steps.

@@ -58,9 +58,21 @@ class SkillYamlTest {
             description: Shows the status.
             form: wrapper
             expands_to:
-              target: "cli:spec-kitty agent tasks status"
-              args: --json
+              consumer_command: status
+              instrument: spec-kitty
+              arguments: [--json]
             enhances: status-base
+            """;
+
+    private static final String PROGRAM_WRAPPER = """
+            schema_version: "1.0"
+            id: pr-view
+            title: View a PR
+            description: Views a pull request.
+            form: wrapper
+            expands_to:
+              program: gh
+              arguments: [pr, view, "{pr}", --json, "number,title"]
             """;
 
     /** Real skills declare side effects and no model_invocable; that absence must survive. */
@@ -89,6 +101,31 @@ class SkillYamlTest {
         assertThat(MeaningOfTexts.adr0036().compareTexts("skill", PROMPT, written))
                 .isEmpty();
         assertThat(written).as("the format never writes the body").doesNotContain("Goal: land it.");
+    }
+
+    @Test
+    @DisplayName("a wrapper skill on any program round-trips with its arguments in order")
+    void aProgramWrapperRoundTrips() {
+        SkillDso dso = read(PROGRAM_WRAPPER);
+
+        assertThat(dso.expandsTo()).hasValueSatisfying(expansion -> {
+            assertThat(expansion.program()).contains("gh");
+            assertThat(expansion.arguments()).containsExactly("pr", "view", "{pr}", "--json", "number,title");
+        });
+        assertThat(MeaningOfTexts.adr0036().compareTexts("skill", PROGRAM_WRAPPER, throughTheDomain(dso)))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("an empty arguments list means the same as none")
+    void anEmptyArgumentsListMeansNone() {
+        String empty =
+                PROGRAM_WRAPPER.replace("arguments: [pr, view, \"{pr}\", --json, \"number,title\"]", "arguments: []");
+        String none = PROGRAM_WRAPPER.replace("  arguments: [pr, view, \"{pr}\", --json, \"number,title\"]\n", "");
+
+        assertThat(read(empty)).isEqualTo(read(none));
+        assertThat(MeaningOfTexts.adr0036().compareTexts("skill", empty, throughTheDomain(read(empty))))
+                .isEmpty();
     }
 
     @Test

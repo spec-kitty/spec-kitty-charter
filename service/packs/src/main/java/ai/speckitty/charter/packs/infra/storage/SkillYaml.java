@@ -34,7 +34,11 @@ enum SkillYaml implements YamlFormat<SkillDso> {
     @Override
     public SkillDso read(Map<?, ?> root) {
         Optional<SkillDso.Expansion> expandsTo = root.get("expands_to") instanceof Map<?, ?> e
-                ? Optional.of(new SkillDso.Expansion(required(e, "target"), optional(e, "args")))
+                ? Optional.of(new SkillDso.Expansion(
+                        optional(e, "consumer_command"),
+                        optional(e, "instrument"),
+                        optional(e, "program"),
+                        strings(e, "arguments")))
                 : Optional.empty();
         List<SkillDso.Parameter> parameters = new ArrayList<>();
         for (Object entry : list(root, "parameters")) {
@@ -79,8 +83,10 @@ enum SkillYaml implements YamlFormat<SkillDso> {
                 .scalar("body_path", skill.bodyPath());
         skill.expandsTo().ifPresent(expansion -> {
             Map<String, Object> e = YamlDumpEmitter.mapping();
-            e.put("target", expansion.target());
-            YamlDumpEmitter.scalarInto(e, "args", expansion.args());
+            YamlDumpEmitter.scalarInto(e, "consumer_command", expansion.consumerCommand());
+            YamlDumpEmitter.scalarInto(e, "instrument", expansion.instrument());
+            YamlDumpEmitter.scalarInto(e, "program", expansion.program());
+            YamlDumpEmitter.stringsInto(e, "arguments", expansion.arguments());
             out.present("expands_to", e);
         });
         List<Map<String, Object>> parameters = new ArrayList<>();

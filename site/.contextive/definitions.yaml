@@ -306,7 +306,11 @@ contexts:
         meta:
           status: "canonical"
       - name: "Rules and resources"
-        definition: "Two families of charter artifacts. Rules are followed (directive, tactic, styleguide and the like); resources are used (template, asset, skill). Procedures are used inside a step. A resource can make a rule checkable, linked to it by the `supports` relationship. Paradigms are neither: they are adopted."
+        definition: "Two families of charter artifacts. Rules are followed (directive, tactic, styleguide and the like); resources are used (template, asset, skill). Procedures are used inside a step. A resource can make a rule checkable, linked to it by the `supports` relationship. Paradigms are neither: they are adopted. A skill is used by being invoked, and relates to the material it draws on through edges."
+        meta:
+          status: "canonical"
+      - name: "Skill"
+        definition: "A charter artifact (`skills/<id>.skill.yaml`, URN `skill:<id>`) that is an invocable entry point: a person or a model invokes it, through its triggers and parameters, to start using some material. It may carry substantive material of its own (the `prompt` form's body), refer to existing material through its edges, such as a `requires` edge to the procedure that carries the substance, or both. Avoiding unnecessary duplication is authorial guidance, not a validation rule. A `wrapper` skill describes the invocation it stands for (`expands_to`); the charter does not execute it (ADR-0091). A skill's native form, its provenance and an actor's competence are concerns Wayfinder sets apart ([the Architect's answers of 2026-12-19](https://github.com/open-kitty/wayfinder/blob/73a2ad41486c6d9128e6be6e7f22f50c659aec90/docs/context/architect-answers-2026-12-19-senses-of-skill.md)); this entry does not define them. Not a guard's `builtin:` implementation (ADR-0054)."
         meta:
           status: "canonical"
       - name: "Schema (Charter Artifact)"

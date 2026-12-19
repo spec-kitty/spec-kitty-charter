@@ -375,10 +375,11 @@ A shared, parameterized entry point (core ADR [`2026-09-27-1`](https://github.co
 
 - **Required:** `schema_version` (`"1.0"`), `id`, `title`, `description`, `form`.
 - **Key fields:** `triggers`, `body_path` (prompt form, for example `<id>.skill.md`),
-  `expands_to` (`target` of `builtin:…` or `cli:spec-kitty …`), `parameters[]`,
+  `expands_to` (exactly one of `consumer_command`, with an optional `instrument`, or `program`; and `arguments[]`:
+  a described invocation the charter does not execute), `parameters[]`,
   `invocation`, `tools`, `version`, `maintainers`, `enhances`, `overrides`.
 - **Naming:** id is lowercase ASCII, `[a-z0-9]` segments joined by single `-`, at most 64
-  characters. Rendered as `<skill_namespace>-<id>/SKILL.md`.
+  characters. A consumer's projection, not the charter's: core renders it as `<skill_namespace>-<id>/SKILL.md`.
 - **CRG:** `skill:<id>`.
 
 ### Asset — `*.asset.yaml` sidecar

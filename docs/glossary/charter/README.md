@@ -6,9 +6,9 @@ kind: Glossary
 glossary_context: "Charter"
 doc_status: active
 generated:
-  by: "doc-kitty-glossary/0.7.0"
-  at: "2026-12-12T11:14:10Z"
-  content_hash: "sha256:cf7d1e5d58a3"
+  by: "doc-kitty-glossary/0.8.2"
+  at: "2026-12-19T07:12:25Z"
+  content_hash: "sha256:3d2977cec5e3"
 ---
 
 # Charter
@@ -155,7 +155,7 @@ The packs a pack's preset items are judged against: the pack and every pack it r
 
 ## Compose
 
-The closure rooted at a set of configured packs, including dependencies at levels nearer built-in: an activation's `packs`, or one configured pack, which is the compose the offering judges for that pack, its references read resolves over and its relationship write is judged against (rulings B3-1 to B3-4, #704). It is ordered dependencies first, each level contiguous in merge order. A pack id and a pack name are each unique across it without exception, and an artifact id is unique within a level except where an `overrides` edge settles it (ADR-0048 decisions 8 and 10, ADR-0053 decision 6).
+The closure rooted at one level's configured packs, including dependencies at levels nearer built-in. Today every configured pack is a root; roots from the activation set come with #360. It is ordered dependencies first, each level contiguous in merge order. A pack id and a pack name are each unique across it without exception, and an artifact id is unique within a level except where an `overrides` edge settles it (ADR-0048 decisions 8 and 10, ADR-0053 decision 6).
 
 **Meta:**
 
@@ -165,7 +165,7 @@ The closure rooted at a set of configured packs, including dependencies at level
 
 ## Composed read
 
-A read that resolves a compose before it answers: `GET /offering`, which composes each configured pack's own closure, and `GET /packs/{packId}/artifacts/{kind}/{artifactId}/references`, which composes the pack's own closure. A closure that does not compose refuses the references read with its composition code, and the offering lists it in `refusedClosures` and serves the other packs. An unreadable file of a configured pack refuses the offering as `pack_unreadable`, because the offering names every configured pack. Compare Pack-scoped read.
+A read that resolves the compose before it answers: `GET /offering` and `GET /packs/{packId}/artifacts/{kind}/{artifactId}/references`. A broken compose refuses it whole with the composition code, and any unreadable file of a configured pack refuses it as `pack_unreadable`, because it names every configured pack. Compare Pack-scoped read.
 
 **Meta:**
 
@@ -205,7 +205,7 @@ A pack the catalog offers and the service may hold, whether or not a project con
 
 ## Configured pack
 
-A pack named in the configuration, built-in, an org pack under `charter_packs.org.packs`, or the project layer. A configured pack roots its own compose, which the offering judges for it, and an activation roots its compose at the packs it names (rulings B3-3 and B3-4, #704). Compare Available pack and Activated pack.
+A pack named in the configuration, built-in, an org pack under `charter_packs.org.packs`, or the project layer. Every configured pack is a root of the compose today. Compare Available pack and Activated pack.
 
 **Meta:**
 
@@ -775,7 +775,17 @@ A pack-wide act by a derived pack: one named artifact (or role) is taken out of 
 
 ## Rules and resources
 
-Two families of charter artifacts. Rules are followed (directive, tactic, styleguide and the like); resources are used (template, asset, skill). Procedures are used inside a step. A resource can make a rule checkable, linked to it by the `supports` relationship. Paradigms are neither: they are adopted.
+Two families of charter artifacts. Rules are followed (directive, tactic, styleguide and the like); resources are used (template, asset, skill). Procedures are used inside a step. A resource can make a rule checkable, linked to it by the `supports` relationship. Paradigms are neither: they are adopted. A skill is used by being invoked, and relates to the material it draws on through edges.
+
+**Meta:**
+
+- **status:** `canonical`
+
+{#skill}
+
+## Skill
+
+A charter artifact (`skills/<id>.skill.yaml`, URN `skill:<id>`) that is an invocable entry point: a person or a model invokes it, through its triggers and parameters, to start using some material. It may carry substantive material of its own (the `prompt` form's body), refer to existing material through its edges, such as a `requires` edge to the procedure that carries the substance, or both. Avoiding unnecessary duplication is authorial guidance, not a validation rule. A `wrapper` skill describes the invocation it stands for (`expands_to`); the charter does not execute it (ADR-0091). A skill's native form, its provenance and an actor's competence are concerns Wayfinder sets apart ([the Architect's answers of 2026-12-19](https://github.com/open-kitty/wayfinder/blob/73a2ad41486c6d9128e6be6e7f22f50c659aec90/docs/context/architect-answers-2026-12-19-senses-of-skill.md)); this entry does not define them. Not a guard's `builtin:` implementation (ADR-0054).
 
 **Meta:**
 

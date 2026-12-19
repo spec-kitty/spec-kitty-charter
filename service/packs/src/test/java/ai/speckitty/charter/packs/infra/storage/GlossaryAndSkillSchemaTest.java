@@ -94,8 +94,8 @@ class GlossaryAndSkillSchemaTest {
             description: A demo wrapper.
             form: wrapper
             expands_to:
-              target: cli:spec-kitty next
-              args: --mission x
+              program: spec-kitty
+              arguments: [next, --mission, x]
             """;
 
     private static List<SchemaViolation> validate(String kind, String yaml) {
@@ -201,7 +201,7 @@ class GlossaryAndSkillSchemaTest {
         "glossary, terms/0, 'schema_version: \"1.0\"\nid: g\nname: G\ndescription: D\nterms:\n- {id: s, name: s, definition: d, status: active, extra: 1}\n'",
         "glossary, applies_to, 'schema_version: \"1.0\"\nid: g\nname: G\ndescription: D\napplies_to: {paths: [x], extra: [y]}\nterms:\n- {id: s, name: s, definition: d, status: active}\n'",
         "skill, '', 'schema_version: \"1.0\"\nid: s\ntitle: t\ndescription: d\nform: prompt\nbody_path: s.md\nextra: 1\n'",
-        "skill, expands_to, 'schema_version: \"1.0\"\nid: s\ntitle: t\ndescription: d\nform: wrapper\nexpands_to: {target: \"builtin:x\", extra: 1}\n'",
+        "skill, expands_to, 'schema_version: \"1.0\"\nid: s\ntitle: t\ndescription: d\nform: wrapper\nexpands_to: {consumer_command: x, extra: 1}\n'",
         "skill, parameters/0, 'schema_version: \"1.0\"\nid: s\ntitle: t\ndescription: d\nform: prompt\nbody_path: s.md\nparameters:\n- {name: p, extra: 1}\n'",
         "skill, invocation, 'schema_version: \"1.0\"\nid: s\ntitle: t\ndescription: d\nform: prompt\nbody_path: s.md\ninvocation: {user_invocable: true, extra: 1}\n'"
     })
@@ -366,9 +366,53 @@ class GlossaryAndSkillSchemaTest {
     @Test
     @DisplayName("a prompt skill with expands_to breaks 'not' too")
     void aPromptSkillWithExpandsToBreaksNot() {
-        String yaml = VALID_PROMPT_SKILL + "expands_to: {target: \"builtin:x\"}\n";
+        String yaml = VALID_PROMPT_SKILL + "expands_to: {consumer_command: x}\n";
 
         assertThat(validate(SKILL, yaml)).extracting(SchemaViolation::keyword).containsExactly("not");
+    }
+
+    @ParameterizedTest(name = "{0} breaks ''{1}'' at expands_to")
+    @CsvSource({
+        "neither form, oneOf, '{arguments: [x]}'",
+        "both forms, oneOf, '{consumer_command: x, program: y}'",
+        "an instrument beside a program, dependentRequired, '{program: y, instrument: z}'",
+        "the retired target, additionalProperties, '{target: \"cli:spec-kitty next\"}'"
+    })
+    void aMalformedExpansionIsRefusedAtExpandsTo(String what, String keyword, String expansion) {
+        String yaml = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:")) + "expands_to: "
+                + expansion + "\n";
+
+        assertThat(validate(SKILL, yaml)).extracting(SchemaViolation::keyword).contains(keyword);
+        assertThat(validate(SKILL, yaml))
+                .filteredOn(v -> v.keyword().equals(keyword))
+                .allSatisfy(v -> assertThat(v.pointer()).containsExactly("expands_to"));
+    }
+
+    @Test
+    @DisplayName("a blank program or consumer command breaks 'pattern' at its field")
+    void aBlankNameBreaksPattern() {
+        String head = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:"));
+
+        assertThat(validate(SKILL, head + "expands_to: {program: \" \"}\n"))
+                .singleElement()
+                .satisfies(v -> {
+                    assertThat(v.keyword()).isEqualTo("pattern");
+                    assertThat(v.pointer()).containsExactly("expands_to", "program");
+                });
+        assertThat(validate(SKILL, head + "expands_to: {consumer_command: \" \"}\n"))
+                .extracting(SchemaViolation::keyword)
+                .containsExactly("pattern");
+    }
+
+    @Test
+    @DisplayName("a wrapper on any program, and a consumer command with its instrument, are valid")
+    void bothFormsAreValid() {
+        String head = VALID_WRAPPER_SKILL.substring(0, VALID_WRAPPER_SKILL.indexOf("expands_to:"));
+
+        assertThat(validate(SKILL, head + "expands_to: {program: gh, arguments: [pr, view]}\n"))
+                .isEmpty();
+        assertThat(validate(SKILL, head + "expands_to: {consumer_command: merge, instrument: spec-kitty}\n"))
+                .isEmpty();
     }
 
     @Test
