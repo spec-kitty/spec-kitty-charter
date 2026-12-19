@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "mission_slug": "skill-kind-reconciliation-01MA6EVB",
+  "mission_id": "01MA6EVB1WQ1WN7PPRT81VVJ58",
+  "mission_branch": "kitty/mission-skill-kind-reconciliation-01MA6EVB",
+  "target_branch": "mission/skill-kind-reconciliation",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP02"
+      ],
+      "write_scope": [
+        "kitty-specs/skill-kind-reconciliation-01MA6EVB/**"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-19T06:21:24.985655+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [
+    "WP01",
+    "WP02"
+  ],
+  "planning_commit_sha": "ebdd8b098f93a2c7f2304edc23aaa795dd613daf"
+}

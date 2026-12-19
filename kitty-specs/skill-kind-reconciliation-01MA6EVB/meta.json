@@ -1,0 +1,28 @@
+{
+  "create_return_branch": "mission/skill-kind-reconciliation",
+  "created_at": "2026-12-19T06:11:56.139905+00:00",
+  "flattened": false,
+  "friendly_name": "Skill kind reconciliation (#807)",
+  "mid8": "01MA6EVB",
+  "mission_base_sha": "64aed4440c5fcb7bb9332f4d7c4f9a10f219e2be",
+  "mission_branch": "kitty/mission-skill-kind-reconciliation-01MA6EVB",
+  "mission_id": "01MA6EVB1WQ1WN7PPRT81VVJ58",
+  "mission_number": null,
+  "mission_slug": "skill-kind-reconciliation-01MA6EVB",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances Skill kind reconciliation (#807) on mission/skill-kind-reconciliation so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Give 'skill' a glossary entry and reconcile the skill kind's semantics and wrapper contract with the Architect's answers of 19 December 2026",
+  "slug": "skill-kind-reconciliation-01MA6EVB",
+  "target_branch": "mission/skill-kind-reconciliation",
+  "topology": "single_branch",
+  "topology_decision": {
+    "code_lane_count": 0,
+    "from": "single_branch",
+    "rule": "wp_count_le_2",
+    "target_protected": false,
+    "to": "single_branch",
+    "wp_count": 2
+  },
+  "topology_settled": true,
+  "topology_source": "default"
+}

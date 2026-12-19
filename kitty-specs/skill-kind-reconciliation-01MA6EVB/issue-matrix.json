@@ -1,0 +1,29 @@
+{
+  "rows": {
+    "#248": {
+      "evidence_ref": "<auto-classified: no action required>",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": "spec.md",
+      "title": "<auto-classified: pr_or_commit_ref>",
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#807": {
+      "evidence_ref": "commits fb095d9, 50e6056, bad8d2d, 21f5755 (ADR-0091; glossary term Skill)",
+      "fr": "FR-001",
+      "nfr": null,
+      "repo": "open-kitty/spec-kitty-charter",
+      "sc": "SC-001",
+      "scope": "in-mission",
+      "source_file": "spec.md",
+      "title": "Glossary: give \"skill\" an entry of its own",
+      "verdict": "fixed",
+      "wp": "WP02"
+    }
+  },
+  "schema_version": 1
+}
