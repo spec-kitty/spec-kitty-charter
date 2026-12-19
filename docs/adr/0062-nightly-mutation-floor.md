@@ -536,7 +536,7 @@ Status: Accepted, as an amendment of this accepted ADR, under the PIT-tuning exc
   cron and the 120/110-minute budget are unchanged.
 - **#657.** `infra.storage` can now be split the same way, for example `part("rest", "...infra.storage")` and
   `part("a-k", "...infra.storage.[A-K]*")`, once a weekly run takes packs-storage over about 95 minutes (84 on
-  2026-11-30).
+  2026-11-30). Superseded by the 2026-12-19 amendment below.
 
 ## Amendment, 2026-12-19 (#657): infra.storage in two parts
 
@@ -552,7 +552,7 @@ Status: Accepted, as an amendment of this accepted ADR, under the PIT-tuning exc
   pack files, and the file-set fingerprint) to detecting 85 % of the mutants of `infra.storage`, the code through
   which every pack the service serves is read. The run gates no pull request (Status, above); its cost is runner time
   once a week. Narrowing its scope or moving its floor is not a PIT-tuning change and is left to the operator.
-- **Change.** `infra.storage` runs as two parts: `storage.a-m` (its top-level classes A to M, about 47 % of its code
+- **Change.** `infra.storage` runs as two parts: `storage.a-m` (its top-level classes A to M, about 46 % of its code
   lines) and `storage` (the rest: classes N to Z, other names, and the sub-packages `config` and `markdown`), shards
   packs-storage-a-m and packs-storage. The run has nine shards. Floors, the PIT scope, the cron and the 120/110-minute
   budget are unchanged.
