@@ -1,0 +1,1 @@
+Release PR #806 (contract 0.2.0-rc.6, service 0.1.0-rc.6) ready, CI gate green at ac265cb66. 64aed444 holds the JVM-only changes but cannot be tagged as is (SNAPSHOT versions); rc.6 is tagged at #806's merge commit. Gate passes with the contract tag present (simulated in a throwaway clone). Release notes draft and Operator commands in the PR body. No tag was created or pushed.
