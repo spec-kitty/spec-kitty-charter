@@ -1,0 +1,8 @@
+{
+  "event": "completed",
+  "invocation_id": "01MA6DP2RD7FN3B4ZFT0RN4WPN",
+  "completed_at": "2026-12-19T05:57:06.102498+00:00",
+  "outcome": "done",
+  "closed_by": "agent",
+  "evidence_ref": "/tmp/claude-0/s/475803809542/scratchpad/r2r3-recommendation.md"
+}
