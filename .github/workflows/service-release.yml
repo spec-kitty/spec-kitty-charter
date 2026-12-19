@@ -313,7 +313,7 @@ jobs:
             echo "  linux-arm64 and Windows x64. macOS arm64 is supported; its journey is reported, not gating."
             echo "  There are no native executables (ADR-0090)."
             echo "- \`pack-doctor-${VERSION}.jar\`: the pack checker, which checks a set of packs on your machine with no"
-            echo "  service (ADR-0075 decision 9). It is a jar only, with no native build: run it with Java 25,"
+            echo "  service (ADR-0075 decision 9). It is a jar only: run it with Java 25 or later,"
             echo "  \`java -jar pack-doctor-${VERSION}.jar --help\`."
             echo
             echo "Check a download:"
