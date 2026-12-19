@@ -55,7 +55,7 @@ The Operator's approval at merge makes this record Accepted.
   introduced the wrapper form; its example describes a wrapper as "a thin shorthand over an existing command".
   - Its stated mechanics belong to the executor: "the `specify_cli` adapter validates them against its command set …
     `cli:` targets are limited to `spec-kitty` argv".
-  - A neighbouring driver is "Trust: a shared prompt runs with the tool's repository permissions", with a trust
+  - Another driver in the same ADR is "Trust: a shared prompt runs with the tool's repository permissions", with a trust
     summary and an `--accept` gate deferred to a later slice.
   - This repository bound the kind in #248 by importing core's schema "as JSON" and making no decision of its own on
     the restriction.
@@ -92,7 +92,7 @@ The Operator's approval at merge makes this record Accepted.
    fields are `consumerCommand`, `instrument`, `program` and `arguments`. `target` and `args` are removed outright,
    with no reader of the old shape ("Designing during the rewrite").
 3. **The charter describes the invocation and does not execute it.**
-   - Tokenising, substituting placeholders, executing, choosing the executing instrument and any trust gate are the
+   - Splitting arguments, substituting placeholders, executing, choosing the executing instrument and any trust gate are the
      consumer's.
    - The charter states no placeholder syntax: `{param}` and `$ARGUMENTS` are consumers' conventions.
    - It keeps no list of instruments, commands or programs.
@@ -105,8 +105,8 @@ The Operator's approval at merge makes this record Accepted.
    - an empty or blank name (`pattern: \S`);
    - the retired `target`.
 
-   There is no other rule on whitespace, and none on paths or placeholders, because such a rule would judge
-   executability. Each argument is a string, so an author quotes a number.
+   There is no other rule on whitespace, and none on paths or placeholders, because such a rule would judge whether
+   the invocation can run. Each argument is a string, so an author quotes a number.
 5. **The names avoid existing senses.**
    - Not `builtin`: in a guard, `builtin:` names one of a closed list of guards the client implements, and "built-in"
      is a pack tier.
@@ -131,7 +131,7 @@ The Operator's approval at merge makes this record Accepted.
 ## Alternatives considered
 
 - **Widen the string** (`cli:<program> <args>`). This is compatible and minimal. The Operator chose a structured
-  target instead, and a string leaves tokenising ambiguous for every consumer.
+  target instead, and a string leaves every consumer to decide how to split it.
 - **A structured `{instrument, argv}` with a separate templated `args` string.** This was the first plan. The plan-point
   review found it half argv and half shell string, so one opaque `arguments` list replaced it.
 - **Keep `builtin:` as Spec Kitty's namespace.** The Operator decided that it means the consuming instrument.
