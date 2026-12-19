@@ -125,7 +125,9 @@ Source: `src/charter/offering/schemas/agent-profile.schema.yaml` (schema-version
 > [Glossary context](/architecture/pack-schemas/glossary/) page.
 >
 > In core, the skill schema is `src/charter/offering/schemas/skill.schema.yaml`. This repository holds a closed JSON
-> Schema for each (`contracts/packs/schemas/`). The mission step contract the diagram once drew beside them is
+> Schema for each (`contracts/packs/schemas/`). The charter has reshaped the skill's `expands_to` since the import: a
+> described invocation, exactly one of `consumer_command` (with an optional `instrument`) or `program`, with
+> `arguments` ([Skill](/glossary/charter/#skill), #807). The mission step contract the diagram once drew beside them is
 > retired: a step's substeps are authored in the mission type
 > ([ADR-0077](/adr/0077-kind-taxonomy-and-step-authority/)).
 

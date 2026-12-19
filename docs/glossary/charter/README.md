@@ -775,7 +775,19 @@ A pack-wide act by a derived pack: one named artifact (or role) is taken out of 
 
 ## Rules and resources
 
-Two families of charter artifacts. Rules are followed (directive, tactic, styleguide and the like); resources are used (template, asset, skill). Procedures are used inside a step. A resource can make a rule checkable, linked to it by the `supports` relationship. Paradigms are neither: they are adopted.
+Two families of charter artifacts. Rules are followed (directive, tactic, styleguide and the like); resources are used (template, asset, skill). Procedures are used inside a step. A resource can make a rule checkable, linked to it by the `supports` relationship. Paradigms are neither: they are adopted. A [skill](#skill) is used by being invoked, and relates to the material it draws on through edges.
+
+**Meta:**
+
+- **status:** `canonical`
+
+{#skill}
+
+## Skill
+
+A charter artifact (`skills/<id>.skill.yaml`, URN `skill:<id>`) that is an invocable entry point: how a person or a model starts using some material, with its triggers, parameters, who may invoke it and the side effects its author declares. A skill may carry substantive material of its own (the `prompt` form, whose body is the prompt), refer to existing material through its edges (a `requires` edge to the procedure that carries the substance, for example), or both; avoiding unnecessary duplication of material held elsewhere is authorial guidance, not a validation rule. A `wrapper` skill describes the invocation it stands for (`expands_to`): exactly one of a `consumer_command`, a command of the instrument that consumes the skill, optionally naming that `instrument`, or a `program`, any program, with its `arguments`. The charter describes the invocation and does not execute it: tokenising, substituting placeholders, executing and any trust gate are the consumer's, and the charter keeps no list of instruments, commands or programs.
+
+A skill is not its native form: a `SKILL.md` that a harness loads is a consumer's projection of it. Who produced a skill is orthogonal to what it is, and an actor's competence is not a skill. These distinctions are Wayfinder's ([the senses of "skill"](https://github.com/open-kitty/wayfinder/pull/88), the Architect's answers of 2026-12-19); this entry names only what a skill is in the charter. A skill's `consumer_command` is not a guard's `builtin:` implementation, which names one of a closed list of guards the client implements (ADR-0054).
 
 **Meta:**
 
